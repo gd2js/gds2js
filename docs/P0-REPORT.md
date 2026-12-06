@@ -56,4 +56,4 @@
 
 - P1 从 L0 语言核心开始：先补齐字面量、运算符、分支循环、函数返回、默认参数的 golden，再扩 lexer / parser / IR / emit-ts。
 - 原第 5 节未决问题已在后续阶段拍板：`int` 不开 bigint 通道；`signal` / `await` / `preload` 不纳入；浏览器 FS 默认内存 FS、OPFS 由嵌入方注入。见 `docs/ROADMAP.md` 第 5 节。
-- 当前未执行 git 提交；工作区变更保留供审查。
+- 已随 `44e1bb5 feat: implement compiler stages P0 through P3` 提交。

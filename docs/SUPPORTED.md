@@ -1,10 +1,10 @@
 # 支持面白名单
 
-本表是 P6 交付门的一部分。每一行都应有 golden 或契约测试作为证据；不在表内的语法/API 一律抛 `UnsupportedError`，不得静默降级。
+本表是 P6 交付门的一部分。**下方“白名单”表中的每一项都有 golden 逐字节证据**；宿主能力位属于宿主实现契约，越界行为属于拒绝台账，二者单列，不计入白名单。
 
 ## 语言核心
 
-| 特性 | 状态 | 证据 |
+| 特性 | 状态 | golden 证据 |
 | --- | --- | --- |
 | 字面量：int / float / String / bool / null | 支持 | `p1_literals` |
 | 算术、比较、短路与三元 | 支持 | `p1_operators`、`p1_short_circuit` |
@@ -23,7 +23,7 @@
 
 ## 全局内建函数
 
-| 函数 | 状态 | 证据 |
+| 函数 | 状态 | golden 证据 |
 | --- | --- | --- |
 | `print` | 支持 | `p0_hello` 及全部 golden |
 | `assert` | 支持 | `p1_assert` |
@@ -34,7 +34,7 @@
 
 ## String / Array / Dictionary 方法
 
-| 类型 | 方法 | 状态 | 证据 |
+| 类型 | 方法 | 状态 | golden 证据 |
 | --- | --- | --- | --- |
 | String | `length`、`to_upper`、`to_lower`、`substr`、`replace`、`find`、`contains`、`split` | 支持 | `p3_string_methods` |
 | Array | `append`、`size`、`clear`、`has`、`front`、`back`、`erase`、`sort`、`pop_back` | 支持 | `p3_array_methods` |
@@ -42,7 +42,7 @@
 
 ## 宿主 API
 
-| API | 状态 | 证据 |
+| API | 状态 | golden 证据 |
 | --- | --- | --- |
 | `FileAccess.open` / `READ` / `WRITE` / `READ_WRITE` | 支持 | `p4_file_read`、`p4_file_write` |
 | `FileAccess.get_as_text` / `get_line` / `store_string` / `close` | 支持 | `p4_file_read`、`p4_file_lines`、`p4_file_write` |
@@ -51,16 +51,27 @@
 | `OS.get_name` | 支持 | `p4_os_name` |
 | `OS.get_environment` / `has_environment` | 支持 | `p4_os_env` |
 | `Time.get_ticks_msec` / `get_unix_time_from_system` | 支持 | `p4_time_clock` |
-| `capabilities.filesystem` / `environment` / `clock` | 支持 | 标准库仓库 `tests/stdlib.test.ts` |
 
-## 明确拒绝
+## 宿主能力位（非 GDScript 白名单）
+
+这些是宿主端口的实现契约，不通过 Godot golden 判定。
+
+| 能力 | 状态 | 证据 |
+| --- | --- | --- |
+| `capabilities.filesystem` | 支持 | 标准库仓库 `tests/stdlib.test.ts`；关闭时抛 `HostCapabilityError` |
+| `capabilities.environment` | 支持 | 标准库仓库 `tests/stdlib.test.ts` |
+| `capabilities.clock` | 支持 | 标准库仓库 `tests/stdlib.test.ts` |
+
+## 越界行为台账（非白名单）
+
+白名单外的输入必须明确拒绝，不静默降级。以下行为由 vitest 或设计文档覆盖。
 
 | 输入 | 行为 | 证据 |
 | --- | --- | --- |
 | 引擎基类（Node / RefCounted 等） | `UnsupportedError` | vitest `rejects engine base class` |
 | `preload` / `load` | `UnsupportedError` | vitest `rejects preload` / `rejects load` |
 | 未知类类型、未知枚举成员 | `UnsupportedError` | vitest |
-| 多行 lambda、显式 enum 赋值、嵌套类、const 类成员 | `UnsupportedError` | 实现级白名单，见 P5 报告 |
+| 多行 lambda、显式 enum 赋值、嵌套类、const 类成员 | `UnsupportedError` | vitest 与 P5 报告 |
 | `super` 调用、signal、await | 不支持 | 路线图与 P5 报告 |
 | 引擎 API（着色器、Node、mesh 等） | 不支持 | `docs/DESIGN.md` 范围约束 |
 
@@ -72,3 +83,4 @@
 | Web bundle | `pnpm gds2js export <input.gd> --format web` | `tools/forms-check.ts` web 列、导出目录 `index.html` |
 | Native scriptc | `pnpm gds2js export <input.gd> --format native` | `tools/forms-check.ts` native 列、`coverage.txt` / `build.txt` |
 | 三形态逐字节一致 | `pnpm forms:check` | 35/35 |
+| dynamic layer / dynamic slots | `pnpm ledger:generate` | `docs/DYNAMIC-LEDGER.md`：35 条用例，dynamic tier 30，blocker 0 |

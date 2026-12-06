@@ -134,4 +134,4 @@ P0–P6 全部完成并逐阶段过门：
 | P5 | `7e168c7` | `docs/P5-REPORT.md` |
 | P6 | `0b563bc` | `docs/P6-REPORT.md`、`docs/SUPPORTED.md` |
 
-最终读数：35/35 golden 逐字节通过，47/47 测试通过，Node / web bundle / native 三形态逐字节一致 35/35，`tsc --strict` 与 `scriptc coverage --fail-on=blockers` 均为 exit 0。
+最终读数：35/35 golden 逐字节通过，47/47 测试通过，Node / web bundle / native 三形态逐字节一致 35/35，`tsc --strict` 与 `scriptc coverage --fail-on=blockers` 均为 exit 0。白名单证据见 `docs/SUPPORTED.md`，dynamic layer / dynamic slots 逐项台账见 `docs/DYNAMIC-LEDGER.md`。

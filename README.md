@@ -15,6 +15,7 @@ GDScript 4.x → TypeScript 的 AOT 编译器，附带宿主无关的运行时�
 - [P5 验收报告](docs/P5-REPORT.md) —— 类、继承、枚举、is/as 与 lambda。
 - [P6 验收报告](docs/P6-REPORT.md) —— CLI、三形态、CI 分层与交付门。
 - [支持面白名单](docs/SUPPORTED.md) —— 逐项列出语言特性、内建函数、API 与证据用例。
+- [Dynamic slots 台账](docs/DYNAMIC-LEDGER.md) —— 逐项登记 scriptc dynamic tier 与 blocker 读数。
 
 ## 本地命令
 

@@ -57,4 +57,4 @@
 - P2：类型标注补全、`Variant` 判别联合、`GdArray` / `GdDict`、int 边界 golden。
 - P3：`range` / `str` / `int` / `float` 等全局函数白名单，以及 String / Array / Dictionary 方法。
 - P4/P5/P6 按路线图依赖顺序推进；浏览器与原生形态的一致性在 P6 验收。
-- 当前未执行 git 提交；工作区变更保留供审查。
+- 已随 `44e1bb5 feat: implement compiler stages P0 through P3` 提交。

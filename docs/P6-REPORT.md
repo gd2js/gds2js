@@ -65,7 +65,7 @@ Web 导出目录包含：
 
 ## 5. 白名单表
 
-`docs/SUPPORTED.md` 逐项列出语言核心、内建函数、String/Array/Dictionary 方法、宿主 API 与交付形态，并给出证据用例。明确拒绝项包括：
+`docs/SUPPORTED.md` 逐项列出语言核心、内建函数、String/Array/Dictionary 方法、宿主 API 与交付形态；表中每一项白名单都对应 golden，宿主能力位与拒绝项分列，不混入白名单。`docs/DYNAMIC-LEDGER.md` 逐项登记 dynamic layer / dynamic slots：35 条用例、dynamic tier 30、blocker 0。明确拒绝项包括：
 
 - 引擎基类、场景/节点继承
 - `preload` / `load`

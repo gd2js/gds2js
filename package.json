@@ -14,6 +14,7 @@
     "gds2js": "node --experimental-strip-types tools/cli.ts",
     "forms:check": "node --experimental-strip-types tools/forms-check.ts",
     "invariants": "node --experimental-strip-types tools/repo-invariants.ts",
+    "ledger:generate": "node --experimental-strip-types tools/dynamic-ledger.ts",
     "ci:fast": "pnpm typecheck && pnpm test && pnpm invariants && pnpm scriptc:probe",
     "ci:full": "pnpm ci:fast && pnpm golden:check && pnpm forms:check && node --experimental-strip-types tools/verify-p6.ts"
   },

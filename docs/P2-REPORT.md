@@ -69,4 +69,4 @@
 - P3：补齐全局函数白名单（`range` / `str` / `int` / `float` 等）与 String / Array / Dictionary 方法白名单。
 - P4：`Host` 能力位与 FileAccess / OS 适配器。
 - P5/P6 按路线图依赖顺序推进；浏览器与原生形态一致性在 P6 验收。
-- 当前未执行 git 提交；工作区变更保留供审查。
+- 已随 `44e1bb5 feat: implement compiler stages P0 through P3` 提交。
