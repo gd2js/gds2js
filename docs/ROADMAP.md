@@ -69,7 +69,7 @@
 
 - 用户脚本类、`class_name`、`extends`（仅用户脚本链）、内部类。
 - `enum`、`is` / `as`、lambda → `Callable`。
-- 跨文件引用限定为静态 import；`preload` / `load` 明确拒绝或转为静态 import（决策点，见第 5 节）。
+- 跨文件引用限定为静态 import；`preload` / `load` 明确拒绝（决策见第 5 节）。
 - 引擎基类、场景 / 节点继承一律 `UnsupportedError`。
 - 退出：跨文件 golden 通过；继承链越界有明确错误。
 
@@ -104,13 +104,13 @@ P3 与 P4 可并行；P5 依赖 P2 的类型系统；P6 依赖全部语义层。
 静默错误：{0 或逐条列出}
 ```
 
-## 5. 未决问题（需要拍板）
+## 5. 决策记录（原未决问题，已拍板）
 
-1. **Godot pin 版本**：默认以 4.6.3 为起点，但必须由本地可用二进制确认后写进 `tools/pin.ts`。
-2. **`int` 64 位**：安全范围之外是否开 `bigint` 通道，等 P2 golden 读数再定。
-3. **`signal` / `await` / `preload` 是否算「基础语法」**：当前设计把它们列为拒绝项；若纳入，需重新定义与引擎边界的关系。
-4. **浏览器文件系统策略**：默认内存 FS 还是要求嵌入方注入 OPFS；影响 `FileAccess` 的跨宿主一致性口径。
-5. **scriptc 可用性**：本机是否已有 `SCRIPTC_BIN`；没有则 P0 探针记录为环境缺口，不阻塞 P1–P5，但阻塞 P6 退出。
+1. **Godot pin 版本**：已由本地二进制确认并固定在 `tools/pin.ts` 的 `GODOT_PIN`；所有写盘/复核工具都做版本校验。`GODOT_BIN` 由环境提供。
+2. **`int` 64 位**：不开 `bigint` 通道。只支持 `Number.MAX_SAFE_INTEGER` 内的整数；越界字面量在编译期拒绝，动态越界由运行时抛 `RangeError`。证据：`p2_int_safe`、标准库契约测试。
+3. **`signal` / `await` / `preload`**：不纳入基础语法；`preload` / `load` 明确抛 `UnsupportedError`。跨文件引用改为编译期静态文件列表，证据：`p5_cross_file` 与越界测试。
+4. **浏览器文件系统策略**：默认内存 FS，OPFS 由嵌入方注入；宿主能力位关闭时抛 `HostCapabilityError`，不静默降级。证据：`p4_file_*`、`p4_os_*`、标准库契约测试。
+5. **scriptc 可用性**：已在本机 PATH 中定位；`pnpm scriptc:probe` 与 P6 native 门均 exit 0，coverage 无 blocker。CI 全层要求 runner 提供 scriptc，缺失时按环境缺口报告而非通过。
 
 ## 6. 完成定义
 
@@ -121,3 +121,17 @@ P3 与 P4 可并行；P5 依赖 P2 的类型系统；P6 依赖全部语义层。
 - `scriptc coverage --fail-on=blockers` 零 blocker；动态层与 dynamic slots 有逐项台账。
 - 浏览器、Node、原生三种形态的运行输出逐字节一致。
 - 白名单外的输入全部抛 `UnsupportedError`，无静默降级。
+
+## 7. 完成状态
+
+P0–P6 全部完成并逐阶段过门：
+
+| 阶段 | 提交 | 报告 |
+| --- | --- | --- |
+| P0–P3 | `44e1bb5` | `docs/P0-REPORT.md` 至 `docs/P3-REPORT.md` |
+| P4 | `3beb04e` | `docs/P4-REPORT.md` |
+| 标准库拆仓 | `73be924`（主仓）/ `d9132cd`（标准库仓库） | `docs/DESIGN.md` |
+| P5 | `7e168c7` | `docs/P5-REPORT.md` |
+| P6 | `0b563bc` | `docs/P6-REPORT.md`、`docs/SUPPORTED.md` |
+
+最终读数：35/35 golden 逐字节通过，47/47 测试通过，Node / web bundle / native 三形态逐字节一致 35/35，`tsc --strict` 与 `scriptc coverage --fail-on=blockers` 均为 exit 0。

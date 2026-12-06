@@ -97,5 +97,5 @@ P4 新增 7 条 golden，P0–P3 的 23 条全部回归通过。
 
 - P5：用户类、`class_name`、`extends`、内部类、`enum`、`is` / `as`、lambda。
 - P6：CLI、web bundle、原生 `scriptc build` 入口、三形态逐字节一致性与 CI 分层。
-- 真实浏览器 OPFS 与原生 scriptc 入口尚未进入 golden；P4 只证明三个适配器在 Node 进程中的端口输出一致。
-- 当前新增变更未提交 git，保留供审查。
+- P4 只证明三个适配器在 Node 进程中的端口输出一致；原生 scriptc 入口与 web bundle 已在 P6 三形态对账中覆盖，真实浏览器 OPFS 仍由嵌入方注入。
+- P4 已提交为 `3beb04e feat: complete P4 host API layer`。

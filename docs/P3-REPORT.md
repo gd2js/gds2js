@@ -85,4 +85,4 @@ P3 新增 10 条 golden，P0/P1/P2 的 13 条全部回归通过。
 - P4：`Host` 能力位、node / web / scriptc 三个适配器、`FileAccess` / `OS` 白名单与跨宿主 golden。
 - P5：用户类、`class_name`、`extends`、内部类、`enum`、`is` / `as`、lambda。
 - P6：CLI、web bundle、三形态逐字节一致性与 CI 分层。
-- 当前所有变更仍未提交 git，保留供审查。
+- P3 已随 `44e1bb5 feat: implement compiler stages P0 through P3` 提交。

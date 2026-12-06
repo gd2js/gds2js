@@ -76,5 +76,5 @@ P5 新增 5 条 golden，P0–P4 的 30 条全部回归通过。
 ## 7. 遗留问题与下一步
 
 - P6：CLI、web bundle、原生 `scriptc build` 入口、三形态逐字节一致性与 CI 分层。
-- 真实浏览器 OPFS 与原生 scriptc 入口尚未进入 golden；P5 只证明 class/enum/lambda 产物可在三个宿主端口下逐字节一致。
-- 当前新增变更未提交 git，保留供审查。
+- P5 证明 class/enum/lambda 产物可在三个宿主端口下逐字节一致；原生 scriptc 入口与 web bundle 已在 P6 三形态对账中覆盖，真实浏览器 OPFS 仍由嵌入方注入。
+- P5 已提交为 `7e168c7 feat: complete P5 class and module layer`。
