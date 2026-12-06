@@ -1,5 +1,6 @@
 packages:
   - "packages/*"
+  - "../gds2js-stdlib/packages/*"
 
 allowBuilds:
   esbuild: true

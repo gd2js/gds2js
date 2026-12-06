@@ -183,19 +183,19 @@ importers:
         version: link:packages/common
       '@gds2js/containers':
         specifier: workspace:*
-        version: link:packages/containers
+        version: link:../gds2js-stdlib/packages/containers
       '@gds2js/host-node':
         specifier: workspace:*
-        version: link:packages/host-node
+        version: link:../gds2js-stdlib/packages/host-node
       '@gds2js/host-scriptc':
         specifier: workspace:*
-        version: link:packages/host-scriptc
+        version: link:../gds2js-stdlib/packages/host-scriptc
       '@gds2js/host-web':
         specifier: workspace:*
-        version: link:packages/host-web
+        version: link:../gds2js-stdlib/packages/host-web
       '@gds2js/runtime':
         specifier: workspace:*
-        version: link:packages/runtime
+        version: link:../gds2js-stdlib/packages/runtime
       '@types/node':
         specifier: 22.15.30
         version: 22.15.30
@@ -205,6 +205,32 @@ importers:
       vitest:
         specifier: 3.2.4
         version: 3.2.4(@types/node@22.15.30)
+
+  ../gds2js-stdlib/packages/containers:
+    dependencies:
+      '@gds2js/runtime':
+        specifier: workspace:*
+        version: link:../runtime
+
+  ../gds2js-stdlib/packages/host-node:
+    dependencies:
+      '@gds2js/runtime':
+        specifier: workspace:*
+        version: link:../runtime
+
+  ../gds2js-stdlib/packages/host-scriptc:
+    dependencies:
+      '@gds2js/runtime':
+        specifier: workspace:*
+        version: link:../runtime
+
+  ../gds2js-stdlib/packages/host-web:
+    dependencies:
+      '@gds2js/runtime':
+        specifier: workspace:*
+        version: link:../runtime
+
+  ../gds2js-stdlib/packages/runtime: {}
 
   packages/analyze:
     dependencies:
@@ -235,12 +261,6 @@ importers:
 
   packages/common: {}
 
-  packages/containers:
-    dependencies:
-      '@gds2js/runtime':
-        specifier: workspace:*
-        version: link:../runtime
-
   packages/emit-ts:
     dependencies:
       '@gds2js/common':
@@ -249,24 +269,6 @@ importers:
       '@gds2js/ir':
         specifier: workspace:*
         version: link:../ir
-
-  packages/host-node:
-    dependencies:
-      '@gds2js/runtime':
-        specifier: workspace:*
-        version: link:../runtime
-
-  packages/host-scriptc:
-    dependencies:
-      '@gds2js/runtime':
-        specifier: workspace:*
-        version: link:../runtime
-
-  packages/host-web:
-    dependencies:
-      '@gds2js/runtime':
-        specifier: workspace:*
-        version: link:../runtime
 
   packages/ir:
     dependencies:
@@ -291,8 +293,6 @@ importers:
       '@gds2js/lexer':
         specifier: workspace:*
         version: link:../lexer
-
-  packages/runtime: {}
 
 packages:
 

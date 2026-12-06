@@ -49,10 +49,11 @@ adapters：host-node | host-web | host-scriptc
 | `packages/ir` | IR 类型定义、lower（CST → IR） |
 | `packages/analyze` | 作用域、类型推断、支持面白名单校验 |
 | `packages/emit-ts` | IR → TypeScript 源码、source map |
-| `packages/runtime` | 值表示、`Variant`、双轨运算、容器、内建函数、`Host` 接口 |
-| `packages/host-node` | Node 适配器（fs / os / process 白名单子集） |
-| `packages/host-web` | 浏览器适配器（内存 FS 或嵌入方注入的 OPFS） |
-| `packages/host-scriptc` | scriptc 静态可编译子集适配器 |
+| `gds2js-stdlib/packages/runtime` | 值表示、`Variant`、双轨运算、内建函数、`Host` 接口与端口 |
+| `gds2js-stdlib/packages/containers` | `GdArray` / `GdDict` 与 Godot 格式化 |
+| `gds2js-stdlib/packages/host-node` | Node 适配器（fs / os / process 白名单子集） |
+| `gds2js-stdlib/packages/host-web` | 浏览器适配器（内存 FS 或嵌入方注入的 OPFS） |
+| `gds2js-stdlib/packages/host-scriptc` | scriptc 静态可编译子集适配器 |
 | `packages/cli` | `check` / `build` / `run` / `export` 薄入口 |
 | `cases/<id>/` | `input.gd` + `golden.txt` + 可选 `meta.json` |
 | `tools/pin.ts` | Godot 版本钉子，全仓唯一来源 |
@@ -60,7 +61,7 @@ adapters：host-node | host-web | host-scriptc
 | `tools/verify.ts` | 汇总结论：状态层 / 内容层 / 缺口分类 |
 | `docs/` | 本设计与路线图 |
 
-构建用 pnpm workspace + TypeScript project references + Vitest。先不引入 Turbo；构建确实变慢再评估。
+构建用 pnpm workspace + TypeScript project references + Vitest。标准库在 sibling 仓库 `gds2js-stdlib`，主仓 workspace 同时包含 `packages/*` 与 `../gds2js-stdlib/packages/*`，包名保持 `@gds2js/*` 不变。先不引入 Turbo；构建确实变慢再评估。
 
 ## 4. 语言子集
 

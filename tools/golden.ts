@@ -294,8 +294,8 @@ function typeCheckGenerated(file: string): readonly string[] {
     types: ["node"],
     baseUrl: projectRoot,
     paths: {
-      "@gds2js/runtime": ["packages/runtime/src/index.ts"],
-      "@gds2js/containers": ["packages/containers/src/index.ts"],
+      "@gds2js/runtime": ["../gds2js-stdlib/packages/runtime/src/index.ts"],
+      "@gds2js/containers": ["../gds2js-stdlib/packages/containers/src/index.ts"],
     },
   });
   return ts.getPreEmitDiagnostics(program).map((diagnostic) => {

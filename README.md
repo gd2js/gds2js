@@ -4,6 +4,7 @@ GDScript 4.x → TypeScript 的 AOT 编译器，附带宿主无关的运行时�
 
 当前阶段：**P4 宿主 API 已过门**。`Host` 能力位、node/web/scriptc 三个适配器、`FileAccess` / `OS` / `Time` 白名单与夹具化 golden 均已落地，30 条 golden 用例在三个宿主下逐字节一致。
 
+- [gds2js-stdlib](../gds2js-stdlib/) —— 独立标准库仓库：runtime、containers、host-node/web/scriptc。
 - [技术设计](docs/DESIGN.md) —— 范围、架构、类型映射、运行时与宿主边界、工具链、语义验证。
 - [开发路线图](docs/ROADMAP.md) —— 阶段划分、验收门、度量口径、未决问题。
 - [P0 验收报告](docs/P0-REPORT.md) —— 最小闭环与 scriptc 探针。
@@ -23,6 +24,14 @@ pnpm test
 pnpm golden:generate   # 从 Godot 重新生成 golden.txt
 pnpm golden:check      # 版本校验 + Godot 复核 + 产物执行 + 逐字节对账
 pnpm verify            # 阶段汇总 + scriptc coverage/build 探针
+```
+
+标准库仓库独立验证：
+
+```bash
+pnpm --dir ../gds2js-stdlib install
+pnpm --dir ../gds2js-stdlib typecheck
+pnpm --dir ../gds2js-stdlib test
 ```
 
 范围严格限定在 GDScript 4.x 基础语法与显式的通用 API（如 `FileAccess`、`OS`）；引擎相关模块（着色器、Node、mesh 等）不在计划内，越界特性以 `UnsupportedError` 明确拒绝。

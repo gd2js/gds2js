@@ -15,11 +15,11 @@
     { "path": "./packages/ir" },
     { "path": "./packages/analyze" },
     { "path": "./packages/emit-ts" },
-    { "path": "./packages/runtime" },
-    { "path": "./packages/containers" },
-    { "path": "./packages/host-node" },
-    { "path": "./packages/host-web" },
-    { "path": "./packages/host-scriptc" },
+    { "path": "../gds2js-stdlib/packages/runtime" },
+    { "path": "../gds2js-stdlib/packages/containers" },
+    { "path": "../gds2js-stdlib/packages/host-node" },
+    { "path": "../gds2js-stdlib/packages/host-web" },
+    { "path": "../gds2js-stdlib/packages/host-scriptc" },
     { "path": "./packages/cli" }
   ]
 }
