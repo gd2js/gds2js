@@ -4,3 +4,6 @@
 *.txt text eol=lf
 *.json text eol=lf
 *.md text eol=lf
+
+# Godot golden fixtures are byte-exact CRLF evidence; never normalize them.
+cases/*/golden.txt -text -eol
