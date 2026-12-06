@@ -23,6 +23,8 @@ function emitType(type: IrType, _container: ContainerTypeInfo): string {
       return "GdArray";
     case "dict":
       return "GdDict";
+    case "file":
+      return "GdFileHandle | null";
   }
 }
 
@@ -103,8 +105,9 @@ function emitValueArgument(expression: IrExpression): string {
     case "array":
     case "dict":
       return `gdValueToPrint(${value})`;
+    case "file":
     case "void":
-      throw new UnsupportedError("cannot print a void value", expression.span);
+      throw new UnsupportedError("cannot print a void or file value", expression.span);
   }
 }
 
@@ -118,6 +121,7 @@ const TYPE_CODES: Record<IrType, number> = {
   variant: 0,
   array: 28,
   dict: 27,
+  file: 0,
 };
 
 function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call" }>): string {
@@ -192,6 +196,40 @@ function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call" }>): s
       }
       return String(TYPE_CODES[argument.type]);
     }
+    case "FileAccess.open": {
+      const path = args[0];
+      const mode = args[1];
+      if (path === undefined || mode === undefined) {
+        throw new UnsupportedError("FileAccess.open is missing its arguments", expression.span);
+      }
+      return `host.fs.open(${emitExpression(path)}, gdFileMode(${emitExpression(mode)}))`;
+    }
+    case "FileAccess.file_exists": {
+      const path = args[0];
+      if (path === undefined) throw new UnsupportedError("FileAccess.file_exists is missing its path", expression.span);
+      return `host.fs.exists(${emitExpression(path)})`;
+    }
+    case "DirAccess.get_files_at": {
+      const path = args[0];
+      if (path === undefined) throw new UnsupportedError("DirAccess.get_files_at is missing its path", expression.span);
+      return `new GdArray(host.fs.list(${emitExpression(path)}), "String")`;
+    }
+    case "OS.get_name":
+      return "host.os.getName()";
+    case "OS.get_environment": {
+      const key = args[0];
+      if (key === undefined) throw new UnsupportedError("OS.get_environment is missing its key", expression.span);
+      return `host.os.getEnvironment(${emitExpression(key)})`;
+    }
+    case "OS.has_environment": {
+      const key = args[0];
+      if (key === undefined) throw new UnsupportedError("OS.has_environment is missing its key", expression.span);
+      return `host.os.hasEnvironment(${emitExpression(key)})`;
+    }
+    case "Time.get_ticks_msec":
+      return "host.os.ticksMsec()";
+    case "Time.get_unix_time_from_system":
+      return "host.os.unixTime()";
     default:
       throw new UnsupportedError(`cannot emit builtin '${expression.callee}'`, expression.span);
   }
@@ -240,6 +278,18 @@ function emitMemberCall(expression: Extract<IrExpression, { kind: "memberCall" }
       return expression.type === "void" ? raw : asType(raw, expression.type, expression.container);
     }
   }
+  if (expression.object.type === "file") {
+    switch (method) {
+      case "get_as_text":
+        return `host.fs.readAll(${object})`;
+      case "get_line":
+        return `host.fs.readLine(${object})`;
+      case "store_string":
+        return `host.fs.storeString(${object}, ${first})`;
+      case "close":
+        return `host.fs.close(${object})`;
+    }
+  }
   throw new UnsupportedError(`cannot emit method '${method}'`, expression.span);
 }
 
@@ -281,6 +331,8 @@ function emitExpression(expression: IrExpression): string {
       return emitIndex(expression);
     case "memberCall":
       return emitMemberCall(expression);
+    case "memberRef":
+      throw new UnsupportedError("member references must be lowered to constants", expression.span);
     case "box":
       return emitBox(expression);
     case "unary": {
@@ -440,6 +492,9 @@ function addTypeHelpers(type: IrType, container: ContainerTypeInfo, sets: Import
         addTypeHelpers(container.valueType, EMPTY_CONTAINER, sets);
       }
       return;
+    case "file":
+      sets.runtimeTypes.add("GdFileHandle");
+      return;
     default:
       return;
   }
@@ -527,6 +582,12 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
           }
           case "typeof":
             if (expression.args[0]?.type === "variant") sets.containerValues.add("variantTypeCode");
+            break;
+          case "FileAccess.open":
+            sets.runtimeValues.add("gdFileMode");
+            break;
+          case "DirAccess.get_files_at":
+            sets.containerValues.add("GdArray");
             break;
         }
       }

@@ -13,6 +13,7 @@ const compilePass = count(check.cases.map((item) => item.compile), "pass");
 const runPass = count(check.cases.map((item) => item.run), "pass");
 const rejectPass = check.cases.filter((item) => item.errors.some((error) => error.includes("expectedReject"))).length;
 const godotPass = count(check.cases.map((item) => item.godot), "pass");
+const adapterPass = count(check.cases.map((item) => item.adapters), "pass");
 const contentPass = count(check.cases.map((item) => item.content), "pass");
 const total = check.cases.length;
 const expectedRejectTotal = check.cases.filter((item) => item.id.startsWith("reject_")).length;
@@ -26,8 +27,10 @@ const silentErrors = check.cases.flatMap((item) => item.errors);
 
 const stage =
   process.env.VERIFY_STAGE ??
-  (check.cases.some((item) => item.id.startsWith("p3_"))
-    ? "P3"
+  (check.cases.some((item) => item.id.startsWith("p4_"))
+    ? "P4"
+    : check.cases.some((item) => item.id.startsWith("p3_"))
+      ? "P3"
     : check.cases.some((item) => item.id.startsWith("p2_"))
       ? "P2"
       : check.cases.some((item) => item.id.startsWith("p1_"))
@@ -35,7 +38,9 @@ const stage =
         : "P0");
 console.log(`阶段 ${stage}`);
 console.log(`Godot pin: ${GODOT_PIN} (GODOT_BIN=${readGodotBinary() ?? "unset"})`);
-console.log(`状态层：编译成功 ${String(compilePass)}/${String(total)}，运行成功 ${String(runPass)}/${String(total)}，按预期拒绝 ${String(rejectPass)}/${String(expectedRejectTotal)}`);
+console.log(
+  `状态层：编译成功 ${String(compilePass)}/${String(total)}，运行成功 ${String(runPass)}/${String(total)}，三适配器一致 ${String(adapterPass)}/${String(total)}，按预期拒绝 ${String(rejectPass)}/${String(expectedRejectTotal)}`,
+);
 console.log(`内容层：golden 逐字节一致 ${String(contentPass)}/${String(total)}（Godot 复核 ${String(godotPass)}/${String(total)}）`);
 console.log(`缺口：应能跑通 ${String(shouldPassGaps.length)}（${shouldPassGaps.join(", ") || "无"}），其他 ${String(otherGaps.length)}（${otherGaps.join(", ") || "无"}）`);
 console.log(`静默错误：${silentErrors.length === 0 ? "0" : silentErrors.join(" | ")}`);

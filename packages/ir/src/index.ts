@@ -1,7 +1,7 @@
 import { UnsupportedError, type SourceSpan } from "@gds2js/common";
 import type { CstExpression, CstParam, CstSourceFile, CstStatement, TypeAnnotation } from "@gds2js/parser";
 
-export type IrType = "int" | "float" | "string" | "bool" | "null" | "void" | "variant" | "array" | "dict";
+export type IrType = "int" | "float" | "string" | "bool" | "null" | "void" | "variant" | "array" | "dict" | "file";
 
 export interface ContainerTypeInfo {
   readonly elementType: IrType | undefined;
@@ -29,6 +29,7 @@ export type IrExpression =
   | IrDictLiteral
   | IrIndex
   | IrMemberCall
+  | IrMemberRef
   | IrBox
   | IrUnary
   | IrBinary
@@ -104,6 +105,12 @@ export interface IrMemberCall extends IrExpressionBase {
   readonly object: IrExpression;
   readonly method: string;
   readonly args: readonly IrExpression[];
+}
+
+export interface IrMemberRef extends IrExpressionBase {
+  readonly kind: "memberRef";
+  readonly object: IrExpression;
+  readonly member: string;
 }
 
 export interface IrBox extends IrExpressionBase {
@@ -268,6 +275,9 @@ export interface IrProgram {
 }
 
 export const GLOBAL_BUILTINS: readonly string[] = ["print", "assert", "range", "str", "int", "float", "typeof"];
+export const HOST_NAMESPACES: readonly string[] = ["FileAccess", "DirAccess", "OS", "Time"];
+
+export const FILE_MODE_VALUES: Readonly<Record<string, number>> = { READ: 1, WRITE: 2, READ_WRITE: 3 };
 
 interface Binding {
   readonly slot: number;
@@ -492,7 +502,8 @@ class LowerContext {
       return "bool";
     }
     if (["==", "!=", "<", "<=", ">", ">="].includes(op)) {
-      const comparable = (isNumeric(left.type) && isNumeric(right.type)) || left.type === right.type;
+      const fileNull = (left.type === "file" && right.type === "null") || (left.type === "null" && right.type === "file");
+      const comparable = (isNumeric(left.type) && isNumeric(right.type)) || left.type === right.type || fileNull;
       if (!comparable) {
         throw new UnsupportedError(`incompatible operands for '${op}'`, span);
       }
@@ -557,6 +568,53 @@ class LowerContext {
         return { type: "int", container: NO_CONTAINER };
       default:
         throw new UnsupportedError(`builtin '${name}' is not on the P3 whitelist`, span);
+    }
+  }
+
+  private staticHostCallResult(namespace: string, method: string, args: readonly IrExpression[], span: SourceSpan): ResolvedType {
+    const requireCount = (expected: number): void => {
+      if (args.length !== expected) {
+        throw new UnsupportedError(`${namespace}.${method} expects ${String(expected)} arguments`, span);
+      }
+    };
+    const requireString = (): void => {
+      if (args[0]?.type !== "string") {
+        throw new UnsupportedError(`${namespace}.${method} expects a String argument`, span);
+      }
+    };
+    switch (`${namespace}.${method}`) {
+      case "FileAccess.open":
+        requireCount(2);
+        requireString();
+        if (args[1]?.type !== "int") {
+          throw new UnsupportedError("FileAccess.open expects an int mode", span);
+        }
+        return { type: "file", container: NO_CONTAINER };
+      case "FileAccess.file_exists":
+        requireCount(1);
+        requireString();
+        return { type: "bool", container: NO_CONTAINER };
+      case "DirAccess.get_files_at":
+        requireCount(1);
+        requireString();
+        return { type: "array", container: { elementType: "string", keyType: undefined, valueType: undefined } };
+      case "OS.get_name":
+        requireCount(0);
+        return { type: "string", container: NO_CONTAINER };
+      case "OS.get_environment":
+        requireCount(1);
+        requireString();
+        return { type: "string", container: NO_CONTAINER };
+      case "OS.has_environment":
+        requireCount(1);
+        requireString();
+        return { type: "bool", container: NO_CONTAINER };
+      case "Time.get_ticks_msec":
+      case "Time.get_unix_time_from_system":
+        requireCount(0);
+        return { type: "int", container: NO_CONTAINER };
+      default:
+        throw new UnsupportedError(`static API '${namespace}.${method}' is outside P4`, span);
     }
   }
 
@@ -670,7 +728,25 @@ class LowerContext {
           throw new UnsupportedError(`Dictionary method '${method}' is outside P3`, span);
       }
     }
-    throw new UnsupportedError(`member calls on '${object.type}' are outside P3`, span);
+    if (object.type === "file") {
+      switch (method) {
+        case "get_as_text":
+        case "get_line":
+          if (args.length !== 0) throw new UnsupportedError(`FileAccess.${method} takes no arguments`, span);
+          return { type: "string", container: NO_CONTAINER };
+        case "store_string":
+          if (args.length !== 1 || args[0]?.type !== "string") {
+            throw new UnsupportedError("FileAccess.store_string expects one String argument", span);
+          }
+          return { type: "void", container: NO_CONTAINER };
+        case "close":
+          if (args.length !== 0) throw new UnsupportedError("FileAccess.close takes no arguments", span);
+          return { type: "void", container: NO_CONTAINER };
+        default:
+          throw new UnsupportedError(`FileAccess method '${method}' is outside P4`, span);
+      }
+    }
+    throw new UnsupportedError(`member calls on '${object.type}' are outside P4`, span);
   }
 
   lowerExpression(expression: CstExpression): IrExpression {
@@ -767,8 +843,21 @@ class LowerContext {
         return { kind: "index", object, index, type: resolved.type, container: resolved.container, span: expression.span };
       }
       case "memberCall": {
-        const object = this.lowerExpression(expression.object);
         const args = expression.args.map((arg) => this.lowerExpression(arg));
+        if (expression.object.kind === "identifier" && HOST_NAMESPACES.includes(expression.object.name)) {
+          const namespace = expression.object.name;
+          const result = this.staticHostCallResult(namespace, expression.method, args, expression.span);
+          return {
+            kind: "call",
+            callee: `${namespace}.${expression.method}`,
+            args,
+            builtin: true,
+            type: result.type,
+            container: result.container,
+            span: expression.span,
+          };
+        }
+        const object = this.lowerExpression(expression.object);
         const result = this.memberCallResult(object, expression.method, args, expression.span);
         return {
           kind: "memberCall",
@@ -779,6 +868,16 @@ class LowerContext {
           container: result.container,
           span: expression.span,
         };
+      }
+      case "memberRef": {
+        if (expression.object.kind !== "identifier" || expression.object.name !== "FileAccess") {
+          throw new UnsupportedError("only FileAccess constants are supported", expression.span);
+        }
+        const value = FILE_MODE_VALUES[expression.member];
+        if (value === undefined) {
+          throw new UnsupportedError(`FileAccess.${expression.member} is outside P4`, expression.span);
+        }
+        return { kind: "intLiteral", value, type: "int", container: NO_CONTAINER, span: expression.span };
       }
       case "unary": {
         const operand = this.lowerExpression(expression.operand);

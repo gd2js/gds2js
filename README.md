@@ -2,7 +2,7 @@
 
 GDScript 4.x → TypeScript 的 AOT 编译器，附带宿主无关的运行时；产物可在浏览器中运行，也可交给 Scriptc 编译为原生二进制或 WebAssembly。
 
-当前阶段：**P3 内建函数与字符串已过门**。全局函数、String / Array / Dictionary 方法白名单与格式化差异台账均已落地，23 条 golden 用例逐字节通过。
+当前阶段：**P4 宿主 API 已过门**。`Host` 能力位、node/web/scriptc 三个适配器、`FileAccess` / `OS` / `Time` 白名单与夹具化 golden 均已落地，30 条 golden 用例在三个宿主下逐字节一致。
 
 - [技术设计](docs/DESIGN.md) —— 范围、架构、类型映射、运行时与宿主边界、工具链、语义验证。
 - [开发路线图](docs/ROADMAP.md) —— 阶段划分、验收门、度量口径、未决问题。
@@ -10,6 +10,7 @@ GDScript 4.x → TypeScript 的 AOT 编译器，附带宿主无关的运行时�
 - [P1 验收报告](docs/P1-REPORT.md) —— L0 覆盖与分层读数。
 - [P2 验收报告](docs/P2-REPORT.md) —— 类型与容器、int 边界台账、scriptc 结论。
 - [P3 验收报告](docs/P3-REPORT.md) —— 内建函数、方法白名单、格式化差异台账。
+- [P4 验收报告](docs/P4-REPORT.md) —— 宿主能力位、三个适配器、FileAccess/OS 白名单。
 
 ## 本地命令
 

@@ -1,0 +1,5 @@
+var f = FileAccess.open("res://tmp/p4-res/p4_file_lines/data.txt", FileAccess.READ)
+print(f.get_line())
+print(f.get_line())
+print(f.get_line())
+f.close()

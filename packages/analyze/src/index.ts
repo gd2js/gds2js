@@ -37,7 +37,9 @@ function checkExpression(expression: IrExpression, program: IrProgram): void {
             ? ["append", "size", "clear", "has", "front", "back", "erase", "sort", "pop_back"]
             : expression.object.type === "dict"
               ? ["keys", "has", "values", "size", "get", "erase", "is_empty"]
-              : [];
+              : expression.object.type === "file"
+                ? ["get_as_text", "get_line", "store_string", "close"]
+                : [];
       if (!allowed.includes(expression.method)) {
         throw new UnsupportedError(`method '${expression.method}' is not on the P3 whitelist`, expression.span);
       }
@@ -95,8 +97,28 @@ function checkExpression(expression: IrExpression, program: IrProgram): void {
             }
             break;
           }
+          case "FileAccess.open":
+            if (expression.args.length !== 2 || expression.args[0]?.type !== "string" || expression.args[1]?.type !== "int") {
+              throw new UnsupportedError("FileAccess.open expects a String path and an int mode", expression.span);
+            }
+            break;
+          case "FileAccess.file_exists":
+          case "DirAccess.get_files_at":
+          case "OS.get_environment":
+          case "OS.has_environment":
+            if (expression.args.length !== 1 || expression.args[0]?.type !== "string") {
+              throw new UnsupportedError(`${expression.callee} expects one String argument`, expression.span);
+            }
+            break;
+          case "OS.get_name":
+          case "Time.get_ticks_msec":
+          case "Time.get_unix_time_from_system":
+            if (expression.args.length !== 0) {
+              throw new UnsupportedError(`${expression.callee} takes no arguments`, expression.span);
+            }
+            break;
           default:
-            throw new UnsupportedError(`builtin '${expression.callee}' is not on the P3 whitelist`, expression.span);
+            throw new UnsupportedError(`builtin '${expression.callee}' is not on the P4 whitelist`, expression.span);
         }
       } else {
         const signature = functionSignature(program, expression.callee);

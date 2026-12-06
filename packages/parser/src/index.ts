@@ -19,6 +19,7 @@ export type CstExpression =
   | CstDictLiteral
   | CstIndex
   | CstMemberCall
+  | CstMemberRef
   | CstUnary
   | CstBinary
   | CstTernary;
@@ -94,6 +95,13 @@ export interface CstMemberCall {
   readonly object: CstExpression;
   readonly method: string;
   readonly args: readonly CstExpression[];
+  readonly span: SourceSpan;
+}
+
+export interface CstMemberRef {
+  readonly kind: "memberRef";
+  readonly object: CstExpression;
+  readonly member: string;
   readonly span: SourceSpan;
 }
 
@@ -340,15 +348,24 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
       }
       if (isOperator(".")) {
         advance();
-        const method = expectIdentifier(undefined);
-        const args = parseArguments();
-        current = {
-          kind: "memberCall",
-          object: current,
-          method: method.text,
-          args,
-          span: { start: current.span.start, end: method.span.end },
-        };
+        const member = expectIdentifier(undefined);
+        if (isOperator("(")) {
+          const args = parseArguments();
+          current = {
+            kind: "memberCall",
+            object: current,
+            method: member.text,
+            args,
+            span: { start: current.span.start, end: current.span.end },
+          };
+        } else {
+          current = {
+            kind: "memberRef",
+            object: current,
+            member: member.text,
+            span: { start: current.span.start, end: member.span.end },
+          };
+        }
         continue;
       }
       break;

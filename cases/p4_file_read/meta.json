@@ -1,0 +1,8 @@
+{
+  "id": "p4_file_read",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": ["FileAccess.open", "FileAccess.get_as_text", "FileAccess.close", "FileAccess.file_exists"]
+}

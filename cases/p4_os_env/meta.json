@@ -1,0 +1,8 @@
+{
+  "id": "p4_os_env",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": ["OS.get_environment", "OS.has_environment"]
+}

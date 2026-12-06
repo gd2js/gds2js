@@ -4,7 +4,10 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import ts from "typescript";
 import { compileGd } from "@gds2js/cli";
-import { HOST_NEWLINE, type Host } from "@gds2js/runtime";
+import { createNodeHost } from "@gds2js/host-node";
+import { createScriptcHost } from "@gds2js/host-scriptc";
+import { createWebHost } from "@gds2js/host-web";
+import { HOST_NEWLINE, type Host, type HostConfig } from "@gds2js/runtime";
 import { readGodotBinary, requireGodotBinary, verifyGodotVersion } from "./pin.ts";
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -38,6 +41,7 @@ export interface CaseCheck {
   readonly godot: "pass" | "skip" | "fail";
   readonly compile: "pass" | "fail";
   readonly run: "pass" | "fail";
+  readonly adapters: "pass" | "skip" | "fail";
   readonly content: "pass" | "skip" | "fail";
   readonly errors: readonly string[];
 }
@@ -85,6 +89,94 @@ function parseMeta(raw: string): CaseMeta {
     expectedStderr: record.expectedStderr,
     features,
   };
+}
+
+function readStringRecord(value: unknown, label: string): Record<string, string> {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    throw new Error(`host.json.${label} must be an object`);
+  }
+  const result: Record<string, string> = {};
+  for (const [key, item] of Object.entries(value)) {
+    if (typeof item !== "string") {
+      throw new Error(`host.json.${label}.${key} must be a string`);
+    }
+    result[key] = item;
+  }
+  return result;
+}
+
+function parseHostConfig(raw: string): HostConfig {
+  const parsed: unknown = JSON.parse(raw);
+  if (typeof parsed !== "object" || parsed === null) {
+    return {};
+  }
+  const record = parsed as Record<string, unknown>;
+  const config: {
+    capabilities?: { filesystem?: boolean; environment?: boolean; clock?: boolean };
+    files?: Record<string, string>;
+    env?: Record<string, string>;
+    osName?: string;
+    ticksMsec?: number;
+    unixTime?: number;
+  } = {};
+  if (record.capabilities !== undefined) {
+    if (typeof record.capabilities !== "object" || record.capabilities === null) {
+      throw new Error("host.json.capabilities must be an object");
+    }
+    const caps = record.capabilities as Record<string, unknown>;
+    const capabilities: { filesystem?: boolean; environment?: boolean; clock?: boolean } = {};
+    for (const key of ["filesystem", "environment", "clock"] as const) {
+      const value = caps[key];
+      if (value !== undefined) {
+        if (typeof value !== "boolean") throw new Error(`host.json.capabilities.${key} must be a boolean`);
+        capabilities[key] = value;
+      }
+    }
+    config.capabilities = capabilities;
+  }
+  if (record.files !== undefined) config.files = readStringRecord(record.files, "files");
+  if (record.env !== undefined) config.env = readStringRecord(record.env, "env");
+  if (record.osName !== undefined) {
+    if (typeof record.osName !== "string") throw new Error("host.json.osName must be a string");
+    config.osName = record.osName;
+  }
+  for (const key of ["ticksMsec", "unixTime"] as const) {
+    const value = record[key];
+    if (value !== undefined) {
+      if (typeof value !== "number" || !Number.isFinite(value)) {
+        throw new Error(`host.json.${key} must be a finite number`);
+      }
+      config[key] = value;
+    }
+  }
+  return config;
+}
+
+function readHostConfig(caseDir: string): HostConfig {
+  const hostPath = path.join(caseDir, "host.json");
+  if (!existsSync(hostPath)) {
+    return {};
+  }
+  return parseHostConfig(readFileSync(hostPath, "utf8"));
+}
+
+function writeFixtures(caseName: string, config: HostConfig): void {
+  mkdirSync(path.join(projectRoot, "tmp", "p4-res", caseName), { recursive: true });
+  const files = config.files;
+  if (files === undefined) {
+    return;
+  }
+  for (const [requested, content] of Object.entries(files)) {
+    if (!requested.startsWith("res://")) {
+      throw new Error(`fixture path must start with res://: ${requested}`);
+    }
+    const target = path.resolve(projectRoot, requested.slice("res://".length));
+    if (!target.startsWith(`${projectRoot}${path.sep}`)) {
+      throw new Error(`fixture path escapes the project root: ${requested}`);
+    }
+    mkdirSync(path.dirname(target), { recursive: true });
+    writeFileSync(target, content, "utf8");
+  }
 }
 
 function discoverCases(): readonly string[] {
@@ -139,11 +231,12 @@ function buildGodotWrapper(input: string): string {
   ].join("\n");
 }
 
-function runGodot(caseDir: string, input: string): GodotRun {
+function runGodot(caseDir: string, input: string, config: HostConfig): GodotRun {
   const binary = requireGodotBinary();
   const version = verifyGodotVersion(binary);
   const genDir = path.join(caseDir, ".gen");
   mkdirSync(genDir, { recursive: true });
+  writeFixtures(path.basename(caseDir), config);
   const wrapperPath = path.join(genDir, "probe.gd");
   writeFileSync(wrapperPath, buildGodotWrapper(input), "utf8");
 
@@ -151,6 +244,7 @@ function runGodot(caseDir: string, input: string): GodotRun {
     cwd: projectRoot,
     maxBuffer: 8 * 1024 * 1024,
     timeout: 30000,
+    env: { ...process.env, ...config.env },
   });
   if (result.error !== undefined) {
     throw new Error(`cannot run Godot: ${result.error.message}`);
@@ -222,22 +316,28 @@ function assertNoDynamicTypes(source: string): readonly string[] {
   return [];
 }
 
-async function executeGenerated(file: string): Promise<Buffer> {
+async function executeGenerated(file: string, host: Host): Promise<Buffer> {
   const collected: string[] = [];
-  const host: Host = {
-    print(line: string): void {
-      collected.push(line + HOST_NEWLINE);
-    },
-    eprint(line: string): void {
-      throw new Error(`unexpected eprint: ${line}`);
-    },
-  };
   const module = (await import(pathToFileURL(file).href)) as { main?: (host: Host) => void };
   if (typeof module.main !== "function") {
     throw new Error("generated module does not export main(host)");
   }
-  module.main(host);
+  const capturingHost: Host = {
+    ...host,
+    print(line: string): void {
+      collected.push(line + HOST_NEWLINE);
+      host.print(line);
+    },
+    eprint(line: string): void {
+      host.eprint(line);
+    },
+  };
+  module.main(capturingHost);
   return Buffer.from(collected.join(""), "utf8");
+}
+
+function adapterHost(factory: (config: HostConfig, sinks: { print: (line: string) => void; eprint: (line: string) => void }) => Host, config: HostConfig): Host {
+  return factory(config, { print: () => undefined, eprint: () => undefined });
 }
 
 export async function runGenerate(): Promise<void> {
@@ -252,7 +352,8 @@ export async function runGenerate(): Promise<void> {
       throw new Error(`case id mismatch: directory ${caseName}, meta ${meta.id}`);
     }
     const input = readFileSync(path.join(caseDir, "input.gd"), "utf8");
-    const run = runGodot(caseDir, input);
+    const config = readHostConfig(caseDir);
+    const run = runGodot(caseDir, input, config);
     if (run.exitCode !== meta.expectedExitCode) {
       throw new Error(`${caseName}: Godot exit ${String(run.exitCode)}, expected ${String(meta.expectedExitCode)}`);
     }
@@ -278,6 +379,7 @@ export async function runCheck(): Promise<CheckSummary> {
     let godot: "pass" | "skip" | "fail" = "skip";
     let compile: "pass" | "fail" = "fail";
     let run: "pass" | "fail" = "fail";
+    let adapters: "pass" | "skip" | "fail" = "skip";
     let content: "pass" | "skip" | "fail" = "skip";
 
     let golden: Buffer | undefined;
@@ -288,11 +390,12 @@ export async function runCheck(): Promise<CheckSummary> {
     }
 
     const meta = parseMeta(readFileSync(path.join(caseDir, "meta.json"), "utf8"));
+    const config = readHostConfig(caseDir);
 
     if (godotBinary !== undefined && golden !== undefined) {
       try {
         const input = readFileSync(path.join(caseDir, "input.gd"), "utf8");
-        const godotRun = runGodot(caseDir, input);
+        const godotRun = runGodot(caseDir, input, config);
         if (godotRun.exitCode !== meta.expectedExitCode) {
           errors.push(`Godot exit ${String(godotRun.exitCode)}, expected ${String(meta.expectedExitCode)}`);
         } else if (godotRun.stderr !== meta.expectedStderr) {
@@ -319,25 +422,55 @@ export async function runCheck(): Promise<CheckSummary> {
         throw new Error(`tsc --strict failed:\n${diagnostics.join("\n")}`);
       }
       compile = "pass";
-      const actual = await executeGenerated(generatedPath);
-      run = "pass";
+      type AdapterFactory = (hostConfig: HostConfig, sinks: { print: (line: string) => void; eprint: (line: string) => void }) => Host;
+      const adapterFactories: readonly (readonly [string, AdapterFactory])[] = [
+        ["node", createNodeHost],
+        ["web", createWebHost],
+        ["scriptc", createScriptcHost],
+      ];
+      const outputs: Buffer[] = [];
+      for (const [name, factory] of adapterFactories) {
+        try {
+          outputs.push(await executeGenerated(generatedPath, adapterHost(factory, config)));
+        } catch (error: unknown) {
+          errors.push(`adapter ${name} failed: ${String(error)}`);
+        }
+      }
+      if (outputs.length === adapterFactories.length) {
+        run = "pass";
+        adapters = outputs.every((output) => output.equals(outputs[0] ?? Buffer.alloc(0))) ? "pass" : "fail";
+        if (adapters === "fail") {
+          errors.push("adapter outputs are not byte-identical");
+        }
+      }
       if (golden === undefined) {
         errors.push("cannot compare content: golden.txt is missing");
-      } else if (!actual.equals(golden)) {
-        errors.push(`content mismatch: got ${JSON.stringify(actual.toString("utf8"))}, expected ${JSON.stringify(golden.toString("utf8"))}`);
-      } else if (godot === "pass") {
-        content = "pass";
+      } else {
+        for (const [index, output] of outputs.entries()) {
+          if (!output.equals(golden)) {
+            const name = adapterFactories[index]?.[0] ?? "unknown";
+            errors.push(`${name} content mismatch: got ${JSON.stringify(output.toString("utf8"))}, expected ${JSON.stringify(golden.toString("utf8"))}`);
+          }
+        }
+        if (godot === "pass" && adapters === "pass" && outputs.length === adapterFactories.length && outputs.every((output) => output.equals(golden))) {
+          content = "pass";
+        }
       }
     } catch (error: unknown) {
       errors.push(`compile/run check failed: ${String(error)}`);
     }
 
-    checks.push({ id: caseName, godot, compile, run, content, errors });
+    checks.push({ id: caseName, godot, compile, run, adapters, content, errors });
   }
 
   return {
     cases: checks,
-    allPass: checks.length > 0 && checks.every((check) => check.godot === "pass" && check.compile === "pass" && check.run === "pass" && check.content === "pass"),
+    allPass:
+      checks.length > 0 &&
+      checks.every(
+        (check) =>
+          check.godot === "pass" && check.compile === "pass" && check.run === "pass" && check.adapters === "pass" && check.content === "pass",
+      ),
   };
 }
 

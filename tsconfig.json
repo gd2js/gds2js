@@ -18,6 +18,8 @@
     { "path": "./packages/runtime" },
     { "path": "./packages/containers" },
     { "path": "./packages/host-node" },
+    { "path": "./packages/host-web" },
+    { "path": "./packages/host-scriptc" },
     { "path": "./packages/cli" }
   ]
 }
