@@ -1,0 +1,8 @@
+{
+  "id": "p8_random",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": ["seed", "randomize", "randi", "randf", "randi_range", "randf_range"]
+}

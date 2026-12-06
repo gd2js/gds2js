@@ -150,3 +150,17 @@ P0–P6 关闭后新增的扩展阶段，不改变原完成定义。
 | 退出 | 两条新 golden 逐字节通过；三形态一致；越界输入抛 `UnsupportedError`；台账与白名单更新 |
 
 报告见 `docs/P7-REPORT.md`。
+
+## 9. P8 扩展：随机 API
+
+| 项 | 内容 |
+| --- | --- |
+| 目标 | 在保持确定性验收的前提下纳入 Godot 随机 API |
+| 新增 golden | `p8_random` |
+| 新增白名单 | `seed`、`randomize`、`randi`、`randf`、`randi_range`、`randf_range` |
+| 实现 | Godot 4.6.3 的 PCG32 播种与输出；`randf` 走 `Math::randf` 契约，`randf_range` 走 `RandomPCG::randd` 契约 |
+| 明确不纳入 | Node / mesh / shader 等引擎 API；场景树与引擎生命周期 |
+| 标准库提交 | `8828488`（标准库仓库）：Godot 兼容 PCG32 与随机 helper |
+| 退出 | 固定 seed 输出逐字节一致；`randomize()` 只作为状态重置调用，golden 不依赖其随机结果 |
+
+报告见 `docs/P8-REPORT.md`。

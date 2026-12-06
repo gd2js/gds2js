@@ -84,6 +84,11 @@ describe("unsupported inputs", () => {
     ["pow on String", 'print(pow("x", 2.0))\n'],
     ["sign wrong arity", "print(sign(1, 2))\n"],
     ["is_nan on String", 'print(is_nan("x"))\n'],
+    ["seed with float", "seed(1.0)\n"],
+    ["randi with argument", "print(randi(1))\n"],
+    ["randi_range with float", "print(randi_range(0.0, 1.0))\n"],
+    ["randf_range with String", 'print(randf_range("x", 1.0))\n'],
+    ["randomize with argument", "randomize(1)\n"],
     ["compound assignment", "var x = 1\nx += 1\n"],
     ["space indentation", 'if true:\n    print("x")\n'],
     ["untyped Array annotation", "var x: Array = []\n"],
@@ -172,5 +177,19 @@ describe("P7 compiler slices", () => {
     const source = compileGd("var zero: float = 0.0\nvar nan: float = zero / zero\nprint(is_nan(nan), is_inf(1.0 / zero))\n");
     expect(source).toContain("Number.isNaN(");
     expect(source).toContain("Number.isFinite(");
+  });
+});
+
+describe("P8 compiler slices", () => {
+  it("compiles seeded random builtins", () => {
+    const source = compileGd(
+      "seed(1)\nprint(randi(), randf(), randi_range(0, 10), randf_range(0.0, 1.0))\nrandomize()\n",
+    );
+    expect(source).toContain("gdSeed(1)");
+    expect(source).toContain("gdRandi()");
+    expect(source).toContain("gdRandf()");
+    expect(source).toContain("gdRandiRange(0, 10)");
+    expect(source).toContain("gdRandfRange(0.0, 1.0)");
+    expect(source).toContain("gdRandomize()");
   });
 });

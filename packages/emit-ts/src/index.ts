@@ -307,6 +307,29 @@ function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call" }>): s
       const value = emitExpression(argument);
       return `(!Number.isFinite(${value}) && !Number.isNaN(${value}))`;
     }
+    case "randomize":
+      return "gdRandomize()";
+    case "seed": {
+      const argument = args[0];
+      if (argument === undefined) throw new UnsupportedError("seed is missing its argument", expression.span);
+      return `gdSeed(${emitExpression(argument)})`;
+    }
+    case "randi":
+      return "gdRandi()";
+    case "randf":
+      return "gdRandf()";
+    case "randi_range": {
+      const from = args[0];
+      const to = args[1];
+      if (from === undefined || to === undefined) throw new UnsupportedError("randi_range expects two arguments", expression.span);
+      return `gdRandiRange(${emitExpression(from)}, ${emitExpression(to)})`;
+    }
+    case "randf_range": {
+      const from = args[0];
+      const to = args[1];
+      if (from === undefined || to === undefined) throw new UnsupportedError("randf_range expects two arguments", expression.span);
+      return `gdRandfRange(${emitExpression(from)}, ${emitExpression(to)})`;
+    }
     case "FileAccess.open": {
       const path = args[0];
       const mode = args[1];
@@ -742,6 +765,26 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
           case "round":
           case "snapped":
             sets.runtimeValues.add("gdFloatRound");
+            break;
+          case "randomize":
+          case "seed":
+          case "randi":
+          case "randf":
+          case "randi_range":
+          case "randf_range":
+            sets.runtimeValues.add(
+              expression.callee === "randomize"
+                ? "gdRandomize"
+                : expression.callee === "seed"
+                  ? "gdSeed"
+                  : expression.callee === "randi"
+                    ? "gdRandi"
+                    : expression.callee === "randf"
+                      ? "gdRandf"
+                      : expression.callee === "randi_range"
+                        ? "gdRandiRange"
+                        : "gdRandfRange",
+            );
             break;
           case "FileAccess.open":
             sets.runtimeValues.add("gdFileMode");

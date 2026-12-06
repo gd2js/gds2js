@@ -178,6 +178,28 @@ function checkExpression(expression: IrExpression, program: IrProgram): void {
             }
             break;
           }
+          case "randomize":
+          case "randi":
+          case "randf":
+            if (expression.args.length !== 0) {
+              throw new UnsupportedError(`${expression.callee} takes no arguments`, expression.span);
+            }
+            break;
+          case "seed":
+            if (expression.args.length !== 1 || expression.args[0]?.type !== "int") {
+              throw new UnsupportedError("seed expects one int argument", expression.span);
+            }
+            break;
+          case "randi_range":
+            if (expression.args.length !== 2 || expression.args.some((argument) => argument.type !== "int")) {
+              throw new UnsupportedError("randi_range expects two int arguments", expression.span);
+            }
+            break;
+          case "randf_range":
+            if (expression.args.length !== 2 || expression.args.some((argument) => argument.type !== "float")) {
+              throw new UnsupportedError("randf_range expects two float arguments", expression.span);
+            }
+            break;
           case "FileAccess.open":
             if (expression.args.length !== 2 || expression.args[0]?.type !== "string" || expression.args[1]?.type !== "int") {
               throw new UnsupportedError("FileAccess.open expects a String path and an int mode", expression.span);

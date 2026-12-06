@@ -363,6 +363,12 @@ export const GLOBAL_BUILTINS: readonly string[] = [
   "snapped",
   "is_nan",
   "is_inf",
+  "randomize",
+  "seed",
+  "randi",
+  "randf",
+  "randi_range",
+  "randf_range",
 ];
 export const HOST_NAMESPACES: readonly string[] = ["FileAccess", "DirAccess", "OS", "Time"];
 
@@ -703,6 +709,15 @@ class LowerContext {
       case "rad_to_deg":
       case "snapped":
         return { type: "float", container: NO_CONTAINER };
+      case "randomize":
+      case "seed":
+        return { type: "void", container: NO_CONTAINER };
+      case "randi":
+      case "randi_range":
+        return { type: "int", container: NO_CONTAINER };
+      case "randf":
+      case "randf_range":
+        return { type: "float", container: NO_CONTAINER };
       default:
         throw new UnsupportedError(`builtin '${name}' is not on the P7 whitelist`, span);
     }
@@ -726,6 +741,12 @@ class LowerContext {
       "snapped",
       "is_nan",
       "is_inf",
+      "randomize",
+      "seed",
+      "randi",
+      "randf",
+      "randi_range",
+      "randf_range",
     ];
     if (!numericNames.includes(name)) {
       return args;
@@ -747,6 +768,12 @@ class LowerContext {
       snapped: 2,
       is_nan: 1,
       is_inf: 1,
+      randomize: 0,
+      seed: 1,
+      randi: 0,
+      randf: 0,
+      randi_range: 2,
+      randf_range: 2,
     };
     const expected = expectedCounts[name];
     if (expected !== undefined && args.length !== expected) {
@@ -759,6 +786,24 @@ class LowerContext {
       }
       throw new UnsupportedError(`${name} expects numeric arguments`, span);
     };
+    if (name === "randomize" || name === "randi" || name === "randf") {
+      return args;
+    }
+    if (name === "seed") {
+      if (args[0]?.type !== "int") {
+        throw new UnsupportedError("seed expects one int argument", span);
+      }
+      return args;
+    }
+    if (name === "randi_range") {
+      if (args.some((arg) => arg.type !== "int")) {
+        throw new UnsupportedError("randi_range expects two int arguments", span);
+      }
+      return args;
+    }
+    if (name === "randf_range") {
+      return args.map(asFloat);
+    }
     if (name === "abs" || name === "sign") {
       const value = args[0];
       if (value === undefined || (value.type !== "int" && value.type !== "float")) {

@@ -37,6 +37,9 @@
 | `pow` / `sqrt` / `lerp` / `snapped` | 支持 | `p7_numeric` |
 | `deg_to_rad` / `rad_to_deg` | 支持 | `p7_numeric` |
 | `is_nan` / `is_inf` | 支持 | `p7_numeric_special` |
+| `seed` / `randomize` | 支持 | `p8_random` |
+| `randi` / `randf` | 支持 | `p8_random` |
+| `randi_range` / `randf_range` | 支持 | `p8_random` |
 
 ## String / Array / Dictionary 方法
 
@@ -78,7 +81,6 @@
 | `preload` / `load` | `UnsupportedError` | vitest `rejects preload` / `rejects load` |
 | 未知类类型、未知枚举成员 | `UnsupportedError` | vitest |
 | 多行 lambda、显式 enum 赋值、嵌套类、const 类成员 | `UnsupportedError` | vitest 与 P5 报告 |
-| 随机类内建（`randomize` / `randi` / `randf`） | 不支持 | 非确定性，P7 未纳入 |
 | `super` 调用、signal、await | 不支持 | 路线图与 P5 报告 |
 | 引擎 API（着色器、Node、mesh 等） | 不支持 | `docs/DESIGN.md` 范围约束 |
 
