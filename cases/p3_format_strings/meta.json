@@ -1,0 +1,8 @@
+{
+  "id": "p3_format_strings",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": ["formatting", "String", "escapes", "array"]
+}

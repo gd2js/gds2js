@@ -1,0 +1,24 @@
+{
+  "name": "gds2js",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.21.0",
+  "scripts": {
+    "typecheck": "tsc -b",
+    "test": "vitest run",
+    "golden:generate": "node --experimental-strip-types tools/golden.ts generate",
+    "golden:check": "node --experimental-strip-types tools/golden.ts check",
+    "verify": "node --experimental-strip-types tools/verify.ts",
+    "scriptc:probe": "node --experimental-strip-types tools/scriptc-probe.ts"
+  },
+  "devDependencies": {
+    "@gds2js/cli": "workspace:*",
+    "@gds2js/common": "workspace:*",
+    "@gds2js/containers": "workspace:*",
+    "@gds2js/runtime": "workspace:*",
+    "@types/node": "22.15.30",
+    "typescript": "5.9.2",
+    "vitest": "3.2.4"
+  }
+}

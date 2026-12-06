@@ -1,0 +1,20 @@
+{
+  "name": "@gds2js/cli",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "types": "./src/index.ts",
+  "dependencies": {
+    "@gds2js/analyze": "workspace:*",
+    "@gds2js/emit-ts": "workspace:*",
+    "@gds2js/ir": "workspace:*",
+    "@gds2js/lexer": "workspace:*",
+    "@gds2js/parser": "workspace:*"
+  }
+}

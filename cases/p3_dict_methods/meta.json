@@ -1,0 +1,8 @@
+{
+  "id": "p3_dict_methods",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": ["Dictionary", "size", "has", "is_empty", "get", "values", "keys", "erase"]
+}

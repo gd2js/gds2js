@@ -1,0 +1,8 @@
+{
+  "id": "p1_functions",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": ["func", "param", "defaultParam", "return", "void", "call"]
+}

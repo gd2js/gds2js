@@ -1,0 +1,8 @@
+{
+  "id": "p3_string_methods",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": ["String", "length", "to_upper", "to_lower", "substr", "replace", "find", "contains", "split"]
+}

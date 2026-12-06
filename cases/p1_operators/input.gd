@@ -1,0 +1,5 @@
+print(1 + 2 * 3, (1 + 2) * 3)
+print(7 / 2, 7.0 / 2, 7 % 3, -7 % 3)
+print(3 > 2, 2 >= 2, 1 == 1.0, 1 != 2)
+print(not false, true and false, true or false)
+print(2 if 3 > 2 else 1)

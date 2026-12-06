@@ -1,0 +1,1015 @@
+import { UnsupportedError, type SourceSpan } from "@gds2js/common";
+import type { CstExpression, CstParam, CstSourceFile, CstStatement, TypeAnnotation } from "@gds2js/parser";
+
+export type IrType = "int" | "float" | "string" | "bool" | "null" | "void" | "variant" | "array" | "dict";
+
+export interface ContainerTypeInfo {
+  readonly elementType: IrType | undefined;
+  readonly keyType: IrType | undefined;
+  readonly valueType: IrType | undefined;
+}
+
+export const NO_CONTAINER: ContainerTypeInfo = { elementType: undefined, keyType: undefined, valueType: undefined };
+
+export interface IrExpressionBase {
+  readonly type: IrType;
+  readonly container: ContainerTypeInfo;
+  readonly span: SourceSpan;
+}
+
+export type IrExpression =
+  | IrIntLiteral
+  | IrFloatLiteral
+  | IrStringLiteral
+  | IrBoolLiteral
+  | IrNullLiteral
+  | IrVariableRef
+  | IrCall
+  | IrArrayLiteral
+  | IrDictLiteral
+  | IrIndex
+  | IrMemberCall
+  | IrBox
+  | IrUnary
+  | IrBinary
+  | IrTernary;
+
+export interface IrIntLiteral extends IrExpressionBase {
+  readonly kind: "intLiteral";
+  readonly type: "int";
+  readonly value: number;
+}
+
+export interface IrFloatLiteral extends IrExpressionBase {
+  readonly kind: "floatLiteral";
+  readonly type: "float";
+  readonly value: number;
+}
+
+export interface IrStringLiteral extends IrExpressionBase {
+  readonly kind: "stringLiteral";
+  readonly type: "string";
+  readonly value: string;
+}
+
+export interface IrBoolLiteral extends IrExpressionBase {
+  readonly kind: "boolLiteral";
+  readonly type: "bool";
+  readonly value: boolean;
+}
+
+export interface IrNullLiteral extends IrExpressionBase {
+  readonly kind: "nullLiteral";
+  readonly type: "null";
+}
+
+export interface IrVariableRef extends IrExpressionBase {
+  readonly kind: "variableRef";
+  readonly name: string;
+  readonly slot: number;
+}
+
+export interface IrCall extends IrExpressionBase {
+  readonly kind: "call";
+  readonly callee: string;
+  readonly args: readonly IrExpression[];
+  readonly builtin: boolean;
+}
+
+export interface IrArrayLiteral extends IrExpressionBase {
+  readonly kind: "arrayLiteral";
+  readonly items: readonly IrExpression[];
+  readonly type: "array";
+}
+
+export interface IrDictEntry {
+  readonly key: IrExpression;
+  readonly value: IrExpression;
+}
+
+export interface IrDictLiteral extends IrExpressionBase {
+  readonly kind: "dictLiteral";
+  readonly entries: readonly IrDictEntry[];
+  readonly type: "dict";
+}
+
+export interface IrIndex extends IrExpressionBase {
+  readonly kind: "index";
+  readonly object: IrExpression;
+  readonly index: IrExpression;
+}
+
+export interface IrMemberCall extends IrExpressionBase {
+  readonly kind: "memberCall";
+  readonly object: IrExpression;
+  readonly method: string;
+  readonly args: readonly IrExpression[];
+}
+
+export interface IrBox extends IrExpressionBase {
+  readonly kind: "box";
+  readonly value: IrExpression;
+  readonly sourceType: IrType;
+  readonly type: "variant";
+}
+
+export interface IrUnary extends IrExpressionBase {
+  readonly kind: "unary";
+  readonly op: string;
+  readonly operand: IrExpression;
+}
+
+export interface IrBinary extends IrExpressionBase {
+  readonly kind: "binary";
+  readonly op: string;
+  readonly left: IrExpression;
+  readonly right: IrExpression;
+}
+
+export interface IrTernary extends IrExpressionBase {
+  readonly kind: "ternary";
+  readonly condition: IrExpression;
+  readonly whenTrue: IrExpression;
+  readonly whenFalse: IrExpression;
+}
+
+export type IrAssignmentTarget =
+  | { readonly kind: "variable"; readonly name: string; readonly slot: number }
+  | { readonly kind: "index"; readonly object: IrExpression; readonly index: IrExpression };
+
+export type IrStatement =
+  | IrExpressionStatement
+  | IrAssignment
+  | IrVarDecl
+  | IrConstDecl
+  | IrIf
+  | IrWhile
+  | IrFor
+  | IrBreak
+  | IrContinue
+  | IrPass
+  | IrReturn;
+
+export interface IrExpressionStatement {
+  readonly kind: "expressionStatement";
+  readonly expression: IrExpression;
+  readonly span: SourceSpan;
+}
+
+export interface IrAssignment {
+  readonly kind: "assignment";
+  readonly target: IrAssignmentTarget;
+  readonly value: IrExpression;
+  readonly span: SourceSpan;
+}
+
+export interface IrVarDecl {
+  readonly kind: "varDecl";
+  readonly name: string;
+  readonly slot: number;
+  readonly type: IrType;
+  readonly container: ContainerTypeInfo;
+  readonly initializer: IrExpression | undefined;
+  readonly span: SourceSpan;
+}
+
+export interface IrConstDecl {
+  readonly kind: "constDecl";
+  readonly name: string;
+  readonly slot: number;
+  readonly type: IrType;
+  readonly container: ContainerTypeInfo;
+  readonly initializer: IrExpression;
+  readonly span: SourceSpan;
+}
+
+export interface IrIfBranch {
+  readonly condition: IrExpression;
+  readonly body: readonly IrStatement[];
+  readonly span: SourceSpan;
+}
+
+export interface IrIf {
+  readonly kind: "if";
+  readonly branches: readonly IrIfBranch[];
+  readonly elseBody: readonly IrStatement[] | undefined;
+  readonly span: SourceSpan;
+}
+
+export interface IrWhile {
+  readonly kind: "while";
+  readonly condition: IrExpression;
+  readonly body: readonly IrStatement[];
+  readonly span: SourceSpan;
+}
+
+export interface IrFor {
+  readonly kind: "for";
+  readonly variable: string;
+  readonly slot: number;
+  readonly variableType: IrType;
+  readonly container: ContainerTypeInfo;
+  readonly iterable: IrExpression;
+  readonly body: readonly IrStatement[];
+  readonly span: SourceSpan;
+}
+
+export interface IrBreak {
+  readonly kind: "break";
+  readonly span: SourceSpan;
+}
+
+export interface IrContinue {
+  readonly kind: "continue";
+  readonly span: SourceSpan;
+}
+
+export interface IrPass {
+  readonly kind: "pass";
+  readonly span: SourceSpan;
+}
+
+export interface IrReturn {
+  readonly kind: "return";
+  readonly value: IrExpression | undefined;
+  readonly span: SourceSpan;
+}
+
+export interface IrParam {
+  readonly name: string;
+  readonly slot: number;
+  readonly type: IrType;
+  readonly container: ContainerTypeInfo;
+  readonly defaultValue: IrExpression | undefined;
+  readonly span: SourceSpan;
+}
+
+export interface IrFunction {
+  readonly kind: "function";
+  readonly name: string;
+  readonly params: readonly IrParam[];
+  readonly returnType: IrType;
+  readonly body: readonly IrStatement[];
+  readonly span: SourceSpan;
+}
+
+export interface IrFunctionSignature {
+  readonly name: string;
+  readonly params: readonly IrParam[];
+  readonly returnType: IrType;
+  readonly span: SourceSpan;
+}
+
+export interface IrProgram {
+  readonly kind: "program";
+  readonly functions: readonly IrFunction[];
+  readonly statements: readonly IrStatement[];
+  readonly span: SourceSpan;
+}
+
+export const GLOBAL_BUILTINS: readonly string[] = ["print", "assert", "range", "str", "int", "float", "typeof"];
+
+interface Binding {
+  readonly slot: number;
+  readonly type: IrType;
+  readonly container: ContainerTypeInfo;
+  readonly constant: boolean;
+}
+
+interface ResolvedType {
+  readonly type: IrType;
+  readonly container: ContainerTypeInfo;
+}
+
+function isNumeric(type: IrType): boolean {
+  return type === "int" || type === "float";
+}
+
+function isPrimitive(type: IrType): boolean {
+  return type === "int" || type === "float" || type === "string" || type === "bool" || type === "null" || type === "variant";
+}
+
+function sameType(left: IrExpression, rightType: IrType, rightContainer: ContainerTypeInfo): boolean {
+  if (left.type !== rightType) {
+    return false;
+  }
+  if (rightType === "array") {
+    return left.container.elementType === rightContainer.elementType;
+  }
+  if (rightType === "dict") {
+    return left.container.keyType === rightContainer.keyType && left.container.valueType === rightContainer.valueType;
+  }
+  return true;
+}
+
+function hasValueReturn(body: readonly CstStatement[]): boolean {
+  for (const statement of body) {
+    switch (statement.kind) {
+      case "return":
+        if (statement.value !== undefined) {
+          return true;
+        }
+        break;
+      case "if":
+        if (hasValueReturn(statement.branches.flatMap((branch) => branch.body)) || (statement.elseBody !== undefined && hasValueReturn(statement.elseBody))) {
+          return true;
+        }
+        break;
+      case "while":
+      case "for":
+        if (hasValueReturn(statement.body)) {
+          return true;
+        }
+        break;
+    }
+  }
+  return false;
+}
+
+class LowerContext {
+  private readonly scopes: Map<string, Binding>[] = [new Map()];
+  private readonly signatures = new Map<string, IrFunctionSignature>();
+  private nextSlotId = 0;
+
+  private nextSlot(): number {
+    const slot = this.nextSlotId;
+    this.nextSlotId += 1;
+    return slot;
+  }
+
+  private pushScope(): void {
+    this.scopes.push(new Map());
+  }
+
+  private popScope(): void {
+    this.scopes.pop();
+  }
+
+  private bind(name: string, type: IrType, container: ContainerTypeInfo, constant: boolean, span: SourceSpan): Binding {
+    const scope = this.scopes[this.scopes.length - 1];
+    if (scope === undefined) {
+      throw new UnsupportedError("internal error: no active scope", span);
+    }
+    if (scope.has(name)) {
+      throw new UnsupportedError(`duplicate declaration of '${name}'`, span);
+    }
+    const binding: Binding = { slot: this.nextSlot(), type, container, constant };
+    scope.set(name, binding);
+    return binding;
+  }
+
+  private lookup(name: string, span: SourceSpan): Binding {
+    for (let index = this.scopes.length - 1; index >= 0; index -= 1) {
+      const scope = this.scopes[index];
+      const binding = scope?.get(name);
+      if (binding !== undefined) {
+        return binding;
+      }
+    }
+    throw new UnsupportedError(`unknown identifier '${name}'`, span);
+  }
+
+  private resolveType(annotation: TypeAnnotation | undefined, span: SourceSpan): ResolvedType {
+    if (annotation === undefined) {
+      throw new UnsupportedError("type annotation is required here", span);
+    }
+    switch (annotation.name) {
+      case "int":
+      case "float":
+      case "String":
+      case "bool":
+      case "null":
+      case "void":
+      case "Variant": {
+        const mapped: IrType =
+          annotation.name === "String" ? "string" : annotation.name === "Variant" ? "variant" : (annotation.name as IrType);
+        return { type: mapped, container: NO_CONTAINER };
+      }
+      case "Array": {
+        const element = annotation.args[0];
+        if (element === undefined || annotation.args.length !== 1) {
+          throw new UnsupportedError("Array needs exactly one element type", annotation.span);
+        }
+        const resolved = this.resolveType(element, annotation.span);
+        if (!isPrimitive(resolved.type) || resolved.type === "void") {
+          throw new UnsupportedError("nested typed arrays are not supported", annotation.span);
+        }
+        return { type: "array", container: { elementType: resolved.type, keyType: undefined, valueType: undefined } };
+      }
+      case "Dictionary": {
+        const key = annotation.args[0];
+        const value = annotation.args[1];
+        if (key === undefined || value === undefined || annotation.args.length !== 2) {
+          throw new UnsupportedError("Dictionary needs key and value types", annotation.span);
+        }
+        const resolvedKey = this.resolveType(key, annotation.span);
+        const resolvedValue = this.resolveType(value, annotation.span);
+        if (resolvedKey.type !== "int" && resolvedKey.type !== "string") {
+          throw new UnsupportedError("dictionary keys must be int or string", annotation.span);
+        }
+        if (!isPrimitive(resolvedValue.type) || resolvedValue.type === "void") {
+          throw new UnsupportedError("unsupported dictionary value type", annotation.span);
+        }
+        return {
+          type: "dict",
+          container: { elementType: undefined, keyType: resolvedKey.type, valueType: resolvedValue.type },
+        };
+      }
+      default:
+        throw new UnsupportedError(`unsupported type '${annotation.name}'`, annotation.span);
+    }
+  }
+
+  private coerce(value: IrExpression, target: ResolvedType, span: SourceSpan): IrExpression {
+    if (value.type === "void") {
+      throw new UnsupportedError("a void expression cannot be used as a value", span);
+    }
+    if (target.type === "variant" && value.type !== "variant") {
+      return { kind: "box", value, sourceType: value.type, type: "variant", container: NO_CONTAINER, span };
+    }
+    if (!sameType(value, target.type, target.container)) {
+      throw new UnsupportedError(`type mismatch: expected ${target.type}, got ${value.type}`, span);
+    }
+    return value;
+  }
+
+  registerFunctions(functions: readonly CstStatement[]): void {
+    for (const declaration of functions) {
+      if (declaration.kind !== "funcDecl") {
+        throw new UnsupportedError("only function declarations are allowed at class scope", declaration.span);
+      }
+      const params: IrParam[] = declaration.params.map((param: CstParam) => {
+        const resolved = this.resolveType(param.type, param.span);
+        const defaultValue = param.defaultValue === undefined ? undefined : this.coerce(this.lowerExpression(param.defaultValue), resolved, param.span);
+        return {
+          name: param.name,
+          slot: this.nextSlot(),
+          type: resolved.type,
+          container: resolved.container,
+          defaultValue,
+          span: param.span,
+        };
+      });
+      let returnType: IrType;
+      if (declaration.returnType !== undefined) {
+        returnType = this.resolveType(declaration.returnType, declaration.span).type;
+      } else if (hasValueReturn(declaration.body)) {
+        throw new UnsupportedError(`function '${declaration.name}' needs an explicit return type`, declaration.span);
+      } else {
+        returnType = "void";
+      }
+      this.signatures.set(declaration.name, { name: declaration.name, params, returnType, span: declaration.span });
+    }
+  }
+
+  private inferUnary(op: string, operand: IrExpression, span: SourceSpan): IrType {
+    if (operand.type === "variant") {
+      throw new UnsupportedError("unary operators on Variant are outside P2", span);
+    }
+    if (op === "not") {
+      if (operand.type !== "bool") {
+        throw new UnsupportedError("'not' requires a bool operand", span);
+      }
+      return "bool";
+    }
+    if (!isNumeric(operand.type)) {
+      throw new UnsupportedError(`unary '${op}' requires a numeric operand`, span);
+    }
+    return operand.type;
+  }
+
+  private inferBinary(op: string, left: IrExpression, right: IrExpression, span: SourceSpan): IrType {
+    if (left.type === "variant" || right.type === "variant") {
+      if (op === "+") {
+        return "variant";
+      }
+      throw new UnsupportedError("only '+' is supported for Variant in P2", span);
+    }
+    if (op === "and" || op === "or") {
+      if (left.type !== "bool" || right.type !== "bool") {
+        throw new UnsupportedError(`'${op}' requires bool operands`, span);
+      }
+      return "bool";
+    }
+    if (["==", "!=", "<", "<=", ">", ">="].includes(op)) {
+      const comparable = (isNumeric(left.type) && isNumeric(right.type)) || left.type === right.type;
+      if (!comparable) {
+        throw new UnsupportedError(`incompatible operands for '${op}'`, span);
+      }
+      return "bool";
+    }
+    if (op === "%") {
+      if (left.type !== "int" || right.type !== "int") {
+        throw new UnsupportedError("'%' requires int operands", span);
+      }
+      return "int";
+    }
+    if (op === "/") {
+      if (!isNumeric(left.type) || !isNumeric(right.type)) {
+        throw new UnsupportedError("'/' requires numeric operands", span);
+      }
+      return left.type === "int" && right.type === "int" ? "int" : "float";
+    }
+    if (["+", "-", "*"].includes(op)) {
+      if (op === "+" && left.type === "string" && right.type === "string") {
+        return "string";
+      }
+      if (!isNumeric(left.type) || !isNumeric(right.type)) {
+        throw new UnsupportedError(`'${op}' requires numeric operands`, span);
+      }
+      return left.type === "int" && right.type === "int" ? "int" : "float";
+    }
+    throw new UnsupportedError(`unsupported operator '${op}'`, span);
+  }
+
+  private indexResult(object: IrExpression, index: IrExpression, span: SourceSpan): ResolvedType {
+    if (object.type === "array") {
+      if (index.type !== "int") {
+        throw new UnsupportedError("array index must be int", span);
+      }
+      const elementType = object.container.elementType ?? "null";
+      return { type: elementType, container: NO_CONTAINER };
+    }
+    if (object.type === "dict") {
+      if (index.type !== object.container.keyType) {
+        throw new UnsupportedError("dictionary key type mismatch", span);
+      }
+      const valueType = object.container.valueType ?? "null";
+      return { type: valueType, container: NO_CONTAINER };
+    }
+    throw new UnsupportedError("indexing is only supported on Array and Dictionary", span);
+  }
+
+  private builtinResult(name: string, span: SourceSpan): ResolvedType {
+    switch (name) {
+      case "print":
+      case "assert":
+        return { type: "void", container: NO_CONTAINER };
+      case "range":
+        return { type: "array", container: { elementType: "int", keyType: undefined, valueType: undefined } };
+      case "str":
+        return { type: "string", container: NO_CONTAINER };
+      case "int":
+        return { type: "int", container: NO_CONTAINER };
+      case "float":
+        return { type: "float", container: NO_CONTAINER };
+      case "typeof":
+        return { type: "int", container: NO_CONTAINER };
+      default:
+        throw new UnsupportedError(`builtin '${name}' is not on the P3 whitelist`, span);
+    }
+  }
+
+  private memberCallResult(object: IrExpression, method: string, args: readonly IrExpression[], span: SourceSpan): ResolvedType {
+    if (object.type === "string") {
+      switch (method) {
+        case "length":
+          if (args.length !== 0) throw new UnsupportedError("String.length takes no arguments", span);
+          return { type: "int", container: NO_CONTAINER };
+        case "to_upper":
+        case "to_lower":
+          if (args.length !== 0) throw new UnsupportedError(`String.${method} takes no arguments`, span);
+          return { type: "string", container: NO_CONTAINER };
+        case "substr":
+          if (args.length < 1 || args.length > 2 || !args.every((argument) => argument.type === "int")) {
+            throw new UnsupportedError("String.substr expects one or two int arguments", span);
+          }
+          return { type: "string", container: NO_CONTAINER };
+        case "replace":
+          if (args.length !== 2 || !args.every((argument) => argument.type === "string")) {
+            throw new UnsupportedError("String.replace expects two String arguments", span);
+          }
+          return { type: "string", container: NO_CONTAINER };
+        case "find":
+          if (args.length !== 1 || args[0]?.type !== "string") {
+            throw new UnsupportedError("String.find expects one String argument", span);
+          }
+          return { type: "int", container: NO_CONTAINER };
+        case "contains":
+          if (args.length !== 1 || args[0]?.type !== "string") {
+            throw new UnsupportedError("String.contains expects one String argument", span);
+          }
+          return { type: "bool", container: NO_CONTAINER };
+        case "split":
+          if (args.length !== 1 || args[0]?.type !== "string") {
+            throw new UnsupportedError("String.split expects one String delimiter", span);
+          }
+          return { type: "array", container: { elementType: "string", keyType: undefined, valueType: undefined } };
+        default:
+          throw new UnsupportedError(`String method '${method}' is outside P3`, span);
+      }
+    }
+    if (object.type === "array") {
+      const elementType = object.container.elementType ?? "null";
+      const matchesElement = (): boolean => {
+        const argument = args[0];
+        return argument !== undefined && sameType(argument, elementType, NO_CONTAINER);
+      };
+      switch (method) {
+        case "append":
+          if (args.length !== 1 || !matchesElement()) {
+            throw new UnsupportedError("Array.append expects one element of the array type", span);
+          }
+          return { type: "void", container: NO_CONTAINER };
+        case "size":
+        case "clear":
+        case "sort":
+          if (args.length !== 0) throw new UnsupportedError(`Array.${method} takes no arguments`, span);
+          return { type: method === "size" ? "int" : "void", container: NO_CONTAINER };
+        case "has":
+        case "erase":
+          if (args.length !== 1 || !matchesElement()) {
+            throw new UnsupportedError(`Array.${method} expects one element of the array type`, span);
+          }
+          return { type: method === "has" ? "bool" : "void", container: NO_CONTAINER };
+        case "front":
+        case "back":
+        case "pop_back":
+          if (args.length !== 0) throw new UnsupportedError(`Array.${method} takes no arguments`, span);
+          return { type: elementType, container: NO_CONTAINER };
+        default:
+          throw new UnsupportedError(`Array method '${method}' is outside P3`, span);
+      }
+    }
+    if (object.type === "dict") {
+      const keyType = object.container.keyType ?? "null";
+      const valueType = object.container.valueType ?? "null";
+      const matchesKey = (): boolean => {
+        const argument = args[0];
+        return argument !== undefined && sameType(argument, keyType, NO_CONTAINER);
+      };
+      switch (method) {
+        case "keys":
+          if (args.length !== 0) throw new UnsupportedError("Dictionary.keys takes no arguments", span);
+          return { type: "array", container: { elementType: keyType, keyType: undefined, valueType: undefined } };
+        case "values":
+          if (args.length !== 0) throw new UnsupportedError("Dictionary.values takes no arguments", span);
+          return { type: "array", container: { elementType: valueType, keyType: undefined, valueType: undefined } };
+        case "has":
+          if (args.length !== 1 || !matchesKey()) {
+            throw new UnsupportedError("Dictionary.has expects one key", span);
+          }
+          return { type: "bool", container: NO_CONTAINER };
+        case "get":
+          if (args.length !== 1 || !matchesKey()) {
+            throw new UnsupportedError("Dictionary.get expects one key", span);
+          }
+          return { type: valueType, container: NO_CONTAINER };
+        case "erase":
+          if (args.length !== 1 || !matchesKey()) {
+            throw new UnsupportedError("Dictionary.erase expects one key", span);
+          }
+          return { type: "void", container: NO_CONTAINER };
+        case "size":
+          if (args.length !== 0) throw new UnsupportedError("Dictionary.size takes no arguments", span);
+          return { type: "int", container: NO_CONTAINER };
+        case "is_empty":
+          if (args.length !== 0) throw new UnsupportedError("Dictionary.is_empty takes no arguments", span);
+          return { type: "bool", container: NO_CONTAINER };
+        default:
+          throw new UnsupportedError(`Dictionary method '${method}' is outside P3`, span);
+      }
+    }
+    throw new UnsupportedError(`member calls on '${object.type}' are outside P3`, span);
+  }
+
+  lowerExpression(expression: CstExpression): IrExpression {
+    switch (expression.kind) {
+      case "intLiteral": {
+        const value = Number(expression.value);
+        if (!Number.isSafeInteger(value)) {
+          throw new UnsupportedError("integer literal is outside the safe range", expression.span);
+        }
+        return { kind: "intLiteral", value, type: "int", container: NO_CONTAINER, span: expression.span };
+      }
+      case "floatLiteral":
+        return { kind: "floatLiteral", value: Number(expression.value), type: "float", container: NO_CONTAINER, span: expression.span };
+      case "stringLiteral":
+        return { kind: "stringLiteral", value: expression.value, type: "string", container: NO_CONTAINER, span: expression.span };
+      case "boolLiteral":
+        return { kind: "boolLiteral", value: expression.value, type: "bool", container: NO_CONTAINER, span: expression.span };
+      case "nullLiteral":
+        return { kind: "nullLiteral", type: "null", container: NO_CONTAINER, span: expression.span };
+      case "identifier": {
+        const binding = this.lookup(expression.name, expression.span);
+        return {
+          kind: "variableRef",
+          name: expression.name,
+          slot: binding.slot,
+          type: binding.type,
+          container: binding.container,
+          span: expression.span,
+        };
+      }
+      case "call": {
+        if (expression.callee.kind !== "identifier") {
+          throw new UnsupportedError("only direct calls are supported", expression.span);
+        }
+        const name = expression.callee.name;
+        const args = expression.args.map((arg) => this.lowerExpression(arg));
+        const builtin = GLOBAL_BUILTINS.includes(name);
+        const signature = this.signatures.get(name);
+        if (!builtin && signature === undefined) {
+          throw new UnsupportedError(`unknown function '${name}'`, expression.span);
+        }
+        const result = builtin ? this.builtinResult(name, expression.span) : { type: signature?.returnType ?? "void", container: NO_CONTAINER };
+        return {
+          kind: "call",
+          callee: name,
+          args,
+          builtin,
+          type: result.type,
+          container: result.container,
+          span: expression.span,
+        };
+      }
+      case "arrayLiteral": {
+        const items = expression.items.map((item) => this.lowerExpression(item));
+        const first = items[0];
+        if (first === undefined) {
+          throw new UnsupportedError("empty array literals need a type annotation", expression.span);
+        }
+        if (!items.every((item) => item.type === first.type)) {
+          throw new UnsupportedError("array elements must have the same type", expression.span);
+        }
+        return {
+          kind: "arrayLiteral",
+          items,
+          type: "array",
+          container: { elementType: first.type, keyType: undefined, valueType: undefined },
+          span: expression.span,
+        };
+      }
+      case "dictLiteral": {
+        const entries = expression.entries.map((entry) => ({
+          key: this.lowerExpression(entry.key),
+          value: this.lowerExpression(entry.value),
+        }));
+        const first = entries[0];
+        if (first === undefined) {
+          throw new UnsupportedError("empty dictionary literals need a type annotation", expression.span);
+        }
+        if (!entries.every((entry) => entry.key.type === first.key.type && entry.value.type === first.value.type)) {
+          throw new UnsupportedError("dictionary entries must have uniform key/value types", expression.span);
+        }
+        return {
+          kind: "dictLiteral",
+          entries,
+          type: "dict",
+          container: { elementType: undefined, keyType: first.key.type, valueType: first.value.type },
+          span: expression.span,
+        };
+      }
+      case "index": {
+        const object = this.lowerExpression(expression.object);
+        const index = this.lowerExpression(expression.index);
+        const resolved = this.indexResult(object, index, expression.span);
+        return { kind: "index", object, index, type: resolved.type, container: resolved.container, span: expression.span };
+      }
+      case "memberCall": {
+        const object = this.lowerExpression(expression.object);
+        const args = expression.args.map((arg) => this.lowerExpression(arg));
+        const result = this.memberCallResult(object, expression.method, args, expression.span);
+        return {
+          kind: "memberCall",
+          object,
+          method: expression.method,
+          args,
+          type: result.type,
+          container: result.container,
+          span: expression.span,
+        };
+      }
+      case "unary": {
+        const operand = this.lowerExpression(expression.operand);
+        const type = this.inferUnary(expression.op, operand, expression.span);
+        return { kind: "unary", op: expression.op, operand, type, container: NO_CONTAINER, span: expression.span };
+      }
+      case "binary": {
+        const left = this.lowerExpression(expression.left);
+        const right = this.lowerExpression(expression.right);
+        const type = this.inferBinary(expression.op, left, right, expression.span);
+        return { kind: "binary", op: expression.op, left, right, type, container: NO_CONTAINER, span: expression.span };
+      }
+      case "ternary": {
+        const condition = this.lowerExpression(expression.condition);
+        if (condition.type !== "bool") {
+          throw new UnsupportedError("ternary condition must be bool", condition.span);
+        }
+        const whenTrue = this.lowerExpression(expression.whenTrue);
+        const whenFalse = this.lowerExpression(expression.whenFalse);
+        if (!sameType(whenTrue, whenFalse.type, whenFalse.container)) {
+          throw new UnsupportedError("ternary branches must have the same type", expression.span);
+        }
+        return {
+          kind: "ternary",
+          condition,
+          whenTrue,
+          whenFalse,
+          type: whenTrue.type,
+          container: whenTrue.container,
+          span: expression.span,
+        };
+      }
+    }
+  }
+
+  private lowerStatements(statements: readonly CstStatement[], returnType: IrType | undefined, loopDepth: number): readonly IrStatement[] {
+    const result: IrStatement[] = [];
+    for (const statement of statements) {
+      switch (statement.kind) {
+        case "varDecl": {
+          const initializer = statement.initializer === undefined ? undefined : this.lowerExpression(statement.initializer);
+          let resolved: ResolvedType;
+          if (statement.type !== undefined) {
+            resolved = this.resolveType(statement.type, statement.span);
+          } else if (initializer !== undefined) {
+            resolved = { type: initializer.type, container: initializer.container };
+          } else {
+            throw new UnsupportedError("variable needs a type or initializer", statement.span);
+          }
+          const coerced = initializer === undefined ? undefined : this.coerce(initializer, resolved, statement.span);
+          const binding = this.bind(statement.name, resolved.type, resolved.container, false, statement.span);
+          result.push({
+            kind: "varDecl",
+            name: statement.name,
+            slot: binding.slot,
+            type: resolved.type,
+            container: resolved.container,
+            initializer: coerced,
+            span: statement.span,
+          });
+          break;
+        }
+        case "constDecl": {
+          const raw = this.lowerExpression(statement.initializer);
+          const initializer = this.coerce(raw, { type: raw.type, container: raw.container }, statement.span);
+          const binding = this.bind(statement.name, initializer.type, initializer.container, true, statement.span);
+          result.push({
+            kind: "constDecl",
+            name: statement.name,
+            slot: binding.slot,
+            type: initializer.type,
+            container: initializer.container,
+            initializer,
+            span: statement.span,
+          });
+          break;
+        }
+        case "assignment": {
+          let target: IrAssignmentTarget;
+          let targetType: ResolvedType;
+          if (statement.target.kind === "identifier") {
+            const binding = this.lookup(statement.target.name, statement.span);
+            if (binding.constant) {
+              throw new UnsupportedError(`cannot assign to const '${statement.target.name}'`, statement.span);
+            }
+            target = { kind: "variable", name: statement.target.name, slot: binding.slot };
+            targetType = { type: binding.type, container: binding.container };
+          } else {
+            const object = this.lowerExpression(statement.target.object);
+            const index = this.lowerExpression(statement.target.index);
+            target = { kind: "index", object, index };
+            targetType = this.indexResult(object, index, statement.span);
+          }
+          const value = this.coerce(this.lowerExpression(statement.value), targetType, statement.span);
+          result.push({ kind: "assignment", target, value, span: statement.span });
+          break;
+        }
+        case "expressionStatement":
+          result.push({ kind: "expressionStatement", expression: this.lowerExpression(statement.expression), span: statement.span });
+          break;
+        case "if": {
+          const branches = statement.branches.map((branch) => {
+            const condition = this.lowerExpression(branch.condition);
+            if (condition.type !== "bool") {
+              throw new UnsupportedError("if condition must be bool", condition.span);
+            }
+            this.pushScope();
+            const body = this.lowerStatements(branch.body, returnType, loopDepth);
+            this.popScope();
+            return { condition, body, span: branch.span };
+          });
+          let elseBody: readonly IrStatement[] | undefined;
+          if (statement.elseBody !== undefined) {
+            this.pushScope();
+            elseBody = this.lowerStatements(statement.elseBody, returnType, loopDepth);
+            this.popScope();
+          }
+          result.push({ kind: "if", branches, elseBody, span: statement.span });
+          break;
+        }
+        case "while": {
+          const condition = this.lowerExpression(statement.condition);
+          if (condition.type !== "bool") {
+            throw new UnsupportedError("while condition must be bool", condition.span);
+          }
+          this.pushScope();
+          const body = this.lowerStatements(statement.body, returnType, loopDepth + 1);
+          this.popScope();
+          result.push({ kind: "while", condition, body, span: statement.span });
+          break;
+        }
+        case "for": {
+          const iterable = this.lowerExpression(statement.iterable);
+          let variableType: IrType;
+          let container = NO_CONTAINER;
+          if (iterable.type === "int") {
+            variableType = "int";
+          } else if (iterable.type === "array") {
+            variableType = iterable.container.elementType ?? "null";
+          } else if (iterable.type === "dict") {
+            variableType = iterable.container.keyType ?? "null";
+          } else {
+            throw new UnsupportedError("for requires an int, Array or Dictionary", iterable.span);
+          }
+          this.pushScope();
+          const binding = this.bind(statement.variable, variableType, container, false, statement.span);
+          const body = this.lowerStatements(statement.body, returnType, loopDepth + 1);
+          this.popScope();
+          result.push({
+            kind: "for",
+            variable: statement.variable,
+            slot: binding.slot,
+            variableType,
+            container,
+            iterable,
+            body,
+            span: statement.span,
+          });
+          break;
+        }
+        case "break":
+          if (loopDepth === 0) {
+            throw new UnsupportedError("break outside a loop", statement.span);
+          }
+          result.push({ kind: "break", span: statement.span });
+          break;
+        case "continue":
+          if (loopDepth === 0) {
+            throw new UnsupportedError("continue outside a loop", statement.span);
+          }
+          result.push({ kind: "continue", span: statement.span });
+          break;
+        case "pass":
+          result.push({ kind: "pass", span: statement.span });
+          break;
+        case "return": {
+          if (returnType === undefined) {
+            throw new UnsupportedError("return outside a function", statement.span);
+          }
+          const raw = statement.value === undefined ? undefined : this.lowerExpression(statement.value);
+          if (returnType === "void" && raw !== undefined) {
+            throw new UnsupportedError("void function cannot return a value", statement.span);
+          }
+          if (returnType !== "void" && raw === undefined) {
+            throw new UnsupportedError("non-void function must return a value", statement.span);
+          }
+          const value = raw === undefined ? undefined : this.coerce(raw, { type: returnType, container: NO_CONTAINER }, statement.span);
+          result.push({ kind: "return", value, span: statement.span });
+          break;
+        }
+        case "funcDecl":
+          throw new UnsupportedError("nested function definitions are outside P1", statement.span);
+      }
+    }
+    return result;
+  }
+
+  lowerFunction(declaration: Extract<CstStatement, { kind: "funcDecl" }>): IrFunction {
+    const signature = this.signatures.get(declaration.name);
+    if (signature === undefined) {
+      throw new UnsupportedError(`missing signature for '${declaration.name}'`, declaration.span);
+    }
+    this.pushScope();
+    for (const param of signature.params) {
+      this.bind(param.name, param.type, param.container, false, param.span);
+    }
+    const body = this.lowerStatements(declaration.body, signature.returnType, 0);
+    this.popScope();
+    return {
+      kind: "function",
+      name: declaration.name,
+      params: signature.params,
+      returnType: signature.returnType,
+      body,
+      span: declaration.span,
+    };
+  }
+
+  lowerProgram(sourceFile: CstSourceFile): IrProgram {
+    this.registerFunctions(sourceFile.functions);
+    const functions = sourceFile.functions.map((declaration) => this.lowerFunction(declaration));
+    const statements = this.lowerStatements(sourceFile.statements, undefined, 0);
+    return { kind: "program", functions, statements, span: sourceFile.span };
+  }
+}
+
+export function lower(sourceFile: CstSourceFile): IrProgram {
+  return new LowerContext().lowerProgram(sourceFile);
+}
+
+export function functionSignature(program: IrProgram, name: string): IrFunctionSignature | undefined {
+  const found = program.functions.find((declaration) => declaration.name === name);
+  return found === undefined ? undefined : { name: found.name, params: found.params, returnType: found.returnType, span: found.span };
+}

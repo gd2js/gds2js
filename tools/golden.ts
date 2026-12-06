@@ -1,0 +1,362 @@
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import ts from "typescript";
+import { compileGd } from "@gds2js/cli";
+import { HOST_NEWLINE, type Host } from "@gds2js/runtime";
+import { readGodotBinary, requireGodotBinary, verifyGodotVersion } from "./pin.ts";
+
+const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const casesRoot = path.join(projectRoot, "cases");
+const buildRoot = path.join(projectRoot, "tmp", "build");
+
+const GODOT_BANNER = /^Godot Engine v[^\r\n]*\r?\n\r?\n/;
+const GODOT_CONFIG_PARSE_ERROR =
+  /^ERROR: ConfigFile parse error at [^\r\n]*\r?\n {3}at: _parse \(core\/io\/config_file\.cpp:\d+\)\r?\n/gm;
+
+interface CaseMeta {
+  readonly id: string;
+  readonly status: string;
+  readonly expectedReject: boolean;
+  readonly expectedExitCode: number;
+  readonly expectedStderr: string;
+  readonly features: readonly string[];
+}
+
+interface GodotRun {
+  readonly exitCode: number;
+  readonly stdout: Buffer;
+  readonly stderr: string;
+  readonly version: string;
+  readonly rawStdout: Buffer;
+  readonly rawStderr: Buffer;
+}
+
+export interface CaseCheck {
+  readonly id: string;
+  readonly godot: "pass" | "skip" | "fail";
+  readonly compile: "pass" | "fail";
+  readonly run: "pass" | "fail";
+  readonly content: "pass" | "skip" | "fail";
+  readonly errors: readonly string[];
+}
+
+export interface CheckSummary {
+  readonly cases: readonly CaseCheck[];
+  readonly allPass: boolean;
+}
+
+function toBuffer(value: Buffer | string | null): Buffer {
+  if (value === null) {
+    return Buffer.alloc(0);
+  }
+  return Buffer.isBuffer(value) ? value : Buffer.from(value, "utf8");
+}
+
+function normalizeStdout(raw: Buffer): Buffer {
+  return Buffer.from(raw.toString("utf8").replace(GODOT_BANNER, ""), "utf8");
+}
+
+function normalizeStderr(raw: Buffer): string {
+  return raw.toString("utf8").replace(GODOT_CONFIG_PARSE_ERROR, "");
+}
+
+function parseMeta(raw: string): CaseMeta {
+  const parsed: unknown = JSON.parse(raw);
+  if (typeof parsed !== "object" || parsed === null) {
+    throw new Error("meta.json must be an object");
+  }
+  const record = parsed as Record<string, unknown>;
+  if (typeof record.id !== "string") throw new Error("meta.json.id must be a string");
+  if (typeof record.status !== "string") throw new Error("meta.json.status must be a string");
+  if (typeof record.expectedReject !== "boolean") throw new Error("meta.json.expectedReject must be a boolean");
+  if (typeof record.expectedExitCode !== "number") throw new Error("meta.json.expectedExitCode must be a number");
+  if (typeof record.expectedStderr !== "string") throw new Error("meta.json.expectedStderr must be a string");
+  const features: unknown = record.features;
+  if (!Array.isArray(features) || !features.every((item) => typeof item === "string")) {
+    throw new Error("meta.json.features must be a string array");
+  }
+  return {
+    id: record.id,
+    status: record.status,
+    expectedReject: record.expectedReject,
+    expectedExitCode: record.expectedExitCode,
+    expectedStderr: record.expectedStderr,
+    features,
+  };
+}
+
+function discoverCases(): readonly string[] {
+  return readdirSync(casesRoot, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && existsSync(path.join(casesRoot, entry.name, "meta.json")))
+    .map((entry) => entry.name)
+    .sort();
+}
+
+function buildGodotWrapper(input: string): string {
+  const lines = input.replace(/\r\n?/g, "\n").split("\n");
+  const functionBlocks: string[] = [];
+  const bodyLines: string[] = [];
+  let index = 0;
+
+  while (index < lines.length) {
+    const line = lines[index] ?? "";
+    if (/^func[ \t]/.test(line)) {
+      const block: string[] = [line];
+      index += 1;
+      while (index < lines.length) {
+        const next = lines[index] ?? "";
+        if (next.startsWith("\t") || next.trim() === "") {
+          block.push(next);
+          index += 1;
+          continue;
+        }
+        break;
+      }
+      while (block.length > 0 && (block[block.length - 1] ?? "").trim() === "") {
+        block.pop();
+      }
+      functionBlocks.push(...block, "");
+      continue;
+    }
+    bodyLines.push(line);
+    index += 1;
+  }
+
+  while (bodyLines.length > 0 && (bodyLines[bodyLines.length - 1] ?? "").trim() === "") {
+    bodyLines.pop();
+  }
+
+  return [
+    "extends SceneTree",
+    "",
+    ...functionBlocks,
+    "func _initialize() -> void:",
+    ...bodyLines.map((line) => (line === "" ? "" : `\t${line}`)),
+    "\tquit()",
+    "",
+  ].join("\n");
+}
+
+function runGodot(caseDir: string, input: string): GodotRun {
+  const binary = requireGodotBinary();
+  const version = verifyGodotVersion(binary);
+  const genDir = path.join(caseDir, ".gen");
+  mkdirSync(genDir, { recursive: true });
+  const wrapperPath = path.join(genDir, "probe.gd");
+  writeFileSync(wrapperPath, buildGodotWrapper(input), "utf8");
+
+  const result = spawnSync(binary, ["--headless", "--script", wrapperPath], {
+    cwd: projectRoot,
+    maxBuffer: 8 * 1024 * 1024,
+    timeout: 30000,
+  });
+  if (result.error !== undefined) {
+    throw new Error(`cannot run Godot: ${result.error.message}`);
+  }
+  if (result.status === null) {
+    throw new Error(`Godot exited with signal ${String(result.signal)} while collecting ${caseDir}`);
+  }
+  const rawStdout = toBuffer(result.stdout);
+  const rawStderr = toBuffer(result.stderr);
+  writeFileSync(path.join(genDir, "raw-stdout.txt"), rawStdout);
+  writeFileSync(path.join(genDir, "raw-stderr.txt"), rawStderr);
+  writeFileSync(
+    path.join(genDir, "run.json"),
+    `${JSON.stringify(
+      {
+        version,
+        exitCode: result.status,
+        signal: result.signal,
+        stdoutBytes: rawStdout.length,
+        stderrBytes: rawStderr.length,
+      },
+      null,
+      2,
+    )}\n`,
+    "utf8",
+  );
+
+  return {
+    exitCode: result.status ?? -1,
+    stdout: normalizeStdout(rawStdout),
+    stderr: normalizeStderr(rawStderr),
+    version,
+    rawStdout,
+    rawStderr,
+  };
+}
+
+function typeCheckGenerated(file: string): readonly string[] {
+  const program = ts.createProgram([file], {
+    target: ts.ScriptTarget.ES2022,
+    module: ts.ModuleKind.NodeNext,
+    moduleResolution: ts.ModuleResolutionKind.NodeNext,
+    strict: true,
+    noEmit: true,
+    skipLibCheck: true,
+    allowImportingTsExtensions: true,
+    types: ["node"],
+    baseUrl: projectRoot,
+    paths: {
+      "@gds2js/runtime": ["packages/runtime/src/index.ts"],
+      "@gds2js/containers": ["packages/containers/src/index.ts"],
+    },
+  });
+  return ts.getPreEmitDiagnostics(program).map((diagnostic) => {
+    const message = ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n");
+    const start = diagnostic.start;
+    if (diagnostic.file !== undefined && start !== undefined) {
+      const position = diagnostic.file.getLineAndCharacterOfPosition(start);
+      return `${diagnostic.file.fileName}:${String(position.line + 1)}:${String(position.character + 1)}: ${message}`;
+    }
+    return `tsc: ${message}`;
+  });
+}
+
+function assertNoDynamicTypes(source: string): readonly string[] {
+  if (/\bany\b/.test(source) || /\bunknown\b/.test(source)) {
+    return ["generated TypeScript contains a bare any/unknown token"];
+  }
+  return [];
+}
+
+async function executeGenerated(file: string): Promise<Buffer> {
+  const collected: string[] = [];
+  const host: Host = {
+    print(line: string): void {
+      collected.push(line + HOST_NEWLINE);
+    },
+    eprint(line: string): void {
+      throw new Error(`unexpected eprint: ${line}`);
+    },
+  };
+  const module = (await import(pathToFileURL(file).href)) as { main?: (host: Host) => void };
+  if (typeof module.main !== "function") {
+    throw new Error("generated module does not export main(host)");
+  }
+  module.main(host);
+  return Buffer.from(collected.join(""), "utf8");
+}
+
+export async function runGenerate(): Promise<void> {
+  const binary = requireGodotBinary();
+  verifyGodotVersion(binary);
+  mkdirSync(buildRoot, { recursive: true });
+
+  for (const caseName of discoverCases()) {
+    const caseDir = path.join(casesRoot, caseName);
+    const meta = parseMeta(readFileSync(path.join(caseDir, "meta.json"), "utf8"));
+    if (meta.id !== caseName) {
+      throw new Error(`case id mismatch: directory ${caseName}, meta ${meta.id}`);
+    }
+    const input = readFileSync(path.join(caseDir, "input.gd"), "utf8");
+    const run = runGodot(caseDir, input);
+    if (run.exitCode !== meta.expectedExitCode) {
+      throw new Error(`${caseName}: Godot exit ${String(run.exitCode)}, expected ${String(meta.expectedExitCode)}`);
+    }
+    if (run.stderr !== meta.expectedStderr) {
+      throw new Error(`${caseName}: unexpected Godot stderr ${JSON.stringify(run.stderr)}`);
+    }
+    writeFileSync(path.join(caseDir, "golden.txt"), run.stdout);
+    console.log(`[generate] ${caseName}: ${String(run.stdout.length)} bytes, exit ${String(run.exitCode)}`);
+  }
+}
+
+export async function runCheck(): Promise<CheckSummary> {
+  mkdirSync(buildRoot, { recursive: true });
+  const godotBinary = readGodotBinary();
+  if (godotBinary !== undefined) {
+    verifyGodotVersion(godotBinary);
+  }
+
+  const checks: CaseCheck[] = [];
+  for (const caseName of discoverCases()) {
+    const caseDir = path.join(casesRoot, caseName);
+    const errors: string[] = [];
+    let godot: "pass" | "skip" | "fail" = "skip";
+    let compile: "pass" | "fail" = "fail";
+    let run: "pass" | "fail" = "fail";
+    let content: "pass" | "skip" | "fail" = "skip";
+
+    let golden: Buffer | undefined;
+    try {
+      golden = readFileSync(path.join(caseDir, "golden.txt"));
+    } catch (error: unknown) {
+      errors.push(`missing golden.txt: ${String(error)}`);
+    }
+
+    const meta = parseMeta(readFileSync(path.join(caseDir, "meta.json"), "utf8"));
+
+    if (godotBinary !== undefined && golden !== undefined) {
+      try {
+        const input = readFileSync(path.join(caseDir, "input.gd"), "utf8");
+        const godotRun = runGodot(caseDir, input);
+        if (godotRun.exitCode !== meta.expectedExitCode) {
+          errors.push(`Godot exit ${String(godotRun.exitCode)}, expected ${String(meta.expectedExitCode)}`);
+        } else if (godotRun.stderr !== meta.expectedStderr) {
+          errors.push(`Godot stderr ${JSON.stringify(godotRun.stderr)}, expected ${JSON.stringify(meta.expectedStderr)}`);
+        } else if (!godotRun.stdout.equals(golden)) {
+          errors.push("golden.txt drifted from the pinned Godot output");
+        } else {
+          godot = "pass";
+        }
+      } catch (error: unknown) {
+        errors.push(`Godot check failed: ${String(error)}`);
+      }
+    } else {
+      errors.push("GODOT_BIN is not set; Godot-backed content check is skipped, not passed");
+    }
+
+    try {
+      const input = readFileSync(path.join(caseDir, "input.gd"), "utf8");
+      const source = compileGd(input);
+      const generatedPath = path.join(buildRoot, `${caseName}.ts`);
+      writeFileSync(generatedPath, source, "utf8");
+      const diagnostics = [...typeCheckGenerated(generatedPath), ...assertNoDynamicTypes(source)];
+      if (diagnostics.length > 0) {
+        throw new Error(`tsc --strict failed:\n${diagnostics.join("\n")}`);
+      }
+      compile = "pass";
+      const actual = await executeGenerated(generatedPath);
+      run = "pass";
+      if (golden === undefined) {
+        errors.push("cannot compare content: golden.txt is missing");
+      } else if (!actual.equals(golden)) {
+        errors.push(`content mismatch: got ${JSON.stringify(actual.toString("utf8"))}, expected ${JSON.stringify(golden.toString("utf8"))}`);
+      } else if (godot === "pass") {
+        content = "pass";
+      }
+    } catch (error: unknown) {
+      errors.push(`compile/run check failed: ${String(error)}`);
+    }
+
+    checks.push({ id: caseName, godot, compile, run, content, errors });
+  }
+
+  return {
+    cases: checks,
+    allPass: checks.length > 0 && checks.every((check) => check.godot === "pass" && check.compile === "pass" && check.run === "pass" && check.content === "pass"),
+  };
+}
+
+function isDirectInvocation(): boolean {
+  const invoked = process.argv[1];
+  return invoked !== undefined && import.meta.url === pathToFileURL(invoked).href;
+}
+
+if (isDirectInvocation()) {
+  const command = process.argv[2] ?? "check";
+  if (command === "generate") {
+    await runGenerate();
+  } else if (command === "check") {
+    const summary = await runCheck();
+    console.log(JSON.stringify(summary, null, 2));
+    if (!summary.allPass) {
+      process.exitCode = 1;
+    }
+  } else {
+    throw new Error(`unknown golden command: ${command}`);
+  }
+}

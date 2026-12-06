@@ -1,0 +1,23 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "composite": false,
+    "declaration": false,
+    "emitDeclarationOnly": false,
+    "noEmit": true,
+    "types": ["node"]
+  },
+  "include": ["tools/**/*.ts", "vitest.config.ts", "tests/**/*.ts"],
+  "references": [
+    { "path": "./packages/common" },
+    { "path": "./packages/lexer" },
+    { "path": "./packages/parser" },
+    { "path": "./packages/ir" },
+    { "path": "./packages/analyze" },
+    { "path": "./packages/emit-ts" },
+    { "path": "./packages/runtime" },
+    { "path": "./packages/containers" },
+    { "path": "./packages/host-node" },
+    { "path": "./packages/cli" }
+  ]
+}

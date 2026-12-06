@@ -1,0 +1,18 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist-types",
+    "emitDeclarationOnly": true,
+    "noEmit": false
+  },
+  "include": ["src/**/*.ts"],
+  "references": [
+    { "path": "../common" },
+    { "path": "../lexer" },
+    { "path": "../parser" },
+    { "path": "../ir" },
+    { "path": "../analyze" },
+    { "path": "../emit-ts" }
+  ]
+}

@@ -2,9 +2,26 @@
 
 GDScript 4.x → TypeScript 的 AOT 编译器，附带宿主无关的运行时；产物可在浏览器中运行，也可交给 Scriptc 编译为原生二进制或 WebAssembly。
 
-当前阶段：**方案设计**。旧实现与历史已清零，尚未开始编码。
+当前阶段：**P3 内建函数与字符串已过门**。全局函数、String / Array / Dictionary 方法白名单与格式化差异台账均已落地，23 条 golden 用例逐字节通过。
 
 - [技术设计](docs/DESIGN.md) —— 范围、架构、类型映射、运行时与宿主边界、工具链、语义验证。
 - [开发路线图](docs/ROADMAP.md) —— 阶段划分、验收门、度量口径、未决问题。
+- [P0 验收报告](docs/P0-REPORT.md) —— 最小闭环与 scriptc 探针。
+- [P1 验收报告](docs/P1-REPORT.md) —— L0 覆盖与分层读数。
+- [P2 验收报告](docs/P2-REPORT.md) —— 类型与容器、int 边界台账、scriptc 结论。
+- [P3 验收报告](docs/P3-REPORT.md) —— 内建函数、方法白名单、格式化差异台账。
+
+## 本地命令
+
+需要先设置 `GODOT_BIN` 指向 `tools/pin.ts` 中 `GODOT_PIN` 指定的 Godot 版本；工具会在写盘和比对前校验。
+
+```bash
+pnpm install
+pnpm typecheck
+pnpm test
+pnpm golden:generate   # 从 Godot 重新生成 golden.txt
+pnpm golden:check      # 版本校验 + Godot 复核 + 产物执行 + 逐字节对账
+pnpm verify            # 阶段汇总 + scriptc coverage/build 探针
+```
 
 范围严格限定在 GDScript 4.x 基础语法与显式的通用 API（如 `FileAccess`、`OS`）；引擎相关模块（着色器、Node、mesh 等）不在计划内，越界特性以 `UnsupportedError` 明确拒绝。

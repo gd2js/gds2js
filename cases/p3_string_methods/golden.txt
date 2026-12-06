@@ -1,0 +1,8 @@
+5
+ABCBA
+abcba
+bcb
+AXcXa
+1
+true
+["a", "b", "c"]

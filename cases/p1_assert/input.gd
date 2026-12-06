@@ -1,0 +1,2 @@
+assert(true)
+print("after")

@@ -1,0 +1,8 @@
+{
+  "id": "p3_int",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": ["builtin", "int", "conversion"]
+}

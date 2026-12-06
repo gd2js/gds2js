@@ -1,0 +1,714 @@
+import { UnsupportedError } from "@gds2js/common";
+import type { ContainerTypeInfo, IrExpression, IrFunction, IrIndex, IrProgram, IrStatement, IrType } from "@gds2js/ir";
+
+const COMPARISON_OPS: readonly string[] = ["==", "!=", "<", "<=", ">", ">="];
+const EMPTY_CONTAINER: ContainerTypeInfo = { elementType: undefined, keyType: undefined, valueType: undefined };
+
+function emitType(type: IrType, _container: ContainerTypeInfo): string {
+  switch (type) {
+    case "int":
+    case "float":
+      return "number";
+    case "string":
+      return "string";
+    case "bool":
+      return "boolean";
+    case "null":
+      return "null";
+    case "void":
+      return "void";
+    case "variant":
+      return "Variant";
+    case "array":
+      return "GdArray";
+    case "dict":
+      return "GdDict";
+  }
+}
+
+function elementKind(type: IrType | undefined): string {
+  if (type === undefined) {
+    throw new UnsupportedError("container element kind is missing");
+  }
+  switch (type) {
+    case "int":
+      return "int";
+    case "float":
+      return "float";
+    case "string":
+      return "String";
+    case "bool":
+      return "bool";
+    case "null":
+      return "null";
+    case "variant":
+      return "Variant";
+    default:
+      throw new UnsupportedError(`unsupported container element type '${type}'`);
+  }
+}
+
+function asType(value: string, type: IrType, container: ContainerTypeInfo): string {
+  return `(${value} as ${emitType(type, container)})`;
+}
+
+function emitFloat(value: number): string {
+  return Number.isInteger(value) ? `${String(value)}.0` : String(value);
+}
+
+function emitBox(expression: IrExpression): string {
+  if (expression.kind !== "box") {
+    throw new UnsupportedError("expected a box expression", expression.span);
+  }
+  const value = emitExpression(expression.value);
+  switch (expression.sourceType) {
+    case "int":
+      return `variantInt(${value})`;
+    case "float":
+      return `variantFloat(${value})`;
+    case "string":
+      return `variantString(${value})`;
+    case "bool":
+      return `variantBool(${value})`;
+    case "null":
+      return "variantNull()";
+    case "variant":
+      return value;
+    default:
+      throw new UnsupportedError(`cannot box '${expression.sourceType}' into Variant`, expression.span);
+  }
+}
+
+function emitVariantOperand(expression: IrExpression): string {
+  return expression.type === "variant"
+    ? emitExpression(expression)
+    : emitBox({ kind: "box", value: expression, sourceType: expression.type, type: "variant", container: EMPTY_CONTAINER, span: expression.span });
+}
+
+function emitValueArgument(expression: IrExpression): string {
+  const value = emitExpression(expression);
+  switch (expression.type) {
+    case "int":
+      return `gdFormatInt(${value})`;
+    case "float":
+      return `gdFormatFloat(${value})`;
+    case "bool":
+      return `gdFormatBool(${value})`;
+    case "null":
+      return "gdFormatNull()";
+    case "string":
+      return value;
+    case "variant":
+      return `variantToPrint(${value})`;
+    case "array":
+    case "dict":
+      return `gdValueToPrint(${value})`;
+    case "void":
+      throw new UnsupportedError("cannot print a void value", expression.span);
+  }
+}
+
+const TYPE_CODES: Record<IrType, number> = {
+  int: 2,
+  float: 3,
+  string: 4,
+  bool: 1,
+  null: 0,
+  void: 0,
+  variant: 0,
+  array: 28,
+  dict: 27,
+};
+
+function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call" }>): string {
+  const args = expression.args;
+  switch (expression.callee) {
+    case "print":
+      return `gdPrint(host, [${args.map(emitValueArgument).join(", ")}])`;
+    case "assert": {
+      const argument = args[0];
+      if (argument === undefined) {
+        throw new UnsupportedError("assert is missing its argument", expression.span);
+      }
+      return `gdAssert(${emitExpression(argument)})`;
+    }
+    case "range": {
+      if (args.length < 1 || args.length > 3 || !args.every((argument) => argument.type === "int")) {
+        throw new UnsupportedError("range expects one to three int arguments", expression.span);
+      }
+      const emitted = args.map(emitExpression);
+      while (emitted.length < 3) {
+        emitted.push("undefined");
+      }
+      return `gdRange(${emitted.join(", ")})`;
+    }
+    case "str":
+      return args.length === 0 ? '""' : args.map(emitValueArgument).join(" + ");
+    case "int": {
+      const argument = args[0];
+      if (argument === undefined) {
+        throw new UnsupportedError("int is missing its argument", expression.span);
+      }
+      const value = emitExpression(argument);
+      switch (argument.type) {
+        case "int":
+          return value;
+        case "float":
+          return `gdIntFromFloat(${value})`;
+        case "string":
+          return `gdIntFromString(${value})`;
+        case "bool":
+          return `gdIntFromBool(${value})`;
+        default:
+          throw new UnsupportedError(`int() cannot take ${argument.type}`, expression.span);
+      }
+    }
+    case "float": {
+      const argument = args[0];
+      if (argument === undefined) {
+        throw new UnsupportedError("float is missing its argument", expression.span);
+      }
+      const value = emitExpression(argument);
+      switch (argument.type) {
+        case "int":
+          return `gdFloatFromInt(${value})`;
+        case "float":
+          return value;
+        case "string":
+          return `gdFloatFromString(${value})`;
+        case "bool":
+          return `gdFloatFromBool(${value})`;
+        default:
+          throw new UnsupportedError(`float() cannot take ${argument.type}`, expression.span);
+      }
+    }
+    case "typeof": {
+      const argument = args[0];
+      if (argument === undefined) {
+        throw new UnsupportedError("typeof is missing its argument", expression.span);
+      }
+      if (argument.type === "variant") {
+        return `variantTypeCode(${emitExpression(argument)})`;
+      }
+      return String(TYPE_CODES[argument.type]);
+    }
+    default:
+      throw new UnsupportedError(`cannot emit builtin '${expression.callee}'`, expression.span);
+  }
+}
+
+function emitMemberCall(expression: Extract<IrExpression, { kind: "memberCall" }>): string {
+  const object = emitExpression(expression.object);
+  const args = expression.args.map(emitExpression);
+  const first = args[0] ?? "";
+  const second = args[1] ?? "";
+  const method = expression.method;
+  if (expression.object.type === "string") {
+    switch (method) {
+      case "length":
+        return `${object}.length`;
+      case "to_upper":
+        return `gdStringUpper(${object})`;
+      case "to_lower":
+        return `gdStringLower(${object})`;
+      case "substr":
+        return `gdStringSubstr(${object}, ${first}, ${second === "" ? "-1" : second})`;
+      case "replace":
+        return `gdStringReplace(${object}, ${first}, ${second})`;
+      case "find":
+        return `gdStringFind(${object}, ${first})`;
+      case "contains":
+        return `gdStringContains(${object}, ${first})`;
+      case "split":
+        return `new GdArray(${object}.split(${first}), "String")`;
+    }
+  }
+  if (expression.object.type === "array") {
+    const emittedMethod = method === "pop_back" ? "popBack" : method;
+    if (["append", "size", "clear", "has", "front", "back", "erase", "sort", "popBack"].includes(emittedMethod)) {
+      const raw = `${object}.${emittedMethod}(${args.join(", ")})`;
+      return expression.type === "void" ? raw : asType(raw, expression.type, expression.container);
+    }
+  }
+  if (expression.object.type === "dict") {
+    const emittedMethod = method === "is_empty" ? "isEmpty" : method;
+    if (["keys", "has", "values", "size", "get", "erase", "isEmpty"].includes(emittedMethod)) {
+      const raw = `${object}.${emittedMethod}(${args.join(", ")})`;
+      if (method === "keys") {
+        return `new GdArray(${raw}, "${elementKind(expression.container.elementType)}")`;
+      }
+      return expression.type === "void" ? raw : asType(raw, expression.type, expression.container);
+    }
+  }
+  throw new UnsupportedError(`cannot emit method '${method}'`, expression.span);
+}
+
+function emitComparand(expression: IrExpression): string {
+  const value = emitExpression(expression);
+  if (expression.type === "int" || expression.type === "float") {
+    return `Number(${value})`;
+  }
+  return value;
+}
+
+function emitIndex(expression: IrIndex): string {
+  return asType(`${emitExpression(expression.object)}.get(${emitExpression(expression.index)})`, expression.type, expression.container);
+}
+
+function emitExpression(expression: IrExpression): string {
+  switch (expression.kind) {
+    case "intLiteral":
+      return String(expression.value);
+    case "floatLiteral":
+      return emitFloat(expression.value);
+    case "stringLiteral":
+      return JSON.stringify(expression.value);
+    case "boolLiteral":
+      return expression.value ? "true" : "false";
+    case "nullLiteral":
+      return "null";
+    case "variableRef":
+      return expression.name;
+    case "call":
+      return expression.builtin ? emitBuiltinCall(expression) : `${expression.callee}(host${expression.args.length === 0 ? "" : `, ${expression.args.map(emitExpression).join(", ")}`})`;
+    case "arrayLiteral":
+      return `new GdArray([${expression.items.map(emitExpression).join(", ")}], "${elementKind(expression.container.elementType)}")`;
+    case "dictLiteral": {
+      const entries = expression.entries.map((entry) => `[${emitExpression(entry.key)}, ${emitExpression(entry.value)}]`).join(", ");
+      return `new GdDict([${entries}], "${elementKind(expression.container.valueType)}")`;
+    }
+    case "index":
+      return emitIndex(expression);
+    case "memberCall":
+      return emitMemberCall(expression);
+    case "box":
+      return emitBox(expression);
+    case "unary": {
+      const operand = emitExpression(expression.operand);
+      if (expression.op === "not") {
+        return `(!${operand})`;
+      }
+      return `(${expression.op}${operand})`;
+    }
+    case "binary": {
+      if (expression.type === "variant") {
+        return `variantAdd(${emitVariantOperand(expression.left)}, ${emitVariantOperand(expression.right)})`;
+      }
+      if (COMPARISON_OPS.includes(expression.op)) {
+        const left = emitComparand(expression.left);
+        const right = emitComparand(expression.right);
+        const operator = expression.op === "==" ? "===" : expression.op === "!=" ? "!==" : expression.op;
+        return `(${left} ${operator} ${right})`;
+      }
+      const left = emitExpression(expression.left);
+      const right = emitExpression(expression.right);
+      if (expression.left.type === "int" && expression.right.type === "int") {
+        const helpers: Record<string, string> = { "+": "gdIntAdd", "-": "gdIntSub", "*": "gdIntMul", "/": "gdIntDiv" };
+        const helper = helpers[expression.op];
+        if (helper !== undefined) {
+          return `${helper}(${left}, ${right})`;
+        }
+      }
+      const operator = expression.op === "and" ? "&&" : expression.op === "or" ? "||" : expression.op;
+      return `(${left} ${operator} ${right})`;
+    }
+    case "ternary":
+      return `(${emitExpression(expression.condition)} ? ${emitExpression(expression.whenTrue)} : ${emitExpression(expression.whenFalse)})`;
+  }
+}
+
+function emitStatements(statements: readonly IrStatement[], indent: string): string[] {
+  const inner = `${indent}  `;
+  const lines: string[] = [];
+  for (const statement of statements) {
+    switch (statement.kind) {
+      case "expressionStatement":
+        lines.push(`${indent}${emitExpression(statement.expression)};`);
+        break;
+      case "varDecl":
+        lines.push(
+          statement.initializer === undefined
+            ? `${indent}let ${statement.name}: ${emitType(statement.type, statement.container)};`
+            : `${indent}let ${statement.name}: ${emitType(statement.type, statement.container)} = ${emitExpression(statement.initializer)};`,
+        );
+        break;
+      case "constDecl":
+        lines.push(`${indent}const ${statement.name}: ${emitType(statement.type, statement.container)} = ${emitExpression(statement.initializer)};`);
+        break;
+      case "assignment": {
+        const value = emitExpression(statement.value);
+        if (statement.target.kind === "variable") {
+          lines.push(`${indent}${statement.target.name} = ${value};`);
+        } else {
+          lines.push(`${indent}${emitExpression(statement.target.object)}.set(${emitExpression(statement.target.index)}, ${value});`);
+        }
+        break;
+      }
+      case "if": {
+        statement.branches.forEach((branch, index) => {
+          const keyword = index === 0 ? "if" : "else if";
+          lines.push(`${indent}${keyword} (${emitExpression(branch.condition)}) {`);
+          lines.push(...emitStatements(branch.body, inner));
+          lines.push(`${indent}}`);
+        });
+        if (statement.elseBody !== undefined) {
+          lines.push(`${indent}else {`);
+          lines.push(...emitStatements(statement.elseBody, inner));
+          lines.push(`${indent}}`);
+        }
+        break;
+      }
+      case "while":
+        lines.push(`${indent}while (${emitExpression(statement.condition)}) {`);
+        lines.push(...emitStatements(statement.body, inner));
+        lines.push(`${indent}}`);
+        break;
+      case "for": {
+        const iterable = emitExpression(statement.iterable);
+        if (statement.iterable.type === "int") {
+          lines.push(`${indent}for (let ${statement.variable} = 0; ${statement.variable} < (${iterable}); ${statement.variable}++) {`);
+        } else {
+          const raw = statement.iterable.type === "dict" ? `gdDictKeys(${iterable})` : `gdArrayValues(${iterable})`;
+          const cast = `(${raw} as readonly ${emitType(statement.variableType, statement.container)}[])`;
+          lines.push(`${indent}for (const ${statement.variable} of ${cast}) {`);
+        }
+        lines.push(...emitStatements(statement.body, inner));
+        lines.push(`${indent}}`);
+        break;
+      }
+      case "break":
+        lines.push(`${indent}break;`);
+        break;
+      case "continue":
+        lines.push(`${indent}continue;`);
+        break;
+      case "pass":
+        lines.push(`${indent}// pass`);
+        break;
+      case "return":
+        lines.push(statement.value === undefined ? `${indent}return;` : `${indent}return ${emitExpression(statement.value)};`);
+        break;
+    }
+  }
+  return lines;
+}
+
+function emitFunction(declaration: IrFunction): string[] {
+  const params = [
+    "host: Host",
+    ...declaration.params.map((param) => {
+      const base = `${param.name}: ${emitType(param.type, param.container)}`;
+      return param.defaultValue === undefined ? base : `${base} = ${emitExpression(param.defaultValue)}`;
+    }),
+  ];
+  return [
+    `function ${declaration.name}(${params.join(", ")}): ${emitType(declaration.returnType, EMPTY_CONTAINER)} {`,
+    ...emitStatements(declaration.body, "  "),
+    "}",
+    "",
+  ];
+}
+
+interface ImportSets {
+  readonly runtimeValues: Set<string>;
+  readonly runtimeTypes: Set<string>;
+  readonly containerValues: Set<string>;
+  readonly containerTypes: Set<string>;
+}
+
+function addTypeHelpers(type: IrType, container: ContainerTypeInfo, sets: ImportSets): void {
+  switch (type) {
+    case "variant":
+      sets.containerTypes.add("Variant");
+      return;
+    case "array":
+      if (!sets.containerValues.has("GdArray")) {
+        sets.containerTypes.add("GdArray");
+      }
+      if (container.elementType !== undefined) {
+        addTypeHelpers(container.elementType, EMPTY_CONTAINER, sets);
+      }
+      return;
+    case "dict":
+      if (!sets.containerValues.has("GdDict")) {
+        sets.containerTypes.add("GdDict");
+      }
+      if (container.keyType !== undefined) {
+        addTypeHelpers(container.keyType, EMPTY_CONTAINER, sets);
+      }
+      if (container.valueType !== undefined) {
+        addTypeHelpers(container.valueType, EMPTY_CONTAINER, sets);
+      }
+      return;
+    default:
+      return;
+  }
+}
+
+function addBoxHelper(sourceType: IrType, sets: ImportSets): void {
+  const helpers: Record<string, string> = {
+    int: "variantInt",
+    float: "variantFloat",
+    string: "variantString",
+    bool: "variantBool",
+    null: "variantNull",
+  };
+  const helper = helpers[sourceType];
+  if (helper !== undefined) {
+    sets.containerValues.add(helper);
+  }
+}
+
+function addValueArgumentHelpers(argument: IrExpression, sets: ImportSets): void {
+  switch (argument.type) {
+    case "int":
+      sets.runtimeValues.add("gdFormatInt");
+      break;
+    case "float":
+      sets.runtimeValues.add("gdFormatFloat");
+      break;
+    case "bool":
+      sets.runtimeValues.add("gdFormatBool");
+      break;
+    case "null":
+      sets.runtimeValues.add("gdFormatNull");
+      break;
+    case "variant":
+      sets.containerValues.add("variantToPrint");
+      break;
+    case "array":
+    case "dict":
+      sets.containerValues.add("gdValueToPrint");
+      break;
+    case "string":
+    case "void":
+      break;
+  }
+}
+
+function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): void {
+  switch (expression.kind) {
+    case "call":
+      for (const argument of expression.args) {
+        collectExpressionHelpers(argument, sets);
+      }
+      if (expression.builtin) {
+        switch (expression.callee) {
+          case "print":
+            sets.runtimeValues.add("gdPrint");
+            for (const argument of expression.args) {
+              addValueArgumentHelpers(argument, sets);
+            }
+            break;
+          case "str":
+            for (const argument of expression.args) {
+              addValueArgumentHelpers(argument, sets);
+            }
+            break;
+          case "assert":
+            sets.runtimeValues.add("gdAssert");
+            break;
+          case "range":
+            sets.containerValues.add("gdRange");
+            break;
+          case "int": {
+            const argument = expression.args[0];
+            if (argument?.type === "float") sets.runtimeValues.add("gdIntFromFloat");
+            if (argument?.type === "string") sets.runtimeValues.add("gdIntFromString");
+            if (argument?.type === "bool") sets.runtimeValues.add("gdIntFromBool");
+            break;
+          }
+          case "float": {
+            const argument = expression.args[0];
+            if (argument?.type === "int") sets.runtimeValues.add("gdFloatFromInt");
+            if (argument?.type === "string") sets.runtimeValues.add("gdFloatFromString");
+            if (argument?.type === "bool") sets.runtimeValues.add("gdFloatFromBool");
+            break;
+          }
+          case "typeof":
+            if (expression.args[0]?.type === "variant") sets.containerValues.add("variantTypeCode");
+            break;
+        }
+      }
+      break;
+    case "arrayLiteral":
+      sets.containerValues.add("GdArray");
+      for (const item of expression.items) {
+        collectExpressionHelpers(item, sets);
+      }
+      break;
+    case "dictLiteral":
+      sets.containerValues.add("GdDict");
+      for (const entry of expression.entries) {
+        collectExpressionHelpers(entry.key, sets);
+        collectExpressionHelpers(entry.value, sets);
+      }
+      break;
+    case "index":
+      addTypeHelpers(expression.type, expression.container, sets);
+      collectExpressionHelpers(expression.object, sets);
+      collectExpressionHelpers(expression.index, sets);
+      break;
+    case "memberCall":
+      collectExpressionHelpers(expression.object, sets);
+      for (const argument of expression.args) {
+        collectExpressionHelpers(argument, sets);
+      }
+      if (expression.object.type === "string") {
+        const helpers: Record<string, string> = {
+          to_upper: "gdStringUpper",
+          to_lower: "gdStringLower",
+          substr: "gdStringSubstr",
+          replace: "gdStringReplace",
+          find: "gdStringFind",
+          contains: "gdStringContains",
+        };
+        const helper = helpers[expression.method];
+        if (helper !== undefined) sets.runtimeValues.add(helper);
+        if (expression.method === "split") sets.containerValues.add("GdArray");
+      }
+      if (expression.object.type === "dict" && expression.method === "keys") {
+        sets.containerValues.add("GdArray");
+      }
+      const castMethods: readonly string[] = ["front", "back", "pop_back", "values", "get"];
+      if (castMethods.includes(expression.method)) {
+        addTypeHelpers(expression.type, expression.container, sets);
+      }
+      break;
+    case "box":
+      addBoxHelper(expression.sourceType, sets);
+      collectExpressionHelpers(expression.value, sets);
+      break;
+    case "unary":
+      collectExpressionHelpers(expression.operand, sets);
+      break;
+    case "binary":
+      if (expression.type === "variant") {
+        sets.containerValues.add("variantAdd");
+        for (const operand of [expression.left, expression.right]) {
+          if (operand.type !== "variant") {
+            addBoxHelper(operand.type, sets);
+          }
+          collectExpressionHelpers(operand, sets);
+        }
+      } else {
+        if (expression.left.type === "int" && expression.right.type === "int") {
+          const helpers: Record<string, string> = { "+": "gdIntAdd", "-": "gdIntSub", "*": "gdIntMul", "/": "gdIntDiv" };
+          const helper = helpers[expression.op];
+          if (helper !== undefined) {
+            sets.runtimeValues.add(helper);
+          }
+        }
+        collectExpressionHelpers(expression.left, sets);
+        collectExpressionHelpers(expression.right, sets);
+      }
+      break;
+    case "ternary":
+      collectExpressionHelpers(expression.condition, sets);
+      collectExpressionHelpers(expression.whenTrue, sets);
+      collectExpressionHelpers(expression.whenFalse, sets);
+      break;
+    case "intLiteral":
+    case "floatLiteral":
+    case "stringLiteral":
+    case "boolLiteral":
+    case "nullLiteral":
+    case "variableRef":
+      break;
+  }
+}
+
+function collectStatementHelpers(statements: readonly IrStatement[], sets: ImportSets): void {
+  for (const statement of statements) {
+    switch (statement.kind) {
+      case "expressionStatement":
+        collectExpressionHelpers(statement.expression, sets);
+        break;
+      case "assignment":
+        if (statement.target.kind === "index") {
+          collectExpressionHelpers(statement.target.object, sets);
+          collectExpressionHelpers(statement.target.index, sets);
+        }
+        collectExpressionHelpers(statement.value, sets);
+        break;
+      case "varDecl":
+      case "constDecl":
+        addTypeHelpers(statement.type, statement.container, sets);
+        if (statement.initializer !== undefined) {
+          collectExpressionHelpers(statement.initializer, sets);
+        }
+        break;
+      case "if":
+        for (const branch of statement.branches) {
+          collectExpressionHelpers(branch.condition, sets);
+          collectStatementHelpers(branch.body, sets);
+        }
+        if (statement.elseBody !== undefined) {
+          collectStatementHelpers(statement.elseBody, sets);
+        }
+        break;
+      case "while":
+        collectExpressionHelpers(statement.condition, sets);
+        collectStatementHelpers(statement.body, sets);
+        break;
+      case "for":
+        addTypeHelpers(statement.variableType, statement.container, sets);
+        collectExpressionHelpers(statement.iterable, sets);
+        if (statement.iterable.type === "array") {
+          sets.containerValues.add("gdArrayValues");
+        } else if (statement.iterable.type === "dict") {
+          sets.containerValues.add("gdDictKeys");
+        }
+        collectStatementHelpers(statement.body, sets);
+        break;
+      case "return":
+        if (statement.value !== undefined) {
+          collectExpressionHelpers(statement.value, sets);
+        }
+        break;
+      case "break":
+      case "continue":
+      case "pass":
+        break;
+    }
+  }
+}
+
+function importClause(values: Set<string>, types: Set<string>): string {
+  const valueNames = [...values].sort();
+  const typeNames = [...types].filter((name) => !values.has(name)).sort().map((name) => `type ${name}`);
+  return [...valueNames, ...typeNames].join(", ");
+}
+
+export function emitTypeScript(program: IrProgram): string {
+  const functions = program.functions.flatMap(emitFunction);
+  const sets: ImportSets = {
+    runtimeValues: new Set<string>(),
+    runtimeTypes: new Set<string>(["Host"]),
+    containerValues: new Set<string>(),
+    containerTypes: new Set<string>(),
+  };
+  for (const declaration of program.functions) {
+    addTypeHelpers(declaration.returnType, EMPTY_CONTAINER, sets);
+    for (const param of declaration.params) {
+      addTypeHelpers(param.type, param.container, sets);
+    }
+    collectStatementHelpers(declaration.body, sets);
+  }
+  collectStatementHelpers(program.statements, sets);
+
+  const runtimeImport = `import { ${importClause(sets.runtimeValues, sets.runtimeTypes)} } from "@gds2js/runtime";`;
+  const containerClause = importClause(sets.containerValues, sets.containerTypes);
+  const containerImport = containerClause === "" ? [] : [`import { ${containerClause} } from "@gds2js/containers";`];
+  return [
+    "// generated by gds2js; do not edit",
+    runtimeImport,
+    ...containerImport,
+    "",
+    ...functions,
+    "export function main(host: Host): void {",
+    ...emitStatements(program.statements, "  "),
+    "}",
+    "",
+  ].join("\n");
+}

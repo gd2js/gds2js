@@ -1,0 +1,177 @@
+import { UnsupportedError } from "@gds2js/common";
+import { functionSignature, type IrExpression, type IrProgram, type IrStatement } from "@gds2js/ir";
+
+function checkExpression(expression: IrExpression, program: IrProgram): void {
+  switch (expression.kind) {
+    case "intLiteral":
+    case "floatLiteral":
+    case "stringLiteral":
+    case "boolLiteral":
+    case "nullLiteral":
+    case "variableRef":
+      return;
+    case "arrayLiteral":
+      for (const item of expression.items) {
+        checkExpression(item, program);
+      }
+      return;
+    case "dictLiteral":
+      for (const entry of expression.entries) {
+        checkExpression(entry.key, program);
+        checkExpression(entry.value, program);
+      }
+      return;
+    case "index":
+      checkExpression(expression.object, program);
+      checkExpression(expression.index, program);
+      return;
+    case "memberCall": {
+      checkExpression(expression.object, program);
+      for (const argument of expression.args) {
+        checkExpression(argument, program);
+      }
+      const allowed: readonly string[] =
+        expression.object.type === "string"
+          ? ["length", "to_upper", "to_lower", "substr", "replace", "find", "contains", "split"]
+          : expression.object.type === "array"
+            ? ["append", "size", "clear", "has", "front", "back", "erase", "sort", "pop_back"]
+            : expression.object.type === "dict"
+              ? ["keys", "has", "values", "size", "get", "erase", "is_empty"]
+              : [];
+      if (!allowed.includes(expression.method)) {
+        throw new UnsupportedError(`method '${expression.method}' is not on the P3 whitelist`, expression.span);
+      }
+      return;
+    }
+    case "box":
+      checkExpression(expression.value, program);
+      return;
+    case "unary":
+      checkExpression(expression.operand, program);
+      return;
+    case "binary":
+      checkExpression(expression.left, program);
+      checkExpression(expression.right, program);
+      return;
+    case "ternary":
+      checkExpression(expression.condition, program);
+      checkExpression(expression.whenTrue, program);
+      checkExpression(expression.whenFalse, program);
+      return;
+    case "call": {
+      if (expression.builtin) {
+        switch (expression.callee) {
+          case "assert": {
+            const argument = expression.args[0];
+            if (expression.args.length !== 1 || argument?.type !== "bool") {
+              throw new UnsupportedError("assert expects exactly one bool argument", expression.span);
+            }
+            break;
+          }
+          case "print":
+          case "str":
+            if (expression.args.some((argument) => argument.type === "void")) {
+              throw new UnsupportedError(`${expression.callee} cannot take a void value`, expression.span);
+            }
+            break;
+          case "range":
+            if (expression.args.length < 1 || expression.args.length > 3 || expression.args.some((argument) => argument.type !== "int")) {
+              throw new UnsupportedError("range expects one to three int arguments", expression.span);
+            }
+            break;
+          case "int":
+          case "float": {
+            const argument = expression.args[0];
+            const convertible = argument !== undefined && ["int", "float", "string", "bool"].includes(argument.type);
+            if (expression.args.length !== 1 || !convertible) {
+              throw new UnsupportedError(`${expression.callee} expects one int, float, String or bool argument`, expression.span);
+            }
+            break;
+          }
+          case "typeof": {
+            const argument = expression.args[0];
+            if (expression.args.length !== 1 || argument === undefined || argument.type === "void") {
+              throw new UnsupportedError("typeof expects one value argument", expression.span);
+            }
+            break;
+          }
+          default:
+            throw new UnsupportedError(`builtin '${expression.callee}' is not on the P3 whitelist`, expression.span);
+        }
+      } else {
+        const signature = functionSignature(program, expression.callee);
+        if (signature === undefined) {
+          throw new UnsupportedError(`unknown function '${expression.callee}'`, expression.span);
+        }
+        const required = signature.params.filter((param) => param.defaultValue === undefined).length;
+        if (expression.args.length < required || expression.args.length > signature.params.length) {
+          throw new UnsupportedError(
+            `function '${expression.callee}' expects ${String(required)}-${String(signature.params.length)} arguments, got ${String(expression.args.length)}`,
+            expression.span,
+          );
+        }
+      }
+      for (const argument of expression.args) {
+        checkExpression(argument, program);
+      }
+      return;
+    }
+  }
+}
+
+function checkStatements(statements: readonly IrStatement[], program: IrProgram): void {
+  for (const statement of statements) {
+    switch (statement.kind) {
+      case "expressionStatement":
+        checkExpression(statement.expression, program);
+        break;
+      case "assignment":
+        if (statement.target.kind === "index") {
+          checkExpression(statement.target.object, program);
+          checkExpression(statement.target.index, program);
+        }
+        checkExpression(statement.value, program);
+        break;
+      case "varDecl":
+      case "constDecl":
+        if (statement.initializer !== undefined) {
+          checkExpression(statement.initializer, program);
+        }
+        break;
+      case "if":
+        for (const branch of statement.branches) {
+          checkExpression(branch.condition, program);
+          checkStatements(branch.body, program);
+        }
+        if (statement.elseBody !== undefined) {
+          checkStatements(statement.elseBody, program);
+        }
+        break;
+      case "while":
+        checkExpression(statement.condition, program);
+        checkStatements(statement.body, program);
+        break;
+      case "for":
+        checkExpression(statement.iterable, program);
+        checkStatements(statement.body, program);
+        break;
+      case "return":
+        if (statement.value !== undefined) {
+          checkExpression(statement.value, program);
+        }
+        break;
+      case "break":
+      case "continue":
+      case "pass":
+        break;
+    }
+  }
+}
+
+export function analyze(program: IrProgram): IrProgram {
+  for (const declaration of program.functions) {
+    checkStatements(declaration.body, program);
+  }
+  checkStatements(program.statements, program);
+  return program;
+}
