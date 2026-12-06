@@ -186,30 +186,105 @@ function discoverCases(): readonly string[] {
     .sort();
 }
 
+function readCaseSources(caseDir: string): readonly string[] {
+  const depsDir = path.join(caseDir, "deps");
+  const deps = existsSync(depsDir)
+    ? readdirSync(depsDir, { withFileTypes: true })
+        .filter((entry) => entry.isFile() && entry.name.endsWith(".gd"))
+        .map((entry) => entry.name)
+        .sort()
+    : [];
+  return [
+    ...deps.map((name) => readFileSync(path.join(depsDir, name), "utf8")),
+    readFileSync(path.join(caseDir, "input.gd"), "utf8"),
+  ];
+}
+
+function transformClassFile(source: string): string {
+  const lines = source.replace(/\r\n?/g, "\n").split("\n");
+  let className: string | undefined;
+  let extendsName: string | undefined;
+  const body: string[] = [];
+  for (const line of lines) {
+    const classMatch = /^class_name\s+([A-Za-z_][A-Za-z0-9_]*)/.exec(line);
+    const extendsMatch = /^extends\s+([A-Za-z_][A-Za-z0-9_]*)/.exec(line);
+    if (classMatch !== null) {
+      className = classMatch[1];
+      continue;
+    }
+    if (extendsMatch !== null) {
+      extendsName = extendsMatch[1];
+      continue;
+    }
+    body.push(line);
+  }
+  if (className === undefined) {
+    throw new Error("dependency file is missing class_name");
+  }
+  const header = extendsName === undefined ? `class ${className}:` : `class ${className} extends ${extendsName}:`;
+  const indented = body.map((line) => (line === "" ? "" : `\t${line}`));
+  return [header, ...indented].join("\n");
+}
+
+function readGodotSource(caseDir: string): string {
+  const depsDir = path.join(caseDir, "deps");
+  const deps = existsSync(depsDir)
+    ? readdirSync(depsDir, { withFileTypes: true })
+        .filter((entry) => entry.isFile() && entry.name.endsWith(".gd"))
+        .map((entry) => entry.name)
+        .sort()
+    : [];
+  return [
+    ...deps.map((name) => transformClassFile(readFileSync(path.join(depsDir, name), "utf8"))),
+    readFileSync(path.join(caseDir, "input.gd"), "utf8"),
+  ].join("\n");
+}
+
 function buildGodotWrapper(input: string): string {
   const lines = input.replace(/\r\n?/g, "\n").split("\n");
+  const enumBlocks: string[] = [];
+  const classBlocks: string[] = [];
   const functionBlocks: string[] = [];
   const bodyLines: string[] = [];
   let index = 0;
+  const takeBlock = (): string[] => {
+    const block: string[] = [];
+    const first = lines[index] ?? "";
+    block.push(first);
+    index += 1;
+    while (index < lines.length) {
+      const next = lines[index] ?? "";
+      if (next.startsWith("\t") || next.trim() === "") {
+        block.push(next);
+        index += 1;
+        continue;
+      }
+      break;
+    }
+    while (block.length > 0 && (block[block.length - 1] ?? "").trim() === "") {
+      block.pop();
+    }
+    return block;
+  };
 
   while (index < lines.length) {
     const line = lines[index] ?? "";
+    if (/^class[ \t]/.test(line)) {
+      classBlocks.push(...takeBlock(), "");
+      continue;
+    }
     if (/^func[ \t]/.test(line)) {
+      functionBlocks.push(...takeBlock(), "");
+      continue;
+    }
+    if (/^enum[ \t]/.test(line)) {
       const block: string[] = [line];
       index += 1;
-      while (index < lines.length) {
-        const next = lines[index] ?? "";
-        if (next.startsWith("\t") || next.trim() === "") {
-          block.push(next);
-          index += 1;
-          continue;
-        }
-        break;
+      while (!block[block.length - 1]?.includes("}") && index < lines.length) {
+        block.push(lines[index] ?? "");
+        index += 1;
       }
-      while (block.length > 0 && (block[block.length - 1] ?? "").trim() === "") {
-        block.pop();
-      }
-      functionBlocks.push(...block, "");
+      enumBlocks.push(...block, "");
       continue;
     }
     bodyLines.push(line);
@@ -223,6 +298,8 @@ function buildGodotWrapper(input: string): string {
   return [
     "extends SceneTree",
     "",
+    ...enumBlocks,
+    ...classBlocks,
     ...functionBlocks,
     "func _initialize() -> void:",
     ...bodyLines.map((line) => (line === "" ? "" : `\t${line}`)),
@@ -231,14 +308,14 @@ function buildGodotWrapper(input: string): string {
   ].join("\n");
 }
 
-function runGodot(caseDir: string, input: string, config: HostConfig): GodotRun {
+function runGodot(caseDir: string, config: HostConfig): GodotRun {
   const binary = requireGodotBinary();
   const version = verifyGodotVersion(binary);
   const genDir = path.join(caseDir, ".gen");
   mkdirSync(genDir, { recursive: true });
   writeFixtures(path.basename(caseDir), config);
   const wrapperPath = path.join(genDir, "probe.gd");
-  writeFileSync(wrapperPath, buildGodotWrapper(input), "utf8");
+  writeFileSync(wrapperPath, buildGodotWrapper(readGodotSource(caseDir)), "utf8");
 
   const result = spawnSync(binary, ["--headless", "--script", wrapperPath], {
     cwd: projectRoot,
@@ -351,9 +428,8 @@ export async function runGenerate(): Promise<void> {
     if (meta.id !== caseName) {
       throw new Error(`case id mismatch: directory ${caseName}, meta ${meta.id}`);
     }
-    const input = readFileSync(path.join(caseDir, "input.gd"), "utf8");
     const config = readHostConfig(caseDir);
-    const run = runGodot(caseDir, input, config);
+    const run = runGodot(caseDir, config);
     if (run.exitCode !== meta.expectedExitCode) {
       throw new Error(`${caseName}: Godot exit ${String(run.exitCode)}, expected ${String(meta.expectedExitCode)}`);
     }
@@ -394,8 +470,7 @@ export async function runCheck(): Promise<CheckSummary> {
 
     if (godotBinary !== undefined && golden !== undefined) {
       try {
-        const input = readFileSync(path.join(caseDir, "input.gd"), "utf8");
-        const godotRun = runGodot(caseDir, input, config);
+        const godotRun = runGodot(caseDir, config);
         if (godotRun.exitCode !== meta.expectedExitCode) {
           errors.push(`Godot exit ${String(godotRun.exitCode)}, expected ${String(meta.expectedExitCode)}`);
         } else if (godotRun.stderr !== meta.expectedStderr) {
@@ -413,8 +488,8 @@ export async function runCheck(): Promise<CheckSummary> {
     }
 
     try {
-      const input = readFileSync(path.join(caseDir, "input.gd"), "utf8");
-      const source = compileGd(input);
+      const sources = readCaseSources(caseDir);
+      const source = compileGd(sources[sources.length - 1] ?? "", sources.slice(0, -1));
       const generatedPath = path.join(buildRoot, `${caseName}.ts`);
       writeFileSync(generatedPath, source, "utf8");
       const diagnostics = [...typeCheckGenerated(generatedPath), ...assertNoDynamicTypes(source)];

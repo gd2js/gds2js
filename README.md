@@ -2,7 +2,7 @@
 
 GDScript 4.x → TypeScript 的 AOT 编译器，附带宿主无关的运行时；产物可在浏览器中运行，也可交给 Scriptc 编译为原生二进制或 WebAssembly。
 
-当前阶段：**P4 宿主 API 已过门**。`Host` 能力位、node/web/scriptc 三个适配器、`FileAccess` / `OS` / `Time` 白名单与夹具化 golden 均已落地，30 条 golden 用例在三个宿主下逐字节一致。
+当前阶段：**P5 类与用户模块已过门**。用户类、`class_name` / `extends`、内部类、`enum`、`is` / `as`、lambda 与跨文件静态引用均已落地，35 条 golden 用例在三个宿主下逐字节一致。
 
 - [gds2js-stdlib](../gds2js-stdlib/) —— 独立标准库仓库：runtime、containers、host-node/web/scriptc。
 - [技术设计](docs/DESIGN.md) —— 范围、架构、类型映射、运行时与宿主边界、工具链、语义验证。
@@ -12,6 +12,7 @@ GDScript 4.x → TypeScript 的 AOT 编译器，附带宿主无关的运行时�
 - [P2 验收报告](docs/P2-REPORT.md) —— 类型与容器、int 边界台账、scriptc 结论。
 - [P3 验收报告](docs/P3-REPORT.md) —— 内建函数、方法白名单、格式化差异台账。
 - [P4 验收报告](docs/P4-REPORT.md) —— 宿主能力位、三个适配器、FileAccess/OS 白名单。
+- [P5 验收报告](docs/P5-REPORT.md) —— 类、继承、枚举、is/as 与 lambda。
 
 ## 本地命令
 

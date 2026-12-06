@@ -1,10 +1,20 @@
 import { UnsupportedError } from "@gds2js/common";
-import type { ContainerTypeInfo, IrExpression, IrFunction, IrIndex, IrProgram, IrStatement, IrType } from "@gds2js/ir";
+import type {
+  ContainerTypeInfo,
+  IrClassDecl,
+  IrEnumDecl,
+  IrExpression,
+  IrFunction,
+  IrIndex,
+  IrProgram,
+  IrStatement,
+  IrType,
+} from "@gds2js/ir";
 
 const COMPARISON_OPS: readonly string[] = ["==", "!=", "<", "<=", ">", ">="];
 const EMPTY_CONTAINER: ContainerTypeInfo = { elementType: undefined, keyType: undefined, valueType: undefined };
 
-function emitType(type: IrType, _container: ContainerTypeInfo): string {
+function emitType(type: IrType, container: ContainerTypeInfo): string {
   switch (type) {
     case "int":
     case "float":
@@ -25,6 +35,17 @@ function emitType(type: IrType, _container: ContainerTypeInfo): string {
       return "GdDict";
     case "file":
       return "GdFileHandle | null";
+    case "class":
+      return container.className ?? "object";
+    case "enum":
+      return "number";
+    case "callable": {
+      const params = container.callableParams ?? [];
+      const names = container.callableParamNames ?? params.map((_, index) => `arg${String(index)}`);
+      const returnType = container.callableReturn ?? "void";
+      const parameters = params.map((param, index) => `${names[index] ?? `arg${String(index)}`}: ${emitType(param, EMPTY_CONTAINER)}`).join(", ");
+      return `((${parameters}) => ${emitType(returnType, EMPTY_CONTAINER)})`;
+    }
   }
 }
 
@@ -106,8 +127,11 @@ function emitValueArgument(expression: IrExpression): string {
     case "dict":
       return `gdValueToPrint(${value})`;
     case "file":
+    case "class":
+    case "enum":
+    case "callable":
     case "void":
-      throw new UnsupportedError("cannot print a void or file value", expression.span);
+      throw new UnsupportedError("cannot print a void, file, class, enum or callable value", expression.span);
   }
 }
 
@@ -122,10 +146,24 @@ const TYPE_CODES: Record<IrType, number> = {
   array: 28,
   dict: 27,
   file: 0,
+  class: 0,
+  enum: 0,
+  callable: 0,
 };
 
 function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call" }>): string {
   const args = expression.args;
+  const classNew = /^([A-Za-z_][A-Za-z0-9_]*)\.new$/.exec(expression.callee);
+  if (classNew !== null) {
+    return `new ${classNew[1] ?? "Object"}()`;
+  }
+  if (expression.callee === "Callable.call") {
+    const callable = args[0];
+    if (callable === undefined) {
+      throw new UnsupportedError("Callable.call is missing its target", expression.span);
+    }
+    return `${emitExpression(callable)}(${args.slice(1).map(emitExpression).join(", ")})`;
+  }
   switch (expression.callee) {
     case "print":
       return `gdPrint(host, [${args.map(emitValueArgument).join(", ")}])`;
@@ -278,6 +316,10 @@ function emitMemberCall(expression: Extract<IrExpression, { kind: "memberCall" }
       return expression.type === "void" ? raw : asType(raw, expression.type, expression.container);
     }
   }
+  if (expression.object.type === "class") {
+    const callArgs = ["host", ...args].join(", ");
+    return asType(`${object}.${method}(${callArgs})`, expression.type, expression.container);
+  }
   if (expression.object.type === "file") {
     switch (method) {
       case "get_as_text":
@@ -318,7 +360,7 @@ function emitExpression(expression: IrExpression): string {
     case "nullLiteral":
       return "null";
     case "variableRef":
-      return expression.name;
+      return expression.slot === -1 ? `this.${expression.name}` : expression.name;
     case "call":
       return expression.builtin ? emitBuiltinCall(expression) : `${expression.callee}(host${expression.args.length === 0 ? "" : `, ${expression.args.map(emitExpression).join(", ")}`})`;
     case "arrayLiteral":
@@ -331,8 +373,18 @@ function emitExpression(expression: IrExpression): string {
       return emitIndex(expression);
     case "memberCall":
       return emitMemberCall(expression);
-    case "memberRef":
-      throw new UnsupportedError("member references must be lowered to constants", expression.span);
+    case "memberRef": {
+      const object = emitExpression(expression.object);
+      return `${object}.${expression.member}`;
+    }
+    case "lambda": {
+      const params = expression.params.map((param) => `${param.name}: ${emitType(param.type, param.container)}`).join(", ");
+      return [
+        `((${params}): ${emitType(expression.returnType, EMPTY_CONTAINER)} => {`,
+        ...emitStatements(expression.body, "  "),
+        `})`,
+      ].join("\n");
+    }
     case "box":
       return emitBox(expression);
     case "unary": {
@@ -343,6 +395,14 @@ function emitExpression(expression: IrExpression): string {
       return `(${expression.op}${operand})`;
     }
     case "binary": {
+      if (expression.op === "is" || expression.op === "as") {
+        const className = expression.right.container.className;
+        if (className === undefined) {
+          throw new UnsupportedError("type operator is missing its class", expression.span);
+        }
+        const value = emitExpression(expression.left);
+        return expression.op === "is" ? `(${value} instanceof ${className})` : `(${value} as ${className})`;
+      }
       if (expression.type === "variant") {
         return `variantAdd(${emitVariantOperand(expression.left)}, ${emitVariantOperand(expression.right)})`;
       }
@@ -445,7 +505,7 @@ function emitStatements(statements: readonly IrStatement[], indent: string): str
   return lines;
 }
 
-function emitFunction(declaration: IrFunction): string[] {
+function emitFunction(declaration: IrFunction, keyword = "function", indent = "", modifier = ""): string[] {
   const params = [
     "host: Host",
     ...declaration.params.map((param) => {
@@ -454,11 +514,32 @@ function emitFunction(declaration: IrFunction): string[] {
     }),
   ];
   return [
-    `function ${declaration.name}(${params.join(", ")}): ${emitType(declaration.returnType, EMPTY_CONTAINER)} {`,
-    ...emitStatements(declaration.body, "  "),
-    "}",
+    `${indent}${modifier}${modifier === "" ? "" : " "}${keyword}${keyword === "" ? "" : " "}${declaration.name}(${params.join(", ")}): ${emitType(declaration.returnType, declaration.returnContainer)} {`,
+    `${indent}  void host;`,
+    ...emitStatements(declaration.body, `${indent}  `),
+    `${indent}}`,
     "",
   ];
+}
+
+function emitEnum(declaration: IrEnumDecl, indent = ""): string[] {
+  const entries = declaration.values.map((value) => `${value.name}: ${String(value.value)}`).join(", ");
+  return [`${indent}const ${declaration.name} = { ${entries} } as const;`, ""];
+}
+
+function emitClass(declaration: IrClassDecl): string[] {
+  const header = declaration.extendsName === undefined ? `class ${declaration.name} {` : `class ${declaration.name} extends ${declaration.extendsName} {`;
+  const fields = declaration.fields.map((field) => {
+    const type = emitType(field.type, field.container);
+    return field.initializer === undefined
+      ? `  ${field.name}: ${type};`
+      : `  ${field.name}: ${type} = ${emitExpression(field.initializer)};`;
+  });
+  const enums = declaration.enums.flatMap((item) => emitEnum(item, "  "));
+  const methods = declaration.methods.flatMap((method) =>
+    emitFunction(method, "", "  ", method.override === true ? "override" : ""),
+  );
+  return [header, ...enums, ...fields, ...methods, "}", ""];
 }
 
 interface ImportSets {
@@ -636,6 +717,12 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
         addTypeHelpers(expression.type, expression.container, sets);
       }
       break;
+    case "lambda":
+      for (const param of expression.params) {
+        addTypeHelpers(param.type, param.container, sets);
+      }
+      collectStatementHelpers(expression.body, sets);
+      break;
     case "box":
       addBoxHelper(expression.sourceType, sets);
       collectExpressionHelpers(expression.value, sets);
@@ -742,7 +829,9 @@ function importClause(values: Set<string>, types: Set<string>): string {
 }
 
 export function emitTypeScript(program: IrProgram): string {
-  const functions = program.functions.flatMap(emitFunction);
+  const enums = program.enums.flatMap((declaration) => emitEnum(declaration));
+  const classes = program.classes.flatMap(emitClass);
+  const functions = program.functions.flatMap((declaration) => emitFunction(declaration));
   const sets: ImportSets = {
     runtimeValues: new Set<string>(),
     runtimeTypes: new Set<string>(["Host"]),
@@ -757,6 +846,21 @@ export function emitTypeScript(program: IrProgram): string {
     collectStatementHelpers(declaration.body, sets);
   }
   collectStatementHelpers(program.statements, sets);
+  for (const declaration of program.classes) {
+    for (const field of declaration.fields) {
+      addTypeHelpers(field.type, field.container, sets);
+      if (field.initializer !== undefined) {
+        collectExpressionHelpers(field.initializer, sets);
+      }
+    }
+    for (const method of declaration.methods) {
+      addTypeHelpers(method.returnType, method.returnContainer, sets);
+      for (const param of method.params) {
+        addTypeHelpers(param.type, param.container, sets);
+      }
+      collectStatementHelpers(method.body, sets);
+    }
+  }
 
   const runtimeImport = `import { ${importClause(sets.runtimeValues, sets.runtimeTypes)} } from "@gds2js/runtime";`;
   const containerClause = importClause(sets.containerValues, sets.containerTypes);
@@ -766,6 +870,8 @@ export function emitTypeScript(program: IrProgram): string {
     runtimeImport,
     ...containerImport,
     "",
+    ...enums,
+    ...classes,
     ...functions,
     "export function main(host: Host): void {",
     ...emitStatements(program.statements, "  "),

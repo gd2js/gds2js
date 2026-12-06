@@ -1,12 +1,39 @@
 import { UnsupportedError, type SourceSpan } from "@gds2js/common";
-import type { CstExpression, CstParam, CstSourceFile, CstStatement, TypeAnnotation } from "@gds2js/parser";
+import type {
+  CstEnumDecl,
+  CstExpression,
+  CstFuncDecl,
+  CstParam,
+  CstSourceFile,
+  CstStatement,
+  CstVarDecl,
+  TypeAnnotation,
+} from "@gds2js/parser";
 
-export type IrType = "int" | "float" | "string" | "bool" | "null" | "void" | "variant" | "array" | "dict" | "file";
+export type IrType =
+  | "int"
+  | "float"
+  | "string"
+  | "bool"
+  | "null"
+  | "void"
+  | "variant"
+  | "array"
+  | "dict"
+  | "file"
+  | "class"
+  | "enum"
+  | "callable";
 
 export interface ContainerTypeInfo {
   readonly elementType: IrType | undefined;
   readonly keyType: IrType | undefined;
   readonly valueType: IrType | undefined;
+  readonly className?: string;
+  readonly enumName?: string;
+  readonly callableParams?: readonly IrType[];
+  readonly callableParamNames?: readonly string[];
+  readonly callableReturn?: IrType;
 }
 
 export const NO_CONTAINER: ContainerTypeInfo = { elementType: undefined, keyType: undefined, valueType: undefined };
@@ -30,6 +57,7 @@ export type IrExpression =
   | IrIndex
   | IrMemberCall
   | IrMemberRef
+  | IrLambda
   | IrBox
   | IrUnary
   | IrBinary
@@ -111,6 +139,14 @@ export interface IrMemberRef extends IrExpressionBase {
   readonly kind: "memberRef";
   readonly object: IrExpression;
   readonly member: string;
+}
+
+export interface IrLambda extends IrExpressionBase {
+  readonly kind: "lambda";
+  readonly type: "callable";
+  readonly params: readonly IrParam[];
+  readonly returnType: IrType;
+  readonly body: readonly IrStatement[];
 }
 
 export interface IrBox extends IrExpressionBase {
@@ -256,7 +292,9 @@ export interface IrFunction {
   readonly name: string;
   readonly params: readonly IrParam[];
   readonly returnType: IrType;
+  readonly returnContainer: ContainerTypeInfo;
   readonly body: readonly IrStatement[];
+  readonly override?: boolean;
   readonly span: SourceSpan;
 }
 
@@ -264,11 +302,38 @@ export interface IrFunctionSignature {
   readonly name: string;
   readonly params: readonly IrParam[];
   readonly returnType: IrType;
+  readonly returnContainer: ContainerTypeInfo;
+  readonly span: SourceSpan;
+}
+
+export interface IrFieldDecl {
+  readonly name: string;
+  readonly type: IrType;
+  readonly container: ContainerTypeInfo;
+  readonly initializer: IrExpression | undefined;
+  readonly span: SourceSpan;
+}
+
+export interface IrEnumDecl {
+  readonly name: string;
+  readonly values: readonly { readonly name: string; readonly value: number }[];
+  readonly span: SourceSpan;
+}
+
+export interface IrClassDecl {
+  readonly name: string;
+  readonly extendsName: string | undefined;
+  readonly fields: readonly IrFieldDecl[];
+  readonly methods: readonly IrFunction[];
+  readonly enums: readonly IrEnumDecl[];
+  readonly classes: readonly IrClassDecl[];
   readonly span: SourceSpan;
 }
 
 export interface IrProgram {
   readonly kind: "program";
+  readonly classes: readonly IrClassDecl[];
+  readonly enums: readonly IrEnumDecl[];
   readonly functions: readonly IrFunction[];
   readonly statements: readonly IrStatement[];
   readonly span: SourceSpan;
@@ -284,6 +349,17 @@ interface Binding {
   readonly type: IrType;
   readonly container: ContainerTypeInfo;
   readonly constant: boolean;
+}
+
+interface ClassInfo {
+  readonly name: string;
+  readonly extendsName: string | undefined;
+  readonly fieldTypes: Map<string, ResolvedType>;
+  readonly methods: Map<string, IrFunction>;
+  readonly cstFields: readonly CstVarDecl[];
+  readonly cstMethods: readonly CstFuncDecl[];
+  readonly cstEnums: readonly CstEnumDecl[];
+  readonly span: SourceSpan;
 }
 
 interface ResolvedType {
@@ -339,6 +415,8 @@ function hasValueReturn(body: readonly CstStatement[]): boolean {
 class LowerContext {
   private readonly scopes: Map<string, Binding>[] = [new Map()];
   private readonly signatures = new Map<string, IrFunctionSignature>();
+  private readonly classInfos = new Map<string, ClassInfo>();
+  private readonly enumValues = new Map<string, IrEnumDecl>();
   private nextSlotId = 0;
 
   private nextSlot(): number {
@@ -355,7 +433,7 @@ class LowerContext {
     this.scopes.pop();
   }
 
-  private bind(name: string, type: IrType, container: ContainerTypeInfo, constant: boolean, span: SourceSpan): Binding {
+  private bind(name: string, type: IrType, container: ContainerTypeInfo, constant: boolean, span: SourceSpan, slotOverride?: number): Binding {
     const scope = this.scopes[this.scopes.length - 1];
     if (scope === undefined) {
       throw new UnsupportedError("internal error: no active scope", span);
@@ -363,7 +441,7 @@ class LowerContext {
     if (scope.has(name)) {
       throw new UnsupportedError(`duplicate declaration of '${name}'`, span);
     }
-    const binding: Binding = { slot: this.nextSlot(), type, container, constant };
+    const binding: Binding = { slot: slotOverride ?? this.nextSlot(), type, container, constant };
     scope.set(name, binding);
     return binding;
   }
@@ -425,7 +503,12 @@ class LowerContext {
           container: { elementType: undefined, keyType: resolvedKey.type, valueType: resolvedValue.type },
         };
       }
+      case "Callable":
+        return { type: "callable", container: NO_CONTAINER };
       default:
+        if (this.classInfos.has(annotation.name)) {
+          return { type: "class", container: { elementType: undefined, keyType: undefined, valueType: undefined, className: annotation.name } };
+        }
         throw new UnsupportedError(`unsupported type '${annotation.name}'`, annotation.span);
     }
   }
@@ -443,32 +526,39 @@ class LowerContext {
     return value;
   }
 
+  private buildSignature(declaration: CstFuncDecl): IrFunctionSignature {
+    const params: IrParam[] = declaration.params.map((param: CstParam) => {
+      const resolved = this.resolveType(param.type, param.span);
+      const defaultValue = param.defaultValue === undefined ? undefined : this.coerce(this.lowerExpression(param.defaultValue), resolved, param.span);
+      return {
+        name: param.name,
+        slot: this.nextSlot(),
+        type: resolved.type,
+        container: resolved.container,
+        defaultValue,
+        span: param.span,
+      };
+    });
+    let returnType: IrType;
+    let returnContainer = NO_CONTAINER;
+    if (declaration.returnType !== undefined) {
+      const resolved = this.resolveType(declaration.returnType, declaration.span);
+      returnType = resolved.type;
+      returnContainer = resolved.container;
+    } else if (hasValueReturn(declaration.body)) {
+      throw new UnsupportedError(`function '${declaration.name}' needs an explicit return type`, declaration.span);
+    } else {
+      returnType = "void";
+    }
+    return { name: declaration.name, params, returnType, returnContainer, span: declaration.span };
+  }
+
   registerFunctions(functions: readonly CstStatement[]): void {
     for (const declaration of functions) {
       if (declaration.kind !== "funcDecl") {
         throw new UnsupportedError("only function declarations are allowed at class scope", declaration.span);
       }
-      const params: IrParam[] = declaration.params.map((param: CstParam) => {
-        const resolved = this.resolveType(param.type, param.span);
-        const defaultValue = param.defaultValue === undefined ? undefined : this.coerce(this.lowerExpression(param.defaultValue), resolved, param.span);
-        return {
-          name: param.name,
-          slot: this.nextSlot(),
-          type: resolved.type,
-          container: resolved.container,
-          defaultValue,
-          span: param.span,
-        };
-      });
-      let returnType: IrType;
-      if (declaration.returnType !== undefined) {
-        returnType = this.resolveType(declaration.returnType, declaration.span).type;
-      } else if (hasValueReturn(declaration.body)) {
-        throw new UnsupportedError(`function '${declaration.name}' needs an explicit return type`, declaration.span);
-      } else {
-        returnType = "void";
-      }
-      this.signatures.set(declaration.name, { name: declaration.name, params, returnType, span: declaration.span });
+      this.signatures.set(declaration.name, this.buildSignature(declaration));
     }
   }
 
@@ -746,7 +836,43 @@ class LowerContext {
           throw new UnsupportedError(`FileAccess method '${method}' is outside P4`, span);
       }
     }
-    throw new UnsupportedError(`member calls on '${object.type}' are outside P4`, span);
+    if (object.type === "class") {
+      const className = object.container.className;
+      if (className === undefined) {
+        throw new UnsupportedError("class type is missing its name", span);
+      }
+      const resolved = this.lookupMethod(className, method);
+      if (resolved === undefined) {
+        throw new UnsupportedError(`class '${className}' has no method '${method}'`, span);
+      }
+      if (args.length !== resolved.params.length) {
+        throw new UnsupportedError(`method '${method}' expects ${String(resolved.params.length)} arguments`, span);
+      }
+      for (let index = 0; index < args.length; index += 1) {
+        const expected = resolved.params[index];
+        const actual = args[index];
+        if (expected === undefined || actual === undefined || !sameType(actual, expected.type, expected.container)) {
+          throw new UnsupportedError(`argument ${String(index + 1)} has the wrong type for '${method}'`, span);
+        }
+      }
+      return { type: resolved.returnType, container: resolved.returnContainer };
+    }
+    if (object.type === "callable") {
+      if (method !== "call") {
+        throw new UnsupportedError(`Callable method '${method}' is outside P5`, span);
+      }
+      const expected = object.container.callableParams ?? [];
+      if (args.length !== expected.length) {
+        throw new UnsupportedError(`Callable.call expects ${String(expected.length)} arguments`, span);
+      }
+      for (let index = 0; index < args.length; index += 1) {
+        if (args[index]?.type !== expected[index]) {
+          throw new UnsupportedError(`argument ${String(index + 1)} has the wrong type for Callable.call`, span);
+        }
+      }
+      return { type: object.container.callableReturn ?? "void", container: NO_CONTAINER };
+    }
+    throw new UnsupportedError(`member calls on '${object.type}' are outside P5`, span);
   }
 
   lowerExpression(expression: CstExpression): IrExpression {
@@ -844,6 +970,21 @@ class LowerContext {
       }
       case "memberCall": {
         const args = expression.args.map((arg) => this.lowerExpression(arg));
+        if (expression.object.kind === "identifier" && this.classInfos.has(expression.object.name) && expression.method === "new") {
+          const className = expression.object.name;
+          if (args.length !== 0) {
+            throw new UnsupportedError(`${className}.new takes no arguments`, expression.span);
+          }
+          return {
+            kind: "call",
+            callee: `${className}.new`,
+            args,
+            builtin: true,
+            type: "class",
+            container: { elementType: undefined, keyType: undefined, valueType: undefined, className },
+            span: expression.span,
+          };
+        }
         if (expression.object.kind === "identifier" && HOST_NAMESPACES.includes(expression.object.name)) {
           const namespace = expression.object.name;
           const result = this.staticHostCallResult(namespace, expression.method, args, expression.span);
@@ -859,6 +1000,17 @@ class LowerContext {
         }
         const object = this.lowerExpression(expression.object);
         const result = this.memberCallResult(object, expression.method, args, expression.span);
+        if (object.type === "callable") {
+          return {
+            kind: "call",
+            callee: "Callable.call",
+            args: [object, ...args],
+            builtin: true,
+            type: result.type,
+            container: result.container,
+            span: expression.span,
+          };
+        }
         return {
           kind: "memberCall",
           object,
@@ -870,14 +1022,95 @@ class LowerContext {
         };
       }
       case "memberRef": {
-        if (expression.object.kind !== "identifier" || expression.object.name !== "FileAccess") {
-          throw new UnsupportedError("only FileAccess constants are supported", expression.span);
+        if (expression.object.kind === "identifier") {
+          const enumDecl = this.enumValues.get(expression.object.name);
+          if (enumDecl !== undefined) {
+            const entry = enumDecl.values.find((item) => item.name === expression.member);
+            if (entry === undefined) {
+              throw new UnsupportedError(`enum '${enumDecl.name}' has no member '${expression.member}'`, expression.span);
+            }
+            const object: IrExpression = {
+              kind: "variableRef",
+              name: enumDecl.name,
+              slot: -2,
+              type: "enum",
+              container: { elementType: undefined, keyType: undefined, valueType: undefined, enumName: enumDecl.name },
+              span: expression.object.span,
+            };
+            return {
+              kind: "memberRef",
+              object,
+              member: entry.name,
+              type: "int",
+              container: NO_CONTAINER,
+              span: expression.span,
+            };
+          }
+          if (expression.object.name === "FileAccess") {
+            const value = FILE_MODE_VALUES[expression.member];
+            if (value === undefined) {
+              throw new UnsupportedError(`FileAccess.${expression.member} is outside P4`, expression.span);
+            }
+            return { kind: "intLiteral", value, type: "int", container: NO_CONTAINER, span: expression.span };
+          }
         }
-        const value = FILE_MODE_VALUES[expression.member];
-        if (value === undefined) {
-          throw new UnsupportedError(`FileAccess.${expression.member} is outside P4`, expression.span);
+        const object = this.lowerExpression(expression.object);
+        if (object.type === "class") {
+          const className = object.container.className;
+          if (className === undefined) {
+            throw new UnsupportedError("class type is missing its name", expression.span);
+          }
+          const resolved = this.lookupFieldType(className, expression.member);
+          if (resolved === undefined) {
+            throw new UnsupportedError(`class '${className}' has no field '${expression.member}'`, expression.span);
+          }
+          return {
+            kind: "memberRef",
+            object,
+            member: expression.member,
+            type: resolved.type,
+            container: resolved.container,
+            span: expression.span,
+          };
         }
-        return { kind: "intLiteral", value, type: "int", container: NO_CONTAINER, span: expression.span };
+        throw new UnsupportedError("member references are outside P5", expression.span);
+      }
+      case "lambda": {
+        const params: IrParam[] = expression.params.map((param) => {
+          const resolved = this.resolveType(param.type, param.span);
+          return {
+            name: param.name,
+            slot: this.nextSlot(),
+            type: resolved.type,
+            container: resolved.container,
+            defaultValue: undefined,
+            span: param.span,
+          };
+        });
+        const returnResolved =
+          expression.returnType === undefined ? { type: "void" as IrType, container: NO_CONTAINER } : this.resolveType(expression.returnType, expression.span);
+        this.pushScope();
+        for (const param of params) {
+          this.bind(param.name, param.type, param.container, false, param.span);
+        }
+        const body = this.lowerStatements(expression.body, returnResolved.type, 0);
+        this.popScope();
+        return {
+          kind: "lambda",
+          params,
+          returnType: returnResolved.type,
+          body,
+          type: "callable",
+          container: {
+            elementType: undefined,
+            keyType: undefined,
+            valueType: undefined,
+            callableParams: params.map((param) => param.type),
+            callableParamNames: params.map((param) => param.name),
+            callableReturn: returnResolved.type,
+          },
+          span: expression.span,
+        };
       }
       case "unary": {
         const operand = this.lowerExpression(expression.operand);
@@ -885,6 +1118,33 @@ class LowerContext {
         return { kind: "unary", op: expression.op, operand, type, container: NO_CONTAINER, span: expression.span };
       }
       case "binary": {
+        if (expression.op === "is" || expression.op === "as") {
+          const left = this.lowerExpression(expression.left);
+          const typeName = expression.right.kind === "identifier" ? expression.right.name : undefined;
+          if (typeName === undefined || !this.classInfos.has(typeName)) {
+            throw new UnsupportedError(`'${expression.op}' expects a user class type`, expression.span);
+          }
+          const right: IrExpression = {
+            kind: "memberRef",
+            object: { kind: "variableRef", name: typeName, slot: -1, type: "class", container: { elementType: undefined, keyType: undefined, valueType: undefined, className: typeName }, span: expression.right.span },
+            member: "type",
+            type: "class",
+            container: { elementType: undefined, keyType: undefined, valueType: undefined, className: typeName },
+            span: expression.right.span,
+          };
+          return {
+            kind: "binary",
+            op: expression.op,
+            left,
+            right,
+            type: expression.op === "is" ? "bool" : "class",
+            container:
+              expression.op === "is"
+                ? NO_CONTAINER
+                : { elementType: undefined, keyType: undefined, valueType: undefined, className: typeName },
+            span: expression.span,
+          };
+        }
         const left = this.lowerExpression(expression.left);
         const right = this.lowerExpression(expression.right);
         const type = this.inferBinary(expression.op, left, right, expression.span);
@@ -1075,40 +1335,226 @@ class LowerContext {
     return result;
   }
 
-  lowerFunction(declaration: Extract<CstStatement, { kind: "funcDecl" }>): IrFunction {
-    const signature = this.signatures.get(declaration.name);
+  private lowerEnum(declaration: CstEnumDecl): IrEnumDecl {
+    return {
+      name: declaration.name,
+      values: declaration.values.map((name, index) => ({ name, value: index })),
+      span: declaration.span,
+    };
+  }
+
+  private registerClasses(sources: readonly CstSourceFile[]): void {
+    const register = (name: string, extendsName: string | undefined, members: readonly CstStatement[], span: SourceSpan): void => {
+      if (this.classInfos.has(name)) {
+        throw new UnsupportedError(`duplicate class '${name}'`, span);
+      }
+      for (const member of members) {
+        if (member.kind !== "varDecl" && member.kind !== "funcDecl" && member.kind !== "enumDecl") {
+          throw new UnsupportedError(`class member '${member.kind}' is outside P5`, member.span);
+        }
+      }
+      this.classInfos.set(name, {
+        name,
+        extendsName,
+        fieldTypes: new Map(),
+        methods: new Map(),
+        cstFields: members.filter((member): member is CstVarDecl => member.kind === "varDecl"),
+        cstMethods: members.filter((member) => member.kind === "funcDecl") as CstFuncDecl[],
+        cstEnums: members.filter((member): member is CstEnumDecl => member.kind === "enumDecl"),
+        span,
+      });
+    };
+    for (const source of sources) {
+      if (source.className !== undefined) {
+        register(source.className, source.extendsName, [...source.statements, ...source.functions], source.span);
+      }
+      for (const declaration of source.classes) {
+        register(declaration.name, declaration.extendsName, declaration.members, declaration.span);
+      }
+      for (const declaration of source.enums) {
+        this.enumValues.set(declaration.name, this.lowerEnum(declaration));
+      }
+    }
+    for (const info of this.classInfos.values()) {
+      if (info.extendsName !== undefined && !this.classInfos.has(info.extendsName)) {
+        throw new UnsupportedError(`base class '${info.extendsName}' is not a user class`, info.span);
+      }
+    }
+    for (const info of this.classInfos.values()) {
+      for (const declaration of info.cstEnums) {
+        this.enumValues.set(declaration.name, this.lowerEnum(declaration));
+      }
+      for (const field of info.cstFields) {
+        let resolved: ResolvedType;
+        if (field.type !== undefined) {
+          resolved = this.resolveType(field.type, field.span);
+        } else if (field.initializer !== undefined) {
+          const initializer = this.lowerExpression(field.initializer);
+          resolved = { type: initializer.type, container: initializer.container };
+        } else {
+          throw new UnsupportedError(`class field '${field.name}' needs a type or initializer`, field.span);
+        }
+        info.fieldTypes.set(field.name, resolved);
+      }
+      for (const method of info.cstMethods) {
+        const signature = this.buildSignature(method);
+        info.methods.set(method.name, this.lowerFunction(method, info.name, signature));
+      }
+    }
+  }
+
+  private lookupFieldType(className: string, field: string): ResolvedType | undefined {
+    const seen = new Set<string>();
+    let current: string | undefined = className;
+    while (current !== undefined && !seen.has(current)) {
+      seen.add(current);
+      const info = this.classInfos.get(current);
+      if (info === undefined) {
+        return undefined;
+      }
+      const found = info.fieldTypes.get(field);
+      if (found !== undefined) {
+        return found;
+      }
+      current = info.extendsName;
+    }
+    return undefined;
+  }
+
+  private lookupMethod(className: string, method: string): IrFunction | undefined {
+    const seen = new Set<string>();
+    let current: string | undefined = className;
+    while (current !== undefined && !seen.has(current)) {
+      seen.add(current);
+      const info = this.classInfos.get(current);
+      if (info === undefined) {
+        return undefined;
+      }
+      const found = info.methods.get(method);
+      if (found !== undefined) {
+        return found;
+      }
+      current = info.extendsName;
+    }
+    return undefined;
+  }
+
+  private lookupBaseMethod(className: string, method: string): IrFunction | undefined {
+    const info = this.classInfos.get(className);
+    if (info?.extendsName === undefined) {
+      return undefined;
+    }
+    return this.lookupMethod(info.extendsName, method);
+  }
+
+  private bindClassFields(className: string, span: SourceSpan): void {
+    const seen = new Set<string>();
+    const chain: ClassInfo[] = [];
+    let current: string | undefined = className;
+    while (current !== undefined && !seen.has(current)) {
+      seen.add(current);
+      const info = this.classInfos.get(current);
+      if (info === undefined) {
+        throw new UnsupportedError(`unknown class '${current}'`, span);
+      }
+      chain.unshift(info);
+      current = info.extendsName;
+    }
+    for (const info of chain) {
+      for (const [name, resolved] of info.fieldTypes) {
+        if (this.scopes[this.scopes.length - 1]?.has(name) === true) {
+          continue;
+        }
+        this.bind(name, resolved.type, resolved.container, false, span, -1);
+      }
+    }
+  }
+
+  private buildClassDeclarations(): readonly IrClassDecl[] {
+    return [...this.classInfos.values()].map((info) => ({
+      name: info.name,
+      extendsName: info.extendsName,
+      fields: info.cstFields.map((field) => {
+        const resolved = info.fieldTypes.get(field.name);
+        if (resolved === undefined) {
+          throw new UnsupportedError(`missing field type for '${field.name}'`, field.span);
+        }
+        return {
+          name: field.name,
+          type: resolved.type,
+          container: resolved.container,
+          initializer: field.initializer === undefined ? undefined : this.lowerExpression(field.initializer),
+          span: field.span,
+        };
+      }),
+      methods: [...info.methods.values()],
+      enums: info.cstEnums.map((declaration) => this.lowerEnum(declaration)),
+      classes: [],
+      span: info.span,
+    }));
+  }
+
+  lowerFunction(
+    declaration: CstFuncDecl,
+    className?: string,
+    signatureOverride?: IrFunctionSignature,
+  ): IrFunction {
+    const signature = signatureOverride ?? this.signatures.get(declaration.name);
     if (signature === undefined) {
       throw new UnsupportedError(`missing signature for '${declaration.name}'`, declaration.span);
     }
     this.pushScope();
+    if (className !== undefined) {
+      this.bindClassFields(className, declaration.span);
+    }
     for (const param of signature.params) {
+      const scope = this.scopes[this.scopes.length - 1];
+      if (scope?.has(param.name) === true) {
+        scope.delete(param.name);
+      }
       this.bind(param.name, param.type, param.container, false, param.span);
     }
     const body = this.lowerStatements(declaration.body, signature.returnType, 0);
     this.popScope();
+    const isOverride = className !== undefined && this.lookupBaseMethod(className, declaration.name) !== undefined;
     return {
       kind: "function",
       name: declaration.name,
       params: signature.params,
       returnType: signature.returnType,
+      returnContainer: signature.returnContainer,
       body,
+      override: isOverride,
       span: declaration.span,
     };
   }
 
-  lowerProgram(sourceFile: CstSourceFile): IrProgram {
-    this.registerFunctions(sourceFile.functions);
-    const functions = sourceFile.functions.map((declaration) => this.lowerFunction(declaration));
-    const statements = this.lowerStatements(sourceFile.statements, undefined, 0);
-    return { kind: "program", functions, statements, span: sourceFile.span };
+  lowerProgram(sources: readonly CstSourceFile[]): IrProgram {
+    this.registerClasses(sources);
+    const globalSources = sources.filter((source) => source.className === undefined);
+    const globalFunctions = globalSources.flatMap((source) => source.functions);
+    this.registerFunctions(globalFunctions);
+    const functions = globalFunctions.map((declaration) => this.lowerFunction(declaration));
+    const statements = this.lowerStatements(globalSources.flatMap((source) => source.statements), undefined, 0);
+    const classes = this.buildClassDeclarations();
+    const enums = [...this.enumValues.values()];
+    const all = [...classes, ...enums, ...functions, ...statements];
+    const fallback: SourceSpan = {
+      start: { line: 1, column: 1 },
+      end: { line: 1, column: 1 },
+    };
+    const span = all.length === 0 ? fallback : { start: all[0]?.span.start ?? fallback.start, end: all[all.length - 1]?.span.end ?? fallback.end };
+    return { kind: "program", classes, enums, functions, statements, span };
   }
 }
 
-export function lower(sourceFile: CstSourceFile): IrProgram {
-  return new LowerContext().lowerProgram(sourceFile);
+export function lower(sources: readonly CstSourceFile[]): IrProgram {
+  return new LowerContext().lowerProgram(sources);
 }
 
 export function functionSignature(program: IrProgram, name: string): IrFunctionSignature | undefined {
   const found = program.functions.find((declaration) => declaration.name === name);
-  return found === undefined ? undefined : { name: found.name, params: found.params, returnType: found.returnType, span: found.span };
+  return found === undefined
+    ? undefined
+    : { name: found.name, params: found.params, returnType: found.returnType, returnContainer: found.returnContainer, span: found.span };
 }

@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { compileGd } from "@gds2js/cli";
@@ -73,9 +73,18 @@ export async function runScriptcProbe(): Promise<ScriptcProbeSummary> {
 
   const errors: string[] = [];
   const caseName = process.env.SCRIPTC_PROBE_CASE ?? "p0_hello";
-  const input = readFileSync(path.join(projectRoot, "cases", caseName, "input.gd"), "utf8");
+  const caseDir = path.join(projectRoot, "cases", caseName);
+  const depsDir = path.join(caseDir, "deps");
+  const deps = existsSync(depsDir)
+    ? readdirSync(depsDir, { withFileTypes: true })
+        .filter((entry) => entry.isFile() && entry.name.endsWith(".gd"))
+        .map((entry) => entry.name)
+        .sort()
+    : [];
+  const dependencySources = deps.map((name) => readFileSync(path.join(depsDir, name), "utf8"));
+  const source = readFileSync(path.join(caseDir, "input.gd"), "utf8");
   const probeFile = path.join(probeRoot, "main.ts");
-  writeFileSync(probeFile, compileGd(input), "utf8");
+  writeFileSync(probeFile, compileGd(source, dependencySources), "utf8");
 
   const coverage = runCommand(binary, ["coverage", probeFile, "--fail-on=blockers"]);
   const coverageOutput = `${coverage.stdout ?? ""}${coverage.stderr ?? ""}`;

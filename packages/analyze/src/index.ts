@@ -25,10 +25,16 @@ function checkExpression(expression: IrExpression, program: IrProgram): void {
       checkExpression(expression.object, program);
       checkExpression(expression.index, program);
       return;
+    case "memberRef":
+      checkExpression(expression.object, program);
+      return;
     case "memberCall": {
       checkExpression(expression.object, program);
       for (const argument of expression.args) {
         checkExpression(argument, program);
+      }
+      if (expression.object.type === "class" || expression.object.type === "callable") {
+        return;
       }
       const allowed: readonly string[] =
         expression.object.type === "string"
@@ -45,6 +51,9 @@ function checkExpression(expression: IrExpression, program: IrProgram): void {
       }
       return;
     }
+    case "lambda":
+      checkStatements(expression.body, program);
+      return;
     case "box":
       checkExpression(expression.value, program);
       return;
@@ -62,6 +71,21 @@ function checkExpression(expression: IrExpression, program: IrProgram): void {
       return;
     case "call": {
       if (expression.builtin) {
+        const classNew = /^([A-Za-z_][A-Za-z0-9_]*)\.new$/.exec(expression.callee);
+        if (classNew !== null) {
+          if (expression.args.length !== 0) {
+            throw new UnsupportedError("class .new takes no arguments", expression.span);
+          }
+          for (const argument of expression.args) checkExpression(argument, program);
+          return;
+        }
+        if (expression.callee === "Callable.call") {
+          if (expression.args.length === 0) {
+            throw new UnsupportedError("Callable.call expects a target", expression.span);
+          }
+          for (const argument of expression.args) checkExpression(argument, program);
+          return;
+        }
         switch (expression.callee) {
           case "assert": {
             const argument = expression.args[0];
@@ -193,6 +217,14 @@ function checkStatements(statements: readonly IrStatement[], program: IrProgram)
 export function analyze(program: IrProgram): IrProgram {
   for (const declaration of program.functions) {
     checkStatements(declaration.body, program);
+  }
+  for (const declaration of program.classes) {
+    for (const field of declaration.fields) {
+      if (field.initializer !== undefined) checkExpression(field.initializer, program);
+    }
+    for (const method of declaration.methods) {
+      checkStatements(method.body, program);
+    }
   }
   checkStatements(program.statements, program);
   return program;

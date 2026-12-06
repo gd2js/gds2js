@@ -1,0 +1,8 @@
+{
+  "id": "p5_inner_class",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": ["innerClass", "extends", "new", "field", "method", "override"]
+}

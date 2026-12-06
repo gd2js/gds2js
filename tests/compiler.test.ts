@@ -71,6 +71,13 @@ describe("unsupported inputs", () => {
     ["wrong FileAccess.open arity", 'var f = FileAccess.open("x")\n'],
     ["unsupported FileAccess method", 'var f = FileAccess.open("x", FileAccess.READ)\nf.get_length()\n'],
     ["wrong OS.get_name arity", 'print(OS.get_name("x"))\n'],
+    ["engine base class", 'class_name Bad\nextends Node\nvar x: int = 1\n'],
+    ["preload", 'var x = preload("res://x.gd")\n'],
+    ["load", 'var x = load("res://x.gd")\n'],
+    ["unknown class type", "var x: Missing = 1\n"],
+    ["unknown enum member", "enum Shade { RED }\nprint(Shade.BLUE)\n"],
+    ["wrong lambda call arity", "var f = func(x: int) -> int: return x\nprint(f.call())\n"],
+    ["unknown class method", 'class A:\n\tfunc f() -> void:\n\t\tpass\nvar a = A.new()\na.g()\n'],
     ["compound assignment", "var x = 1\nx += 1\n"],
     ["space indentation", 'if true:\n    print("x")\n'],
     ["untyped Array annotation", "var x: Array = []\n"],
@@ -116,5 +123,26 @@ describe("P4 compiler slices", () => {
     expect(source).toContain('host.os.hasEnvironment("K")');
     expect(source).toContain("host.os.ticksMsec()");
     expect(source).toContain("host.os.unixTime()");
+  });
+});
+
+describe("P5 compiler slices", () => {
+  it("compiles user classes across dependency files", () => {
+    const deps = [
+      'class_name BaseThing\nvar label: String = "base"\nfunc name() -> String:\n\treturn label\n',
+      'class_name ChildThing\nextends BaseThing\nfunc name() -> String:\n\treturn label + " child"\n',
+    ];
+    const source = compileGd("var c = ChildThing.new()\nprint(c.name())\nprint(c is BaseThing)\n", deps);
+    expect(source).toContain("class ChildThing extends BaseThing");
+    expect(source).toContain("override name(");
+    expect(source).toContain("new ChildThing()");
+    expect(source).toContain("instanceof BaseThing");
+  });
+
+  it("compiles enum members and lambda calls", () => {
+    const source = compileGd('enum Shade { RED, GREEN }\nprint(Shade.RED)\nvar f = func(x: int) -> int: return x + 1\nprint(f.call(2))\n');
+    expect(source).toContain("const Shade = { RED: 0, GREEN: 1 } as const");
+    expect(source).toContain("Shade.RED");
+    expect(source).toContain("f(2)");
   });
 });

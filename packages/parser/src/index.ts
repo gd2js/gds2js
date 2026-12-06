@@ -1,5 +1,5 @@
 import { UnsupportedError, type SourceSpan } from "@gds2js/common";
-import type { Token } from "@gds2js/lexer";
+import { tokenize, type Token } from "@gds2js/lexer";
 
 export interface TypeAnnotation {
   readonly name: string;
@@ -20,6 +20,7 @@ export type CstExpression =
   | CstIndex
   | CstMemberCall
   | CstMemberRef
+  | CstLambda
   | CstUnary
   | CstBinary
   | CstTernary;
@@ -105,6 +106,14 @@ export interface CstMemberRef {
   readonly span: SourceSpan;
 }
 
+export interface CstLambda {
+  readonly kind: "lambda";
+  readonly params: readonly CstParam[];
+  readonly returnType: TypeAnnotation | undefined;
+  readonly body: readonly CstStatement[];
+  readonly span: SourceSpan;
+}
+
 export interface CstUnary {
   readonly kind: "unary";
   readonly op: string;
@@ -142,7 +151,9 @@ export type CstStatement =
   | CstContinue
   | CstPass
   | CstReturn
-  | CstFuncDecl;
+  | CstFuncDecl
+  | CstClassDecl
+  | CstEnumDecl;
 
 export interface CstExpressionStatement {
   readonly kind: "expressionStatement";
@@ -238,8 +249,27 @@ export interface CstFuncDecl {
   readonly span: SourceSpan;
 }
 
+export interface CstClassDecl {
+  readonly kind: "classDecl";
+  readonly name: string;
+  readonly extendsName: string | undefined;
+  readonly members: readonly CstStatement[];
+  readonly span: SourceSpan;
+}
+
+export interface CstEnumDecl {
+  readonly kind: "enumDecl";
+  readonly name: string;
+  readonly values: readonly string[];
+  readonly span: SourceSpan;
+}
+
 export interface CstSourceFile {
   readonly kind: "sourceFile";
+  readonly className: string | undefined;
+  readonly extendsName: string | undefined;
+  readonly classes: readonly CstClassDecl[];
+  readonly enums: readonly CstEnumDecl[];
   readonly functions: readonly CstFuncDecl[];
   readonly statements: readonly CstStatement[];
   readonly span: SourceSpan;
@@ -252,7 +282,7 @@ function bodyEnd(body: readonly CstStatement[], fallback: SourceSpan): SourceSpa
 
 export function parse(tokens: readonly Token[]): CstSourceFile {
   let index = 0;
-  const peek = (): Token | undefined => tokens[index];
+  const peek = (offset = 0): Token | undefined => tokens[index + offset];
   const advance = (): Token => {
     const token = tokens[index];
     if (token === undefined) {
@@ -326,6 +356,35 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
     return args;
   };
 
+  const parseParamList = (): readonly CstParam[] => {
+    expectOperator("(");
+    const params: CstParam[] = [];
+    if (!isOperator(")")) {
+      for (;;) {
+        const paramName = expectIdentifier(undefined);
+        let type: TypeAnnotation | undefined;
+        let defaultValue: CstExpression | undefined;
+        if (isOperator(":")) {
+          advance();
+          type = parseTypeAnnotation();
+        }
+        if (isOperator("=")) {
+          advance();
+          defaultValue = parseExpression();
+        }
+        const end = defaultValue?.span.end ?? type?.span.end ?? paramName.span.end;
+        params.push({ name: paramName.text, type, defaultValue, span: { start: paramName.span.start, end } });
+        if (isOperator(",")) {
+          advance();
+          continue;
+        }
+        break;
+      }
+    }
+    expectOperator(")");
+    return params;
+  };
+
   const parsePostfix = (base: CstExpression): CstExpression => {
     let current = base;
     for (;;) {
@@ -389,6 +448,28 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
     if (token.kind === "stringLiteral") {
       advance();
       return parsePostfix({ kind: "stringLiteral", value: token.value ?? "", span: token.span });
+    }
+    if (token.kind === "identifier" && token.text === "func" && peek(1)?.kind === "operator" && peek(1)?.text === "(") {
+      const start = advance();
+      const params = parseParamList();
+      let returnType: TypeAnnotation | undefined;
+      if (isOperator("->")) {
+        advance();
+        returnType = parseTypeAnnotation();
+      }
+      expectOperator(":");
+      const returnToken = expectIdentifier("return");
+      const value = parseExpression();
+      const body: CstStatement[] = [
+        { kind: "return", value, span: { start: returnToken.span.start, end: value.span.end } },
+      ];
+      return parsePostfix({
+        kind: "lambda",
+        params,
+        returnType,
+        body,
+        span: { start: start.span.start, end: value.span.end },
+      });
     }
     if (token.kind === "identifier") {
       advance();
@@ -478,8 +559,20 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
 
   const parseComparison = (): CstExpression => {
     let left = parseAdditive();
-    while (peek()?.kind === "operator" && ["==", "!=", "<", "<=", ">", ">="].includes(peek()?.text ?? "")) {
+    for (;;) {
+      const token = peek();
+      const isComparison = token?.kind === "operator" && ["==", "!=", "<", "<=", ">", ">="].includes(token.text);
+      const isTypeOperator = token?.kind === "identifier" && (token.text === "is" || token.text === "as");
+      if (!isComparison && !isTypeOperator) {
+        break;
+      }
       const op = advance();
+      if (isTypeOperator) {
+        const typeName = expectIdentifier(undefined);
+        const rightExpression: CstExpression = { kind: "identifier", name: typeName.text, span: typeName.span };
+        left = { kind: "binary", op: op.text, left, right: rightExpression, span: { start: left.span.start, end: rightExpression.span.end } };
+        continue;
+      }
       const right = parseAdditive();
       left = { kind: "binary", op: op.text, left, right, span: { start: left.span.start, end: right.span.end } };
     }
@@ -707,6 +800,87 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
     };
   };
 
+  const parseEnumDecl = (): CstEnumDecl => {
+    const start = expectIdentifier("enum");
+    const name = expectIdentifier(undefined);
+    expectOperator("{");
+    const values: string[] = [];
+    while (!isOperator("}")) {
+      values.push(expectIdentifier(undefined).text);
+      if (isOperator(",")) {
+        advance();
+        continue;
+      }
+      break;
+    }
+    const closing = expectOperator("}");
+    expectEnd();
+    return { kind: "enumDecl", name: name.text, values, span: { start: start.span.start, end: closing.span.end } };
+  };
+
+  const parseClassBody = (): readonly CstStatement[] => {
+    expectOperator(":");
+    if (peek()?.kind !== "newline") {
+      throw new UnsupportedError("expected a newline after class declaration", peek()?.span);
+    }
+    advance();
+    if (peek()?.kind !== "indent") {
+      throw new UnsupportedError("expected an indented class body", peek()?.span);
+    }
+    advance();
+    const body: CstStatement[] = [];
+    skipNewlines();
+    while (peek()?.kind !== "dedent" && peek()?.kind !== "eof") {
+      const token = peek();
+      if (token?.kind !== "identifier") {
+        throw new UnsupportedError("unsupported class member", token?.span);
+      }
+      switch (token.text) {
+        case "var":
+          body.push(parseVarDecl());
+          break;
+        case "const":
+          body.push(parseConstDecl());
+          break;
+        case "func":
+          body.push(parseFuncDecl());
+          break;
+        case "class":
+          body.push(parseClassDecl());
+          break;
+        case "enum":
+          body.push(parseEnumDecl());
+          break;
+        default:
+          throw new UnsupportedError(`unsupported class member '${token.text}'`, token.span);
+      }
+      skipNewlines();
+    }
+    if (peek()?.kind !== "dedent") {
+      throw new UnsupportedError("expected a dedent to close the class body", peek()?.span);
+    }
+    advance();
+    return body;
+  };
+
+  const parseClassDecl = (): CstClassDecl => {
+    const start = expectIdentifier("class");
+    const name = expectIdentifier(undefined);
+    let extendsName: string | undefined;
+    if (isIdentifier("extends")) {
+      advance();
+      extendsName = expectIdentifier(undefined).text;
+    }
+    const members = parseClassBody();
+    return {
+      kind: "classDecl",
+      name: name.text,
+      extendsName,
+      members,
+      span: { start: start.span.start, end: bodyEnd(members, name.span).end },
+    };
+  };
+
   const parseStatement = (): CstStatement => {
     const token = peek();
     if (token === undefined) {
@@ -753,14 +927,30 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
     return { kind: "expressionStatement", expression, span: expression.span };
   };
 
+  const classes: CstClassDecl[] = [];
+  const enums: CstEnumDecl[] = [];
   const functions: CstFuncDecl[] = [];
   const statements: CstStatement[] = [];
+  let className: string | undefined;
+  let extendsName: string | undefined;
   skipNewlines();
   while (peek()?.kind !== "eof") {
     if (peek()?.kind === "dedent" || peek()?.kind === "indent") {
       throw new UnsupportedError("unexpected indentation", peek()?.span);
     }
-    if (isIdentifier("func")) {
+    if (isIdentifier("class_name")) {
+      advance();
+      className = expectIdentifier(undefined).text;
+      expectEnd();
+    } else if (isIdentifier("extends")) {
+      advance();
+      extendsName = expectIdentifier(undefined).text;
+      expectEnd();
+    } else if (isIdentifier("class")) {
+      classes.push(parseClassDecl());
+    } else if (isIdentifier("enum")) {
+      enums.push(parseEnumDecl());
+    } else if (isIdentifier("func")) {
       functions.push(parseFuncDecl());
     } else {
       statements.push(parseStatement());
@@ -770,7 +960,11 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
 
   const eof = tokens[tokens.length - 1];
   const fallback: SourceSpan = eof?.span ?? { start: { line: 1, column: 1 }, end: { line: 1, column: 1 } };
-  const all = [...functions, ...statements];
+  const all: readonly CstStatement[] = [...classes, ...enums, ...functions, ...statements];
   const span = all.length === 0 ? fallback : { start: all[0]?.span.start ?? fallback.start, end: all[all.length - 1]?.span.end ?? fallback.end };
-  return { kind: "sourceFile", functions, statements, span };
+  return { kind: "sourceFile", className, extendsName, classes, enums, functions, statements, span };
+}
+
+export function parseSources(sources: readonly string[]): readonly CstSourceFile[] {
+  return sources.map((source) => parse(tokenize(source)));
 }
