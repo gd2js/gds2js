@@ -234,6 +234,79 @@ function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call" }>): s
       }
       return String(TYPE_CODES[argument.type]);
     }
+    case "abs":
+    case "sign":
+    case "floor":
+    case "ceil":
+    case "sqrt":
+    case "deg_to_rad":
+    case "rad_to_deg": {
+      const argument = args[0];
+      if (argument === undefined) {
+        throw new UnsupportedError(`${expression.callee} is missing its argument`, expression.span);
+      }
+      const value = emitExpression(argument);
+      const methods: Record<string, string> = {
+        abs: "Math.abs",
+        sign: "Math.sign",
+        floor: "Math.floor",
+        ceil: "Math.ceil",
+        sqrt: "Math.sqrt",
+      };
+      const method = methods[expression.callee];
+      if (method !== undefined) return `${method}(${value})`;
+      if (expression.callee === "deg_to_rad") return `((${value} * Math.PI) / 180)`;
+      return `((${value} * 180) / Math.PI)`;
+    }
+    case "round": {
+      const argument = args[0];
+      if (argument === undefined) throw new UnsupportedError("round is missing its argument", expression.span);
+      return `gdFloatRound(${emitExpression(argument)})`;
+    }
+    case "clamp": {
+      const value = args.map(emitExpression);
+      if (value.length !== 3) throw new UnsupportedError("clamp expects three arguments", expression.span);
+      return `Math.min(Math.max(${value[0]}, ${value[1]}), ${value[2]})`;
+    }
+    case "min":
+    case "max": {
+      const value = args.map(emitExpression);
+      if (value.length !== 2) throw new UnsupportedError(`${expression.callee} expects two arguments`, expression.span);
+      const method = expression.callee === "min" ? "Math.min" : "Math.max";
+      return `${method}(${value[0]}, ${value[1]})`;
+    }
+    case "pow": {
+      const base = args[0];
+      const exponent = args[1];
+      if (base === undefined || exponent === undefined) throw new UnsupportedError("pow expects two arguments", expression.span);
+      return `Math.pow(${emitExpression(base)}, ${emitExpression(exponent)})`;
+    }
+    case "lerp": {
+      const from = args[0];
+      const to = args[1];
+      const weight = args[2];
+      if (from === undefined || to === undefined || weight === undefined) {
+        throw new UnsupportedError("lerp expects three arguments", expression.span);
+      }
+      return `(${emitExpression(from)} + (${emitExpression(to)} - ${emitExpression(from)}) * ${emitExpression(weight)})`;
+    }
+    case "snapped": {
+      const value = args[0];
+      const step = args[1];
+      if (value === undefined || step === undefined) throw new UnsupportedError("snapped expects two arguments", expression.span);
+      return `(gdFloatRound(${emitExpression(value)} / ${emitExpression(step)}) * ${emitExpression(step)})`;
+    }
+    case "is_nan": {
+      const argument = args[0];
+      if (argument === undefined) throw new UnsupportedError("is_nan is missing its argument", expression.span);
+      return `Number.isNaN(${emitExpression(argument)})`;
+    }
+    case "is_inf": {
+      const argument = args[0];
+      if (argument === undefined) throw new UnsupportedError("is_inf is missing its argument", expression.span);
+      const value = emitExpression(argument);
+      return `(!Number.isFinite(${value}) && !Number.isNaN(${value}))`;
+    }
     case "FileAccess.open": {
       const path = args[0];
       const mode = args[1];
@@ -665,6 +738,10 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
           }
           case "typeof":
             if (expression.args[0]?.type === "variant") sets.containerValues.add("variantTypeCode");
+            break;
+          case "round":
+          case "snapped":
+            sets.runtimeValues.add("gdFloatRound");
             break;
           case "FileAccess.open":
             sets.runtimeValues.add("gdFileMode");

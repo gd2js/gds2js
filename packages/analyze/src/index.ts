@@ -121,6 +121,63 @@ function checkExpression(expression: IrExpression, program: IrProgram): void {
             }
             break;
           }
+          case "abs":
+          case "sign": {
+            const argument = expression.args[0];
+            if (expression.args.length !== 1 || (argument?.type !== "int" && argument?.type !== "float")) {
+              throw new UnsupportedError(`${expression.callee} expects one int or float argument`, expression.span);
+            }
+            break;
+          }
+          case "clamp": {
+            const first = expression.args[0];
+            if (
+              expression.args.length !== 3 ||
+              (first?.type !== "int" && first?.type !== "float") ||
+              expression.args.some((argument) => argument.type !== first.type)
+            ) {
+              throw new UnsupportedError("clamp expects three numeric arguments of the same type", expression.span);
+            }
+            break;
+          }
+          case "min":
+          case "max": {
+            const first = expression.args[0];
+            if (
+              expression.args.length !== 2 ||
+              (first?.type !== "int" && first?.type !== "float") ||
+              expression.args.some((argument) => argument.type !== first.type)
+            ) {
+              throw new UnsupportedError(`${expression.callee} expects two numeric arguments of the same type`, expression.span);
+            }
+            break;
+          }
+          case "floor":
+          case "ceil":
+          case "round":
+          case "sqrt":
+          case "deg_to_rad":
+          case "rad_to_deg":
+          case "is_nan":
+          case "is_inf": {
+            if (expression.args.length !== 1 || expression.args[0]?.type !== "float") {
+              throw new UnsupportedError(`${expression.callee} expects one float argument`, expression.span);
+            }
+            break;
+          }
+          case "pow":
+          case "snapped": {
+            if (expression.args.length !== 2 || expression.args.some((argument) => argument.type !== "float")) {
+              throw new UnsupportedError(`${expression.callee} expects two float arguments`, expression.span);
+            }
+            break;
+          }
+          case "lerp": {
+            if (expression.args.length !== 3 || expression.args.some((argument) => argument.type !== "float")) {
+              throw new UnsupportedError("lerp expects three float arguments", expression.span);
+            }
+            break;
+          }
           case "FileAccess.open":
             if (expression.args.length !== 2 || expression.args[0]?.type !== "string" || expression.args[1]?.type !== "int") {
               throw new UnsupportedError("FileAccess.open expects a String path and an int mode", expression.span);

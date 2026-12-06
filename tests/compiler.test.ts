@@ -78,6 +78,12 @@ describe("unsupported inputs", () => {
     ["unknown enum member", "enum Shade { RED }\nprint(Shade.BLUE)\n"],
     ["wrong lambda call arity", "var f = func(x: int) -> int: return x\nprint(f.call())\n"],
     ["unknown class method", 'class A:\n\tfunc f() -> void:\n\t\tpass\nvar a = A.new()\na.g()\n'],
+    ["abs on String", 'print(abs("x"))\n'],
+    ["clamp mixed numeric types", "print(clamp(5, 0.0, 10))\n"],
+    ["lerp wrong arity", "print(lerp(0.0, 1.0))\n"],
+    ["pow on String", 'print(pow("x", 2.0))\n'],
+    ["sign wrong arity", "print(sign(1, 2))\n"],
+    ["is_nan on String", 'print(is_nan("x"))\n'],
     ["compound assignment", "var x = 1\nx += 1\n"],
     ["space indentation", 'if true:\n    print("x")\n'],
     ["untyped Array annotation", "var x: Array = []\n"],
@@ -144,5 +150,27 @@ describe("P5 compiler slices", () => {
     expect(source).toContain("const Shade = { RED: 0, GREEN: 1 } as const");
     expect(source).toContain("Shade.RED");
     expect(source).toContain("f(2)");
+  });
+});
+
+describe("P7 compiler slices", () => {
+  it("compiles deterministic numeric builtins", () => {
+    const source = compileGd(
+      'print(abs(-2), sign(-2.5), floor(2.7), ceil(2.1), round(-2.5), clamp(15, 0, 10), min(3, 7), max(3.5, 7.5), pow(2.0, 10.0), sqrt(9.0), lerp(0.0, 10.0, 0.25), deg_to_rad(180.0), rad_to_deg(3.141592653589793), snapped(2.3, 0.5))\n',
+    );
+    expect(source).toContain("Math.abs(");
+    expect(source).toContain("Math.sign(");
+    expect(source).toContain("Math.floor(");
+    expect(source).toContain("Math.ceil(");
+    expect(source).toContain("gdFloatRound(");
+    expect(source).toContain("Math.min(Math.max(");
+    expect(source).toContain("Math.pow(");
+    expect(source).toContain("Math.PI");
+  });
+
+  it("compiles NaN and infinity predicates", () => {
+    const source = compileGd("var zero: float = 0.0\nvar nan: float = zero / zero\nprint(is_nan(nan), is_inf(1.0 / zero))\n");
+    expect(source).toContain("Number.isNaN(");
+    expect(source).toContain("Number.isFinite(");
   });
 });

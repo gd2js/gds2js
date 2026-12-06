@@ -1,0 +1,15 @@
+abs_i=7 abs_f=7.5
+sign_i=-1,0,1
+sign_f=-1.0,0.0,1.0
+floor=2.0,-3.0
+ceil=3.0,-2.0
+round=3.0,-3.0
+clamp_i=10,0
+clamp_f=10.0,0.0
+min_i=3 max_i=7
+min_f=3.5 max_f=7.5
+pow=1024.0 sqrt=3.0
+lerp=2.5
+deg=3.14159265358979 rad=180.0
+snapped=2.5,-2.5
+types=2,3,3,3

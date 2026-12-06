@@ -11,6 +11,7 @@
     "golden:check": "node --experimental-strip-types tools/golden.ts check",
     "verify": "node --experimental-strip-types tools/verify.ts",
     "scriptc:probe": "node --experimental-strip-types tools/scriptc-probe.ts",
+    "verify:p7": "node --experimental-strip-types tools/verify-p7.ts",
     "gds2js": "node --experimental-strip-types tools/cli.ts",
     "forms:check": "node --experimental-strip-types tools/forms-check.ts",
     "invariants": "node --experimental-strip-types tools/repo-invariants.ts",

@@ -1,0 +1,8 @@
+{
+  "id": "p7_numeric",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": ["abs", "sign", "floor", "ceil", "round", "clamp", "min", "max", "pow", "sqrt", "lerp", "deg_to_rad", "rad_to_deg", "snapped"]
+}

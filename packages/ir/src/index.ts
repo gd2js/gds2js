@@ -339,7 +339,31 @@ export interface IrProgram {
   readonly span: SourceSpan;
 }
 
-export const GLOBAL_BUILTINS: readonly string[] = ["print", "assert", "range", "str", "int", "float", "typeof"];
+export const GLOBAL_BUILTINS: readonly string[] = [
+  "print",
+  "assert",
+  "range",
+  "str",
+  "int",
+  "float",
+  "typeof",
+  "abs",
+  "sign",
+  "floor",
+  "ceil",
+  "round",
+  "clamp",
+  "min",
+  "max",
+  "pow",
+  "sqrt",
+  "lerp",
+  "deg_to_rad",
+  "rad_to_deg",
+  "snapped",
+  "is_nan",
+  "is_inf",
+];
 export const HOST_NAMESPACES: readonly string[] = ["FileAccess", "DirAccess", "OS", "Time"];
 
 export const FILE_MODE_VALUES: Readonly<Record<string, number>> = { READ: 1, WRITE: 2, READ_WRITE: 3 };
@@ -641,7 +665,8 @@ class LowerContext {
     throw new UnsupportedError("indexing is only supported on Array and Dictionary", span);
   }
 
-  private builtinResult(name: string, span: SourceSpan): ResolvedType {
+  private builtinResult(name: string, args: readonly IrExpression[], span: SourceSpan): ResolvedType {
+    const first = args[0];
     switch (name) {
       case "print":
       case "assert":
@@ -656,9 +681,102 @@ class LowerContext {
         return { type: "float", container: NO_CONTAINER };
       case "typeof":
         return { type: "int", container: NO_CONTAINER };
+      case "abs":
+      case "sign":
+      case "clamp":
+      case "min":
+      case "max":
+        if (first === undefined || (first.type !== "int" && first.type !== "float")) {
+          throw new UnsupportedError(`${name} expects numeric arguments`, span);
+        }
+        return { type: first.type, container: NO_CONTAINER };
+      case "is_nan":
+      case "is_inf":
+        return { type: "bool", container: NO_CONTAINER };
+      case "floor":
+      case "ceil":
+      case "round":
+      case "pow":
+      case "sqrt":
+      case "lerp":
+      case "deg_to_rad":
+      case "rad_to_deg":
+      case "snapped":
+        return { type: "float", container: NO_CONTAINER };
       default:
-        throw new UnsupportedError(`builtin '${name}' is not on the P3 whitelist`, span);
+        throw new UnsupportedError(`builtin '${name}' is not on the P7 whitelist`, span);
     }
+  }
+
+  private normalizeBuiltinArgs(name: string, args: readonly IrExpression[], span: SourceSpan): readonly IrExpression[] {
+    const numericNames: readonly string[] = [
+      "abs",
+      "sign",
+      "clamp",
+      "min",
+      "max",
+      "floor",
+      "ceil",
+      "round",
+      "pow",
+      "sqrt",
+      "lerp",
+      "deg_to_rad",
+      "rad_to_deg",
+      "snapped",
+      "is_nan",
+      "is_inf",
+    ];
+    if (!numericNames.includes(name)) {
+      return args;
+    }
+    const expectedCounts: Readonly<Record<string, number>> = {
+      abs: 1,
+      sign: 1,
+      clamp: 3,
+      min: 2,
+      max: 2,
+      floor: 1,
+      ceil: 1,
+      round: 1,
+      pow: 2,
+      sqrt: 1,
+      lerp: 3,
+      deg_to_rad: 1,
+      rad_to_deg: 1,
+      snapped: 2,
+      is_nan: 1,
+      is_inf: 1,
+    };
+    const expected = expectedCounts[name];
+    if (expected !== undefined && args.length !== expected) {
+      throw new UnsupportedError(`${name} expects ${String(expected)} argument(s)`, span);
+    }
+    const asFloat = (value: IrExpression): IrExpression => {
+      if (value.type === "float") return value;
+      if (value.type === "int") {
+        return { kind: "call", callee: "float", args: [value], builtin: true, type: "float", container: NO_CONTAINER, span };
+      }
+      throw new UnsupportedError(`${name} expects numeric arguments`, span);
+    };
+    if (name === "abs" || name === "sign") {
+      const value = args[0];
+      if (value === undefined || (value.type !== "int" && value.type !== "float")) {
+        throw new UnsupportedError(`${name} expects one int or float argument`, span);
+      }
+      return [value];
+    }
+    if (name === "clamp" || name === "min" || name === "max") {
+      const first = args[0];
+      if (first === undefined || (first.type !== "int" && first.type !== "float")) {
+        throw new UnsupportedError(`${name} expects numeric arguments`, span);
+      }
+      if (!args.every((arg) => arg.type === first.type)) {
+        throw new UnsupportedError(`${name} expects all arguments to have the same numeric type`, span);
+      }
+      return args;
+    }
+    return args.map(asFloat);
   }
 
   private staticHostCallResult(namespace: string, method: string, args: readonly IrExpression[], span: SourceSpan): ResolvedType {
@@ -908,13 +1026,14 @@ class LowerContext {
           throw new UnsupportedError("only direct calls are supported", expression.span);
         }
         const name = expression.callee.name;
-        const args = expression.args.map((arg) => this.lowerExpression(arg));
+        const loweredArgs = expression.args.map((arg) => this.lowerExpression(arg));
         const builtin = GLOBAL_BUILTINS.includes(name);
         const signature = this.signatures.get(name);
         if (!builtin && signature === undefined) {
           throw new UnsupportedError(`unknown function '${name}'`, expression.span);
         }
-        const result = builtin ? this.builtinResult(name, expression.span) : { type: signature?.returnType ?? "void", container: NO_CONTAINER };
+        const args = builtin ? this.normalizeBuiltinArgs(name, loweredArgs, expression.span) : loweredArgs;
+        const result = builtin ? this.builtinResult(name, args, expression.span) : { type: signature?.returnType ?? "void", container: NO_CONTAINER };
         return {
           kind: "call",
           callee: name,

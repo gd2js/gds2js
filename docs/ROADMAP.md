@@ -135,3 +135,18 @@ P0–P6 全部完成并逐阶段过门：
 | P6 | `0b563bc` | `docs/P6-REPORT.md`、`docs/SUPPORTED.md` |
 
 最终读数：35/35 golden 逐字节通过，47/47 测试通过，Node / web bundle / native 三形态逐字节一致 35/35，`tsc --strict` 与 `scriptc coverage --fail-on=blockers` 均为 exit 0。白名单证据见 `docs/SUPPORTED.md`，dynamic layer / dynamic slots 逐项台账见 `docs/DYNAMIC-LEDGER.md`。
+
+## 8. P7 扩展：确定性数值内建函数
+
+P0–P6 关闭后新增的扩展阶段，不改变原完成定义。
+
+| 项 | 内容 |
+| --- | --- |
+| 目标 | 扩大 GDScript 内建函数白名单，先做确定性数值函数 |
+| 新增 golden | `p7_numeric`、`p7_numeric_special` |
+| 新增白名单 | `abs`、`sign`、`floor`、`ceil`、`round`、`clamp`、`min`、`max`、`pow`、`sqrt`、`lerp`、`deg_to_rad`、`rad_to_deg`、`snapped`、`is_nan`、`is_inf` |
+| 明确不纳入 | `randomize` / `randi` / `randf` 等非确定性函数；时间/引擎相关内建 |
+| 标准库提交 | `60cf7a4`（标准库仓库）：`gdFloatRound` 与特殊浮点打印 |
+| 退出 | 两条新 golden 逐字节通过；三形态一致；越界输入抛 `UnsupportedError`；台账与白名单更新 |
+
+报告见 `docs/P7-REPORT.md`。
