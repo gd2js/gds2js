@@ -1,0 +1,10 @@
+node_modules/
+dist/
+build/
+coverage/
+.turbo/
+.workbuddy/
+tmp/
+cases/*/.gen/
+*.log
+.DS_Store
