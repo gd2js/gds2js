@@ -152,7 +152,7 @@ function parseHostConfig(raw: string): HostConfig {
   return config;
 }
 
-function readHostConfig(caseDir: string): HostConfig {
+export function readHostConfig(caseDir: string): HostConfig {
   const hostPath = path.join(caseDir, "host.json");
   if (!existsSync(hostPath)) {
     return {};
@@ -179,14 +179,14 @@ function writeFixtures(caseName: string, config: HostConfig): void {
   }
 }
 
-function discoverCases(): readonly string[] {
+export function discoverCases(): readonly string[] {
   return readdirSync(casesRoot, { withFileTypes: true })
     .filter((entry) => entry.isDirectory() && existsSync(path.join(casesRoot, entry.name, "meta.json")))
     .map((entry) => entry.name)
     .sort();
 }
 
-function readCaseSources(caseDir: string): readonly string[] {
+export function readCaseSources(caseDir: string): readonly string[] {
   const depsDir = path.join(caseDir, "deps");
   const deps = existsSync(depsDir)
     ? readdirSync(depsDir, { withFileTypes: true })

@@ -10,7 +10,12 @@
     "golden:generate": "node --experimental-strip-types tools/golden.ts generate",
     "golden:check": "node --experimental-strip-types tools/golden.ts check",
     "verify": "node --experimental-strip-types tools/verify.ts",
-    "scriptc:probe": "node --experimental-strip-types tools/scriptc-probe.ts"
+    "scriptc:probe": "node --experimental-strip-types tools/scriptc-probe.ts",
+    "gds2js": "node --experimental-strip-types tools/cli.ts",
+    "forms:check": "node --experimental-strip-types tools/forms-check.ts",
+    "invariants": "node --experimental-strip-types tools/repo-invariants.ts",
+    "ci:fast": "pnpm typecheck && pnpm test && pnpm invariants && pnpm scriptc:probe",
+    "ci:full": "pnpm ci:fast && pnpm golden:check && pnpm forms:check && node --experimental-strip-types tools/verify-p6.ts"
   },
   "devDependencies": {
     "@gds2js/cli": "workspace:*",
@@ -21,6 +26,7 @@
     "@gds2js/host-web": "workspace:*",
     "@gds2js/runtime": "workspace:*",
     "@types/node": "22.15.30",
+    "esbuild": "0.28.2",
     "typescript": "5.9.2",
     "vitest": "3.2.4"
   }

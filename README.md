@@ -2,7 +2,7 @@
 
 GDScript 4.x → TypeScript 的 AOT 编译器，附带宿主无关的运行时；产物可在浏览器中运行，也可交给 Scriptc 编译为原生二进制或 WebAssembly。
 
-当前阶段：**P5 类与用户模块已过门**。用户类、`class_name` / `extends`、内部类、`enum`、`is` / `as`、lambda 与跨文件静态引用均已落地，35 条 golden 用例在三个宿主下逐字节一致。
+当前阶段：**P6 交付与 CI 已过门，路线图全部完成**。CLI、web bundle、native scriptc 交付门、CI 分层与白名单表均已落地；35 条 golden 在 Node / web / native 三形态下逐字节一致。
 
 - [gds2js-stdlib](../gds2js-stdlib/) —— 独立标准库仓库：runtime、containers、host-node/web/scriptc。
 - [技术设计](docs/DESIGN.md) —— 范围、架构、类型映射、运行时与宿主边界、工具链、语义验证。
@@ -13,6 +13,8 @@ GDScript 4.x → TypeScript 的 AOT 编译器，附带宿主无关的运行时�
 - [P3 验收报告](docs/P3-REPORT.md) —— 内建函数、方法白名单、格式化差异台账。
 - [P4 验收报告](docs/P4-REPORT.md) —— 宿主能力位、三个适配器、FileAccess/OS 白名单。
 - [P5 验收报告](docs/P5-REPORT.md) —— 类、继承、枚举、is/as 与 lambda。
+- [P6 验收报告](docs/P6-REPORT.md) —— CLI、三形态、CI 分层与交付门。
+- [支持面白名单](docs/SUPPORTED.md) —— 逐项列出语言特性、内建函数、API 与证据用例。
 
 ## 本地命令
 
@@ -25,6 +27,11 @@ pnpm test
 pnpm golden:generate   # 从 Godot 重新生成 golden.txt
 pnpm golden:check      # 版本校验 + Godot 复核 + 产物执行 + 逐字节对账
 pnpm verify            # 阶段汇总 + scriptc coverage/build 探针
+pnpm gds2js check cases/p0_hello/input.gd
+pnpm gds2js run cases/p0_hello/input.gd --host node
+pnpm gds2js export cases/p0_hello/input.gd --out dist/example --format all
+pnpm ci:fast           # 无 Godot 快层
+pnpm ci:full           # Godot + scriptc 全层 + 三形态对账
 ```
 
 标准库仓库独立验证：
