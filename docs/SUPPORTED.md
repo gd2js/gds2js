@@ -1,6 +1,6 @@
 # 支持面白名单
 
-本表是 P6 交付门的一部分。**下方“白名单”表中的每一项都有 golden 逐字节证据**；宿主能力位属于宿主实现契约，越界行为属于拒绝台账，二者单列，不计入白名单。
+本表是 gd2js 当前支持面的单一来源。**下方“白名单”表中的每一项都有 golden 逐字节证据**；宿主能力位属于宿主实现契约，越界行为属于拒绝台账，二者单列，不计入白名单。后续候选与准入规则见 `docs/STDLIB-SCOPE.md`。
 
 ## 语言核心
 
@@ -91,5 +91,5 @@
 | Node | `pnpm gds2js run <input.gd> --host node` | `tools/forms-check.ts` node 列 |
 | Web bundle | `pnpm gds2js export <input.gd> --format web` | `tools/forms-check.ts` web 列、导出目录 `index.html` |
 | Native scriptc | `pnpm gds2js export <input.gd> --format native` | `tools/forms-check.ts` native 列、`coverage.txt` / `build.txt` |
-| 三形态逐字节一致 | `pnpm forms:check` | 35/35 |
+| 三形态逐字节一致 | `pnpm forms:check` | 38/38 |
 | dynamic layer / dynamic slots | `pnpm ledger:generate` | `docs/DYNAMIC-LEDGER.md`：38 条用例，dynamic tier 33，blocker 0 |

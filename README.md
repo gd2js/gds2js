@@ -20,6 +20,7 @@ GDScript 4.x → TypeScript 的 AOT 编译器，附带宿主无关的运行时�
 - [P8 验收报告](docs/P8-REPORT.md) —— Godot 兼容随机 API 白名单扩展。
 - [P9 验收报告](docs/P9-REPORT.md) —— 发布工程化与 pack 演练。
 - [支持面白名单](docs/SUPPORTED.md) —— 逐项列出语言特性、内建函数、API 与证据用例。
+- [标准库范围设计](docs/STDLIB-SCOPE.md) —— Godot 标准库候选面、Tier 分层与后续阶段建议。
 - [Dynamic slots 台账](docs/DYNAMIC-LEDGER.md) —— 逐项登记 scriptc dynamic tier 与 blocker 读数。
 
 ## 本地命令
