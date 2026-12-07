@@ -1,8 +1,10 @@
 # gds2js
 
+[![CI](https://github.com/gd2js/gds2js/actions/workflows/ci.yml/badge.svg)](https://github.com/gd2js/gds2js/actions/workflows/ci.yml)
+
 GDScript 4.x → TypeScript 的 AOT 编译器，附带宿主无关的运行时；产物可在浏览器中运行，也可交给 Scriptc 编译为原生二进制或 WebAssembly。
 
-当前阶段：**P8 扩展已过门**。在原路线图 P0–P6 全部完成的基础上，P7 新增确定性数值内建函数，P8 新增 Godot 兼容随机 API；38 条 golden 在 Node / web / native 三形态下逐字节一致。引擎 API 继续排除。
+当前阶段：**P9 发布工程化已过门**。P0–P8 全部完成；P7 新增确定性数值内建函数，P8 新增 Godot 兼容随机 API，P9 补齐组织仓库发布元数据与 pack 演练。38 条 golden 在 Node / web / native 三形态下逐字节一致。引擎 API 继续排除。
 
 - [gds2js-stdlib](../gds2js-stdlib/) —— 独立标准库仓库：runtime、containers、host-node/web/scriptc。
 - [技术设计](docs/DESIGN.md) —— 范围、架构、类型映射、运行时与宿主边界、工具链、语义验证。
@@ -16,6 +18,7 @@ GDScript 4.x → TypeScript 的 AOT 编译器，附带宿主无关的运行时�
 - [P6 验收报告](docs/P6-REPORT.md) —— CLI、三形态、CI 分层与交付门。
 - [P7 验收报告](docs/P7-REPORT.md) —— 确定性数值内建函数白名单扩展。
 - [P8 验收报告](docs/P8-REPORT.md) —— Godot 兼容随机 API 白名单扩展。
+- [P9 验收报告](docs/P9-REPORT.md) —— 发布工程化与 pack 演练。
 - [支持面白名单](docs/SUPPORTED.md) —— 逐项列出语言特性、内建函数、API 与证据用例。
 - [Dynamic slots 台账](docs/DYNAMIC-LEDGER.md) —— 逐项登记 scriptc dynamic tier 与 blocker 读数。
 
@@ -37,7 +40,10 @@ pnpm gds2js run cases/p0_hello/input.gd --host node
 pnpm gds2js export cases/p0_hello/input.gd --out dist/example --format all
 pnpm ci:fast           # 无 Godot 快层
 pnpm ci:full           # Godot + scriptc 全层 + 三形态对账
+pnpm release:check     # 快层 + 所有子包 pack 演练
 ```
+
+发布流程见 [docs/RELEASING.md](docs/RELEASING.md)。
 
 标准库仓库独立验证：
 

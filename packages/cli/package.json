@@ -1,7 +1,7 @@
 {
   "name": "@gds2js/cli",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
+  "private": false,
   "type": "module",
   "exports": {
     ".": {
@@ -16,5 +16,23 @@
     "@gds2js/ir": "workspace:*",
     "@gds2js/lexer": "workspace:*",
     "@gds2js/parser": "workspace:*"
-  }
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gd2js/gds2js.git"
+  },
+  "homepage": "https://github.com/gd2js/gds2js#readme",
+  "bugs": {
+    "url": "https://github.com/gd2js/gds2js/issues"
+  },
+  "engines": {
+    "node": ">=22.6"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "src"
+  ]
 }

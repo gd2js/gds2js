@@ -1,6 +1,6 @@
 {
   "name": "gds2js",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@12.21.0",
@@ -18,7 +18,9 @@
     "invariants": "node --experimental-strip-types tools/repo-invariants.ts",
     "ledger:generate": "node --experimental-strip-types tools/dynamic-ledger.ts",
     "ci:fast": "pnpm typecheck && pnpm test && pnpm invariants && pnpm scriptc:probe",
-    "ci:full": "pnpm ci:fast && pnpm golden:check && pnpm forms:check && node --experimental-strip-types tools/verify-p6.ts"
+    "ci:full": "pnpm ci:fast && pnpm golden:check && pnpm forms:check && node --experimental-strip-types tools/verify-p8.ts",
+    "pack:check": "pnpm --filter \"./packages/*\" pack --pack-destination tmp/pack",
+    "release:check": "pnpm ci:fast && pnpm pack:check"
   },
   "devDependencies": {
     "@gds2js/cli": "workspace:*",
@@ -32,5 +34,17 @@
     "esbuild": "0.28.2",
     "typescript": "5.9.2",
     "vitest": "3.2.4"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gd2js/gds2js.git"
+  },
+  "homepage": "https://github.com/gd2js/gds2js#readme",
+  "bugs": {
+    "url": "https://github.com/gd2js/gds2js/issues"
+  },
+  "engines": {
+    "node": ">=22.6"
   }
 }

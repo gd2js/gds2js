@@ -164,3 +164,15 @@ P0–P6 关闭后新增的扩展阶段，不改变原完成定义。
 | 退出 | 固定 seed 输出逐字节一致；`randomize()` 只作为状态重置调用，golden 不依赖其随机结果 |
 
 报告见 `docs/P8-REPORT.md`。
+
+## 10. P9 发布工程化
+
+| 项 | 内容 |
+| --- | --- |
+| 目标 | 补齐组织仓库的发布元数据、许可、CI  badge 与 pack 演练 |
+| 版本 | `0.1.0`，npm scope `@gds2js/*` |
+| 仓库 | 主仓 `gd2js/gds2js`，标准库 `gd2js/gds2js-stdlib` |
+| 范围 | 不自动发布到 npm，不自动创建 GitHub Release；发布命令见 `docs/RELEASING.md` |
+| 退出 | 双仓 `release:check` 全绿，README/CI/元数据一致，双仓推送完成 |
+
+报告见 `docs/P9-REPORT.md`。
