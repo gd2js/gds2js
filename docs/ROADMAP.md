@@ -21,6 +21,9 @@
 | P4 | 宿主 API | `Host` 接口与 node / web / scriptc 三个适配器、`FileAccess` / `OS` 白名单 | 每个 API 一条 golden；浏览器与 Node 输出一致 |
 | P5 | 类与用户模块 | 用户类、`class_name`、`extends`、内部类、`enum`、`is` / `as`、lambda | 跨文件 golden 通过；引擎继承被明确拒绝 |
 | P6 | 交付与 CI | CLI、web bundle 模板、原生打包门、CI 分层 | `scriptc coverage --fail-on=blockers` 零 blocker；三形态输出逐字节一致 |
+| P7 | 数值内建扩展 | 确定性数学内建函数白名单 | 新增 golden 逐字节通过；三形态一致 |
+| P8 | 随机 API 扩展 | Godot 兼容 PCG32 随机 API | 固定 seed 逐字节通过；`randomize()` 结果不进 golden |
+| P9 | 发布工程化 | 包元数据、许可、CI badge、pack 演练、CLI bin | 双仓 `release:check` 全绿；不自动 publish |
 
 ## 2. 各阶段任务
 
@@ -134,7 +137,17 @@ P0–P6 全部完成并逐阶段过门：
 | P5 | `7e168c7` | `docs/P5-REPORT.md` |
 | P6 | `0b563bc` | `docs/P6-REPORT.md`、`docs/SUPPORTED.md` |
 
-最终读数：35/35 golden 逐字节通过，47/47 测试通过，Node / web bundle / native 三形态逐字节一致 35/35，`tsc --strict` 与 `scriptc coverage --fail-on=blockers` 均为 exit 0。白名单证据见 `docs/SUPPORTED.md`，dynamic layer / dynamic slots 逐项台账见 `docs/DYNAMIC-LEDGER.md`。
+扩展阶段：
+
+| 阶段 | 提交 | 报告 |
+| --- | --- | --- |
+| P7 | `4dcea4e`（主仓）/ `60cf7a4`（标准库） | `docs/P7-REPORT.md` |
+| P8 | `615da41`（主仓）/ `8828488`（标准库） | `docs/P8-REPORT.md` |
+| P9 | `8fcaa6c` → `000871a`（主仓）/ `1bd58fb`（标准库） | `docs/P9-REPORT.md` |
+
+P0–P6 完成时读数：35/35 golden 逐字节通过，47/47 测试通过，Node / web bundle / native 三形态逐字节一致 35/35，`tsc --strict` 与 `scriptc coverage --fail-on=blockers` 均为 exit 0。
+
+当前读数（含 P7–P9）：38/38 golden 逐字节通过，62/62 主仓测试通过，三形态一致 38/38，`pnpm verify` 报阶段 P8，dynamic ledger 38 行 / dynamic tier 33 / blocker 0。白名单证据见 `docs/SUPPORTED.md`，dynamic layer / dynamic slots 逐项台账见 `docs/DYNAMIC-LEDGER.md`。
 
 ## 8. P7 扩展：确定性数值内建函数
 

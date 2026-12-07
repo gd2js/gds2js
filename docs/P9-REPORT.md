@@ -66,6 +66,17 @@ P9 之前的项目读数保持不变：38/38 golden，38/38 三形态一致，dy
 - P6 报告中的 CLI 入口描述更新为 `packages/cli/src/main.ts`。
 - 主仓 CI 现在会同时 checkout `gd2js/gds2js-stdlib` 并放到 sibling 路径；否则 `pnpm install --frozen-lockfile` 会因 lockfile 中的 stdlib importer 缺失而失败。
 
-## 8. 结论
+## 8. P9.4 设计口径复核
 
-P9 完成：组织仓库已具备可审计的发布元数据、许可、CI 与 pack 演练流程；真正对外发布仍需用户明确确认。CLI native 导出路径的 CRLF 坑已修复，CLI 也已进入可发布的 cli 子包。
+第三轮扫描把设计文档中的早期计划口径对齐到现状：
+
+- 架构图不再把 WASM 写成当前输出，标注为尚未验证。
+- 删除未实现的 source map 职责描述。
+- `packages/cli` 从「薄入口」改为 `compileGd` API + `gds2js` bin。
+- `int` 的 `bigint` 决策从「待拍板」改为明确不开。
+- 路线图阶段总览补 P7–P9；当前读数与 P0–P6 历史读数分开。
+- `docs/SUPPORTED.md` 的 dynamic ledger 读数更新为 38 行 / dynamic tier 33。
+
+## 9. 结论
+
+P9 完成：组织仓库已具备可审计的发布元数据、许可、CI 与 pack 演练流程；真正对外发布仍需用户明确确认。CLI native 导出路径的 CRLF 坑已修复，CLI 也已进入可发布的 cli 子包，设计口径与现状一致。

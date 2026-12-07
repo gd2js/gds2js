@@ -32,7 +32,7 @@
                           │
                           ├─ tsc --strict --noEmit ──► 类型门
                           ├─ Vite / esbuild ────────► 浏览器 ESM
-                          └─ scriptc build ─────────► 原生二进制 / WASM
+                          └─ scriptc build ─────────► 原生二进制（WASM 尚未验证）
 
 runtime（宿主无关 TS）：值表示 / 双轨运算 / 容器 / 内建函数白名单 / Host 接口
 adapters：host-node | host-web | host-scriptc
@@ -48,13 +48,13 @@ adapters：host-node | host-web | host-scriptc
 | `packages/parser` | 递归下降 → CST、语法诊断 |
 | `packages/ir` | IR 类型定义、lower（CST → IR） |
 | `packages/analyze` | 作用域、类型推断、支持面白名单校验 |
-| `packages/emit-ts` | IR → TypeScript 源码、source map |
+| `packages/emit-ts` | IR → TypeScript 源码 |
 | `gds2js-stdlib/packages/runtime` | 值表示、`Variant`、双轨运算、内建函数、`Host` 接口与端口 |
 | `gds2js-stdlib/packages/containers` | `GdArray` / `GdDict` 与 Godot 格式化 |
 | `gds2js-stdlib/packages/host-node` | Node 适配器（fs / os / process 白名单子集） |
 | `gds2js-stdlib/packages/host-web` | 浏览器适配器（内存 FS 或嵌入方注入的 OPFS） |
 | `gds2js-stdlib/packages/host-scriptc` | scriptc 静态可编译子集适配器 |
-| `packages/cli` | `check` / `build` / `run` / `export` 薄入口 |
+| `packages/cli` | `compileGd` API 与 `gds2js` bin：`check` / `build` / `run` / `export` |
 | `cases/<id>/` | `input.gd` + `golden.txt` + 可选 `meta.json` |
 | `tools/pin.ts` | Godot 版本钉子，全仓唯一来源 |
 | `tools/golden.ts` | golden 生成与逐字节对账 |
@@ -78,7 +78,7 @@ Godot 的 `Array` 是按下标 0 开始、支持负索引、按引用传递，�
 
 | GDScript | 输出 TypeScript | 运行时表示 | 备注 |
 | --- | --- | --- | --- |
-| `int` | `number` | 原生 number | 先限定在安全整数范围；越界的常量编译期报错、动态值运行时抛错。Godot `int` 的 64 位边界必须以 golden 实测钉死，再决定是否开 `bigint` 通道（D6） |
+| `int` | `number` | 原生 number | 已拍板不开 `bigint`：限定在安全整数范围；越界常量编译期报错、动态值运行时抛错（D6） |
 | `float` | `number` | 原生 number | 格式化与打印逐字节校准 |
 | `bool` | `boolean` | 原生 boolean | |
 | `String` | `string` | 原生 string | Godot 内部 UTF-32 与 JS UTF-16 的差异（索引、`length`、截断）必须 golden 校准；超 BMP 用例先标未支持 |
@@ -144,14 +144,14 @@ export interface Host {
 | D3 | 未支持即 `UnsupportedError` | 静默错误比缺功能更危险 |
 | D4 | Godot golden 作语义裁判，版本单一钉子 | 语义可追溯、可复现 |
 | D5 | 先窄后宽：基础子集做到逐字节闭环再扩面 | 避免用「看起来能跑」掩盖语义偏差 |
-| D6 | `int` 的 64 位支持范围留到 golden 实测后拍板 | 当前没有可信的本地读数，不凭印象决定 |
+| D6 | `int` 不开 `bigint`，只支持安全整数范围 | golden 边界用例已拍板；越界必须显式报错，不静默丢精度 |
 
 ## 10. 风险
 
 | 风险 | 影响 | 早期探针 | 缓解 |
 | --- | --- | --- | --- |
 | scriptc 实验性，出现 blocker | 原生交付失败 | P0 最小 TS 程序 `coverage` + `build` | 按诊断码改写产物形态；必要时收窄 API 面，不静默加 `--dynamic` |
-| GDScript `int` 64 位 vs JS `number` | 静默精度丢失 | golden 边界用例 | 安全范围外一律报错；实测后再决定是否用 `bigint` |
+| GDScript `int` 64 位 vs JS `number` | 静默精度丢失 | golden 边界用例 | 不开 `bigint`；安全范围外一律报错 |
 | Godot `String` UTF-32 vs JS UTF-16 | 索引 / 长度输出不一致 | 含非 BMP 字符的 golden | 先标未支持，运行时按 code point 实现 |
 | 浏览器无文件系统 / 环境 API | 同一脚本跨宿主行为不同 | host-web 能力位用例 | 能力位显式声明，越界调用报错 |
 | golden 版本漂移 | 对账结果不可信 | 单一 `GODOT_PIN` 校验 | 版本不符拒写、拒比对 |
