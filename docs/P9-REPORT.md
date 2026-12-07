@@ -39,6 +39,12 @@ P9 之前的项目读数保持不变：38/38 golden，38/38 三形态一致，dy
 - 包入口仍是 `src/index.ts`，因此要求 Node `>=22.6` 的内建类型剥离。
 - 发布顺序固定为先标准库、后主仓。
 
-## 5. 结论
+## 5. P9.1 CLI native CRLF 修复
 
-P9 完成：组织仓库已具备可审计的发布元数据、许可、CI 与 pack 演练流程；真正对外发布仍需用户明确确认。
+手动试用 `pnpm gds2js export --format native` 时发现：CLI 生成的 native sink 使用 `console.log(line)`，输出 LF，而 golden 是 CRLF；`forms:check` 的 native 路径正确追加了 `\r`，所以之前没有覆盖到 CLI 导出路径。
+
+修复：CLI native sink 改为 `console.log(line + "\r")` / `console.error(line + "\r")`，并加回归测试。重新导出 `case.exe` 后 stdout 与 golden 逐字节一致，退出码 0，stderr 0 字节。
+
+## 6. 结论
+
+P9 完成：组织仓库已具备可审计的发布元数据、许可、CI 与 pack 演练流程；真正对外发布仍需用户明确确认。CLI native 导出路径的 CRLF 坑已修复。

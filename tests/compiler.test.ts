@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { UnsupportedError } from "@gds2js/common";
 import { compileGd } from "@gds2js/cli";
 import { describe, expect, it } from "vitest";
@@ -191,5 +192,13 @@ describe("P8 compiler slices", () => {
     expect(source).toContain("gdRandiRange(0, 10)");
     expect(source).toContain("gdRandfRange(0.0, 1.0)");
     expect(source).toContain("gdRandomize()");
+  });
+});
+
+describe("CLI export invariants", () => {
+  it("keeps native stdout and stderr byte-compatible with golden CRLF", () => {
+    const source = readFileSync(new URL("../tools/cli.ts", import.meta.url), "utf8");
+    expect(source).toContain('console.log(line + "\\\\r")');
+    expect(source).toContain('console.error(line + "\\\\r")');
   });
 });
