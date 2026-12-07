@@ -147,7 +147,7 @@ P0–P6 全部完成并逐阶段过门：
 
 P0–P6 完成时读数：35/35 golden 逐字节通过，47/47 测试通过，Node / web bundle / native 三形态逐字节一致 35/35，`tsc --strict` 与 `scriptc coverage --fail-on=blockers` 均为 exit 0。
 
-当前读数（含 P7–P11）：50/50 golden 逐字节通过，74/74 主仓测试通过，三形态一致 50/50，`pnpm verify` 报阶段 P11，dynamic ledger 50 行 / dynamic tier 45 / blocker 0。白名单证据见 `docs/SUPPORTED.md`，dynamic layer / dynamic slots 逐项台账见 `docs/DYNAMIC-LEDGER.md`。
+当前读数（含 P7–P12 Array）：51/51 golden 逐字节通过，79/79 主仓测试通过，三形态一致 51/51，`pnpm verify` 报阶段 P12，dynamic ledger 51 行 / dynamic tier 47 / blocker 0。白名单证据见 `docs/SUPPORTED.md`，dynamic layer / dynamic slots 逐项台账见 `docs/DYNAMIC-LEDGER.md`。
 
 ## 8. P7 扩展：确定性数值内建函数
 
@@ -215,6 +215,18 @@ P0–P6 关闭后新增的扩展阶段，不改变原完成定义。
 
 报告见 `docs/P11-REPORT.md`。
 
-## 13. 后续标准库范围
+## 13. P12 Array 基础扩展（进行中）
+
+| 项 | 内容 |
+| --- | --- |
+| 目标 | 先完成 P12a Array 基础扩展，Callable 高阶方法与 Dictionary/JSON 后续单独过门 |
+| 新增 golden | `p12_array_basic` |
+| 新增白名单 | `push_front`、`pop_front`、`insert`、`remove_at`、`fill`、`resize`、`count`、`rfind`、`slice`、`duplicate`、`append_array`、`is_empty`、`min`、`max` |
+| 未纳入 | `all` / `any` / `filter` / `map` / `reduce`（Callable 过门），`bsearch` / `sort_custom` / `pick_random` / `shuffle` |
+| 退出 | 51/51 golden 逐字节通过；79/79 主仓测试；27/27 标准库测试；三形态 51/51；blocker 0 |
+
+报告见 `docs/P12-ARRAY-REPORT.md`。P12 尚未完成：Dictionary 扩展与 JSON 待继续。
+
+## 14. 后续标准库范围
 
 Godot 标准库候选面、Tier 分层、阶段建议（P10–P14）与准入检查单见 `docs/STDLIB-SCOPE.md`。原则是先纯函数/纯值，再字符串与容器扩展，再宿主 API 扩展；引擎相关 API 继续永久拒绝。

@@ -73,7 +73,31 @@ function checkExpression(expression: IrExpression, program: IrProgram): void {
               "is_empty",
             ]
           : expression.object.type === "array"
-            ? ["append", "size", "clear", "has", "front", "back", "erase", "sort", "pop_back"]
+            ? [
+                "append",
+                "size",
+                "clear",
+                "has",
+                "front",
+                "back",
+                "erase",
+                "sort",
+                "pop_back",
+                "push_front",
+                "pop_front",
+                "insert",
+                "remove_at",
+                "fill",
+                "resize",
+                "count",
+                "rfind",
+                "slice",
+                "duplicate",
+                "append_array",
+                "is_empty",
+                "min",
+                "max",
+              ]
             : expression.object.type === "dict"
               ? ["keys", "has", "values", "size", "get", "erase", "is_empty"]
               : expression.object.type === "file"

@@ -612,8 +612,33 @@ function emitMemberCall(expression: Extract<IrExpression, { kind: "memberCall" }
     }
   }
   if (expression.object.type === "array") {
-    const emittedMethod = method === "pop_back" ? "popBack" : method;
-    if (["append", "size", "clear", "has", "front", "back", "erase", "sort", "popBack"].includes(emittedMethod)) {
+    const methodMap: Readonly<Record<string, string>> = {
+      append: "append",
+      size: "size",
+      clear: "clear",
+      has: "has",
+      front: "front",
+      back: "back",
+      erase: "erase",
+      sort: "sort",
+      pop_back: "popBack",
+      push_front: "pushFront",
+      pop_front: "popFront",
+      insert: "insert",
+      remove_at: "removeAt",
+      fill: "fill",
+      resize: "resize",
+      count: "count",
+      rfind: "rfind",
+      slice: "slice",
+      duplicate: "duplicate",
+      append_array: "appendArray",
+      is_empty: "isEmpty",
+      min: "min",
+      max: "max",
+    };
+    const emittedMethod = methodMap[method];
+    if (emittedMethod !== undefined) {
       const raw = `${object}.${emittedMethod}(${args.join(", ")})`;
       return expression.type === "void" ? raw : asType(raw, expression.type, expression.container);
     }
@@ -1129,7 +1154,18 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
       if (expression.object.type === "dict" && expression.method === "keys") {
         sets.containerValues.add("GdArray");
       }
-      const castMethods: readonly string[] = ["front", "back", "pop_back", "values", "get"];
+      const castMethods: readonly string[] = [
+        "front",
+        "back",
+        "pop_back",
+        "pop_front",
+        "min",
+        "max",
+        "slice",
+        "duplicate",
+        "values",
+        "get",
+      ];
       if (castMethods.includes(expression.method)) {
         addTypeHelpers(expression.type, expression.container, sets);
       }

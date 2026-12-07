@@ -18,6 +18,7 @@
 | `p11_string_convert` | 376 | 376 | 1 | 0 | fully static |
 | `p11_string_query` | 379 | 379 | 1 | 0 | fully static |
 | `p11_string_transform` | 379 | 379 | 1 | 0 | fully static |
+| `p12_array_basic` | 626 | 626 | 2 | 0 | fully static |
 | `p1_assert` | 375 | 375 | 1 | 0 | fully static |
 | `p1_control` | 390 | 390 | 1 | 0 | fully static |
 | `p1_functions` | 379 | 379 | 1 | 0 | fully static |
@@ -25,22 +26,22 @@
 | `p1_operators` | 378 | 378 | 1 | 0 | fully static |
 | `p1_short_circuit` | 382 | 382 | 1 | 0 | fully static |
 | `p1_vars_const` | 378 | 378 | 1 | 0 | fully static |
-| `p2_array` | 529 | 529 | 1 | 0 | fully static |
-| `p2_dict` | 528 | 528 | 1 | 0 | fully static |
+| `p2_array` | 617 | 617 | 1 | 0 | fully static |
+| `p2_dict` | 616 | 616 | 1 | 0 | fully static |
 | `p2_int_safe` | 375 | 375 | 1 | 0 | fully static |
-| `p2_typed_array` | 524 | 524 | 1 | 0 | fully static |
-| `p2_variant` | 527 | 527 | 1 | 0 | fully static |
-| `p3_array_methods` | 535 | 535 | 2 | 0 | fully static |
-| `p3_dict_methods` | 528 | 528 | 1 | 0 | fully static |
+| `p2_typed_array` | 612 | 612 | 1 | 0 | fully static |
+| `p2_variant` | 615 | 615 | 1 | 0 | fully static |
+| `p3_array_methods` | 623 | 623 | 2 | 0 | fully static |
+| `p3_dict_methods` | 616 | 616 | 1 | 0 | fully static |
 | `p3_float` | 375 | 375 | 1 | 0 | fully static |
 | `p3_format_numbers` | 378 | 378 | 1 | 0 | fully static |
-| `p3_format_strings` | 526 | 526 | 1 | 0 | fully static |
+| `p3_format_strings` | 614 | 614 | 1 | 0 | fully static |
 | `p3_int` | 375 | 375 | 1 | 0 | fully static |
-| `p3_range` | 525 | 525 | 1 | 0 | fully static |
-| `p3_str` | 524 | 524 | 1 | 0 | fully static |
-| `p3_string_methods` | 531 | 531 | 1 | 0 | fully static |
-| `p3_typeof` | 524 | 524 | 1 | 0 | fully static |
-| `p4_dir_list` | 522 | 522 | 0 | 0 | fully static |
+| `p3_range` | 613 | 613 | 1 | 0 | fully static |
+| `p3_str` | 612 | 612 | 1 | 0 | fully static |
+| `p3_string_methods` | 619 | 619 | 1 | 0 | fully static |
+| `p3_typeof` | 612 | 612 | 1 | 0 | fully static |
+| `p4_dir_list` | 610 | 610 | 0 | 0 | fully static |
 | `p4_file_lines` | 378 | 378 | 0 | 0 | fully static |
 | `p4_file_read` | 380 | 380 | 0 | 0 | fully static |
 | `p4_file_write` | 382 | 382 | 1 | 0 | fully static |
@@ -56,5 +57,5 @@
 | `p7_numeric_special` | 380 | 380 | 1 | 0 | fully static |
 | `p8_random` | 389 | 389 | 1 | 0 | fully static |
 
-合计：50 条用例，analyzed 20710，dynamic tier 45，blocker 0。
+合计：51 条用例，analyzed 22392，dynamic tier 47，blocker 0。
 所有用例均为 fully static；dynamic tier 计为已登记的运行时类型值，不视为缺口。

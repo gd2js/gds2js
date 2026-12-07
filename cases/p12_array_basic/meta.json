@@ -1,0 +1,8 @@
+{
+  "id": "p12_array_basic",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": ["push_front", "pop_front", "insert", "remove_at", "fill", "resize", "count", "rfind", "slice", "duplicate", "append_array", "is_empty", "min", "max"]
+}

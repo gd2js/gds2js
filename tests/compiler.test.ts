@@ -258,3 +258,34 @@ describe("P11 compiler slices", () => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
   });
 });
+
+describe("P12 Array compiler slices", () => {
+  it("compiles Array extension methods", () => {
+    const source = compileGd(
+      'var a: Array[int] = [1, 2]\na.push_front(0)\na.remove_at(0)\na.fill(4)\na.resize(3)\nprint(a.pop_front(), a.insert(1, 9), a.count(4), a.rfind(4), a.slice(0, 2), a.duplicate(), a.is_empty(), a.min(), a.max())\nvar b: Array[int] = [7]\na.append_array(b)\n',
+    );
+    expect(source).toContain(".pushFront(");
+    expect(source).toContain(".popFront(");
+    expect(source).toContain(".insert(");
+    expect(source).toContain(".removeAt(");
+    expect(source).toContain(".fill(");
+    expect(source).toContain(".resize(");
+    expect(source).toContain(".count(");
+    expect(source).toContain(".rfind(");
+    expect(source).toContain(".slice(");
+    expect(source).toContain(".duplicate(");
+    expect(source).toContain(".appendArray(");
+    expect(source).toContain(".isEmpty(");
+    expect(source).toContain(".min(");
+    expect(source).toContain(".max(");
+  });
+
+  it.each([
+    ["push_front with String", 'var a: Array[int] = [1]\na.push_front("x")\n'],
+    ["insert with float position", "var a: Array[int] = [1]\na.insert(1.0, 2)\n"],
+    ["append_array with String", 'var a: Array[int] = [1]\na.append_array("x")\n'],
+    ["resize with float", "var a: Array[int] = [1]\na.resize(2.0)\n"],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});

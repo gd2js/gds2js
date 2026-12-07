@@ -1,0 +1,10 @@
+front=[1, 2, 3],0
+insert=0,[1, 9, 2, 3]
+removed=[9, 2, 3]
+filled=[4, 4, 4]
+resize=0,[4, 4, 4, 0, 0]
+count=3,2
+slice=[4, 4, 0]
+dup=[4, 4, 4, 0, 0]
+appended=[4, 4, 4, 0, 0, 7],false
+minmax=0,7

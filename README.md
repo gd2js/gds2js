@@ -4,7 +4,7 @@
 
 GDScript 4.x → TypeScript 的 AOT 编译器，附带宿主无关的运行时；产物可在浏览器中运行，也可交给 Scriptc 编译为原生二进制或 WebAssembly。
 
-当前阶段：**P11 输出与 String 扩展已过门**。P0–P10 全部完成；P11 新增输出函数族与 Godot String 纯方法。50 条 golden 在 Node / web / native 三形态下逐字节一致。引擎 API 继续排除。
+当前阶段：**P12 Array 基础扩展已过门**。P0–P11 全部完成；P12a 新增 14 个 Array 基础方法，Callable 高阶方法、Dictionary 与 JSON 待继续。51 条 golden 在 Node / web / native 三形态下逐字节一致。引擎 API 继续排除。
 
 - [gds2js-stdlib](https://github.com/gd2js/gds2js-stdlib) —— 独立标准库仓库：runtime、containers、host-node/web/scriptc。
 - [技术设计](docs/DESIGN.md) —— 范围、架构、类型映射、运行时与宿主边界、工具链、语义验证。
@@ -21,6 +21,7 @@ GDScript 4.x → TypeScript 的 AOT 编译器，附带宿主无关的运行时�
 - [P9 验收报告](docs/P9-REPORT.md) —— 发布工程化与 pack 演练。
 - [P10 验收报告](docs/P10-REPORT.md) —— Godot 标量数学、常量与随机补充。
 - [P11 验收报告](docs/P11-REPORT.md) —— 输出函数族与 String 纯方法。
+- [P12 Array 报告](docs/P12-ARRAY-REPORT.md) —— Array 基础扩展。
 - [支持面白名单](docs/SUPPORTED.md) —— 逐项列出语言特性、内建函数、API 与证据用例。
 - [标准库范围设计](docs/STDLIB-SCOPE.md) —— Godot 标准库候选面、Tier 分层与后续阶段建议。
 - [Dynamic slots 台账](docs/DYNAMIC-LEDGER.md) —— 逐项登记 scriptc dynamic tier 与 blocker 读数。

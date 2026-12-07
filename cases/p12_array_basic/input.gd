@@ -1,0 +1,17 @@
+var a: Array[int] = [1, 2, 3]
+a.push_front(0)
+var popped: int = a.pop_front()
+print("front=", a, ",", popped)
+print("insert=", a.insert(1, 9), ",", a)
+a.remove_at(0)
+print("removed=", a)
+a.fill(4)
+print("filled=", a)
+print("resize=", a.resize(5), ",", a)
+print("count=", a.count(4), ",", a.rfind(4))
+print("slice=", a.slice(1, 4, 1))
+print("dup=", a.duplicate())
+var b: Array[int] = [7]
+a.append_array(b)
+print("appended=", a, ",", a.is_empty())
+print("minmax=", a.min(), ",", a.max())

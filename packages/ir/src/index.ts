@@ -1283,6 +1283,12 @@ class LowerContext {
         const argument = args[0];
         return argument !== undefined && sameType(argument, elementType, NO_CONTAINER);
       };
+      const matchesElementAt = (index: number): boolean => {
+        const argument = args[index];
+        return argument !== undefined && sameType(argument, elementType, NO_CONTAINER);
+      };
+      const arrayOfElement = (argument: IrExpression | undefined): boolean =>
+        argument !== undefined && argument.type === "array" && argument.container.elementType === elementType;
       switch (method) {
         case "append":
           if (args.length !== 1 || !matchesElement()) {
@@ -1305,8 +1311,73 @@ class LowerContext {
         case "pop_back":
           if (args.length !== 0) throw new UnsupportedError(`Array.${method} takes no arguments`, span);
           return { type: elementType, container: NO_CONTAINER };
+        case "push_front":
+        case "fill":
+          if (args.length !== 1 || !matchesElement()) {
+            throw new UnsupportedError(`Array.${method} expects one element of the array type`, span);
+          }
+          return { type: "void", container: NO_CONTAINER };
+        case "pop_front":
+        case "min":
+        case "max":
+          if (args.length !== 0) throw new UnsupportedError(`Array.${method} takes no arguments`, span);
+          return { type: elementType, container: NO_CONTAINER };
+        case "insert":
+          if (args.length !== 2 || args[0]?.type !== "int" || !matchesElementAt(1)) {
+            throw new UnsupportedError("Array.insert expects an int position and one element", span);
+          }
+          return { type: "int", container: NO_CONTAINER };
+        case "remove_at":
+          if (args.length !== 1 || args[0]?.type !== "int") {
+            throw new UnsupportedError("Array.remove_at expects one int argument", span);
+          }
+          return { type: "void", container: NO_CONTAINER };
+        case "resize":
+          if (args.length !== 1 || args[0]?.type !== "int") {
+            throw new UnsupportedError("Array.resize expects one int argument", span);
+          }
+          return { type: "int", container: NO_CONTAINER };
+        case "count":
+          if (args.length !== 1 || !matchesElement()) {
+            throw new UnsupportedError("Array.count expects one element of the array type", span);
+          }
+          return { type: "int", container: NO_CONTAINER };
+        case "rfind":
+          if (
+            args.length < 1 ||
+            args.length > 2 ||
+            !matchesElementAt(0) ||
+            args.slice(1).some((argument) => argument.type !== "int")
+          ) {
+            throw new UnsupportedError("Array.rfind expects one element and an optional int", span);
+          }
+          return { type: "int", container: NO_CONTAINER };
+        case "slice":
+          if (
+            args.length < 1 ||
+            args.length > 4 ||
+            args[0]?.type !== "int" ||
+            args.slice(1, 3).some((argument) => argument.type !== "int" && argument.type !== undefined) ||
+            (args[3] !== undefined && args[3].type !== "bool")
+          ) {
+            throw new UnsupportedError("Array.slice expects int indices and an optional bool", span);
+          }
+          return { type: "array", container: { elementType, keyType: undefined, valueType: undefined } };
+        case "duplicate":
+          if (args.length > 1 || args.some((argument) => argument.type !== "bool")) {
+            throw new UnsupportedError("Array.duplicate expects an optional bool", span);
+          }
+          return { type: "array", container: { elementType, keyType: undefined, valueType: undefined } };
+        case "append_array":
+          if (args.length !== 1 || !arrayOfElement(args[0])) {
+            throw new UnsupportedError("Array.append_array expects an Array of the same element type", span);
+          }
+          return { type: "void", container: NO_CONTAINER };
+        case "is_empty":
+          if (args.length !== 0) throw new UnsupportedError("Array.is_empty takes no arguments", span);
+          return { type: "bool", container: NO_CONTAINER };
         default:
-          throw new UnsupportedError(`Array method '${method}' is outside P3`, span);
+          throw new UnsupportedError(`Array method '${method}' is outside P3/P12`, span);
       }
     }
     if (object.type === "dict") {
