@@ -1,0 +1,5 @@
+pi=3.14159265358979
+tau=6.28318530717959
+inf=inf
+nan=nan
+checks=true,true

@@ -1,0 +1,8 @@
+{
+  "id": "p10_constants",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": ["PI", "TAU", "INF", "NAN", "is_nan", "is_inf"]
+}

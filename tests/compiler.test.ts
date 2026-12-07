@@ -202,3 +202,32 @@ describe("CLI export invariants", () => {
     expect(source).toContain('console.error(line + "\\\\r")');
   });
 });
+
+describe("P10 compiler slices", () => {
+  it("compiles scalar math, constants and seeded randfn", () => {
+    const source = compileGd(
+      'print(PI, TAU, INF, NAN, absf(-1.0), absi(-1), snappedi(7, 5), posmod(-7, 3), sin(1.0), exp(1.0), smoothstep(0.0, 1.0, 0.5), randfn(0.0, 1.0))\n',
+    );
+    expect(source).toContain("gdPI");
+    expect(source).toContain("gdTAU");
+    expect(source).toContain("gdINF");
+    expect(source).toContain("gdNAN");
+    expect(source).toContain("Math.abs(");
+    expect(source).toContain("gdSnappedi(");
+    expect(source).toContain("gdPosmod(");
+    expect(source).toContain("Math.sin(");
+    expect(source).toContain("Math.exp(");
+    expect(source).toContain("gdSmoothstep(");
+    expect(source).toContain("gdRandfn(");
+  });
+
+  it.each([
+    ["absf on String", 'print(absf("x"))\n'],
+    ["posmod with float", "print(posmod(1.0, 2.0))\n"],
+    ["snappedi with float step", "print(snappedi(7, 5.0))\n"],
+    ["randfn with String", 'print(randfn("x", 1.0))\n'],
+    ["PI with argument", "print(PI(1))\n"],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});

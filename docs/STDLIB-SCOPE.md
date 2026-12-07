@@ -30,7 +30,7 @@ gd2js 不是 Godot 引擎的替代运行时。只纳入满足下列条件的能�
 
 ## 3. 当前已支持面
 
-当前白名单见 `docs/SUPPORTED.md`，共 38 条 golden。已经覆盖：
+当前白名单见 `docs/SUPPORTED.md`，共 45 条 golden。已经覆盖：
 
 - 基础语法、类型、容器、类、enum、lambda、跨文件静态依赖
 - 全局函数：`print` / `assert` / `range` / `str` / `int` / `float` / `typeof`
@@ -50,7 +50,7 @@ Godot 4.6.3 `@GlobalScope.xml` 中共有 114 个全局方法。下列候选不�
 | 取整/符号 | `absf` / `absi`、`ceilf` / `ceili`、`floorf` / `floori`、`roundf` / `roundi`、`signf` / `signi` |
 | 裁剪/范围 | `clampf` / `clampi`、`minf` / `mini`、`maxf` / `maxi`、`snappedf` / `snappedi`、`posmod` / `fposmod` / `wrap` / `wrapf` / `wrapi` |
 | 三角与双曲 | `sin` / `cos` / `tan`、`asin` / `acos` / `atan` / `atan2`、`sinh` / `cosh` / `tanh`、`asinh` / `acosh` / `atanh` |
-| 指数/幂 | `exp` / `log` / `log2` |
+| 指数/幂 | `exp` / `log`（`log2` 在 Godot 4.6.3 GDScript 中不可用，拒绝） |
 | 插值 | `lerpf`、`inverse_lerp`、`smoothstep`、`move_toward`、`remap`、`pingpong`、`ease`、`bezier_interpolate`、`bezier_derivative`、`cubic_interpolate` 系列 |
 | 近似判断 | `is_finite`、`is_equal_approx`、`is_zero_approx` |
 | 离散辅助 | `nearest_po2`、`step_decimals` |
@@ -197,7 +197,7 @@ Godot 4.6.3 `String.xml` 有 116 个方法。优先纳入不依赖区域设置�
 | P10b | `absf`、`absi`、`ceilf`、`ceili`、`floorf`、`floori`、`roundf`、`roundi`、`signf`、`signi`、`clampf`、`clampi`、`minf`、`mini`、`maxf`、`maxi`、`snappedf`、`snappedi` | `p10_scalar_variants` | 与 P7 已支持的无后缀版本并列；夜间/边界值必须 golden |
 | P10c | `posmod`、`fposmod`、`wrap`、`wrapf`、`wrapi`、`nearest_po2`、`step_decimals` | `p10_modular` | 覆盖负数、零、边界与安全整数上限 |
 | P10d | `sin`、`cos`、`tan`、`asin`、`acos`、`atan`、`atan2`、`sinh`、`cosh`、`tanh`、`asinh`、`acosh`、`atanh` | `p10_trig` | 浮点库差异逐项记录；`tan` 极点附近单独用例 |
-| P10e | `exp`、`log`、`log2`、`lerpf`、`inverse_lerp`、`smoothstep`、`move_toward`、`remap`、`pingpong`、`ease`、`bezier_interpolate`、`bezier_derivative`、`cubic_interpolate`、`cubic_interpolate_angle`、`cubic_interpolate_in_time`、`cubic_interpolate_angle_in_time` | `p10_exp_interp` | 先做纯 float 路径；不混入 Vector 版本 |
+| P10e | `exp`、`log`、`lerpf`、`inverse_lerp`、`smoothstep`、`move_toward`、`remap`、`pingpong`、`ease`、`bezier_interpolate`、`bezier_derivative`、`cubic_interpolate`、`cubic_interpolate_angle`、`cubic_interpolate_in_time`、`cubic_interpolate_angle_in_time` | `p10_exp_interp` | 先做纯 float 路径；不混入 Vector 版本 |
 | P10f | `is_finite`、`is_equal_approx`、`is_zero_approx` | `p10_approx` | 与 P7 的 `is_nan` / `is_inf` 同组台账 |
 | P10g | `rand_from_seed`、`randfn` | `p10_random_extra` | 依赖 P8 PCG32；`randfn` 必须固定 seed 验证完整消耗序列 |
 

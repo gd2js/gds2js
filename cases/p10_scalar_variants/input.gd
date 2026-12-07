@@ -1,0 +1,8 @@
+print("abs=", absf(-7.5), ",", absi(-7))
+print("ceil=", ceilf(2.1), ",", ceili(2.1))
+print("floor=", floorf(-2.1), ",", floori(-2.1))
+print("round=", roundf(2.5), ",", roundi(2.5))
+print("sign=", signf(-3.5), ",", signi(-3))
+print("clamp=", clampf(1.5, 0.0, 1.0), ",", clampi(5, 0, 3))
+print("minmax=", minf(1.2, 3.4), ",", mini(2, 3), ",", maxf(1.2, 3.4), ",", maxi(2, 3))
+print("snapped=", snappedf(2.37, 0.25), ",", snappedi(7, 5))

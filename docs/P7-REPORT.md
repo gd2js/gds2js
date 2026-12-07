@@ -54,7 +54,7 @@ types=2,3,3,3
 | `pnpm forms:check` | exit 0；37/37 三形态一致 |
 | `pnpm ledger:generate` | 37 行台账，dynamic tier 32，blocker 0 |
 | `pnpm ci:fast` | exit 0 |
-| `node tools/verify-p7.ts` | 阶段 P7，缺口 0，静默错误 0；当前 P0 探针读数 195/195（P8 RNG helper 加入后） |
+| `node tools/verify-p7.ts` | 阶段 P7，缺口 0，静默错误 0；当前 P0 探针读数 290/290（P10 数学 helper 加入后） |
 
 ## 5. 越界拒绝
 

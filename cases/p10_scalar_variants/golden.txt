@@ -1,0 +1,8 @@
+abs=7.5,7
+ceil=3.0,3
+floor=-3.0,-3
+round=3.0,3
+sign=-1.0,-1
+clamp=1.0,3
+minmax=1.2,2,3.4,3
+snapped=2.25,5

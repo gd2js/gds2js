@@ -200,6 +200,103 @@ function checkExpression(expression: IrExpression, program: IrProgram): void {
               throw new UnsupportedError("randf_range expects two float arguments", expression.span);
             }
             break;
+          case "PI":
+          case "TAU":
+          case "INF":
+          case "NAN":
+            if (expression.args.length !== 0) {
+              throw new UnsupportedError(`${expression.callee} takes no arguments`, expression.span);
+            }
+            break;
+          case "absi":
+          case "signi":
+          case "clampi":
+          case "mini":
+          case "maxi":
+          case "posmod":
+          case "wrap":
+          case "wrapi":
+          case "nearest_po2":
+            if (expression.args.some((argument) => argument.type !== "int")) {
+              throw new UnsupportedError(`${expression.callee} expects int arguments`, expression.span);
+            }
+            break;
+          case "snappedi":
+            if (expression.args[0]?.type !== "float" || expression.args[1]?.type !== "int") {
+              throw new UnsupportedError("snappedi expects a float value and an int step", expression.span);
+            }
+            break;
+          case "ceili":
+          case "floori":
+          case "roundi":
+          case "step_decimals":
+          case "absf":
+          case "ceilf":
+          case "floorf":
+          case "roundf":
+          case "signf":
+          case "sin":
+          case "cos":
+          case "tan":
+          case "asin":
+          case "acos":
+          case "atan":
+          case "sinh":
+          case "cosh":
+          case "tanh":
+          case "asinh":
+          case "acosh":
+          case "atanh":
+          case "exp":
+          case "log":
+          case "is_finite":
+          case "is_zero_approx":
+            if (expression.args.length !== 1 || expression.args[0]?.type !== "float") {
+              throw new UnsupportedError(`${expression.callee} expects one float argument`, expression.span);
+            }
+            break;
+          case "fposmod":
+          case "minf":
+          case "maxf":
+          case "atan2":
+          case "snappedf":
+          case "pingpong":
+          case "ease":
+          case "is_equal_approx":
+            if (expression.args.length !== 2 || expression.args.some((argument) => argument.type !== "float")) {
+              throw new UnsupportedError(`${expression.callee} expects two float arguments`, expression.span);
+            }
+            break;
+          case "clampf":
+          case "lerpf":
+          case "inverse_lerp":
+          case "smoothstep":
+          case "move_toward":
+          case "wrapf":
+            if (expression.args.length !== 3 || expression.args.some((argument) => argument.type !== "float")) {
+              throw new UnsupportedError(`${expression.callee} expects three float arguments`, expression.span);
+            }
+            break;
+          case "remap":
+          case "bezier_interpolate":
+          case "bezier_derivative":
+          case "cubic_interpolate":
+          case "cubic_interpolate_angle":
+            if (expression.args.length !== 5 || expression.args.some((argument) => argument.type !== "float")) {
+              throw new UnsupportedError(`${expression.callee} expects five float arguments`, expression.span);
+            }
+            break;
+          case "cubic_interpolate_in_time":
+          case "cubic_interpolate_angle_in_time":
+            if (expression.args.length !== 8 || expression.args.some((argument) => argument.type !== "float")) {
+              throw new UnsupportedError(`${expression.callee} expects eight float arguments`, expression.span);
+            }
+            break;
+          case "randfn":
+            if (expression.args.length !== 2 || expression.args.some((argument) => argument.type !== "float")) {
+              throw new UnsupportedError("randfn expects two float arguments", expression.span);
+            }
+            break;
           case "FileAccess.open":
             if (expression.args.length !== 2 || expression.args[0]?.type !== "string" || expression.args[1]?.type !== "int") {
               throw new UnsupportedError("FileAccess.open expects a String path and an int mode", expression.span);

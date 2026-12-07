@@ -1,0 +1,5 @@
+seed(1)
+print("randfn=", randfn(0.0, 1.0))
+print("next=", randi())
+seed(42)
+print("randfn42=", randfn(1.0, 2.0))

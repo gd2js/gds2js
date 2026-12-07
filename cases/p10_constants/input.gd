@@ -1,0 +1,5 @@
+print("pi=", PI)
+print("tau=", TAU)
+print("inf=", INF)
+print("nan=", NAN)
+print("checks=", is_nan(NAN), ",", is_inf(INF))

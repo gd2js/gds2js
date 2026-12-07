@@ -1,0 +1,8 @@
+{
+  "id": "p10_exp_interp",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": ["exp", "log", "lerpf", "inverse_lerp", "smoothstep", "move_toward", "remap", "pingpong", "ease", "bezier_interpolate", "bezier_derivative", "cubic_interpolate", "cubic_interpolate_angle", "cubic_interpolate_in_time", "cubic_interpolate_angle_in_time"]
+}

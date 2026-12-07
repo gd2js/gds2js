@@ -147,7 +147,7 @@ P0–P6 全部完成并逐阶段过门：
 
 P0–P6 完成时读数：35/35 golden 逐字节通过，47/47 测试通过，Node / web bundle / native 三形态逐字节一致 35/35，`tsc --strict` 与 `scriptc coverage --fail-on=blockers` 均为 exit 0。
 
-当前读数（含 P7–P9）：38/38 golden 逐字节通过，62/62 主仓测试通过，三形态一致 38/38，`pnpm verify` 报阶段 P8，dynamic ledger 38 行 / dynamic tier 33 / blocker 0。白名单证据见 `docs/SUPPORTED.md`，dynamic layer / dynamic slots 逐项台账见 `docs/DYNAMIC-LEDGER.md`。
+当前读数（含 P7–P10）：45/45 golden 逐字节通过，68/68 主仓测试通过，三形态一致 45/45，`pnpm verify` 报阶段 P10，dynamic ledger 45 行 / dynamic tier 40 / blocker 0。白名单证据见 `docs/SUPPORTED.md`，dynamic layer / dynamic slots 逐项台账见 `docs/DYNAMIC-LEDGER.md`。
 
 ## 8. P7 扩展：确定性数值内建函数
 
@@ -190,6 +190,18 @@ P0–P6 关闭后新增的扩展阶段，不改变原完成定义。
 
 报告见 `docs/P9-REPORT.md`。
 
-## 11. 后续标准库范围
+## 11. P10 标量数学与常量扩展
+
+| 项 | 内容 |
+| --- | --- |
+| 目标 | 按 `docs/STDLIB-SCOPE.md` 的 Tier 0 路线纳入 Godot 标量数学、常量与确定性随机补充 |
+| 新增 golden | `p10_constants`、`p10_scalar_variants`、`p10_modular`、`p10_trig`、`p10_exp_interp`、`p10_approx`、`p10_random_extra` |
+| 新增白名单 | `PI` / `TAU` / `INF` / `NAN`、标量取整/符号/clamp 变体、取模与 wrap、三角/双曲、插值、近似判断、`randfn` |
+| 明确不纳入 | Godot 4.6.3 GDScript 中不存在的 `log2`；返回 `PackedInt64Array` 的 `rand_from_seed`（留给 Packed 数组阶段） |
+| 退出 | 45/45 golden 逐字节通过；68/68 主仓测试；20/20 标准库测试；三形态 45/45；blocker 0 |
+
+报告见 `docs/P10-REPORT.md`。
+
+## 12. 后续标准库范围
 
 Godot 标准库候选面、Tier 分层、阶段建议（P10–P14）与准入检查单见 `docs/STDLIB-SCOPE.md`。原则是先纯函数/纯值，再字符串与容器扩展，再宿主 API 扩展；引擎相关 API 继续永久拒绝。

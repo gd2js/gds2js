@@ -40,6 +40,15 @@
 | `seed` / `randomize` | 支持 | `p8_random` |
 | `randi` / `randf` | 支持 | `p8_random` |
 | `randi_range` / `randf_range` | 支持 | `p8_random` |
+| `PI` / `TAU` / `INF` / `NAN` | 支持 | `p10_constants` |
+| `absf` / `absi` / `ceilf` / `ceili` / `floorf` / `floori` / `roundf` / `roundi` / `signf` / `signi` / `clampf` / `clampi` / `minf` / `mini` / `maxf` / `maxi` / `snappedf` / `snappedi` | 支持 | `p10_scalar_variants` |
+| `posmod` / `fposmod` / `wrap` / `wrapf` / `wrapi` / `nearest_po2` / `step_decimals` | 支持 | `p10_modular` |
+| `sin` / `cos` / `tan` / `asin` / `acos` / `atan` / `atan2` / `sinh` / `cosh` / `tanh` / `asinh` / `acosh` / `atanh` | 支持 | `p10_trig` |
+| `exp` / `log` / `lerpf` / `inverse_lerp` / `smoothstep` / `move_toward` / `remap` / `pingpong` / `ease` / Bezier / Catmull-Rom 插值 | 支持 | `p10_exp_interp` |
+| `is_finite` / `is_equal_approx` / `is_zero_approx` | 支持 | `p10_approx` |
+| `randfn` | 支持 | `p10_random_extra` |
+
+注：`wrap` 当前仅开放 Godot Variant 重载中的三参数整数路径；浮点路径使用 `wrapf`，整数路径使用 `wrapi`。
 
 ## String / Array / Dictionary 方法
 
@@ -91,5 +100,5 @@
 | Node | `pnpm gds2js run <input.gd> --host node` | `tools/forms-check.ts` node 列 |
 | Web bundle | `pnpm gds2js export <input.gd> --format web` | `tools/forms-check.ts` web 列、导出目录 `index.html` |
 | Native scriptc | `pnpm gds2js export <input.gd> --format native` | `tools/forms-check.ts` native 列、`coverage.txt` / `build.txt` |
-| 三形态逐字节一致 | `pnpm forms:check` | 38/38 |
-| dynamic layer / dynamic slots | `pnpm ledger:generate` | `docs/DYNAMIC-LEDGER.md`：38 条用例，dynamic tier 33，blocker 0 |
+| 三形态逐字节一致 | `pnpm forms:check` | 45/45 |
+| dynamic layer / dynamic slots | `pnpm ledger:generate` | `docs/DYNAMIC-LEDGER.md`：45 条用例，dynamic tier 40，blocker 0 |

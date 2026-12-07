@@ -369,7 +369,65 @@ export const GLOBAL_BUILTINS: readonly string[] = [
   "randf",
   "randi_range",
   "randf_range",
+  "absf",
+  "absi",
+  "ceilf",
+  "ceili",
+  "floorf",
+  "floori",
+  "roundf",
+  "roundi",
+  "signf",
+  "signi",
+  "clampf",
+  "clampi",
+  "minf",
+  "mini",
+  "maxf",
+  "maxi",
+  "snappedf",
+  "snappedi",
+  "posmod",
+  "fposmod",
+  "wrap",
+  "wrapf",
+  "wrapi",
+  "nearest_po2",
+  "step_decimals",
+  "sin",
+  "cos",
+  "tan",
+  "asin",
+  "acos",
+  "atan",
+  "atan2",
+  "sinh",
+  "cosh",
+  "tanh",
+  "asinh",
+  "acosh",
+  "atanh",
+  "exp",
+  "log",
+  "lerpf",
+  "inverse_lerp",
+  "smoothstep",
+  "move_toward",
+  "remap",
+  "pingpong",
+  "ease",
+  "bezier_interpolate",
+  "bezier_derivative",
+  "cubic_interpolate",
+  "cubic_interpolate_angle",
+  "cubic_interpolate_in_time",
+  "cubic_interpolate_angle_in_time",
+  "is_finite",
+  "is_equal_approx",
+  "is_zero_approx",
+  "randfn",
 ];
+export const GLOBAL_CONSTANTS: readonly string[] = ["PI", "TAU", "INF", "NAN"];
 export const HOST_NAMESPACES: readonly string[] = ["FileAccess", "DirAccess", "OS", "Time"];
 
 export const FILE_MODE_VALUES: Readonly<Record<string, number>> = { READ: 1, WRITE: 2, READ_WRITE: 3 };
@@ -717,7 +775,71 @@ class LowerContext {
         return { type: "int", container: NO_CONTAINER };
       case "randf":
       case "randf_range":
+      case "PI":
+      case "TAU":
+      case "INF":
+      case "NAN":
         return { type: "float", container: NO_CONTAINER };
+      case "absi":
+      case "ceili":
+      case "floori":
+      case "roundi":
+      case "signi":
+      case "clampi":
+      case "mini":
+      case "maxi":
+      case "snappedi":
+      case "posmod":
+      case "wrap":
+      case "wrapi":
+      case "nearest_po2":
+      case "step_decimals":
+        return { type: "int", container: NO_CONTAINER };
+      case "absf":
+      case "ceilf":
+      case "floorf":
+      case "roundf":
+      case "signf":
+      case "clampf":
+      case "minf":
+      case "maxf":
+      case "snappedf":
+      case "fposmod":
+      case "wrapf":
+      case "sin":
+      case "cos":
+      case "tan":
+      case "asin":
+      case "acos":
+      case "atan":
+      case "atan2":
+      case "sinh":
+      case "cosh":
+      case "tanh":
+      case "asinh":
+      case "acosh":
+      case "atanh":
+      case "exp":
+      case "log":
+      case "lerpf":
+      case "inverse_lerp":
+      case "smoothstep":
+      case "move_toward":
+      case "remap":
+      case "pingpong":
+      case "ease":
+      case "bezier_interpolate":
+      case "bezier_derivative":
+      case "cubic_interpolate":
+      case "cubic_interpolate_angle":
+      case "cubic_interpolate_in_time":
+      case "cubic_interpolate_angle_in_time":
+      case "randfn":
+        return { type: "float", container: NO_CONTAINER };
+      case "is_finite":
+      case "is_equal_approx":
+      case "is_zero_approx":
+        return { type: "bool", container: NO_CONTAINER };
       default:
         throw new UnsupportedError(`builtin '${name}' is not on the P7 whitelist`, span);
     }
@@ -747,6 +869,67 @@ class LowerContext {
       "randf",
       "randi_range",
       "randf_range",
+      "absf",
+      "absi",
+      "ceilf",
+      "ceili",
+      "floorf",
+      "floori",
+      "roundf",
+      "roundi",
+      "signf",
+      "signi",
+      "clampf",
+      "clampi",
+      "minf",
+      "mini",
+      "maxf",
+      "maxi",
+      "snappedf",
+      "snappedi",
+      "posmod",
+      "fposmod",
+      "wrap",
+      "wrapf",
+      "wrapi",
+      "nearest_po2",
+      "step_decimals",
+      "sin",
+      "cos",
+      "tan",
+      "asin",
+      "acos",
+      "atan",
+      "atan2",
+      "sinh",
+      "cosh",
+      "tanh",
+      "asinh",
+      "acosh",
+      "atanh",
+      "exp",
+      "log",
+      "lerpf",
+      "inverse_lerp",
+      "smoothstep",
+      "move_toward",
+      "remap",
+      "pingpong",
+      "ease",
+      "bezier_interpolate",
+      "bezier_derivative",
+      "cubic_interpolate",
+      "cubic_interpolate_angle",
+      "cubic_interpolate_in_time",
+      "cubic_interpolate_angle_in_time",
+      "is_finite",
+      "is_equal_approx",
+      "is_zero_approx",
+      "randfn",
+      "PI",
+      "TAU",
+      "INF",
+      "NAN",
     ];
     if (!numericNames.includes(name)) {
       return args;
@@ -774,6 +957,67 @@ class LowerContext {
       randf: 0,
       randi_range: 2,
       randf_range: 2,
+      absf: 1,
+      absi: 1,
+      ceilf: 1,
+      ceili: 1,
+      floorf: 1,
+      floori: 1,
+      roundf: 1,
+      roundi: 1,
+      signf: 1,
+      signi: 1,
+      clampf: 3,
+      clampi: 3,
+      minf: 2,
+      mini: 2,
+      maxf: 2,
+      maxi: 2,
+      snappedf: 2,
+      snappedi: 2,
+      posmod: 2,
+      fposmod: 2,
+      wrap: 3,
+      wrapf: 3,
+      wrapi: 3,
+      nearest_po2: 1,
+      step_decimals: 1,
+      sin: 1,
+      cos: 1,
+      tan: 1,
+      asin: 1,
+      acos: 1,
+      atan: 1,
+      atan2: 2,
+      sinh: 1,
+      cosh: 1,
+      tanh: 1,
+      asinh: 1,
+      acosh: 1,
+      atanh: 1,
+      exp: 1,
+      log: 1,
+      lerpf: 3,
+      inverse_lerp: 3,
+      smoothstep: 3,
+      move_toward: 3,
+      remap: 5,
+      pingpong: 2,
+      ease: 2,
+      bezier_interpolate: 5,
+      bezier_derivative: 5,
+      cubic_interpolate: 5,
+      cubic_interpolate_angle: 5,
+      cubic_interpolate_in_time: 8,
+      cubic_interpolate_angle_in_time: 8,
+      is_finite: 1,
+      is_equal_approx: 2,
+      is_zero_approx: 1,
+      randfn: 2,
+      PI: 0,
+      TAU: 0,
+      INF: 0,
+      NAN: 0,
     };
     const expected = expectedCounts[name];
     if (expected !== undefined && args.length !== expected) {
@@ -786,6 +1030,38 @@ class LowerContext {
       }
       throw new UnsupportedError(`${name} expects numeric arguments`, span);
     };
+    const intArgNames: readonly string[] = [
+      "absi",
+      "signi",
+      "clampi",
+      "mini",
+      "maxi",
+      "posmod",
+      "wrap",
+      "wrapi",
+      "nearest_po2",
+      "seed",
+      "randi_range",
+    ];
+    if (intArgNames.includes(name)) {
+      if (args.some((arg) => arg.type !== "int")) {
+        throw new UnsupportedError(`${name} expects int arguments`, span);
+      }
+      return args;
+    }
+    if (name === "snappedi") {
+      const value = args[0];
+      if (value === undefined || (value.type !== "int" && value.type !== "float")) {
+        throw new UnsupportedError("snappedi expects a float value and an int step", span);
+      }
+      if (args[1]?.type !== "int") {
+        throw new UnsupportedError("snappedi expects a float value and an int step", span);
+      }
+      return [asFloat(value), args[1]];
+    }
+    if (name === "PI" || name === "TAU" || name === "INF" || name === "NAN") {
+      return args;
+    }
     if (name === "randomize" || name === "randi" || name === "randf") {
       return args;
     }
@@ -1056,6 +1332,17 @@ class LowerContext {
       case "nullLiteral":
         return { kind: "nullLiteral", type: "null", container: NO_CONTAINER, span: expression.span };
       case "identifier": {
+        if (GLOBAL_CONSTANTS.includes(expression.name)) {
+          return {
+            kind: "call",
+            callee: expression.name,
+            args: [],
+            builtin: true,
+            type: "float",
+            container: NO_CONTAINER,
+            span: expression.span,
+          };
+        }
         const binding = this.lookup(expression.name, expression.span);
         return {
           kind: "variableRef",

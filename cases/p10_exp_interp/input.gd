@@ -1,0 +1,6 @@
+print("exp=", exp(1.0), ",", log(10.0))
+print("lerp=", lerpf(1.0, 3.0, 0.25), ",", inverse_lerp(1.0, 3.0, 1.5), ",", smoothstep(0.0, 1.0, 0.25))
+print("move=", move_toward(1.0, 3.0, 0.5), ",", remap(5.0, 0.0, 10.0, 0.0, 1.0), ",", pingpong(7.0, 3.0), ",", ease(0.5, 2.0))
+print("curve=", bezier_interpolate(0.0, 1.0, 2.0, 3.0, 0.5), ",", bezier_derivative(0.0, 1.0, 2.0, 3.0, 0.5))
+print("cubic=", cubic_interpolate(0.0, 1.0, 2.0, 3.0, 0.5), ",", cubic_interpolate_angle(0.0, 1.0, 2.0, 3.0, 0.5))
+print("timed=", cubic_interpolate_in_time(0.0, 1.0, 2.0, 3.0, 0.5, 1.0, -1.0, 2.0), ",", cubic_interpolate_angle_in_time(0.0, 1.0, 2.0, 3.0, 0.5, 1.0, -1.0, 2.0))

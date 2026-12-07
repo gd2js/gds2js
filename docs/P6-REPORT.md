@@ -11,7 +11,7 @@
 三形态：Node / web bundle / native 均逐字节一致 35/35
 缺口：应能跑通 0，其他 0
 静默错误：0
-scriptc：coverage --fail-on=blockers exit=0，build exit=0，P0 探针 195/195 fully static（P8 运行时补充 RNG helper 后读数）
+scriptc：coverage --fail-on=blockers exit=0，build exit=0，P0 探针 290/290 fully static（P10 运行时补充数学 helper 后读数）
 ```
 
 `verify` 输出的「按预期拒绝 0/0」只统计 `cases/reject_*` 目录；越界拒绝集中在 vitest，故分两层列出。

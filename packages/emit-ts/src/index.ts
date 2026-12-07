@@ -330,6 +330,166 @@ function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call" }>): s
       if (from === undefined || to === undefined) throw new UnsupportedError("randf_range expects two arguments", expression.span);
       return `gdRandfRange(${emitExpression(from)}, ${emitExpression(to)})`;
     }
+    case "PI":
+      return "gdPI";
+    case "TAU":
+      return "gdTAU";
+    case "INF":
+      return "gdINF";
+    case "NAN":
+      return "gdNAN";
+    case "absf":
+    case "absi":
+    case "ceilf":
+    case "ceili":
+    case "floorf":
+    case "floori":
+    case "signf":
+    case "signi":
+    case "sin":
+    case "cos":
+    case "tan":
+    case "asin":
+    case "acos":
+    case "atan":
+    case "sinh":
+    case "cosh":
+    case "tanh":
+    case "asinh":
+    case "acosh":
+    case "atanh":
+    case "exp":
+    case "log": {
+      const value = args[0];
+      if (value === undefined) throw new UnsupportedError(`${expression.callee} is missing its argument`, expression.span);
+      const callee: Readonly<Record<string, string>> = {
+        absf: "Math.abs",
+        absi: "Math.abs",
+        ceilf: "Math.ceil",
+        ceili: "Math.ceil",
+        floorf: "Math.floor",
+        floori: "Math.floor",
+        signf: "Math.sign",
+        signi: "Math.sign",
+        sin: "Math.sin",
+        cos: "Math.cos",
+        tan: "Math.tan",
+        asin: "Math.asin",
+        acos: "Math.acos",
+        atan: "Math.atan",
+        sinh: "Math.sinh",
+        cosh: "Math.cosh",
+        tanh: "Math.tanh",
+        asinh: "Math.asinh",
+        acosh: "Math.acosh",
+        atanh: "Math.atanh",
+        exp: "Math.exp",
+        log: "Math.log",
+      };
+      const method = callee[expression.callee];
+      if (method === undefined) throw new UnsupportedError(`unknown unary builtin ${expression.callee}`, expression.span);
+      return `${method}(${emitExpression(value)})`;
+    }
+    case "roundf":
+    case "roundi": {
+      const value = args[0];
+      if (value === undefined) throw new UnsupportedError(`${expression.callee} is missing its argument`, expression.span);
+      return `gdFloatRound(${emitExpression(value)})`;
+    }
+    case "clampf":
+    case "clampi": {
+      const values = args.map(emitExpression);
+      if (values.length !== 3) throw new UnsupportedError(`${expression.callee} expects three arguments`, expression.span);
+      return `Math.min(Math.max(${values[0]}, ${values[1]}), ${values[2]})`;
+    }
+    case "minf":
+    case "mini":
+    case "maxf":
+    case "maxi": {
+      const values = args.map(emitExpression);
+      if (values.length !== 2) throw new UnsupportedError(`${expression.callee} expects two arguments`, expression.span);
+      return `${expression.callee.startsWith("min") ? "Math.min" : "Math.max"}(${values[0]}, ${values[1]})`;
+    }
+    case "snappedf":
+    case "snappedi": {
+      const values = args.map(emitExpression);
+      if (values.length !== 2) throw new UnsupportedError(`${expression.callee} expects two arguments`, expression.span);
+      return `gd${expression.callee === "snappedf" ? "Snappedf" : "Snappedi"}(${values[0]}, ${values[1]})`;
+    }
+    case "posmod":
+    case "fposmod": {
+      const values = args.map(emitExpression);
+      if (values.length !== 2) throw new UnsupportedError(`${expression.callee} expects two arguments`, expression.span);
+      return `gd${expression.callee === "posmod" ? "Posmod" : "Fposmod"}(${values[0]}, ${values[1]})`;
+    }
+    case "wrap":
+    case "wrapi":
+    case "wrapf": {
+      const values = args.map(emitExpression);
+      if (values.length !== 3) throw new UnsupportedError(`${expression.callee} expects three arguments`, expression.span);
+      const helper = expression.callee === "wrapf" ? "gdWrapf" : expression.callee === "wrapi" ? "gdWrapi" : "gdWrap";
+      return `${helper}(${values[0]}, ${values[1]}, ${values[2]})`;
+    }
+    case "nearest_po2":
+    case "step_decimals": {
+      const value = args[0];
+      if (value === undefined) throw new UnsupportedError(`${expression.callee} is missing its argument`, expression.span);
+      const helper = expression.callee === "nearest_po2" ? "gdNearestPo2" : "gdStepDecimals";
+      return `${helper}(${emitExpression(value)})`;
+    }
+    case "is_finite": {
+      const value = args[0];
+      if (value === undefined) throw new UnsupportedError("is_finite is missing its argument", expression.span);
+      return `Number.isFinite(${emitExpression(value)})`;
+    }
+    case "is_zero_approx":
+    case "is_equal_approx": {
+      const helper = expression.callee === "is_zero_approx" ? "gdIsZeroApprox" : "gdIsEqualApprox";
+      const values = args.map(emitExpression);
+      return `${helper}(${values.join(", ")})`;
+    }
+    case "atan2": {
+      const values = args.map(emitExpression);
+      if (values.length !== 2) throw new UnsupportedError("atan2 expects two arguments", expression.span);
+      return `Math.atan2(${values[0]}, ${values[1]})`;
+    }
+    case "lerpf": {
+      const values = args.map(emitExpression);
+      if (values.length !== 3) throw new UnsupportedError("lerpf expects three arguments", expression.span);
+      return `(${values[0]} + (${values[1]} - ${values[0]}) * ${values[2]})`;
+    }
+    case "inverse_lerp":
+    case "smoothstep":
+    case "move_toward":
+    case "remap":
+    case "pingpong":
+    case "ease":
+    case "bezier_interpolate":
+    case "bezier_derivative":
+    case "cubic_interpolate":
+    case "cubic_interpolate_angle":
+    case "cubic_interpolate_in_time":
+    case "cubic_interpolate_angle_in_time":
+    case "randfn": {
+      const map: Readonly<Record<string, string>> = {
+        inverse_lerp: "gdInverseLerp",
+        smoothstep: "gdSmoothstep",
+        move_toward: "gdMoveToward",
+        remap: "gdRemap",
+        pingpong: "gdPingpong",
+        ease: "gdEase",
+        bezier_interpolate: "gdBezierInterpolate",
+        bezier_derivative: "gdBezierDerivative",
+        cubic_interpolate: "gdCubicInterpolate",
+        cubic_interpolate_angle: "gdCubicInterpolateAngle",
+        cubic_interpolate_in_time: "gdCubicInterpolateInTime",
+        cubic_interpolate_angle_in_time: "gdCubicInterpolateAngleInTime",
+        randfn: "gdRandfn",
+      };
+      const helper = map[expression.callee];
+      if (helper === undefined) throw new UnsupportedError(`unknown builtin ${expression.callee}`, expression.span);
+      return `${helper}(${args.map(emitExpression).join(", ")})`;
+    }
     case "FileAccess.open": {
       const path = args[0];
       const mode = args[1];
@@ -784,6 +944,47 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
                       : expression.callee === "randi_range"
                         ? "gdRandiRange"
                         : "gdRandfRange",
+            );
+            break;
+          case "PI":
+          case "TAU":
+          case "INF":
+          case "NAN":
+            sets.runtimeValues.add(`gd${expression.callee}`);
+            break;
+          case "roundf":
+          case "roundi":
+            sets.runtimeValues.add("gdFloatRound");
+            break;
+          case "snappedf":
+          case "snappedi":
+          case "posmod":
+          case "fposmod":
+          case "wrap":
+          case "wrapf":
+          case "wrapi":
+          case "nearest_po2":
+          case "step_decimals":
+          case "is_zero_approx":
+          case "is_equal_approx":
+          case "inverse_lerp":
+          case "smoothstep":
+          case "move_toward":
+          case "remap":
+          case "pingpong":
+          case "ease":
+          case "bezier_interpolate":
+          case "bezier_derivative":
+          case "cubic_interpolate":
+          case "cubic_interpolate_angle":
+          case "cubic_interpolate_in_time":
+          case "cubic_interpolate_angle_in_time":
+          case "randfn":
+            sets.runtimeValues.add(
+              `gd${expression.callee
+                .split("_")
+                .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+                .join("")}`,
             );
             break;
           case "FileAccess.open":
