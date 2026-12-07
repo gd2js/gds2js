@@ -426,6 +426,10 @@ export const GLOBAL_BUILTINS: readonly string[] = [
   "is_equal_approx",
   "is_zero_approx",
   "randfn",
+  "printerr",
+  "printraw",
+  "prints",
+  "printt",
 ];
 export const GLOBAL_CONSTANTS: readonly string[] = ["PI", "TAU", "INF", "NAN"];
 export const HOST_NAMESPACES: readonly string[] = ["FileAccess", "DirAccess", "OS", "Time"];
@@ -734,6 +738,10 @@ class LowerContext {
     switch (name) {
       case "print":
       case "assert":
+      case "printerr":
+      case "printraw":
+      case "prints":
+      case "printt":
         return { type: "void", container: NO_CONTAINER };
       case "range":
         return { type: "array", container: { elementType: "int", keyType: undefined, valueType: undefined } };
@@ -1182,8 +1190,91 @@ class LowerContext {
             throw new UnsupportedError("String.split expects one String delimiter", span);
           }
           return { type: "array", container: { elementType: "string", keyType: undefined, valueType: undefined } };
+        case "begins_with":
+        case "ends_with":
+          if (args.length !== 1 || args[0]?.type !== "string") {
+            throw new UnsupportedError(`String.${method} expects one String argument`, span);
+          }
+          return { type: "bool", container: NO_CONTAINER };
+        case "count":
+        case "countn":
+          if (
+            args.length < 1 ||
+            args.length > 3 ||
+            args[0]?.type !== "string" ||
+            args.slice(1).some((argument) => argument.type !== "int")
+          ) {
+            throw new UnsupportedError(`String.${method} expects one String and up to two int arguments`, span);
+          }
+          return { type: "int", container: NO_CONTAINER };
+        case "rfind":
+        case "rfindn":
+          if (
+            args.length < 1 ||
+            args.length > 2 ||
+            args[0]?.type !== "string" ||
+            args.slice(1).some((argument) => argument.type !== "int")
+          ) {
+            throw new UnsupportedError(`String.${method} expects one String and an optional int`, span);
+          }
+          return { type: "int", container: NO_CONTAINER };
+        case "get_slice_count":
+          if (args.length !== 1 || args[0]?.type !== "string") {
+            throw new UnsupportedError("String.get_slice_count expects one String delimiter", span);
+          }
+          return { type: "int", container: NO_CONTAINER };
+        case "get_slice":
+          if (args.length !== 2 || args[0]?.type !== "string" || args[1]?.type !== "int") {
+            throw new UnsupportedError("String.get_slice expects a String delimiter and an int index", span);
+          }
+          return { type: "string", container: NO_CONTAINER };
+        case "trim_prefix":
+        case "trim_suffix":
+        case "lstrip":
+        case "rstrip":
+          if (args.length !== 1 || args[0]?.type !== "string") {
+            throw new UnsupportedError(`String.${method} expects one String argument`, span);
+          }
+          return { type: "string", container: NO_CONTAINER };
+        case "left":
+        case "right":
+        case "pad_decimals":
+        case "pad_zeros":
+        case "repeat":
+          if (args.length !== 1 || args[0]?.type !== "int") {
+            throw new UnsupportedError(`String.${method} expects one int argument`, span);
+          }
+          return { type: "string", container: NO_CONTAINER };
+        case "lpad":
+        case "rpad":
+          if (
+            args.length < 1 ||
+            args.length > 2 ||
+            args[0]?.type !== "int" ||
+            args.slice(1).some((argument) => argument.type !== "string")
+          ) {
+            throw new UnsupportedError(`String.${method} expects an int length and an optional String character`, span);
+          }
+          return { type: "string", container: NO_CONTAINER };
+        case "strip_edges":
+          if (args.length > 2 || args.some((argument) => argument.type !== "bool")) {
+            throw new UnsupportedError("String.strip_edges expects up to two bool arguments", span);
+          }
+          return { type: "string", container: NO_CONTAINER };
+        case "reverse":
+          if (args.length !== 0) throw new UnsupportedError("String.reverse takes no arguments", span);
+          return { type: "string", container: NO_CONTAINER };
+        case "is_empty":
+          if (args.length !== 0) throw new UnsupportedError("String.is_empty takes no arguments", span);
+          return { type: "bool", container: NO_CONTAINER };
+        case "to_int":
+          if (args.length !== 0) throw new UnsupportedError("String.to_int takes no arguments", span);
+          return { type: "int", container: NO_CONTAINER };
+        case "to_float":
+          if (args.length !== 0) throw new UnsupportedError("String.to_float takes no arguments", span);
+          return { type: "float", container: NO_CONTAINER };
         default:
-          throw new UnsupportedError(`String method '${method}' is outside P3`, span);
+          throw new UnsupportedError(`String method '${method}' is outside P3/P11`, span);
       }
     }
     if (object.type === "array") {

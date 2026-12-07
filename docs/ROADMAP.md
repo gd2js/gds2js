@@ -147,7 +147,7 @@ P0–P6 全部完成并逐阶段过门：
 
 P0–P6 完成时读数：35/35 golden 逐字节通过，47/47 测试通过，Node / web bundle / native 三形态逐字节一致 35/35，`tsc --strict` 与 `scriptc coverage --fail-on=blockers` 均为 exit 0。
 
-当前读数（含 P7–P10）：45/45 golden 逐字节通过，68/68 主仓测试通过，三形态一致 45/45，`pnpm verify` 报阶段 P10，dynamic ledger 45 行 / dynamic tier 40 / blocker 0。白名单证据见 `docs/SUPPORTED.md`，dynamic layer / dynamic slots 逐项台账见 `docs/DYNAMIC-LEDGER.md`。
+当前读数（含 P7–P11）：50/50 golden 逐字节通过，74/74 主仓测试通过，三形态一致 50/50，`pnpm verify` 报阶段 P11，dynamic ledger 50 行 / dynamic tier 45 / blocker 0。白名单证据见 `docs/SUPPORTED.md`，dynamic layer / dynamic slots 逐项台账见 `docs/DYNAMIC-LEDGER.md`。
 
 ## 8. P7 扩展：确定性数值内建函数
 
@@ -202,6 +202,19 @@ P0–P6 关闭后新增的扩展阶段，不改变原完成定义。
 
 报告见 `docs/P10-REPORT.md`。
 
-## 12. 后续标准库范围
+## 12. P11 输出函数族与 String 扩展
+
+| 项 | 内容 |
+| --- | --- |
+| 目标 | 纳入确定性输出函数族与不依赖编码/区域设置的 String 纯方法 |
+| 新增 golden | `p11_print_family`、`p11_printerr`、`p11_string_query`、`p11_string_transform`、`p11_string_convert` |
+| 新增白名单 | `prints` / `printt` / `printraw` / `printerr`，String 查询、变换与转换方法 |
+| Host 接口 | 新增 `write(text)` 与 `HostSinks.write`，用于 `printraw` 的无换行写入 |
+| 明确不纳入 | `print_verbose` / `print_rich`；`join` / `split_floats`（依赖 Packed 数组，留到 P13）；编码、哈希与区域敏感方法 |
+| 退出 | 50/50 golden 逐字节通过；74/74 主仓测试；24/24 标准库测试；stdout / stderr 分别比对 |
+
+报告见 `docs/P11-REPORT.md`。
+
+## 13. 后续标准库范围
 
 Godot 标准库候选面、Tier 分层、阶段建议（P10–P14）与准入检查单见 `docs/STDLIB-SCOPE.md`。原则是先纯函数/纯值，再字符串与容器扩展，再宿主 API 扩展；引擎相关 API 继续永久拒绝。

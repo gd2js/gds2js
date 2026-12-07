@@ -27,7 +27,7 @@
 | --- | --- |
 | `pnpm install --frozen-lockfile`（双仓） | exit 0 |
 | `pnpm --dir ../gds2js-stdlib release:check` | exit 0；16/16 测试；5 个子包 pack |
-| `pnpm --dir . release:check` | exit 0；61/61 测试；scriptc 探针 290/290（P10 数学 helper 加入后）；7 个子包 pack |
+| `pnpm --dir . release:check` | exit 0；61/61 测试；scriptc 探针 365/365（P11 String helper 加入后）；7 个子包 pack |
 | pack 演练 | 12 个 `@gds2js/*` tarball，未打包根仓库 |
 
 P9 之前的项目读数保持不变：38/38 golden，38/38 三形态一致，dynamic ledger 38 行 / dynamic tier 33 / blocker 0。

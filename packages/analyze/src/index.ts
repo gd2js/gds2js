@@ -38,7 +38,40 @@ function checkExpression(expression: IrExpression, program: IrProgram): void {
       }
       const allowed: readonly string[] =
         expression.object.type === "string"
-          ? ["length", "to_upper", "to_lower", "substr", "replace", "find", "contains", "split"]
+          ? [
+              "length",
+              "to_upper",
+              "to_lower",
+              "substr",
+              "replace",
+              "find",
+              "contains",
+              "split",
+              "begins_with",
+              "ends_with",
+              "count",
+              "countn",
+              "rfind",
+              "rfindn",
+              "get_slice",
+              "get_slice_count",
+              "trim_prefix",
+              "trim_suffix",
+              "left",
+              "right",
+              "lpad",
+              "rpad",
+              "strip_edges",
+              "lstrip",
+              "rstrip",
+              "pad_decimals",
+              "pad_zeros",
+              "repeat",
+              "reverse",
+              "to_int",
+              "to_float",
+              "is_empty",
+            ]
           : expression.object.type === "array"
             ? ["append", "size", "clear", "has", "front", "back", "erase", "sort", "pop_back"]
             : expression.object.type === "dict"
@@ -95,6 +128,10 @@ function checkExpression(expression: IrExpression, program: IrProgram): void {
             break;
           }
           case "print":
+          case "printerr":
+          case "printraw":
+          case "prints":
+          case "printt":
           case "str":
             if (expression.args.some((argument) => argument.type === "void")) {
               throw new UnsupportedError(`${expression.callee} cannot take a void value`, expression.span);

@@ -1,0 +1,8 @@
+{
+  "id": "p11_string_transform",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": ["left", "right", "lpad", "rpad", "strip_edges", "lstrip", "rstrip", "repeat", "reverse", "trim_prefix", "trim_suffix"]
+}

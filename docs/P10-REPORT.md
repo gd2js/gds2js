@@ -64,7 +64,7 @@ next=3391941925
 | `pnpm --dir ../gds2js-stdlib test` | exit 0；20/20 |
 | `pnpm forms:check` | exit 0；45/45 三形态一致 |
 | `pnpm ledger:generate` | 45 行台账，dynamic tier 40，blocker 0 |
-| `pnpm verify` | 阶段 P10，缺口 0，静默错误 0；scriptc P0 探针 290/290 fully static |
+| `pnpm verify` | 阶段 P10，缺口 0，静默错误 0；scriptc P0 探针 365/365 fully static（P11 helper 加入后） |
 
 ## 5. 越界拒绝
 

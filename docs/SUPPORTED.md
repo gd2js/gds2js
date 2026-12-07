@@ -26,6 +26,9 @@
 | 函数 | 状态 | golden 证据 |
 | --- | --- | --- |
 | `print` | 支持 | `p0_hello` 及全部 golden |
+| `printerr` | 支持 | `p11_printerr` |
+| `printraw` | 支持 | `p11_print_family` |
+| `prints` / `printt` | 支持 | `p11_print_family` |
 | `assert` | 支持 | `p1_assert` |
 | `range` | 支持 | `p3_range` |
 | `str` | 支持 | `p3_format_strings`、`p3_format_numbers` |
@@ -55,6 +58,9 @@
 | 类型 | 方法 | 状态 | golden 证据 |
 | --- | --- | --- | --- |
 | String | `length`、`to_upper`、`to_lower`、`substr`、`replace`、`find`、`contains`、`split` | 支持 | `p3_string_methods` |
+| String | `begins_with`、`ends_with`、`count`、`countn`、`rfind`、`rfindn`、`get_slice`、`get_slice_count` | 支持 | `p11_string_query` |
+| String | `left`、`right`、`lpad`、`rpad`、`strip_edges`、`lstrip`、`rstrip`、`repeat`、`reverse`、`trim_prefix`、`trim_suffix` | 支持 | `p11_string_transform` |
+| String | `to_int`、`to_float`、`is_empty`、`pad_decimals`、`pad_zeros` | 支持 | `p11_string_convert` |
 | Array | `append`、`size`、`clear`、`has`、`front`、`back`、`erase`、`sort`、`pop_back` | 支持 | `p3_array_methods` |
 | Dictionary | `keys`、`has`、`values`、`size`、`get`、`erase`、`is_empty` | 支持 | `p3_dict_methods` |
 
@@ -100,5 +106,5 @@
 | Node | `pnpm gds2js run <input.gd> --host node` | `tools/forms-check.ts` node 列 |
 | Web bundle | `pnpm gds2js export <input.gd> --format web` | `tools/forms-check.ts` web 列、导出目录 `index.html` |
 | Native scriptc | `pnpm gds2js export <input.gd> --format native` | `tools/forms-check.ts` native 列、`coverage.txt` / `build.txt` |
-| 三形态逐字节一致 | `pnpm forms:check` | 45/45 |
-| dynamic layer / dynamic slots | `pnpm ledger:generate` | `docs/DYNAMIC-LEDGER.md`：45 条用例，dynamic tier 40，blocker 0 |
+| 三形态逐字节一致 | `pnpm forms:check` | 50/50 |
+| dynamic layer / dynamic slots | `pnpm ledger:generate` | `docs/DYNAMIC-LEDGER.md`：50 条用例，dynamic tier 45，blocker 0 |

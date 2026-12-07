@@ -30,7 +30,7 @@ gd2js 不是 Godot 引擎的替代运行时。只纳入满足下列条件的能�
 
 ## 3. 当前已支持面
 
-当前白名单见 `docs/SUPPORTED.md`，共 45 条 golden。已经覆盖：
+当前白名单见 `docs/SUPPORTED.md`，共 50 条 golden。已经覆盖：
 
 - 基础语法、类型、容器、类、enum、lambda、跨文件静态依赖
 - 全局函数：`print` / `assert` / `range` / `str` / `int` / `float` / `typeof`
@@ -88,8 +88,10 @@ Godot 4.6.3 `String.xml` 有 116 个方法。优先纳入不依赖区域设置�
 | --- | --- |
 | 子串/查找 | `begins_with`、`ends_with`、`rfind`、`count`、`left`、`right`、`get_slice`、`trim_prefix`、`trim_suffix` |
 | 填充/修整 | `lpad`、`rpad`、`strip_edges`、`lstrip`、`rstrip`、`pad_decimals`、`pad_zeros`、`repeat` |
-| 转换 | `to_int`、`to_float`、`split_floats` |
-| 结构 | `is_empty`、`reverse`、`join` |
+| 转换 | `to_int`、`to_float` |
+| 结构 | `is_empty`、`reverse` |
+
+`split_floats`（返回 `PackedFloat64Array`）与 `join`（接受 `PackedStringArray`）依赖 Packed 数组，推迟到 P13。
 
 延后评估：
 
@@ -210,7 +212,7 @@ P10 退出：上述 API 全部有 golden；浮点逐字节一致或明确拒绝�
 | P11a | `printerr`、`printraw`、`prints`、`printt` | `p11_print_family` | `printerr` 比较 stderr；`printraw` 不追加换行；Host sink 要支持 raw 写入 |
 | P11b | `begins_with`、`ends_with`、`count`、`countn`、`rfind`、`rfindn`、`get_slice`、`get_slice_count`、`trim_prefix`、`trim_suffix` | `p11_string_query` | 大小写变体分别 golden |
 | P11c | `left`、`right`、`lpad`、`rpad`、`strip_edges`、`lstrip`、`rstrip`、`pad_decimals`、`pad_zeros`、`repeat`、`reverse` | `p11_string_transform` | 空串、负长度、Unicode 边界值 |
-| P11d | `to_int`、`to_float`、`split_floats`、`is_empty`、`join` | `p11_string_convert` | 与前导空白、非法数字、空分隔符组合 |
+| P11d | `to_int`、`to_float`、`is_empty`、`pad_decimals`、`pad_zeros` | `p11_string_convert` | 与前导空白、非法数字、pad 边界组合 |
 
 P11 明确不做：`format`、`md5_*` / `sha*`、路径方法 `get_file` / `get_base_dir` / `path_join`、UTF 编解码、`is_valid_*`、区域敏感比较。
 

@@ -1,0 +1,5 @@
+left=  hel,rld  
+pad=--x,x--
+strip=hello world,  hello world
+chars=hellox,xxhello
+misc=ababab,cba,b.c,a.b

@@ -169,6 +169,9 @@ function makeHost(kind: CliOptions["host"], config: HostConfig): Host {
     print: (line: string): void => {
       process.stdout.write(line + HOST_NEWLINE);
     },
+    write: (text: string): void => {
+      process.stdout.write(text);
+    },
     eprint: (line: string): void => {
       process.stderr.write(line + HOST_NEWLINE);
     },
@@ -249,6 +252,7 @@ async function runCommand(command: CliCommand, inputPath: string, options: CliOp
         'if (output === null) throw new Error("missing #output element");',
         "const host = createWebHost({}, {",
         '  print: (line: string): void => { output.textContent = (output.textContent ?? "") + line + "\\n"; },',
+        '  write: (text: string): void => { output.textContent = (output.textContent ?? "") + text; },',
         '  eprint: (line: string): void => { console.error(line); },',
         "});",
         "main(host);",
@@ -284,8 +288,9 @@ async function runCommand(command: CliCommand, inputPath: string, options: CliOp
         'import { main } from "./case.ts";',
         'import { createScriptcHost } from "@gds2js/host-scriptc";',
         "const host = createScriptcHost({}, {",
-      '  print: (line: string): void => { console.log(line + "\\r"); },',
-      '  eprint: (line: string): void => { console.error(line + "\\r"); },',
+        '  print: (line: string): void => { console.log(line + "\\r"); },',
+        '  write: (text: string): void => { process.stdout.write(text); },',
+        '  eprint: (line: string): void => { console.error(line + "\\r"); },',
         "});",
         "main(host);",
         "",

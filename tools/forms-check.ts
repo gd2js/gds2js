@@ -35,8 +35,11 @@ async function runNodeForm(generated: string, config: HostConfig): Promise<Buffe
     print: (line: string): void => {
       collected.push(line + HOST_NEWLINE);
     },
-    eprint: (line: string): void => {
-      throw new Error(`unexpected eprint: ${line}`);
+    write: (text: string): void => {
+      collected.push(text);
+    },
+    eprint: (): void => {
+      // stderr is validated by golden:check; forms-check compares stdout only.
     },
   });
   const module = (await import(pathToFileURL(generated).href)) as { main?: (host: Host) => void };
@@ -58,8 +61,9 @@ async function runWebForm(caseDir: string, config: HostConfig): Promise<Buffer> 
       "const lines: string[] = [];",
       `const config = ${JSON.stringify(config)} as const;`,
       "const host = createWebHost(config, {",
-      "  print: (line: string): void => { lines.push(line); },",
-      "  eprint: (line: string): void => { throw new Error(line); },",
+      '  print: (line: string): void => { lines.push(line + "\\r\\n"); },',
+      "  write: (text: string): void => { lines.push(text); },",
+      "  eprint: (): void => { /* stderr is validated by golden:check */ },",
       "});",
       "main(host);",
       "(globalThis as { __GDS2JS_LINES__?: string[] }).__GDS2JS_LINES__ = lines;",
@@ -72,7 +76,7 @@ async function runWebForm(caseDir: string, config: HostConfig): Promise<Buffer> 
   delete holder.__GDS2JS_LINES__;
   await import(pathToFileURL(bundle).href);
   const lines = holder.__GDS2JS_LINES__ ?? [];
-  return Buffer.from(lines.map((line) => line + HOST_NEWLINE).join(""), "utf8");
+  return Buffer.from(lines.join(""), "utf8");
 }
 
 function runNativeForm(binary: string, caseDir: string, config: HostConfig): Buffer {
@@ -86,6 +90,7 @@ function runNativeForm(binary: string, caseDir: string, config: HostConfig): Buf
       `const config = ${JSON.stringify(config)} as const;`,
       "const host = createScriptcHost(config, {",
       '  print: (line: string): void => { console.log(line + "\\r"); },',
+      '  write: (text: string): void => { process.stdout.write(text); },',
       '  eprint: (line: string): void => { console.error(line + "\\r"); },',
       "});",
       "main(host);",

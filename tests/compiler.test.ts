@@ -231,3 +231,30 @@ describe("P10 compiler slices", () => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
   });
 });
+
+describe("P11 compiler slices", () => {
+  it("compiles print family and String methods", () => {
+    const source = compileGd(
+      'prints("a", 1)\nprintt("a", 1)\nprintraw("a", 1)\nprinterr("boom", 1)\nvar s := "abcabc"\nprint(s.begins_with("a"), s.count("a"), s.get_slice("b", 1), s.left(2), s.to_int())\n',
+    );
+    expect(source).toContain("gdPrints(");
+    expect(source).toContain("gdPrintt(");
+    expect(source).toContain("gdPrintraw(");
+    expect(source).toContain("gdPrinterr(");
+    expect(source).toContain("gdStringBeginsWith(");
+    expect(source).toContain("gdStringCount(");
+    expect(source).toContain("gdStringGetSlice(");
+    expect(source).toContain("gdStringLeft(");
+    expect(source).toContain("gdStringToInt(");
+  });
+
+  it.each([
+    ["begins_with with int", 'print("abc".begins_with(1))\n'],
+    ["count with int needle", 'print("abc".count(1))\n'],
+    ["left with float", 'print("abc".left(1.0))\n'],
+    ["repeat with float", 'print("abc".repeat(2.0))\n'],
+    ["printraw with void", "print(printraw())\n"],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});

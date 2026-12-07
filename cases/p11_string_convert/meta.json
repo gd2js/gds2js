@@ -1,0 +1,8 @@
+{
+  "id": "p11_string_convert",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": ["to_int", "to_float", "is_empty", "pad_decimals", "pad_zeros"]
+}

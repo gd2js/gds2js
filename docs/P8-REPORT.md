@@ -52,7 +52,7 @@ types=2,3,2,3
 | `pnpm --dir ../gds2js-stdlib test` | exit 0；16/16 |
 | `pnpm forms:check` | exit 0；38/38 三形态一致 |
 | `pnpm ledger:generate` | 38 行台账，dynamic tier 33，blocker 0 |
-| `pnpm ci:fast` | exit 0；scriptc P0 探针 290/290 fully static（P10 数学 helper 加入后） |
+| `pnpm ci:fast` | exit 0；scriptc P0 探针 365/365 fully static（P11 String helper 加入后） |
 | `pnpm verify:p8` | 阶段 P8，缺口 0，静默错误 0 |
 
 ## 5. 越界拒绝

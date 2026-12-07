@@ -1,0 +1,5 @@
+begins=true,false
+ends=true,false
+count=2,2
+rfind=3,4
+slice=ca,3

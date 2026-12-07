@@ -405,6 +405,10 @@ async function executeGenerated(file: string, host: Host): Promise<Buffer> {
       collected.push(line + HOST_NEWLINE);
       host.print(line);
     },
+    write(text: string): void {
+      collected.push(text);
+      host.write(text);
+    },
     eprint(line: string): void {
       host.eprint(line);
     },
@@ -413,8 +417,8 @@ async function executeGenerated(file: string, host: Host): Promise<Buffer> {
   return Buffer.from(collected.join(""), "utf8");
 }
 
-function adapterHost(factory: (config: HostConfig, sinks: { print: (line: string) => void; eprint: (line: string) => void }) => Host, config: HostConfig): Host {
-  return factory(config, { print: () => undefined, eprint: () => undefined });
+function adapterHost(factory: (config: HostConfig, sinks: { print: (line: string) => void; write: (text: string) => void; eprint: (line: string) => void }) => Host, config: HostConfig): Host {
+  return factory(config, { print: () => undefined, write: () => undefined, eprint: () => undefined });
 }
 
 export async function runGenerate(): Promise<void> {
@@ -497,7 +501,7 @@ export async function runCheck(): Promise<CheckSummary> {
         throw new Error(`tsc --strict failed:\n${diagnostics.join("\n")}`);
       }
       compile = "pass";
-      type AdapterFactory = (hostConfig: HostConfig, sinks: { print: (line: string) => void; eprint: (line: string) => void }) => Host;
+      type AdapterFactory = (hostConfig: HostConfig, sinks: { print: (line: string) => void; write: (text: string) => void; eprint: (line: string) => void }) => Host;
       const adapterFactories: readonly (readonly [string, AdapterFactory])[] = [
         ["node", createNodeHost],
         ["web", createWebHost],

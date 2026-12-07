@@ -167,6 +167,14 @@ function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call" }>): s
   switch (expression.callee) {
     case "print":
       return `gdPrint(host, [${args.map(emitValueArgument).join(", ")}])`;
+    case "printerr":
+      return `gdPrinterr(host, [${args.map(emitValueArgument).join(", ")}])`;
+    case "printraw":
+      return `gdPrintraw(host, [${args.map(emitValueArgument).join(", ")}])`;
+    case "prints":
+      return `gdPrints(host, [${args.map(emitValueArgument).join(", ")}])`;
+    case "printt":
+      return `gdPrintt(host, [${args.map(emitValueArgument).join(", ")}])`;
     case "assert": {
       const argument = args[0];
       if (argument === undefined) {
@@ -553,6 +561,54 @@ function emitMemberCall(expression: Extract<IrExpression, { kind: "memberCall" }
         return `gdStringContains(${object}, ${first})`;
       case "split":
         return `new GdArray(${object}.split(${first}), "String")`;
+      case "begins_with":
+        return `gdStringBeginsWith(${object}, ${first})`;
+      case "ends_with":
+        return `gdStringEndsWith(${object}, ${first})`;
+      case "count":
+        return `gdStringCount(${object}, ${first}, ${args[1] ?? "0"}, ${args[2] ?? "0"})`;
+      case "countn":
+        return `gdStringCountN(${object}, ${first}, ${args[1] ?? "0"}, ${args[2] ?? "0"})`;
+      case "rfind":
+        return `gdStringRfind(${object}, ${first}, ${args[1] ?? "-1"})`;
+      case "rfindn":
+        return `gdStringRfindN(${object}, ${first}, ${args[1] ?? "-1"})`;
+      case "get_slice":
+        return `gdStringGetSlice(${object}, ${first}, ${second})`;
+      case "get_slice_count":
+        return `gdStringGetSliceCount(${object}, ${first})`;
+      case "trim_prefix":
+        return `gdStringTrimPrefix(${object}, ${first})`;
+      case "trim_suffix":
+        return `gdStringTrimSuffix(${object}, ${first})`;
+      case "left":
+        return `gdStringLeft(${object}, ${first})`;
+      case "right":
+        return `gdStringRight(${object}, ${first})`;
+      case "lpad":
+        return `gdStringLpad(${object}, ${first}, ${args[1] ?? '" "'})`;
+      case "rpad":
+        return `gdStringRpad(${object}, ${first}, ${args[1] ?? '" "'})`;
+      case "strip_edges":
+        return `gdStringStripEdges(${object}, ${args[0] ?? "true"}, ${args[1] ?? "true"})`;
+      case "lstrip":
+        return `gdStringLstrip(${object}, ${first})`;
+      case "rstrip":
+        return `gdStringRstrip(${object}, ${first})`;
+      case "pad_decimals":
+        return `gdStringPadDecimals(${object}, ${first})`;
+      case "pad_zeros":
+        return `gdStringPadZeros(${object}, ${first})`;
+      case "repeat":
+        return `gdStringRepeat(${object}, ${first})`;
+      case "reverse":
+        return `gdStringReverse(${object})`;
+      case "to_int":
+        return `gdStringToInt(${object})`;
+      case "to_float":
+        return `gdStringToFloat(${object})`;
+      case "is_empty":
+        return `gdStringIsEmpty(${object})`;
     }
   }
   if (expression.object.type === "array") {
@@ -889,7 +945,21 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
       if (expression.builtin) {
         switch (expression.callee) {
           case "print":
-            sets.runtimeValues.add("gdPrint");
+          case "printerr":
+          case "printraw":
+          case "prints":
+          case "printt":
+            sets.runtimeValues.add(
+              expression.callee === "print"
+                ? "gdPrint"
+                : expression.callee === "printerr"
+                  ? "gdPrinterr"
+                  : expression.callee === "printraw"
+                    ? "gdPrintraw"
+                    : expression.callee === "prints"
+                      ? "gdPrints"
+                      : "gdPrintt",
+            );
             for (const argument of expression.args) {
               addValueArgumentHelpers(argument, sets);
             }
@@ -1027,6 +1097,30 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
           replace: "gdStringReplace",
           find: "gdStringFind",
           contains: "gdStringContains",
+          begins_with: "gdStringBeginsWith",
+          ends_with: "gdStringEndsWith",
+          count: "gdStringCount",
+          countn: "gdStringCountN",
+          rfind: "gdStringRfind",
+          rfindn: "gdStringRfindN",
+          get_slice: "gdStringGetSlice",
+          get_slice_count: "gdStringGetSliceCount",
+          trim_prefix: "gdStringTrimPrefix",
+          trim_suffix: "gdStringTrimSuffix",
+          left: "gdStringLeft",
+          right: "gdStringRight",
+          lpad: "gdStringLpad",
+          rpad: "gdStringRpad",
+          strip_edges: "gdStringStripEdges",
+          lstrip: "gdStringLstrip",
+          rstrip: "gdStringRstrip",
+          pad_decimals: "gdStringPadDecimals",
+          pad_zeros: "gdStringPadZeros",
+          repeat: "gdStringRepeat",
+          reverse: "gdStringReverse",
+          to_int: "gdStringToInt",
+          to_float: "gdStringToFloat",
+          is_empty: "gdStringIsEmpty",
         };
         const helper = helpers[expression.method];
         if (helper !== undefined) sets.runtimeValues.add(helper);
