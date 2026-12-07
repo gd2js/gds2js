@@ -1387,6 +1387,15 @@ class LowerContext {
         const argument = args[0];
         return argument !== undefined && sameType(argument, keyType, NO_CONTAINER);
       };
+      const matchesValue = (argument: IrExpression | undefined): boolean =>
+        argument !== undefined && sameType(argument, valueType, NO_CONTAINER);
+      const arrayOfKeys = (argument: IrExpression | undefined): boolean =>
+        argument !== undefined && argument.type === "array" && argument.container.elementType === keyType;
+      const sameDictionary = (argument: IrExpression | undefined): boolean =>
+        argument !== undefined &&
+        argument.type === "dict" &&
+        argument.container.keyType === keyType &&
+        argument.container.valueType === valueType;
       switch (method) {
         case "keys":
           if (args.length !== 0) throw new UnsupportedError("Dictionary.keys takes no arguments", span);
@@ -1400,8 +1409,13 @@ class LowerContext {
           }
           return { type: "bool", container: NO_CONTAINER };
         case "get":
-          if (args.length !== 1 || !matchesKey()) {
-            throw new UnsupportedError("Dictionary.get expects one key", span);
+          if (
+            args.length < 1 ||
+            args.length > 2 ||
+            !matchesKey() ||
+            (args[1] !== undefined && !matchesValue(args[1]))
+          ) {
+            throw new UnsupportedError("Dictionary.get expects one key and an optional default value", span);
           }
           return { type: valueType, container: NO_CONTAINER };
         case "erase":
@@ -1415,8 +1429,36 @@ class LowerContext {
         case "is_empty":
           if (args.length !== 0) throw new UnsupportedError("Dictionary.is_empty takes no arguments", span);
           return { type: "bool", container: NO_CONTAINER };
+        case "merge":
+          if (
+            args.length < 1 ||
+            args.length > 2 ||
+            !sameDictionary(args[0]) ||
+            (args[1] !== undefined && args[1].type !== "bool")
+          ) {
+            throw new UnsupportedError("Dictionary.merge expects a Dictionary and an optional bool", span);
+          }
+          return { type: "void", container: NO_CONTAINER };
+        case "has_all":
+          if (args.length !== 1 || !arrayOfKeys(args[0])) {
+            throw new UnsupportedError("Dictionary.has_all expects an Array of keys", span);
+          }
+          return { type: "bool", container: NO_CONTAINER };
+        case "find_key":
+          if (args.length !== 1 || !matchesValue(args[0])) {
+            throw new UnsupportedError("Dictionary.find_key expects one value of the dictionary value type", span);
+          }
+          return { type: keyType, container: NO_CONTAINER };
+        case "duplicate":
+          if (args.length > 1 || args.some((argument) => argument.type !== "bool")) {
+            throw new UnsupportedError("Dictionary.duplicate expects an optional bool", span);
+          }
+          return { type: "dict", container: { elementType: undefined, keyType, valueType } };
+        case "clear":
+          if (args.length !== 0) throw new UnsupportedError("Dictionary.clear takes no arguments", span);
+          return { type: "void", container: NO_CONTAINER };
         default:
-          throw new UnsupportedError(`Dictionary method '${method}' is outside P3`, span);
+          throw new UnsupportedError(`Dictionary method '${method}' is outside P3/P12`, span);
       }
     }
     if (object.type === "file") {

@@ -99,7 +99,7 @@ function checkExpression(expression: IrExpression, program: IrProgram): void {
                 "max",
               ]
             : expression.object.type === "dict"
-              ? ["keys", "has", "values", "size", "get", "erase", "is_empty"]
+              ? ["keys", "has", "values", "size", "get", "erase", "is_empty", "merge", "has_all", "find_key", "duplicate", "clear"]
               : expression.object.type === "file"
                 ? ["get_as_text", "get_line", "store_string", "close"]
                 : [];

@@ -289,3 +289,26 @@ describe("P12 Array compiler slices", () => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
   });
 });
+
+describe("P12 Dictionary compiler slices", () => {
+  it("compiles Dictionary extension methods", () => {
+    const source = compileGd(
+      'var d := {"a": 1, "b": 2}\nd.merge({"b": 3})\nvar keys: Array[String] = ["a"]\nprint(d.has_all(keys), d.find_key(2), d.get("z", -1), d.duplicate())\nd.clear()\n',
+    );
+    expect(source).toContain(".merge(");
+    expect(source).toContain(".hasAll(");
+    expect(source).toContain(".findKey(");
+    expect(source).toContain(".get(");
+    expect(source).toContain(".duplicate(");
+    expect(source).toContain(".clear(");
+  });
+
+  it.each([
+    ["merge with int", 'var d := {"a": 1}\nd.merge(1)\n'],
+    ["has_all with String", 'var d := {"a": 1}\nd.has_all("a")\n'],
+    ["find_key with String", 'var d := {"a": 1}\nd.find_key("x")\n'],
+    ["get with int key", 'var d := {"a": 1}\nd.get(1)\n'],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});

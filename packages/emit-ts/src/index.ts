@@ -644,8 +644,22 @@ function emitMemberCall(expression: Extract<IrExpression, { kind: "memberCall" }
     }
   }
   if (expression.object.type === "dict") {
-    const emittedMethod = method === "is_empty" ? "isEmpty" : method;
-    if (["keys", "has", "values", "size", "get", "erase", "isEmpty"].includes(emittedMethod)) {
+    const methodMap: Readonly<Record<string, string>> = {
+      keys: "keys",
+      has: "has",
+      values: "values",
+      size: "size",
+      get: "get",
+      erase: "erase",
+      is_empty: "isEmpty",
+      merge: "merge",
+      has_all: "hasAll",
+      find_key: "findKey",
+      duplicate: "duplicate",
+      clear: "clear",
+    };
+    const emittedMethod = methodMap[method];
+    if (emittedMethod !== undefined) {
       const raw = `${object}.${emittedMethod}(${args.join(", ")})`;
       if (method === "keys") {
         return `new GdArray(${raw}, "${elementKind(expression.container.elementType)}")`;
@@ -1163,6 +1177,7 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
         "max",
         "slice",
         "duplicate",
+        "find_key",
         "values",
         "get",
       ];

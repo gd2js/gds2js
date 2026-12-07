@@ -1,0 +1,5 @@
+merged={ "a": 1, "b": 2, "c": 4 }
+has_all=true
+find_key=c,1,-1
+dup={ "a": 1, "b": 2, "c": 4 }
+cleared={  },true
