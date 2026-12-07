@@ -28,7 +28,8 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - run: pnpm install --frozen-lockfile --prod=false
+      - run: test -d node_modules/@types/node
       - run: pnpm ci:fast
 
   full:
@@ -57,5 +58,6 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - run: pnpm install --frozen-lockfile --prod=false
+      - run: test -d node_modules/@types/node
       - run: pnpm ci:full
