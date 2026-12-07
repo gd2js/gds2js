@@ -30,7 +30,7 @@ gd2js 不是 Godot 引擎的替代运行时。只纳入满足下列条件的能�
 
 ## 3. 当前已支持面
 
-当前白名单见 `docs/SUPPORTED.md`，共 52 条 golden。已经覆盖：
+当前白名单见 `docs/SUPPORTED.md`，共 53 条 golden。已经覆盖：
 
 - 基础语法、类型、容器、类、enum、lambda、跨文件静态依赖
 - 全局函数：`print` / `assert` / `range` / `str` / `int` / `float` / `typeof`

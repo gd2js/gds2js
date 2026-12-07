@@ -312,3 +312,25 @@ describe("P12 Dictionary compiler slices", () => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
   });
 });
+
+describe("P12 Array Callable compiler slices", () => {
+  it("compiles Array higher-order methods", () => {
+    const source = compileGd(
+      'var a: Array[int] = [1, 2]\nvar even = func(x: int) -> bool: return x % 2 == 0\nvar doubled = func(x: int) -> int: return x * 2\nvar sum = func(acc: int, x: int) -> int: return acc + x\nprint(a.all(even), a.any(even), a.filter(even), a.map(doubled), a.reduce(sum, 0))\n',
+    );
+    expect(source).toContain(".all(");
+    expect(source).toContain(".any(");
+    expect(source).toContain(".filter(");
+    expect(source).toContain(".map(");
+    expect(source).toContain(".reduce(");
+  });
+
+  it.each([
+    ["all with int return", "var a: Array[int] = [1]\nvar f = func(x: int) -> int: return x\na.all(f)\n"],
+    ["filter with String parameter", 'var a: Array[int] = [1]\nvar f = func(x: String) -> bool: return true\na.filter(f)\n'],
+    ["map with String parameter", 'var a: Array[int] = [1]\nvar f = func(x: String) -> int: return 1\na.map(f)\n'],
+    ["reduce with wrong initial type", 'var a: Array[int] = [1]\nvar f = func(acc: int, x: int) -> int: return acc + x\na.reduce(f, "x")\n'],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});

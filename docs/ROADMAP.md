@@ -147,7 +147,7 @@ P0–P6 全部完成并逐阶段过门：
 
 P0–P6 完成时读数：35/35 golden 逐字节通过，47/47 测试通过，Node / web bundle / native 三形态逐字节一致 35/35，`tsc --strict` 与 `scriptc coverage --fail-on=blockers` 均为 exit 0。
 
-当前读数（含 P7–P12 Array/Dictionary）：52/52 golden 逐字节通过，84/84 主仓测试通过，三形态一致 52/52，`pnpm verify` 报阶段 P12，dynamic ledger 52 行 / dynamic tier 48 / blocker 0。白名单证据见 `docs/SUPPORTED.md`，dynamic layer / dynamic slots 逐项台账见 `docs/DYNAMIC-LEDGER.md`。
+当前读数（含 P7–P12 Array/Dictionary/Callable）：53/53 golden 逐字节通过，89/89 主仓测试通过，三形态一致 53/53，`pnpm verify` 报阶段 P12，dynamic ledger 53 行 / dynamic tier 50 / blocker 0。白名单证据见 `docs/SUPPORTED.md`，dynamic layer / dynamic slots 逐项台账见 `docs/DYNAMIC-LEDGER.md`。
 
 ## 8. P7 扩展：确定性数值内建函数
 
@@ -221,11 +221,12 @@ P0–P6 关闭后新增的扩展阶段，不改变原完成定义。
 | --- | --- |
 | P12a | Array 基础扩展：`push_front`、`pop_front`、`insert`、`remove_at`、`fill`、`resize`、`count`、`rfind`、`slice`、`duplicate`、`append_array`、`is_empty`、`min`、`max` |
 | P12b | Dictionary 扩展：`merge`、`has_all`、`find_key`、`duplicate`、`clear`、`get` 默认值 |
-| 新增 golden | `p12_array_basic`、`p12_dict_ext` |
-| 未纳入 | Array `all` / `any` / `filter` / `map` / `reduce`（Callable 过门），`bsearch` / `sort_custom` / `pick_random` / `shuffle`；JSON 编解码 |
-| 当前读数 | 52/52 golden；84/84 主仓测试；30/30 标准库测试；三形态 52/52；blocker 0 |
+| P12c | Array Callable 高阶方法：`all`、`any`、`filter`、`map`、`reduce` |
+| 新增 golden | `p12_array_basic`、`p12_dict_ext`、`p12_array_callable` |
+| 未纳入 | Array `bsearch` / `sort_custom` / `pick_random` / `shuffle`；JSON 编解码 |
+| 当前读数 | 53/53 golden；89/89 主仓测试；32/32 标准库测试；三形态 53/53；blocker 0 |
 
-报告见 `docs/P12-ARRAY-REPORT.md` 与 `docs/P12-DICT-REPORT.md`。P12 尚未完成：Array Callable 高阶方法与 JSON 待继续。
+报告见 `docs/P12-ARRAY-REPORT.md`、`docs/P12-DICT-REPORT.md` 与 `docs/P12-ARRAY-CALLABLE-REPORT.md`。P12 尚未完成：JSON 编解码待继续。
 
 ## 14. 后续标准库范围
 

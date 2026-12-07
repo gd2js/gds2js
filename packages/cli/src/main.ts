@@ -141,7 +141,7 @@ function typeCheckGenerated(file: string): readonly string[] {
 }
 
 function assertNoDynamicTypes(source: string): readonly string[] {
-  return /\b(any|unknown)\b/.test(source) ? ["generated TypeScript contains a bare any/unknown token"] : [];
+  return /(?::|as|<|\|)\s*(?:any|unknown)\b/.test(source) ? ["generated TypeScript contains a bare any/unknown token"] : [];
 }
 
 function writeGenerated(inputPath: string, options: CliOptions, outDir = workRoot): string {

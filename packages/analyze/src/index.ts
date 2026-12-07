@@ -97,6 +97,11 @@ function checkExpression(expression: IrExpression, program: IrProgram): void {
                 "is_empty",
                 "min",
                 "max",
+                "all",
+                "any",
+                "filter",
+                "map",
+                "reduce",
               ]
             : expression.object.type === "dict"
               ? ["keys", "has", "values", "size", "get", "erase", "is_empty", "merge", "has_all", "find_key", "duplicate", "clear"]

@@ -1289,6 +1289,12 @@ class LowerContext {
       };
       const arrayOfElement = (argument: IrExpression | undefined): boolean =>
         argument !== undefined && argument.type === "array" && argument.container.elementType === elementType;
+      const callableInfo = (argument: IrExpression | undefined) =>
+        argument?.type === "callable" ? argument.container : undefined;
+      const predicateReturningBool = (argument: IrExpression | undefined): boolean => {
+        const info = callableInfo(argument);
+        return info !== undefined && info.callableParams?.length === 1 && info.callableParams[0] === elementType && info.callableReturn === "bool";
+      };
       switch (method) {
         case "append":
           if (args.length !== 1 || !matchesElement()) {
@@ -1376,6 +1382,47 @@ class LowerContext {
         case "is_empty":
           if (args.length !== 0) throw new UnsupportedError("Array.is_empty takes no arguments", span);
           return { type: "bool", container: NO_CONTAINER };
+        case "all":
+        case "any":
+        case "filter":
+          if (args.length !== 1 || !predicateReturningBool(args[0])) {
+            throw new UnsupportedError(`Array.${method} expects a Callable(element: T) -> bool`, span);
+          }
+          return {
+            type: method === "filter" ? "array" : "bool",
+            container: method === "filter" ? { elementType, keyType: undefined, valueType: undefined } : NO_CONTAINER,
+          };
+        case "map": {
+          const info = callableInfo(args[0]);
+          const returnType = info?.callableReturn;
+          if (
+            args.length !== 1 ||
+            info === undefined ||
+            info.callableParams?.length !== 1 ||
+            info.callableParams[0] !== elementType ||
+            returnType === undefined ||
+            returnType === "void"
+          ) {
+            throw new UnsupportedError("Array.map expects a Callable(element: T) -> V", span);
+          }
+          return { type: "array", container: { elementType: returnType, keyType: undefined, valueType: undefined } };
+        }
+        case "reduce": {
+          const info = callableInfo(args[0]);
+          const accumulatorType = info?.callableParams?.[0];
+          if (
+            args.length !== 2 ||
+            info === undefined ||
+            info.callableParams?.length !== 2 ||
+            accumulatorType === undefined ||
+            info.callableParams[1] !== elementType ||
+            info.callableReturn !== accumulatorType ||
+            args[1]?.type !== accumulatorType
+          ) {
+            throw new UnsupportedError("Array.reduce expects a Callable(accumulator, element) and an initial value", span);
+          }
+          return { type: accumulatorType, container: NO_CONTAINER };
+        }
         default:
           throw new UnsupportedError(`Array method '${method}' is outside P3/P12`, span);
       }

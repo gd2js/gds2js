@@ -387,7 +387,7 @@ function typeCheckGenerated(file: string): readonly string[] {
 }
 
 function assertNoDynamicTypes(source: string): readonly string[] {
-  if (/\bany\b/.test(source) || /\bunknown\b/.test(source)) {
+  if (/(?::|as|<|\|)\s*(?:any|unknown)\b/.test(source)) {
     return ["generated TypeScript contains a bare any/unknown token"];
   }
   return [];

@@ -636,6 +636,11 @@ function emitMemberCall(expression: Extract<IrExpression, { kind: "memberCall" }
       is_empty: "isEmpty",
       min: "min",
       max: "max",
+      all: "all",
+      any: "any",
+      filter: "filter",
+      map: "map",
+      reduce: "reduce",
     };
     const emittedMethod = methodMap[method];
     if (emittedMethod !== undefined) {
@@ -1177,6 +1182,8 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
         "max",
         "slice",
         "duplicate",
+        "filter",
+        "map",
         "find_key",
         "values",
         "get",

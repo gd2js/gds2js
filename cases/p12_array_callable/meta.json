@@ -1,0 +1,8 @@
+{
+  "id": "p12_array_callable",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": ["all", "any", "filter", "map", "reduce"]
+}

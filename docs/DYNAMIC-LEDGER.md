@@ -19,6 +19,7 @@
 | `p11_string_query` | 379 | 379 | 1 | 0 | fully static |
 | `p11_string_transform` | 379 | 379 | 1 | 0 | fully static |
 | `p12_array_basic` | 635 | 635 | 2 | 0 | fully static |
+| `p12_array_callable` | 661 | 661 | 2 | 0 | fully static |
 | `p12_dict_ext` | 627 | 627 | 1 | 0 | fully static |
 | `p1_assert` | 375 | 375 | 1 | 0 | fully static |
 | `p1_control` | 390 | 390 | 1 | 0 | fully static |
@@ -58,5 +59,5 @@
 | `p7_numeric_special` | 380 | 380 | 1 | 0 | fully static |
 | `p8_random` | 389 | 389 | 1 | 0 | fully static |
 
-合计：52 条用例，analyzed 23136，dynamic tier 48，blocker 0。
+合计：53 条用例，analyzed 23797，dynamic tier 50，blocker 0。
 所有用例均为 fully static；dynamic tier 计为已登记的运行时类型值，不视为缺口。

@@ -1,0 +1,4 @@
+all=false,true
+filter=[2, 4]
+map=[2, 4, 6, 8]
+reduce=10
