@@ -24,6 +24,10 @@ jobs:
           cache: pnpm
       - run: npm install -g scriptc@0.5.1
       - run: scriptc --version
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm ci:fast
 
@@ -49,5 +53,9 @@ jobs:
           cache: pnpm
       - run: npm install -g scriptc@0.5.1
       - run: scriptc --version
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm ci:full
