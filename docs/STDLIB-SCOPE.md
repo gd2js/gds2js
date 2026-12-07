@@ -184,3 +184,79 @@ Godot 4.6.3 `String.xml` 有 116 个方法。优先纳入不依赖区域设置�
 7. 白名单、拒绝台账与文档口径同步更新。
 
 任一项不满足，就不纳入；先抛 `UnsupportedError`。
+
+## 10. P10–P14 具体 API 清单
+
+以下清单**不包含** `docs/SUPPORTED.md` 已列入的 API；签名以 Godot 4.6.3 内置类参考为准。每组都要先落 golden，再实现。
+
+### P10：标量数学、常量与随机补充
+
+| 批次 | API | Golden 用例 | 依赖 / 备注 |
+| --- | --- | --- | --- |
+| P10a | `PI`、`TAU`、`INF`、`NAN` | `p10_constants` | 常量只做数值输出与 `is_nan` / `is_inf` 判定 |
+| P10b | `absf`、`absi`、`ceilf`、`ceili`、`floorf`、`floori`、`roundf`、`roundi`、`signf`、`signi`、`clampf`、`clampi`、`minf`、`mini`、`maxf`、`maxi`、`snappedf`、`snappedi` | `p10_scalar_variants` | 与 P7 已支持的无后缀版本并列；夜间/边界值必须 golden |
+| P10c | `posmod`、`fposmod`、`wrap`、`wrapf`、`wrapi`、`nearest_po2`、`step_decimals` | `p10_modular` | 覆盖负数、零、边界与安全整数上限 |
+| P10d | `sin`、`cos`、`tan`、`asin`、`acos`、`atan`、`atan2`、`sinh`、`cosh`、`tanh`、`asinh`、`acosh`、`atanh` | `p10_trig` | 浮点库差异逐项记录；`tan` 极点附近单独用例 |
+| P10e | `exp`、`log`、`log2`、`lerpf`、`inverse_lerp`、`smoothstep`、`move_toward`、`remap`、`pingpong`、`ease`、`bezier_interpolate`、`bezier_derivative`、`cubic_interpolate`、`cubic_interpolate_angle`、`cubic_interpolate_in_time`、`cubic_interpolate_angle_in_time` | `p10_exp_interp` | 先做纯 float 路径；不混入 Vector 版本 |
+| P10f | `is_finite`、`is_equal_approx`、`is_zero_approx` | `p10_approx` | 与 P7 的 `is_nan` / `is_inf` 同组台账 |
+| P10g | `rand_from_seed`、`randfn` | `p10_random_extra` | 依赖 P8 PCG32；`randfn` 必须固定 seed 验证完整消耗序列 |
+
+P10 退出：上述 API 全部有 golden；浮点逐字节一致或明确拒绝；`scriptc coverage --fail-on=blockers` 为零。
+
+### P11：输出函数族与 String 纯方法
+
+| 批次 | API | Golden 用例 | 依赖 / 备注 |
+| --- | --- | --- | --- |
+| P11a | `printerr`、`printraw`、`prints`、`printt` | `p11_print_family` | `printerr` 比较 stderr；`printraw` 不追加换行；Host sink 要支持 raw 写入 |
+| P11b | `begins_with`、`ends_with`、`count`、`countn`、`rfind`、`rfindn`、`get_slice`、`get_slice_count`、`trim_prefix`、`trim_suffix` | `p11_string_query` | 大小写变体分别 golden |
+| P11c | `left`、`right`、`lpad`、`rpad`、`strip_edges`、`lstrip`、`rstrip`、`pad_decimals`、`pad_zeros`、`repeat`、`reverse` | `p11_string_transform` | 空串、负长度、Unicode 边界值 |
+| P11d | `to_int`、`to_float`、`split_floats`、`is_empty`、`join` | `p11_string_convert` | 与前导空白、非法数字、空分隔符组合 |
+
+P11 明确不做：`format`、`md5_*` / `sha*`、路径方法 `get_file` / `get_base_dir` / `path_join`、UTF 编解码、`is_valid_*`、区域敏感比较。
+
+P11 退出：stdout / stderr 分开比对；字符串方法不引入编码歧义；所有方法都有空串与边界用例。
+
+### P12：Array / Dictionary 扩展与 JSON
+
+| 批次 | API | Golden 用例 | 依赖 / 备注 |
+| --- | --- | --- | --- |
+| P12a | Array `push_front`、`pop_front`、`insert`、`remove_at`、`fill`、`resize`、`count`、`rfind`、`slice`、`duplicate`、`append_array`、`is_empty`、`min`、`max` | `p12_array_basic` | 保持按引用语义与元素类型约束 |
+| P12b | Array `all`、`any`、`filter`、`map`、`reduce` | `p12_array_callable` | 依赖 P5 lambda 与 Variant 参数传递；必须单独过门 |
+| P12c | Dictionary `clear`、`duplicate`、`duplicate_deep`、`find_key`、`get_or_add`、`merge`、`merged`、`recursive_equal`、`has_all` | `p12_dict_ops` | 键类型、迭代顺序、浅/深拷贝分别 golden |
+| P12d | `JSON.stringify`、`JSON.parse_string`、`JSON.get_error_message`、`JSON.get_error_line` | `p12_json` | 覆盖数值格式、键顺序、`null` / bool、解析错误返回 |
+
+P12 延后：`bsearch` / `bsearch_custom` / `sort_custom`、`pick_random` / `shuffle`、容器 `hash`、类型反射方法。
+
+P12 退出：容器按引用语义 golden；lambda 高阶函数不混入 P12a；JSON 错误路径可逐字节比较。
+
+### P13：Packed 数组与数学值类型
+
+| 批次 | API | Golden 用例 | 依赖 / 备注 |
+| --- | --- | --- | --- |
+| P13a | `PackedStringArray`、`PackedInt32Array`、`PackedFloat32Array` 的 `append`、`append_array`、`bsearch`、`clear`、`count`、`duplicate`、`erase`、`fill`、`find`、`get`、`has`、`insert`、`is_empty`、`push_back`、`remove_at`、`resize`、`reverse`、`rfind`、`set`、`size`、`slice`、`sort`、`to_byte_array` | `p13_packed_string`、`p13_packed_int32`、`p13_packed_float32` | 每类最小闭环；与 `Array` 互操作明确 |
+| P13b | `PackedByteArray` 基础操作：同 P13a 的公共方法，去掉 `to_byte_array` | `p13_packed_byte_basic` | 字节值按 0–255 输出，不套用 int 格式化 |
+| P13c | `PackedByteArray` 编解码：`hex_encode`、`get_string_from_utf8`、`encode_u8` / `u16` / `u32`、`encode_s8` / `s16` / `s32`、`decode_u8` / `u16` / `u32`、`decode_s8` / `s16` / `s32`、`to_int32_array`、`to_float32_array` | `p13_packed_byte_codec` | 端序与错误读取必须 golden；64 位与 half float 延后 |
+| P13d | `Vector2` / `Vector2i` 核心：`abs`、`clamp` / `clampi`、`distance_squared_to`、`distance_to`、`length`、`length_squared`、`max` / `maxi`、`max_axis_index`、`min` / `mini`、`min_axis_index`、`sign`、`snapped` / `snappedi`，以及 `+` / `-` / `*` / `/` / `==` | `p13_vector2_core`、`p13_vector2i_core` | 先做构造、分量读写与核心运算 |
+| P13e | `Vector3` / `Vector3i` 核心：同 P13d 的对应方法 | `p13_vector3_core`、`p13_vector3i_core` | `cross`、`dot` 等向量运算留在后续小批 |
+| P13f | `Rect2` / `Rect2i`：`abs`、`encloses`、`expand`、`get_area`、`get_center`、`grow`、`grow_individual`、`grow_side`、`has_area`、`has_point`、`intersection`、`intersects`、`merge` | `p13_rect2_core`、`p13_rect2i_core` | 浮点 Rect2 与整数 Rect2i 分开 golden |
+| P13g | `Color` 核心：`from_rgba8`、`from_string`、`hex`、`hex64`、`html`、`to_html`、`lerp`、`lightened`、`darkened`、`inverted`、`blend`、`srgb_to_linear`、`linear_to_srgb`、`get_luminance`、`clamp` | `p13_color_core` | sRGB 与 OkHSL 相关方法延后 |
+
+P13 退出：每类值类型都能构造、打印、做核心运算；没有引入场景/节点语义；PackedByteArray 编解码可逐字节还原。
+
+### P14：宿主 API 扩展
+
+| 批次 | API | Golden 用例 | 依赖 / 备注 |
+| --- | --- | --- | --- |
+| P14a | FileAccess `get_size`、`get_length`、`eof_reached`、`seek`、`seek_end`、`get_position`、`flush`、`get_error`、`is_open`、`get_path`、`get_path_absolute`、`store_line`、`get_csv_line`、`store_csv_line` | `p14_file_ext` | 走内存 FS 夹具；压缩/加密/权限 API 拒绝 |
+| P14b | DirAccess `dir_exists`、`make_dir`、`make_dir_recursive`、`remove`、`rename`、`get_files`、`get_directories`、`get_current_dir`、`current_is_dir`、`file_exists`、`get_open_error` | `p14_dir_ext` | 能力位关闭时抛 `HostCapabilityError` |
+| P14c | OS `get_version`、`get_version_alias`、`is_debug_build`、`get_processor_count`、`get_locale`、`get_locale_language`、`get_temp_dir`、`get_user_data_dir`、`get_system_dir`、`get_cache_dir`、`get_config_dir`、`has_feature` | `p14_os_info` | 全部由 `HostConfig` 注入，不读真实主机值参与 golden |
+| P14d | Time 纯转换：`get_unix_time_from_datetime_dict`、`get_datetime_dict_from_unix_time`、`get_date_dict_from_unix_time`、`get_time_dict_from_unix_time`、`get_date_string_from_unix_time`、`get_time_string_from_unix_time`、`get_datetime_string_from_unix_time` | `p14_time_convert` | 不依赖当前时间，可直接 golden |
+| P14e | Time 系统时钟：`get_date_dict_from_system`、`get_time_dict_from_system`、`get_datetime_dict_from_system`、`get_date_string_from_system`、`get_time_string_from_system`、`get_datetime_string_from_system`、`get_time_zone_from_system`、`get_unix_time_from_system`、`get_ticks_msec`、`get_ticks_usec` | `p14_time_system` | 由 `HostConfig` 注入固定 now / ticks / timezone；真实时钟不进 golden |
+
+P14 标准库改动：
+
+- `HostConfig` 增加 `osInfo`、`systemDirs`、`clockNow`、`clockTicks`、`timeZone` 等注入字段。
+- `FileSystemPort` 扩展 seek / flush / csv / dir 操作。
+- 所有新增能力先在 `test-host` 中做契约测试，再上 golden。
+
+P14 退出：宿主相关 golden 全部使用注入值；三适配器一致；关闭能力位时错误可见。
