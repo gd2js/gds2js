@@ -6,7 +6,7 @@ GDScript 4.x → TypeScript 的 AOT 编译器，附带宿主无关的运行时�
 
 当前阶段：**P9 发布工程化已过门**。P0–P8 全部完成；P7 新增确定性数值内建函数，P8 新增 Godot 兼容随机 API，P9 补齐组织仓库发布元数据与 pack 演练。38 条 golden 在 Node / web / native 三形态下逐字节一致。引擎 API 继续排除。
 
-- [gds2js-stdlib](../gds2js-stdlib/) —— 独立标准库仓库：runtime、containers、host-node/web/scriptc。
+- [gds2js-stdlib](https://github.com/gd2js/gds2js-stdlib) —— 独立标准库仓库：runtime、containers、host-node/web/scriptc。
 - [技术设计](docs/DESIGN.md) —— 范围、架构、类型映射、运行时与宿主边界、工具链、语义验证。
 - [开发路线图](docs/ROADMAP.md) —— 阶段划分、验收门、度量口径、未决问题。
 - [P0 验收报告](docs/P0-REPORT.md) —— 最小闭环与 scriptc 探针。

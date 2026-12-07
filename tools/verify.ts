@@ -27,17 +27,23 @@ const silentErrors = check.cases.flatMap((item) => item.errors);
 
 const stage =
   process.env.VERIFY_STAGE ??
-  (check.cases.some((item) => item.id.startsWith("p5_"))
-    ? "P5"
-    : check.cases.some((item) => item.id.startsWith("p4_"))
-      ? "P4"
-    : check.cases.some((item) => item.id.startsWith("p3_"))
-      ? "P3"
-    : check.cases.some((item) => item.id.startsWith("p2_"))
-      ? "P2"
-      : check.cases.some((item) => item.id.startsWith("p1_"))
-        ? "P1"
-        : "P0");
+  (check.cases.some((item) => item.id.startsWith("p8_"))
+    ? "P8"
+    : check.cases.some((item) => item.id.startsWith("p7_"))
+      ? "P7"
+      : check.cases.some((item) => item.id.startsWith("p6_"))
+        ? "P6"
+        : check.cases.some((item) => item.id.startsWith("p5_"))
+          ? "P5"
+          : check.cases.some((item) => item.id.startsWith("p4_"))
+            ? "P4"
+            : check.cases.some((item) => item.id.startsWith("p3_"))
+              ? "P3"
+              : check.cases.some((item) => item.id.startsWith("p2_"))
+                ? "P2"
+                : check.cases.some((item) => item.id.startsWith("p1_"))
+                  ? "P1"
+                  : "P0");
 console.log(`阶段 ${stage}`);
 console.log(`Godot pin: ${GODOT_PIN} (GODOT_BIN=${readGodotBinary() ?? "unset"})`);
 console.log(

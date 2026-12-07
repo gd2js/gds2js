@@ -47,13 +47,25 @@ P9 之前的项目读数保持不变：38/38 golden，38/38 三形态一致，dy
 
 ## 6. P9.2 CLI 子包迁移
 
-`tools/cli.ts` 原本是仓库开发 wrapper，`@gds2js/cli` 只导出 `compileGd`，npm 包里没有可执行入口。已把 CLI 实现迁到 `packages/cli/src/main.ts`：
+`@gds2js/cli` 原本只导出 `compileGd`，npm 包里没有可执行入口。已把 CLI 实现迁到 `packages/cli/src/main.ts`：
 
 - `@gds2js/cli` 新增 `bin.gds2js`，并补齐 host/runtime、esbuild、typescript 依赖。
-- `tools/cli.ts` 变为薄转发；`tools/forms-check.ts` 直接引用子包内的 `locateScriptc`。
+- 根脚本 `pnpm gds2js` 直接指向 `packages/cli/src/main.ts`；旧的 `tools/cli.ts` 包装已删除。
+- `tools/forms-check.ts` 直接引用子包内的 `locateScriptc`。
 - `main.ts` 通过 `realpathSync` 判断直接调用，兼容 npm bin symlink。
 - pack 演练确认 tarball 内含 `src/main.ts` 与 `bin` 字段；`node_modules/.bin/gds2js` 可直接运行。
 
-## 7. 结论
+## 7. P9.3 结构与逻辑复核
+
+二次审计又修掉几处早期残留：
+
+- `main.ts` 误从 `@gds2js/cli` 自引用，改为 `./index.ts`。
+- `tools/verify.ts` 的阶段推断只到 P5，加入 P6/P7/P8，默认 `pnpm verify` 不再误报阶段。
+- 删除无人引用的 `tools/verify-p6.ts`。
+- README 中标准库链接由本地相对路径改为 GitHub 组织地址。
+- P6 报告中的 CLI 入口描述更新为 `packages/cli/src/main.ts`。
+- 主仓 CI 现在会同时 checkout `gd2js/gds2js-stdlib` 并放到 sibling 路径；否则 `pnpm install --frozen-lockfile` 会因 lockfile 中的 stdlib importer 缺失而失败。
+
+## 8. 结论
 
 P9 完成：组织仓库已具备可审计的发布元数据、许可、CI 与 pack 演练流程；真正对外发布仍需用户明确确认。CLI native 导出路径的 CRLF 坑已修复，CLI 也已进入可发布的 cli 子包。

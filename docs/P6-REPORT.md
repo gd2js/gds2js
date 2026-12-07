@@ -27,7 +27,7 @@ scriptc：coverage --fail-on=blockers exit=0，build exit=0，P0 探针 195/195 
 | `run` | 以 `--host node|web|scriptc` 运行，支持 `--host-json` 注入宿主配置 |
 | `export` | 输出 web bundle（`index.html` + `bundle.js`）与/或 native 产物（`case.exe`） |
 
-`--deps <file.gd>` 可重复，用于 P5 的跨文件静态依赖。CLI 入口在 `tools/cli.ts`，编译器包仍只暴露纯 `compileGd`。
+`--deps <file.gd>` 可重复，用于 P5 的跨文件静态依赖。CLI 入口后续已迁入 `packages/cli/src/main.ts`；`@gds2js/cli` 同时暴露纯 `compileGd` 与 `gds2js` bin。
 
 ## 3. 三形态交付
 

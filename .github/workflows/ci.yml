@@ -10,6 +10,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: gd2js/gds2js-stdlib
+          path: gds2js-stdlib
+      - run: ln -sfn "$GITHUB_WORKSPACE/gds2js-stdlib" "../gds2js-stdlib"
       - uses: pnpm/action-setup@v4
         with:
           version: 12.21.0
@@ -28,6 +33,11 @@ jobs:
       GODOT_BIN: ${{ vars.GODOT_BIN }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: gd2js/gds2js-stdlib
+          path: gds2js-stdlib
+      - run: ln -sfn "$GITHUB_WORKSPACE/gds2js-stdlib" "../gds2js-stdlib"
       - uses: pnpm/action-setup@v4
         with:
           version: 12.21.0

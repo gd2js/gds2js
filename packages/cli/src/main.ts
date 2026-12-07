@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { compileGd } from "@gds2js/cli";
+import { compileGd } from "./index.ts";
 import { createNodeHost } from "@gds2js/host-node";
 import { createScriptcHost } from "@gds2js/host-scriptc";
 import { createWebHost } from "@gds2js/host-web";
