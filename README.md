@@ -24,6 +24,8 @@ GDScript 4.x → TypeScript 的 AOT 编译器，附带宿主无关的运行时�
 
 ## 本地命令
 
+`@gds2js/cli` 现在提供可安装的 `gds2js` bin；仓库内 `pnpm gds2js` 是同一个命令的开发入口。
+
 需要先设置 `GODOT_BIN` 指向 `tools/pin.ts` 中 `GODOT_PIN` 指定的 Godot 版本；工具会在写盘和比对前校验。
 
 ```bash

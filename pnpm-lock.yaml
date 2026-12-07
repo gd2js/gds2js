@@ -252,6 +252,15 @@ importers:
       '@gds2js/emit-ts':
         specifier: workspace:*
         version: link:../emit-ts
+      '@gds2js/host-node':
+        specifier: workspace:*
+        version: link:../../../gds2js-stdlib/packages/host-node
+      '@gds2js/host-scriptc':
+        specifier: workspace:*
+        version: link:../../../gds2js-stdlib/packages/host-scriptc
+      '@gds2js/host-web':
+        specifier: workspace:*
+        version: link:../../../gds2js-stdlib/packages/host-web
       '@gds2js/ir':
         specifier: workspace:*
         version: link:../ir
@@ -261,6 +270,15 @@ importers:
       '@gds2js/parser':
         specifier: workspace:*
         version: link:../parser
+      '@gds2js/runtime':
+        specifier: workspace:*
+        version: link:../../../gds2js-stdlib/packages/runtime
+      esbuild:
+        specifier: 0.28.2
+        version: 0.28.2
+      typescript:
+        specifier: 5.9.2
+        version: 5.9.2
 
   packages/common: {}
 

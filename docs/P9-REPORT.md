@@ -45,6 +45,15 @@ P9 之前的项目读数保持不变：38/38 golden，38/38 三形态一致，dy
 
 修复：CLI native sink 改为 `console.log(line + "\r")` / `console.error(line + "\r")`，并加回归测试。重新导出 `case.exe` 后 stdout 与 golden 逐字节一致，退出码 0，stderr 0 字节。
 
-## 6. 结论
+## 6. P9.2 CLI 子包迁移
 
-P9 完成：组织仓库已具备可审计的发布元数据、许可、CI 与 pack 演练流程；真正对外发布仍需用户明确确认。CLI native 导出路径的 CRLF 坑已修复。
+`tools/cli.ts` 原本是仓库开发 wrapper，`@gds2js/cli` 只导出 `compileGd`，npm 包里没有可执行入口。已把 CLI 实现迁到 `packages/cli/src/main.ts`：
+
+- `@gds2js/cli` 新增 `bin.gds2js`，并补齐 host/runtime、esbuild、typescript 依赖。
+- `tools/cli.ts` 变为薄转发；`tools/forms-check.ts` 直接引用子包内的 `locateScriptc`。
+- `main.ts` 通过 `realpathSync` 判断直接调用，兼容 npm bin symlink。
+- pack 演练确认 tarball 内含 `src/main.ts` 与 `bin` 字段；`node_modules/.bin/gds2js` 可直接运行。
+
+## 7. 结论
+
+P9 完成：组织仓库已具备可审计的发布元数据、许可、CI 与 pack 演练流程；真正对外发布仍需用户明确确认。CLI native 导出路径的 CRLF 坑已修复，CLI 也已进入可发布的 cli 子包。

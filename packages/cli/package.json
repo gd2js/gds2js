@@ -10,12 +10,21 @@
     }
   },
   "types": "./src/index.ts",
+  "bin": {
+    "gds2js": "./src/main.ts"
+  },
   "dependencies": {
     "@gds2js/analyze": "workspace:*",
     "@gds2js/emit-ts": "workspace:*",
+    "@gds2js/host-node": "workspace:*",
+    "@gds2js/host-scriptc": "workspace:*",
+    "@gds2js/host-web": "workspace:*",
     "@gds2js/ir": "workspace:*",
     "@gds2js/lexer": "workspace:*",
-    "@gds2js/parser": "workspace:*"
+    "@gds2js/parser": "workspace:*",
+    "@gds2js/runtime": "workspace:*",
+    "esbuild": "0.28.2",
+    "typescript": "5.9.2"
   },
   "license": "MIT",
   "repository": {

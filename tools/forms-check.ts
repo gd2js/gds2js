@@ -6,7 +6,7 @@ import { compileGd } from "@gds2js/cli";
 import { createNodeHost } from "@gds2js/host-node";
 import { HOST_NEWLINE, type Host, type HostConfig } from "@gds2js/runtime";
 import { build as esbuildBuild } from "esbuild";
-import { locateScriptc } from "./cli.ts";
+import { locateScriptc } from "../packages/cli/src/main.ts";
 import { discoverCases, readCaseSources, readHostConfig } from "./golden.ts";
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");

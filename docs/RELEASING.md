@@ -21,6 +21,8 @@ P9 只准备发布工程，不自动执行 `npm publish` 或 GitHub Release。�
 @gds2js/cli
 ```
 
+`@gds2js/cli` 提供 `gds2js` bin；CLI 实现位于 `packages/cli/src/main.ts`，`tools/cli.ts` 只是仓库内开发转发入口。
+
 标准库发布包：
 
 ```text
