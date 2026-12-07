@@ -25,6 +25,7 @@ GDScript 4.x → TypeScript 的 AOT 编译器，附带宿主无关的运行时�
 - [P12 Dictionary 报告](docs/P12-DICT-REPORT.md) —— Dictionary 扩展。
 - [P12 Array Callable 报告](docs/P12-ARRAY-CALLABLE-REPORT.md) —— Array 高阶方法。
 - [P12 JSON 报告](docs/P12-JSON-REPORT.md) —— JSON 编解码。
+- [Playground](docs/PLAYGROUND.md) —— Vite 8 驱动的浏览器实验台：GDScript 编辑、AST JSON 与调试日志。
 - [支持面白名单](docs/SUPPORTED.md) —— 逐项列出语言特性、内建函数、API 与证据用例。
 - [标准库范围设计](docs/STDLIB-SCOPE.md) —— Godot 标准库候选面、Tier 分层与后续阶段建议。
 - [Dynamic slots 台账](docs/DYNAMIC-LEDGER.md) —— 逐项登记 scriptc dynamic tier 与 blocker 读数。
@@ -50,6 +51,9 @@ pnpm gds2js export cases/p0_hello/input.gd --out dist/example --format all
 pnpm ci:fast           # 无 Godot 快层
 pnpm ci:full           # Godot + scriptc 全层 + 三形态对账
 pnpm release:check     # 快层 + 所有子包 pack 演练
+
+pnpm playground:dev     # 启动 Vite 8 playground
+pnpm playground:build   # 类型检查 + 生产构建
 ```
 
 发布流程见 [docs/RELEASING.md](docs/RELEASING.md)。

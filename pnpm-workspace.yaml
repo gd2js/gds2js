@@ -1,5 +1,6 @@
 packages:
   - "packages/*"
+  - "apps/*"
   - "../gds2js-stdlib/packages/*"
 
 allowBuilds:

@@ -1,0 +1,26 @@
+{
+  "name": "@gds2js/playground",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "typecheck": "tsc -b"
+  },
+  "dependencies": {
+    "@gds2js/analyze": "workspace:*",
+    "@gds2js/containers": "workspace:*",
+    "@gds2js/emit-ts": "workspace:*",
+    "@gds2js/host-web": "workspace:*",
+    "@gds2js/ir": "workspace:*",
+    "@gds2js/lexer": "workspace:*",
+    "@gds2js/parser": "workspace:*",
+    "@gds2js/runtime": "workspace:*",
+    "typescript": "5.9.2"
+  },
+  "devDependencies": {
+    "vite": "^8.0.0"
+  }
+}
