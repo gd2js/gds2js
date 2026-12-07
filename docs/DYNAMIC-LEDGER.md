@@ -18,9 +18,10 @@
 | `p11_string_convert` | 376 | 376 | 1 | 0 | fully static |
 | `p11_string_query` | 379 | 379 | 1 | 0 | fully static |
 | `p11_string_transform` | 379 | 379 | 1 | 0 | fully static |
-| `p12_array_basic` | 635 | 635 | 2 | 0 | fully static |
-| `p12_array_callable` | 661 | 661 | 2 | 0 | fully static |
-| `p12_dict_ext` | 627 | 627 | 1 | 0 | fully static |
+| `p12_array_basic` | 717 | 717 | 2 | 0 | fully static |
+| `p12_array_callable` | 743 | 743 | 2 | 0 | fully static |
+| `p12_dict_ext` | 709 | 709 | 1 | 0 | fully static |
+| `p12_json` | 710 | 710 | 6 | 0 | fully static |
 | `p1_assert` | 375 | 375 | 1 | 0 | fully static |
 | `p1_control` | 390 | 390 | 1 | 0 | fully static |
 | `p1_functions` | 379 | 379 | 1 | 0 | fully static |
@@ -28,22 +29,22 @@
 | `p1_operators` | 378 | 378 | 1 | 0 | fully static |
 | `p1_short_circuit` | 382 | 382 | 1 | 0 | fully static |
 | `p1_vars_const` | 378 | 378 | 1 | 0 | fully static |
-| `p2_array` | 626 | 626 | 1 | 0 | fully static |
-| `p2_dict` | 625 | 625 | 1 | 0 | fully static |
+| `p2_array` | 708 | 708 | 1 | 0 | fully static |
+| `p2_dict` | 707 | 707 | 1 | 0 | fully static |
 | `p2_int_safe` | 375 | 375 | 1 | 0 | fully static |
-| `p2_typed_array` | 621 | 621 | 1 | 0 | fully static |
-| `p2_variant` | 624 | 624 | 1 | 0 | fully static |
-| `p3_array_methods` | 632 | 632 | 2 | 0 | fully static |
-| `p3_dict_methods` | 625 | 625 | 1 | 0 | fully static |
+| `p2_typed_array` | 703 | 703 | 1 | 0 | fully static |
+| `p2_variant` | 706 | 706 | 1 | 0 | fully static |
+| `p3_array_methods` | 714 | 714 | 2 | 0 | fully static |
+| `p3_dict_methods` | 707 | 707 | 1 | 0 | fully static |
 | `p3_float` | 375 | 375 | 1 | 0 | fully static |
 | `p3_format_numbers` | 378 | 378 | 1 | 0 | fully static |
-| `p3_format_strings` | 623 | 623 | 1 | 0 | fully static |
+| `p3_format_strings` | 705 | 705 | 1 | 0 | fully static |
 | `p3_int` | 375 | 375 | 1 | 0 | fully static |
-| `p3_range` | 622 | 622 | 1 | 0 | fully static |
-| `p3_str` | 621 | 621 | 1 | 0 | fully static |
-| `p3_string_methods` | 628 | 628 | 1 | 0 | fully static |
-| `p3_typeof` | 621 | 621 | 1 | 0 | fully static |
-| `p4_dir_list` | 619 | 619 | 0 | 0 | fully static |
+| `p3_range` | 704 | 704 | 1 | 0 | fully static |
+| `p3_str` | 703 | 703 | 1 | 0 | fully static |
+| `p3_string_methods` | 710 | 710 | 1 | 0 | fully static |
+| `p3_typeof` | 703 | 703 | 1 | 0 | fully static |
+| `p4_dir_list` | 701 | 701 | 0 | 0 | fully static |
 | `p4_file_lines` | 378 | 378 | 0 | 0 | fully static |
 | `p4_file_read` | 380 | 380 | 0 | 0 | fully static |
 | `p4_file_write` | 382 | 382 | 1 | 0 | fully static |
@@ -59,5 +60,5 @@
 | `p7_numeric_special` | 380 | 380 | 1 | 0 | fully static |
 | `p8_random` | 389 | 389 | 1 | 0 | fully static |
 
-合计：53 条用例，analyzed 23797，dynamic tier 50，blocker 0。
+合计：54 条用例，analyzed 25737，dynamic tier 56，blocker 0。
 所有用例均为 fully static；dynamic tier 计为已登记的运行时类型值，不视为缺口。

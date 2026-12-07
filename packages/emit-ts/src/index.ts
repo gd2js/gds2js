@@ -532,6 +532,18 @@ function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call" }>): s
       return "host.os.ticksMsec()";
     case "Time.get_unix_time_from_system":
       return "host.os.unixTime()";
+    case "JSON.stringify": {
+      const values = args.map(emitExpression);
+      while (values.length < 4) {
+        values.push(values.length === 1 ? '""' : values.length === 2 ? "true" : "false");
+      }
+      return `gdJsonStringify(${values.join(", ")})`;
+    }
+    case "JSON.parse_string": {
+      const text = args[0];
+      if (text === undefined) throw new UnsupportedError("JSON.parse_string is missing its text", expression.span);
+      return `gdJsonParse(${emitExpression(text)})`;
+    }
     default:
       throw new UnsupportedError(`cannot emit builtin '${expression.callee}'`, expression.span);
   }
@@ -1106,6 +1118,12 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
             break;
           case "DirAccess.get_files_at":
             sets.containerValues.add("GdArray");
+            break;
+          case "JSON.stringify":
+            sets.containerValues.add("gdJsonStringify");
+            break;
+          case "JSON.parse_string":
+            sets.containerValues.add("gdJsonParse");
             break;
         }
       }

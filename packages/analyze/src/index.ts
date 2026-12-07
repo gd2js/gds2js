@@ -376,6 +376,22 @@ function checkExpression(expression: IrExpression, program: IrProgram): void {
               throw new UnsupportedError(`${expression.callee} expects one String argument`, expression.span);
             }
             break;
+          case "JSON.stringify":
+            if (
+              expression.args.length < 1 ||
+              expression.args.length > 4 ||
+              expression.args[0]?.type === "void" ||
+              (expression.args[1] !== undefined && expression.args[1].type !== "string") ||
+              expression.args.slice(2).some((argument) => argument.type !== "bool")
+            ) {
+              throw new UnsupportedError("JSON.stringify expects a value and optional String/bool options", expression.span);
+            }
+            break;
+          case "JSON.parse_string":
+            if (expression.args.length !== 1 || expression.args[0]?.type !== "string") {
+              throw new UnsupportedError("JSON.parse_string expects one String argument", expression.span);
+            }
+            break;
           case "OS.get_name":
           case "Time.get_ticks_msec":
           case "Time.get_unix_time_from_system":

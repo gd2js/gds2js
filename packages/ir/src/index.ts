@@ -432,7 +432,7 @@ export const GLOBAL_BUILTINS: readonly string[] = [
   "printt",
 ];
 export const GLOBAL_CONSTANTS: readonly string[] = ["PI", "TAU", "INF", "NAN"];
-export const HOST_NAMESPACES: readonly string[] = ["FileAccess", "DirAccess", "OS", "Time"];
+export const HOST_NAMESPACES: readonly string[] = ["FileAccess", "DirAccess", "OS", "Time", "JSON"];
 
 export const FILE_MODE_VALUES: Readonly<Record<string, number>> = { READ: 1, WRITE: 2, READ_WRITE: 3 };
 
@@ -1150,6 +1150,25 @@ class LowerContext {
       case "Time.get_unix_time_from_system":
         requireCount(0);
         return { type: "int", container: NO_CONTAINER };
+      case "JSON.stringify": {
+        if (args.length < 1 || args.length > 4) {
+          throw new UnsupportedError("JSON.stringify expects one to four arguments", span);
+        }
+        if (args[0]?.type === "void") {
+          throw new UnsupportedError("JSON.stringify cannot serialize void", span);
+        }
+        if (args[1] !== undefined && args[1].type !== "string") {
+          throw new UnsupportedError("JSON.stringify expects a String indent", span);
+        }
+        if (args.slice(2).some((argument) => argument.type !== "bool")) {
+          throw new UnsupportedError("JSON.stringify expects bool sort_keys and full_precision", span);
+        }
+        return { type: "string", container: NO_CONTAINER };
+      }
+      case "JSON.parse_string":
+        requireCount(1);
+        requireString();
+        return { type: "variant", container: NO_CONTAINER };
       default:
         throw new UnsupportedError(`static API '${namespace}.${method}' is outside P4`, span);
     }

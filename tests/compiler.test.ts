@@ -334,3 +334,21 @@ describe("P12 Array Callable compiler slices", () => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
   });
 });
+
+describe("P12 JSON compiler slices", () => {
+  it("compiles JSON stringify and parse_string", () => {
+    const source = compileGd(
+      'var d: Dictionary[String, int] = {"a": 1}\nvar text := JSON.stringify(d)\nvar parsed: Variant = JSON.parse_string(text)\nprint(text, parsed)\n',
+    );
+    expect(source).toContain("gdJsonStringify(");
+    expect(source).toContain("gdJsonParse(");
+  });
+
+  it.each([
+    ["parse_string with int", "print(JSON.parse_string(1))\n"],
+    ["stringify with void", 'print(JSON.stringify(print("x")))\n'],
+    ["stringify with int indent", 'var d: Dictionary[String, int] = {"a": 1}\nprint(JSON.stringify(d, 1))\n'],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});

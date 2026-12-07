@@ -78,6 +78,7 @@
 | `OS.get_name` | 支持 | `p4_os_name` |
 | `OS.get_environment` / `has_environment` | 支持 | `p4_os_env` |
 | `Time.get_ticks_msec` / `get_unix_time_from_system` | 支持 | `p4_time_clock` |
+| `JSON.stringify` / `parse_string` | 支持 | `p12_json` |
 
 ## 宿主能力位（非 GDScript 白名单）
 
@@ -109,5 +110,5 @@
 | Node | `pnpm gds2js run <input.gd> --host node` | `tools/forms-check.ts` node 列 |
 | Web bundle | `pnpm gds2js export <input.gd> --format web` | `tools/forms-check.ts` web 列、导出目录 `index.html` |
 | Native scriptc | `pnpm gds2js export <input.gd> --format native` | `tools/forms-check.ts` native 列、`coverage.txt` / `build.txt` |
-| 三形态逐字节一致 | `pnpm forms:check` | 53/53 |
-| dynamic layer / dynamic slots | `pnpm ledger:generate` | `docs/DYNAMIC-LEDGER.md`：53 条用例，dynamic tier 50，blocker 0 |
+| 三形态逐字节一致 | `pnpm forms:check` | 54/54 |
+| dynamic layer / dynamic slots | `pnpm ledger:generate` | `docs/DYNAMIC-LEDGER.md`：54 条用例，dynamic tier 56，blocker 0 |
