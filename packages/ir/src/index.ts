@@ -10,6 +10,8 @@ import type {
   TypeAnnotation,
 } from "@gds2js/parser";
 
+export type IrPackedKind = "string" | "int32" | "float32" | "byte";
+
 export type IrType =
   | "int"
   | "float"
@@ -23,7 +25,8 @@ export type IrType =
   | "file"
   | "class"
   | "enum"
-  | "callable";
+  | "callable"
+  | "packed";
 
 export interface ContainerTypeInfo {
   readonly elementType: IrType | undefined;
@@ -34,6 +37,7 @@ export interface ContainerTypeInfo {
   readonly callableParams?: readonly IrType[];
   readonly callableParamNames?: readonly string[];
   readonly callableReturn?: IrType;
+  readonly packedKind?: IrPackedKind;
 }
 
 export const NO_CONTAINER: ContainerTypeInfo = { elementType: undefined, keyType: undefined, valueType: undefined };
@@ -430,9 +434,20 @@ export const GLOBAL_BUILTINS: readonly string[] = [
   "printraw",
   "prints",
   "printt",
+  "PackedStringArray",
+  "PackedInt32Array",
+  "PackedFloat32Array",
+  "PackedByteArray",
 ];
 export const GLOBAL_CONSTANTS: readonly string[] = ["PI", "TAU", "INF", "NAN"];
 export const HOST_NAMESPACES: readonly string[] = ["FileAccess", "DirAccess", "OS", "Time", "JSON"];
+
+export const PACKED_TYPE_NAMES: Readonly<Record<string, IrPackedKind>> = {
+  PackedStringArray: "string",
+  PackedInt32Array: "int32",
+  PackedFloat32Array: "float32",
+  PackedByteArray: "byte",
+};
 
 export const FILE_MODE_VALUES: Readonly<Record<string, number>> = { READ: 1, WRITE: 2, READ_WRITE: 3 };
 
@@ -463,6 +478,38 @@ function isNumeric(type: IrType): boolean {
   return type === "int" || type === "float";
 }
 
+function packedKindOf(name: string, span: SourceSpan): IrPackedKind {
+  const kind = PACKED_TYPE_NAMES[name];
+  if (kind === undefined) {
+    throw new UnsupportedError(`unknown packed array type '${name}'`, span);
+  }
+  return kind;
+}
+
+function packedContainer(kind: IrPackedKind): ContainerTypeInfo {
+  return { elementType: undefined, keyType: undefined, valueType: undefined, packedKind: kind };
+}
+
+function packedElementType(kind: IrPackedKind): IrType {
+  switch (kind) {
+    case "string":
+      return "string";
+    case "float32":
+      return "float";
+    case "int32":
+    case "byte":
+      return "int";
+  }
+}
+
+function packedAcceptsElement(kind: IrPackedKind, type: IrType | undefined): boolean {
+  if (type === undefined) return false;
+  // Godot converts float elements by truncation for the integer packed arrays,
+  // and ints to float for PackedFloat32Array. String arrays stay string-only.
+  if (kind === "string") return type === "string";
+  return type === "int" || type === "float";
+}
+
 function isPrimitive(type: IrType): boolean {
   return type === "int" || type === "float" || type === "string" || type === "bool" || type === "null" || type === "variant";
 }
@@ -476,6 +523,9 @@ function sameType(left: IrExpression, rightType: IrType, rightContainer: Contain
   }
   if (rightType === "dict") {
     return left.container.keyType === rightContainer.keyType && left.container.valueType === rightContainer.valueType;
+  }
+  if (rightType === "packed") {
+    return left.container.packedKind === rightContainer.packedKind;
   }
   return true;
 }
@@ -597,6 +647,15 @@ class LowerContext {
       }
       case "Callable":
         return { type: "callable", container: NO_CONTAINER };
+      case "PackedStringArray":
+      case "PackedInt32Array":
+      case "PackedFloat32Array":
+      case "PackedByteArray": {
+        if (annotation.args.length !== 0) {
+          throw new UnsupportedError(`${annotation.name} does not take type arguments`, annotation.span);
+        }
+        return { type: "packed", container: packedContainer(packedKindOf(annotation.name, annotation.span)) };
+      }
       default:
         if (this.classInfos.has(annotation.name)) {
           return { type: "class", container: { elementType: undefined, keyType: undefined, valueType: undefined, className: annotation.name } };
@@ -610,6 +669,9 @@ class LowerContext {
       throw new UnsupportedError("a void expression cannot be used as a value", span);
     }
     if (target.type === "variant" && value.type !== "variant") {
+      if (value.type === "packed") {
+        throw new UnsupportedError("packed arrays cannot be boxed into Variant", span);
+      }
       return { kind: "box", value, sourceType: value.type, type: "variant", container: NO_CONTAINER, span };
     }
     if (!sameType(value, target.type, target.container)) {
@@ -685,9 +747,14 @@ class LowerContext {
     }
     if (["==", "!=", "<", "<=", ">", ">="].includes(op)) {
       const fileNull = (left.type === "file" && right.type === "null") || (left.type === "null" && right.type === "file");
-      const comparable = (isNumeric(left.type) && isNumeric(right.type)) || left.type === right.type || fileNull;
+      const packedComparable = left.type === "packed" && right.type === "packed" && left.container.packedKind === right.container.packedKind;
+      const sameTypeComparable = left.type === right.type && (left.type !== "packed" || packedComparable);
+      const comparable = (isNumeric(left.type) && isNumeric(right.type)) || sameTypeComparable || fileNull;
       if (!comparable) {
         throw new UnsupportedError(`incompatible operands for '${op}'`, span);
+      }
+      if (["<", "<=", ">", ">="].includes(op) && left.type === "packed") {
+        throw new UnsupportedError("packed arrays only support '==' and '!=' comparisons", span);
       }
       return "bool";
     }
@@ -706,6 +773,12 @@ class LowerContext {
     if (["+", "-", "*"].includes(op)) {
       if (op === "+" && left.type === "string" && right.type === "string") {
         return "string";
+      }
+      if (op === "+" && left.type === "packed" && right.type === "packed") {
+        if (left.container.packedKind !== right.container.packedKind) {
+          throw new UnsupportedError("packed array '+' requires the same packed array type", span);
+        }
+        return "packed";
       }
       if (!isNumeric(left.type) || !isNumeric(right.type)) {
         throw new UnsupportedError(`'${op}' requires numeric operands`, span);
@@ -730,7 +803,17 @@ class LowerContext {
       const valueType = object.container.valueType ?? "null";
       return { type: valueType, container: NO_CONTAINER };
     }
-    throw new UnsupportedError("indexing is only supported on Array and Dictionary", span);
+    if (object.type === "packed") {
+      if (index.type !== "int") {
+        throw new UnsupportedError("packed array index must be int", span);
+      }
+      const kind = object.container.packedKind;
+      if (kind === undefined) {
+        throw new UnsupportedError("packed type is missing its kind", span);
+      }
+      return { type: packedElementType(kind), container: NO_CONTAINER };
+    }
+    throw new UnsupportedError("indexing is only supported on Array, Dictionary and packed arrays", span);
   }
 
   private builtinResult(name: string, args: readonly IrExpression[], span: SourceSpan): ResolvedType {
@@ -743,6 +826,24 @@ class LowerContext {
       case "prints":
       case "printt":
         return { type: "void", container: NO_CONTAINER };
+      case "PackedStringArray":
+      case "PackedInt32Array":
+      case "PackedFloat32Array":
+      case "PackedByteArray": {
+        const kind = packedKindOf(name, span);
+        if (args.length > 1) {
+          throw new UnsupportedError(`${name} takes at most one array argument`, span);
+        }
+        const source = args[0];
+        if (source !== undefined) {
+          const samePacked = source.type === "packed" && source.container.packedKind === kind;
+          const fromArray = source.type === "array" && packedAcceptsElement(kind, source.container.elementType);
+          if (!samePacked && !fromArray) {
+            throw new UnsupportedError(`${name} expects an Array of ${packedElementType(kind)} or another ${name}`, span);
+          }
+        }
+        return { type: "packed", container: packedContainer(kind) };
+      }
       case "range":
         return { type: "array", container: { elementType: "int", keyType: undefined, valueType: undefined } };
       case "str":
@@ -1527,6 +1628,121 @@ class LowerContext {
           throw new UnsupportedError(`Dictionary method '${method}' is outside P3/P12`, span);
       }
     }
+    if (object.type === "packed") {
+      const kind = object.container.packedKind;
+      if (kind === undefined) {
+        throw new UnsupportedError("packed type is missing its kind", span);
+      }
+      if (kind === "byte") {
+        throw new UnsupportedError(`PackedByteArray method '${method}' is outside P13a`, span);
+      }
+      const elementType = packedElementType(kind);
+      const returnsPacked: ResolvedType = { type: "packed", container: packedContainer(kind) };
+      const matchesElement = (argument: IrExpression | undefined): boolean => argument !== undefined && packedAcceptsElement(kind, argument.type);
+      const samePackedSource = (argument: IrExpression | undefined): boolean =>
+        argument !== undefined && argument.type === "packed" && argument.container.packedKind === kind;
+      const expectCount = (count: number): void => {
+        if (args.length !== count) {
+          throw new UnsupportedError(`packed array ${method} expects ${String(count)} arguments`, span);
+        }
+      };
+      const expectElement = (): void => {
+        if (!matchesElement(args[0])) {
+          throw new UnsupportedError(`packed array ${method} expects one ${elementType} value`, span);
+        }
+      };
+      switch (method) {
+        case "append":
+        case "push_back":
+          expectCount(1);
+          expectElement();
+          return { type: "bool", container: NO_CONTAINER };
+        case "append_array":
+          expectCount(1);
+          if (!samePackedSource(args[0])) {
+            throw new UnsupportedError("packed array append_array expects the same packed array type", span);
+          }
+          return { type: "void", container: NO_CONTAINER };
+        case "bsearch":
+          if (args.length < 1 || args.length > 2 || !matchesElement(args[0]) || (args[1] !== undefined && args[1].type !== "bool")) {
+            throw new UnsupportedError("packed array bsearch expects a value and an optional bool", span);
+          }
+          return { type: "int", container: NO_CONTAINER };
+        case "clear":
+        case "reverse":
+        case "sort":
+          expectCount(0);
+          return { type: "void", container: NO_CONTAINER };
+        case "count":
+        case "has":
+          expectCount(1);
+          expectElement();
+          return { type: method === "count" ? "int" : "bool", container: NO_CONTAINER };
+        case "duplicate":
+          expectCount(0);
+          return returnsPacked;
+        case "erase":
+          expectCount(1);
+          expectElement();
+          return { type: "bool", container: NO_CONTAINER };
+        case "fill":
+          expectCount(1);
+          expectElement();
+          return { type: "void", container: NO_CONTAINER };
+        case "find":
+        case "rfind":
+          if (args.length < 1 || args.length > 2 || !matchesElement(args[0]) || (args[1] !== undefined && args[1].type !== "int")) {
+            throw new UnsupportedError(`packed array ${method} expects a value and an optional int`, span);
+          }
+          return { type: "int", container: NO_CONTAINER };
+        case "get":
+          expectCount(1);
+          if (args[0]?.type !== "int") {
+            throw new UnsupportedError("packed array get expects one int index", span);
+          }
+          return { type: elementType, container: NO_CONTAINER };
+        case "insert":
+          expectCount(2);
+          if (args[0]?.type !== "int" || !matchesElement(args[1])) {
+            throw new UnsupportedError("packed array insert expects an int index and a value", span);
+          }
+          return { type: "int", container: NO_CONTAINER };
+        case "is_empty":
+          expectCount(0);
+          return { type: "bool", container: NO_CONTAINER };
+        case "remove_at":
+          expectCount(1);
+          if (args[0]?.type !== "int") {
+            throw new UnsupportedError("packed array remove_at expects one int index", span);
+          }
+          return { type: "void", container: NO_CONTAINER };
+        case "resize":
+          expectCount(1);
+          if (args[0]?.type !== "int") {
+            throw new UnsupportedError("packed array resize expects one int argument", span);
+          }
+          return { type: "int", container: NO_CONTAINER };
+        case "set":
+          expectCount(2);
+          if (args[0]?.type !== "int" || !matchesElement(args[1])) {
+            throw new UnsupportedError("packed array set expects an int index and a value", span);
+          }
+          return { type: "void", container: NO_CONTAINER };
+        case "size":
+          expectCount(0);
+          return { type: "int", container: NO_CONTAINER };
+        case "slice":
+          if (args.length < 1 || args.length > 2 || args.some((argument) => argument.type !== "int")) {
+            throw new UnsupportedError("packed array slice expects one or two int arguments", span);
+          }
+          return returnsPacked;
+        case "to_byte_array":
+          expectCount(0);
+          return { type: "packed", container: packedContainer("byte") };
+        default:
+          throw new UnsupportedError(`packed array method '${method}' is outside P13a`, span);
+      }
+    }
     if (object.type === "file") {
       switch (method) {
         case "get_as_text":
@@ -1634,7 +1850,15 @@ class LowerContext {
         if (!builtin && signature === undefined) {
           throw new UnsupportedError(`unknown function '${name}'`, expression.span);
         }
-        const args = builtin ? this.normalizeBuiltinArgs(name, loweredArgs, expression.span) : loweredArgs;
+        const args = builtin
+          ? this.normalizeBuiltinArgs(name, loweredArgs, expression.span)
+          : loweredArgs.map((argument, index) => {
+              const param = signature?.params[index];
+              if (param === undefined) {
+                return argument;
+              }
+              return this.coerce(argument, { type: param.type, container: param.container }, argument.span);
+            });
         const result = builtin ? this.builtinResult(name, args, expression.span) : { type: signature?.returnType ?? "void", container: NO_CONTAINER };
         return {
           kind: "call",
@@ -1655,6 +1879,9 @@ class LowerContext {
         if (!items.every((item) => item.type === first.type)) {
           throw new UnsupportedError("array elements must have the same type", expression.span);
         }
+        if (first.type === "packed") {
+          throw new UnsupportedError("arrays of packed arrays are outside P13", expression.span);
+        }
         return {
           kind: "arrayLiteral",
           items,
@@ -1674,6 +1901,9 @@ class LowerContext {
         }
         if (!entries.every((entry) => entry.key.type === first.key.type && entry.value.type === first.value.type)) {
           throw new UnsupportedError("dictionary entries must have uniform key/value types", expression.span);
+        }
+        if (first.key.type === "packed" || first.value.type === "packed") {
+          throw new UnsupportedError("dictionary entries cannot hold packed arrays", expression.span);
         }
         return {
           kind: "dictLiteral",
@@ -1814,7 +2044,7 @@ class LowerContext {
         for (const param of params) {
           this.bind(param.name, param.type, param.container, false, param.span);
         }
-        const body = this.lowerStatements(expression.body, returnResolved.type, 0);
+        const body = this.lowerStatements(expression.body, returnResolved, 0);
         this.popScope();
         return {
           kind: "lambda",
@@ -1869,7 +2099,8 @@ class LowerContext {
         const left = this.lowerExpression(expression.left);
         const right = this.lowerExpression(expression.right);
         const type = this.inferBinary(expression.op, left, right, expression.span);
-        return { kind: "binary", op: expression.op, left, right, type, container: NO_CONTAINER, span: expression.span };
+        const container = type === "packed" ? left.container : NO_CONTAINER;
+        return { kind: "binary", op: expression.op, left, right, type, container, span: expression.span };
       }
       case "ternary": {
         const condition = this.lowerExpression(expression.condition);
@@ -1894,7 +2125,7 @@ class LowerContext {
     }
   }
 
-  private lowerStatements(statements: readonly CstStatement[], returnType: IrType | undefined, loopDepth: number): readonly IrStatement[] {
+  private lowerStatements(statements: readonly CstStatement[], returnType: ResolvedType | undefined, loopDepth: number): readonly IrStatement[] {
     const result: IrStatement[] = [];
     for (const statement of statements) {
       switch (statement.kind) {
@@ -2039,13 +2270,13 @@ class LowerContext {
             throw new UnsupportedError("return outside a function", statement.span);
           }
           const raw = statement.value === undefined ? undefined : this.lowerExpression(statement.value);
-          if (returnType === "void" && raw !== undefined) {
+          if (returnType.type === "void" && raw !== undefined) {
             throw new UnsupportedError("void function cannot return a value", statement.span);
           }
-          if (returnType !== "void" && raw === undefined) {
+          if (returnType.type !== "void" && raw === undefined) {
             throw new UnsupportedError("non-void function must return a value", statement.span);
           }
-          const value = raw === undefined ? undefined : this.coerce(raw, { type: returnType, container: NO_CONTAINER }, statement.span);
+          const value = raw === undefined ? undefined : this.coerce(raw, returnType, statement.span);
           result.push({ kind: "return", value, span: statement.span });
           break;
         }
@@ -2235,7 +2466,7 @@ class LowerContext {
       }
       this.bind(param.name, param.type, param.container, false, param.span);
     }
-    const body = this.lowerStatements(declaration.body, signature.returnType, 0);
+    const body = this.lowerStatements(declaration.body, { type: signature.returnType, container: signature.returnContainer }, 0);
     this.popScope();
     const isOverride = className !== undefined && this.lookupBaseMethod(className, declaration.name) !== undefined;
     return {

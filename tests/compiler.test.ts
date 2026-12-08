@@ -103,6 +103,17 @@ describe("unsupported inputs", () => {
     ["float modulo", "print(1.0 % 2.0)\n"],
     ["type-changing assignment", 'var x = 1\nx = "s"\n'],
     ["unsafe integer literal", "print(9007199254740992)\n"],
+    ["unknown packed array method", "var p := PackedInt32Array([1])\np.pop_back()\n"],
+    ["packed array element type mismatch", 'var p := PackedInt32Array([1])\np.append("x")\n'],
+    ["packed array constructor arity", "var p := PackedInt32Array([1], [2])\n"],
+    ["PackedStringArray element mismatch", 'var q := PackedStringArray([1])\nprint(q)\n'],
+    ["packed array boxing into Variant", "var p := PackedInt32Array([1])\nvar v: Variant = p\nprint(v)\n"],
+    ["packed array stored in Array", "var p := PackedInt32Array([1])\nvar a := [p]\nprint(a)\n"],
+    ["packed array iteration", "var p := PackedInt32Array([1])\nfor x in p:\n\tprint(x)\n"],
+    ["PackedByteArray method", "var b := PackedByteArray([1])\nprint(b.size())\n"],
+    ["packed array ordering comparison", "var p := PackedInt32Array([1])\nprint(p < p)\n"],
+    ["mixed packed array comparison", "var a := PackedInt32Array([1])\nvar b := PackedFloat32Array([1.0])\nprint(a == b)\n"],
+    ["packed array parameter mismatch", "func f(p: PackedInt32Array) -> void:\n\tpass\nvar q := PackedFloat32Array([1.0])\nf(q)\n"],
   ];
 
   for (const [name, source] of rejected) {
@@ -192,6 +203,34 @@ describe("P8 compiler slices", () => {
     expect(source).toContain("gdRandiRange(0, 10)");
     expect(source).toContain("gdRandfRange(0.0, 1.0)");
     expect(source).toContain("gdRandomize()");
+  });
+});
+
+describe("P13 compiler slices", () => {
+  it("compiles packed array construction, printing and equality", () => {
+    const source = compileGd(
+      'var a: PackedInt32Array = PackedInt32Array([1, 2])\nvar b := PackedFloat32Array([1.5])\nvar s := PackedStringArray()\nprint(a, b, s, typeof(a), a == PackedInt32Array([1, 2]), a + PackedInt32Array([3]))\n',
+    );
+    expect(source).toContain("new GdPackedInt32Array(gdArrayValues(");
+    expect(source).toContain("new GdPackedFloat32Array(gdArrayValues(");
+    expect(source).toContain("new GdPackedStringArray()");
+    expect(source).toContain("toPrintString()");
+    expect(source).toContain("30");
+    expect(source).toContain(".equals(");
+    expect(source).toContain(".concat(");
+  });
+
+  it("compiles packed array methods, indices and byte encoding", () => {
+    const source = compileGd(
+      'var a := PackedInt32Array([1, 2])\na.append(3)\na.sort()\nvar n := a.bsearch(2)\nvar x := a[0]\na[1] = 5\nprint(n, x, a.size(), a.has(5), a.slice(1), a.duplicate(), a.to_byte_array())\n',
+    );
+    expect(source).toContain(".append(3)");
+    expect(source).toContain(".sort()");
+    expect(source).toContain(".bsearch(2)");
+    expect(source).toContain(".get(0)");
+    expect(source).toContain(".set(1, 5)");
+    expect(source).toContain(".toByteArray()");
+    expect(source).toContain("GdPackedByteArray");
   });
 });
 

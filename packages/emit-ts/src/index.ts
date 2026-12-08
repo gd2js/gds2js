@@ -14,6 +14,31 @@ import type {
 const COMPARISON_OPS: readonly string[] = ["==", "!=", "<", "<=", ">", ">="];
 const EMPTY_CONTAINER: ContainerTypeInfo = { elementType: undefined, keyType: undefined, valueType: undefined };
 
+const PACKED_CLASS_NAMES: Readonly<Record<string, string>> = {
+  string: "GdPackedStringArray",
+  int32: "GdPackedInt32Array",
+  float32: "GdPackedFloat32Array",
+  byte: "GdPackedByteArray",
+};
+
+const PACKED_TYPE_CODES: Readonly<Record<string, number>> = {
+  string: 34,
+  int32: 30,
+  float32: 32,
+  byte: 29,
+};
+
+function packedClass(kind: string | undefined): string {
+  if (kind === undefined) {
+    throw new UnsupportedError("packed type is missing its kind");
+  }
+  const name = PACKED_CLASS_NAMES[kind];
+  if (name === undefined) {
+    throw new UnsupportedError(`unsupported packed kind '${kind}'`);
+  }
+  return name;
+}
+
 function emitType(type: IrType, container: ContainerTypeInfo): string {
   switch (type) {
     case "int":
@@ -35,6 +60,8 @@ function emitType(type: IrType, container: ContainerTypeInfo): string {
       return "GdDict";
     case "file":
       return "GdFileHandle | null";
+    case "packed":
+      return packedClass(container.packedKind);
     case "class":
       return container.className ?? "object";
     case "enum":
@@ -126,6 +153,8 @@ function emitValueArgument(expression: IrExpression): string {
     case "array":
     case "dict":
       return `gdValueToPrint(${value})`;
+    case "packed":
+      return `${value}.toPrintString()`;
     case "file":
     case "class":
     case "enum":
@@ -149,6 +178,7 @@ const TYPE_CODES: Record<IrType, number> = {
   class: 0,
   enum: 0,
   callable: 0,
+  packed: 0,
 };
 
 function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call" }>): string {
@@ -239,6 +269,13 @@ function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call" }>): s
       }
       if (argument.type === "variant") {
         return `variantTypeCode(${emitExpression(argument)})`;
+      }
+      if (argument.type === "packed") {
+        const code = PACKED_TYPE_CODES[argument.container.packedKind ?? ""];
+        if (code === undefined) {
+          throw new UnsupportedError("packed type is missing its kind", expression.span);
+        }
+        return String(code);
       }
       return String(TYPE_CODES[argument.type]);
     }
@@ -498,6 +535,23 @@ function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call" }>): s
       if (helper === undefined) throw new UnsupportedError(`unknown builtin ${expression.callee}`, expression.span);
       return `${helper}(${args.map(emitExpression).join(", ")})`;
     }
+    case "PackedStringArray":
+    case "PackedInt32Array":
+    case "PackedFloat32Array":
+    case "PackedByteArray": {
+      const className = packedClass(expression.container.packedKind);
+      const source = args[0];
+      if (source === undefined) {
+        return `new ${className}()`;
+      }
+      if (source.type === "array") {
+        return `new ${className}(gdArrayValues(${emitExpression(source)}))`;
+      }
+      if (source.type === "packed") {
+        return `new ${className}(${emitExpression(source)}.values())`;
+      }
+      throw new UnsupportedError(`${expression.callee} expects an array argument`, expression.span);
+    }
     case "FileAccess.open": {
       const path = args[0];
       const mode = args[1];
@@ -555,6 +609,39 @@ function emitMemberCall(expression: Extract<IrExpression, { kind: "memberCall" }
   const first = args[0] ?? "";
   const second = args[1] ?? "";
   const method = expression.method;
+  if (expression.object.type === "packed") {
+    const methodMap: Readonly<Record<string, string>> = {
+      append: "append",
+      append_array: "appendArray",
+      bsearch: "bsearch",
+      clear: "clear",
+      count: "count",
+      duplicate: "duplicate",
+      erase: "erase",
+      fill: "fill",
+      find: "find",
+      get: "get",
+      has: "has",
+      insert: "insert",
+      is_empty: "isEmpty",
+      push_back: "pushBack",
+      remove_at: "removeAt",
+      resize: "resize",
+      reverse: "reverse",
+      rfind: "rfind",
+      set: "set",
+      size: "size",
+      slice: "slice",
+      sort: "sort",
+      to_byte_array: "toByteArray",
+    };
+    const emittedMethod = methodMap[method];
+    if (emittedMethod === undefined) {
+      throw new UnsupportedError(`cannot emit packed array method '${method}'`, expression.span);
+    }
+    const raw = `${object}.${emittedMethod}(${args.join(", ")})`;
+    return expression.type === "void" ? raw : asType(raw, expression.type, expression.container);
+  }
   if (expression.object.type === "string") {
     switch (method) {
       case "length":
@@ -763,6 +850,13 @@ function emitExpression(expression: IrExpression): string {
       return `(${expression.op}${operand})`;
     }
     case "binary": {
+      if (expression.left.type === "packed" && (expression.op === "==" || expression.op === "!=")) {
+        const equals = `${emitExpression(expression.left)}.equals(${emitExpression(expression.right)})`;
+        return expression.op === "==" ? equals : `(!${equals})`;
+      }
+      if (expression.op === "+" && expression.left.type === "packed") {
+        return `${emitExpression(expression.left)}.concat(${emitExpression(expression.right)})`;
+      }
       if (expression.op === "is" || expression.op === "as") {
         const className = expression.right.container.className;
         if (className === undefined) {
@@ -944,6 +1038,9 @@ function addTypeHelpers(type: IrType, container: ContainerTypeInfo, sets: Import
     case "file":
       sets.runtimeTypes.add("GdFileHandle");
       return;
+    case "packed":
+      sets.containerTypes.add(packedClass(container.packedKind));
+      return;
     default:
       return;
   }
@@ -986,6 +1083,7 @@ function addValueArgumentHelpers(argument: IrExpression, sets: ImportSets): void
       break;
     case "string":
     case "void":
+    case "packed":
       break;
   }
 }
@@ -1125,6 +1223,15 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
           case "JSON.parse_string":
             sets.containerValues.add("gdJsonParse");
             break;
+          case "PackedStringArray":
+          case "PackedInt32Array":
+          case "PackedFloat32Array":
+          case "PackedByteArray":
+            sets.containerValues.add(packedClass(expression.container.packedKind));
+            if (expression.args[0]?.type === "array") {
+              sets.containerValues.add("gdArrayValues");
+            }
+            break;
         }
       }
       break;
@@ -1190,6 +1297,9 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
       }
       if (expression.object.type === "dict" && expression.method === "keys") {
         sets.containerValues.add("GdArray");
+      }
+      if (expression.object.type === "packed" && expression.type === "packed") {
+        addTypeHelpers(expression.type, expression.container, sets);
       }
       const castMethods: readonly string[] = [
         "front",

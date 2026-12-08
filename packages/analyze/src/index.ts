@@ -1,5 +1,17 @@
 import { UnsupportedError } from "@gds2js/common";
-import { functionSignature, type IrExpression, type IrProgram, type IrStatement } from "@gds2js/ir";
+import { functionSignature, PACKED_TYPE_NAMES, type IrExpression, type IrProgram, type IrStatement } from "@gds2js/ir";
+
+function packedElementAllows(kind: string, type: string | undefined): boolean {
+  if (type === undefined) return false;
+  if (kind === "string") return type === "string";
+  return type === "int" || type === "float";
+}
+
+function packedSourceAllowed(kind: string, source: IrExpression): boolean {
+  if (source.type === "array") return packedElementAllows(kind, source.container.elementType);
+  if (source.type === "packed") return source.container.packedKind === kind;
+  return false;
+}
 
 function checkExpression(expression: IrExpression, program: IrProgram): void {
   switch (expression.kind) {
@@ -105,9 +117,37 @@ function checkExpression(expression: IrExpression, program: IrProgram): void {
               ]
             : expression.object.type === "dict"
               ? ["keys", "has", "values", "size", "get", "erase", "is_empty", "merge", "has_all", "find_key", "duplicate", "clear"]
-              : expression.object.type === "file"
-                ? ["get_as_text", "get_line", "store_string", "close"]
-                : [];
+              : expression.object.type === "packed"
+                ? expression.object.container.packedKind === "byte"
+                  ? []
+                  : [
+                      "append",
+                      "append_array",
+                      "bsearch",
+                      "clear",
+                      "count",
+                      "duplicate",
+                      "erase",
+                      "fill",
+                      "find",
+                      "get",
+                      "has",
+                      "insert",
+                      "is_empty",
+                      "push_back",
+                      "remove_at",
+                      "resize",
+                      "reverse",
+                      "rfind",
+                      "set",
+                      "size",
+                      "slice",
+                      "sort",
+                      "to_byte_array",
+                    ]
+                : expression.object.type === "file"
+                  ? ["get_as_text", "get_line", "store_string", "close"]
+                  : [];
       if (!allowed.includes(expression.method)) {
         throw new UnsupportedError(`method '${expression.method}' is not on the P3 whitelist`, expression.span);
       }
@@ -363,6 +403,20 @@ function checkExpression(expression: IrExpression, program: IrProgram): void {
               throw new UnsupportedError("randfn expects two float arguments", expression.span);
             }
             break;
+          case "PackedStringArray":
+          case "PackedInt32Array":
+          case "PackedFloat32Array":
+          case "PackedByteArray": {
+            const kind = PACKED_TYPE_NAMES[expression.callee];
+            if (kind === undefined) {
+              throw new UnsupportedError(`unknown packed array type '${expression.callee}'`, expression.span);
+            }
+            const source = expression.args[0];
+            if (expression.args.length > 1 || (source !== undefined && !packedSourceAllowed(kind, source))) {
+              throw new UnsupportedError(`${expression.callee} expects at most one compatible array argument`, expression.span);
+            }
+            break;
+          }
           case "FileAccess.open":
             if (expression.args.length !== 2 || expression.args[0]?.type !== "string" || expression.args[1]?.type !== "int") {
               throw new UnsupportedError("FileAccess.open expects a String path and an int mode", expression.span);

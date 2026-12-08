@@ -14,6 +14,7 @@
 | `assert` | 支持 | `p1_assert` |
 | 安全整数边界 | 支持 | `p2_int_safe` |
 | `Array[T]` / `Dictionary[K,V]` / `Variant` | 支持 | `p2_array`、`p2_dict`、`p2_typed_array`、`p2_variant` |
+| `PackedStringArray` / `PackedInt32Array` / `PackedFloat32Array` / `PackedByteArray` 类型标注与构造 | 支持 | `p13_packed_string`、`p13_packed_int32`、`p13_packed_float32` |
 | 用户类、`class_name`、用户 `extends` 链 | 支持 | `p5_inner_class`、`p5_cross_file` |
 | 类字段、方法、override、`new()` | 支持 | `p5_inner_class`、`p5_cross_file` |
 | `enum` | 支持 | `p5_enum` |
@@ -67,6 +68,14 @@
 | Dictionary | `keys`、`has`、`values`、`size`、`get`、`erase`、`is_empty` | 支持 | `p3_dict_methods` |
 | Dictionary | `merge`、`has_all`、`find_key`、`duplicate`、`clear`、`get` 默认值 | 支持 | `p12_dict_ext` |
 
+## Packed 数组方法（P13a）
+
+| 类型 | 方法 | 状态 | golden 证据 |
+| --- | --- | --- | --- |
+| PackedStringArray / PackedInt32Array / PackedFloat32Array | `append`、`append_array`、`bsearch`、`clear`、`count`、`duplicate`、`erase`、`fill`、`find`、`get`、`has`、`insert`、`is_empty`、`push_back`、`remove_at`、`resize`、`reverse`、`rfind`、`set`、`size`、`slice`、`sort`、`to_byte_array` | 支持 | `p13_packed_string`、`p13_packed_int32`、`p13_packed_float32` |
+| PackedStringArray / PackedInt32Array / PackedFloat32Array | 下标读写（含负索引）、`==` / `!=`、`+`、`typeof`、`str` / `print` | 支持 | `p13_packed_string`、`p13_packed_int32`、`p13_packed_float32` |
+| PackedByteArray | 构造、打印、下标读写、`==` / `!=`；方法面留到 P13b | 部分支持 | `p13_packed_*`（`to_byte_array` 输出） |
+
 ## 宿主 API
 
 | API | 状态 | golden 证据 |
@@ -102,6 +111,12 @@
 | 多行 lambda、显式 enum 赋值、嵌套类、const 类成员 | `UnsupportedError` | vitest 与 P5 报告 |
 | `super` 调用、signal、await | 不支持 | 路线图与 P5 报告 |
 | 引擎 API（着色器、Node、mesh 等） | 不支持 | `docs/DESIGN.md` 范围约束 |
+| `PackedByteArray` 方法调用 | `UnsupportedError`（P13b 才开放） | vitest `rejects PackedByteArray method` |
+| Packed 数组装入 `Array` / `Dictionary` / `Variant` | `UnsupportedError` | vitest `rejects packed array stored in Array` / `... boxing into Variant` |
+| `for` 遍历 Packed 数组 | `UnsupportedError` | vitest `rejects packed array iteration` |
+| Packed 数组 `<` / `<=` / `>` / `>=` | `UnsupportedError` | vitest `rejects packed array ordering comparison` |
+| 不同种类 Packed 数组比较或传参 | `UnsupportedError` | vitest `rejects mixed packed array comparison` / `... parameter mismatch` |
+| Packed 数组越界下标 | 运行时 `RangeError`（Godot 记录 `ERROR` 后返回默认值） | `docs/P13-REPORT.md` 第 6 节台账 |
 
 ## 交付形态
 
@@ -110,5 +125,5 @@
 | Node | `pnpm gds2js run <input.gd> --host node` | `tools/forms-check.ts` node 列 |
 | Web bundle | `pnpm gds2js export <input.gd> --format web` | `tools/forms-check.ts` web 列、导出目录 `index.html` |
 | Native scriptc | `pnpm gds2js export <input.gd> --format native` | `tools/forms-check.ts` native 列、`coverage.txt` / `build.txt` |
-| 三形态逐字节一致 | `pnpm forms:check` | 54/54 |
-| dynamic layer / dynamic slots | `pnpm ledger:generate` | `docs/DYNAMIC-LEDGER.md`：54 条用例，dynamic tier 56，blocker 0 |
+| 三形态逐字节一致 | `pnpm forms:check` | 57/57 |
+| dynamic layer / dynamic slots | `pnpm ledger:generate` | `docs/DYNAMIC-LEDGER.md`：57 条用例，dynamic tier 60，blocker 0 |
