@@ -11,7 +11,7 @@ import type {
 } from "@gds2js/parser";
 
 export type IrPackedKind = "string" | "int32" | "float32" | "byte" | "int64" | "float64";
-export type IrMathKind = "vector2" | "vector2i" | "vector3" | "vector3i" | "vector4" | "vector4i" | "rect2" | "rect2i" | "color";
+export type IrMathKind = "vector2" | "vector2i" | "vector3" | "vector3i" | "vector4" | "vector4i" | "rect2" | "rect2i" | "color" | "plane" | "quaternion";
 
 export type IrType =
   | "int"
@@ -463,6 +463,8 @@ export const GLOBAL_BUILTINS: readonly string[] = [
   "Vector3i",
   "Vector4",
   "Vector4i",
+  "Plane",
+  "Quaternion",
   "Rect2",
   "Rect2i",
   "Color",
@@ -486,6 +488,8 @@ export const MATH_TYPE_NAMES: Readonly<Record<string, IrMathKind>> = {
   Vector3i: "vector3i",
   Vector4: "vector4",
   Vector4i: "vector4i",
+  Plane: "plane",
+  Quaternion: "quaternion",
   Rect2: "rect2",
   Rect2i: "rect2i",
   Color: "color",
@@ -611,6 +615,21 @@ function mathFields(kind: IrMathKind): Readonly<Record<string, MathField>> {
         z: { type: "int", container: NO_CONTAINER },
         w: { type: "int", container: NO_CONTAINER },
       };
+    case "plane":
+      return {
+        normal: { type: "math", container: mathContainer("vector3") },
+        d: { type: "float", container: NO_CONTAINER },
+        x: { type: "float", container: NO_CONTAINER },
+        y: { type: "float", container: NO_CONTAINER },
+        z: { type: "float", container: NO_CONTAINER },
+      };
+    case "quaternion":
+      return {
+        x: { type: "float", container: NO_CONTAINER },
+        y: { type: "float", container: NO_CONTAINER },
+        z: { type: "float", container: NO_CONTAINER },
+        w: { type: "float", container: NO_CONTAINER },
+      };
     case "rect2":
       return {
         position: { type: "math", container: mathContainer("vector2") },
@@ -646,7 +665,7 @@ function isRectMathKind(kind: IrMathKind): boolean {
 }
 
 function supportsMathOperators(kind: IrMathKind): boolean {
-  return isVectorMathKind(kind) || kind === "color";
+  return isVectorMathKind(kind) || kind === "color" || kind === "plane" || kind === "quaternion";
 }
 
 function valueCopy(value: IrExpression, span: SourceSpan): IrExpression {
@@ -821,6 +840,8 @@ class LowerContext {
       case "Vector3i":
       case "Vector4":
       case "Vector4i":
+      case "Plane":
+      case "Quaternion":
       case "Rect2":
       case "Rect2i":
       case "Color": {
@@ -975,6 +996,12 @@ class LowerContext {
     ) {
       throw new UnsupportedError(`operator '${op}' is not supported on this math value type`, span);
     }
+    if (
+      (leftMath === "plane" || rightMath === "plane") &&
+      (op === "+" || op === "-" || op === "*" || op === "/")
+    ) {
+      throw new UnsupportedError(`operator '${op}' is not supported on plane values`, span);
+    }
     if (op === "%") {
       if (left.type !== "int" || right.type !== "int") {
         throw new UnsupportedError("'%' requires int operands", span);
@@ -985,6 +1012,9 @@ class LowerContext {
       if (leftMath !== undefined && rightMath !== undefined) {
         if (leftMath !== rightMath) {
           throw new UnsupportedError("'/' requires the same math value types", span);
+        }
+        if (leftMath === "quaternion") {
+          throw new UnsupportedError("'/' is not supported between quaternions", span);
         }
         return { type: "math", container: mathContainer(leftMath) };
       }
@@ -1015,6 +1045,12 @@ class LowerContext {
       if (op === "*") {
         if (leftMath !== undefined && rightMath !== undefined) {
           if (leftMath !== rightMath) {
+            const rotatesVector =
+              (leftMath === "quaternion" && rightMath === "vector3") ||
+              (leftMath === "vector3" && rightMath === "quaternion");
+            if (rotatesVector) {
+              return { type: "math", container: mathContainer("vector3") };
+            }
             throw new UnsupportedError("math '*' requires the same value types", span);
           }
           return { type: "math", container: mathContainer(leftMath) };
@@ -1137,6 +1173,74 @@ class LowerContext {
           return result;
         }
         throw new UnsupportedError(`${name} takes zero, one or four arguments`, span);
+      }
+      case "Plane": {
+        const result: ResolvedType = { type: "math", container: mathContainer(mathKindOf(name, span)) };
+        const mathKindAt = (index: number): IrMathKind | undefined => {
+          const argument = args[index];
+          return argument?.type === "math" ? argument.container.mathKind : undefined;
+        };
+        if (args.length === 0) {
+          return result;
+        }
+        if (args.length === 1) {
+          if (mathKindAt(0) === "plane") {
+            return result;
+          }
+          throw new UnsupportedError("Plane expects a Plane, (Vector3, float), (Vector3, Vector3), three Vector3 or four numeric arguments", span);
+        }
+        if (args.length === 2) {
+          const second = args[1];
+          const secondOk = mathKindAt(1) === "vector3" || second?.type === "int" || second?.type === "float";
+          if (mathKindAt(0) === "vector3" && secondOk) {
+            return result;
+          }
+          throw new UnsupportedError("Plane expects a Vector3 normal and a float or Vector3 argument", span);
+        }
+        if (args.length === 3) {
+          if (args.every((argument) => argument.type === "math" && argument.container.mathKind === "vector3")) {
+            return result;
+          }
+          throw new UnsupportedError("Plane with three arguments expects three Vector3 points", span);
+        }
+        if (args.length === 4) {
+          if (args.every((argument) => isNumeric(argument.type))) {
+            return result;
+          }
+          throw new UnsupportedError("Plane expects four numeric arguments", span);
+        }
+        throw new UnsupportedError("Plane takes zero to four arguments", span);
+      }
+      case "Quaternion": {
+        const result: ResolvedType = { type: "math", container: mathContainer(mathKindOf(name, span)) };
+        const mathKindAt = (index: number): IrMathKind | undefined => {
+          const argument = args[index];
+          return argument?.type === "math" ? argument.container.mathKind : undefined;
+        };
+        if (args.length === 0) {
+          return result;
+        }
+        if (args.length === 1) {
+          if (mathKindAt(0) === "quaternion") {
+            return result;
+          }
+          throw new UnsupportedError("Quaternion expects a Quaternion, (Vector3, float), (Vector3, Vector3) or four numeric arguments", span);
+        }
+        if (args.length === 2) {
+          const second = args[1];
+          const secondOk = mathKindAt(1) === "vector3" || second?.type === "int" || second?.type === "float";
+          if (mathKindAt(0) === "vector3" && secondOk) {
+            return result;
+          }
+          throw new UnsupportedError("Quaternion expects a Vector3 axis and an angle or Vector3 arc", span);
+        }
+        if (args.length === 4) {
+          if (args.every((argument) => isNumeric(argument.type))) {
+            return result;
+          }
+          throw new UnsupportedError("Quaternion expects four numeric arguments", span);
+        }
+        throw new UnsupportedError("Quaternion takes zero, one, two or four arguments", span);
       }
       case "Rect2":
       case "Rect2i": {
@@ -2327,6 +2431,101 @@ class LowerContext {
             return { type: "string", container: NO_CONTAINER };
           default:
             throw new UnsupportedError(`Color method '${method}' is outside P13g`, span);
+        }
+      }
+      if (kind === "plane") {
+        const expectPoint = (index: number): void => {
+          const argument = args[index];
+          if (argument === undefined || argument.type !== "math" || argument.container.mathKind !== "vector3") {
+            throw new UnsupportedError(`Plane method ${method} expects a Vector3 argument`, span);
+          }
+        };
+        switch (method) {
+          case "distance_to":
+            expectCount(1);
+            expectPoint(0);
+            return { type: "float", container: NO_CONTAINER };
+          case "get_center":
+            expectCount(0);
+            return { type: "math", container: mathContainer("vector3") };
+          case "has_point":
+            if (args.length < 1 || args.length > 2) {
+              throw new UnsupportedError("Plane.has_point expects a Vector3 and an optional float tolerance", span);
+            }
+            expectPoint(0);
+            if (args[1] !== undefined && !isNumeric(args[1].type)) {
+              throw new UnsupportedError("Plane.has_point tolerance must be numeric", span);
+            }
+            return { type: "bool", container: NO_CONTAINER };
+          case "is_equal_approx":
+            expectCount(1);
+            expectSameKind(0);
+            return { type: "bool", container: NO_CONTAINER };
+          case "is_finite":
+            expectCount(0);
+            return { type: "bool", container: NO_CONTAINER };
+          case "is_point_over":
+            expectCount(1);
+            expectPoint(0);
+            return { type: "bool", container: NO_CONTAINER };
+          case "normalized":
+            expectCount(0);
+            return returnsSelf;
+          case "project":
+            expectCount(1);
+            expectPoint(0);
+            return { type: "math", container: mathContainer("vector3") };
+          default:
+            throw new UnsupportedError(`Plane method '${method}' is outside P17`, span);
+        }
+      }
+      if (kind === "quaternion") {
+        const expectQuat = (index: number): void => {
+          const argument = args[index];
+          if (argument === undefined || argument.type !== "math" || argument.container.mathKind !== "quaternion") {
+            throw new UnsupportedError(`Quaternion method ${method} expects a Quaternion argument`, span);
+          }
+        };
+        switch (method) {
+          case "angle_to":
+            expectCount(1);
+            expectQuat(0);
+            return { type: "float", container: NO_CONTAINER };
+          case "dot":
+            expectCount(1);
+            expectQuat(0);
+            return { type: "float", container: NO_CONTAINER };
+          case "inverse":
+          case "normalized":
+            expectCount(0);
+            return returnsSelf;
+          case "length":
+          case "length_squared":
+          case "get_angle":
+            expectCount(0);
+            return { type: "float", container: NO_CONTAINER };
+          case "is_normalized":
+          case "is_finite":
+            expectCount(0);
+            return { type: "bool", container: NO_CONTAINER };
+          case "is_equal_approx":
+            expectCount(1);
+            expectQuat(0);
+            return { type: "bool", container: NO_CONTAINER };
+          case "get_axis":
+            expectCount(0);
+            return { type: "math", container: mathContainer("vector3") };
+          case "slerp":
+            if (args.length !== 2) {
+              throw new UnsupportedError("Quaternion.slerp expects a Quaternion and a float weight", span);
+            }
+            expectQuat(0);
+            if (args[1] === undefined || !isNumeric(args[1].type)) {
+              throw new UnsupportedError("Quaternion.slerp expects a numeric weight", span);
+            }
+            return returnsSelf;
+          default:
+            throw new UnsupportedError(`Quaternion method '${method}' is outside P17`, span);
         }
       }
       if (isRectMathKind(kind)) {

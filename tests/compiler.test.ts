@@ -225,6 +225,28 @@ describe("unsupported inputs", () => {
     ["Vector4 unknown method", "var a := Vector4()\nprint(a.ceil())\n"],
     ["Vector4i unknown method", "var b := Vector4i()\nprint(b.distance_to(\"x\"))\n"],
     ["Vector4 field wrong type", "var a := Vector4()\na.x = \"x\"\n"],
+    ["Plane single numeric argument", "print(Plane(1.0))\n"],
+    ["Plane wrong single arg", "print(Plane(Vector2(1.0, 2.0)))\n"],
+    ["Plane two-arg wrong kind", "print(Plane(Vector3(), Vector2()))\n"],
+    ["Plane three-arg non-vector", "print(Plane(Vector3(), Vector3(), 1.0))\n"],
+    ["Plane four-arg mixed", "print(Plane(1, 2, 3, \"x\"))\n"],
+    ["Plane add rejected", "var p := Plane()\nprint(p + p)\n"],
+    ["Plane scale rejected", "var p := Plane()\nprint(p * 2)\n"],
+    ["Plane divide rejected", "var p := Plane()\nprint(p / 2)\n"],
+    ["Plane ordering rejected", "var p := Plane()\nprint(p < p)\n"],
+    ["Plane unknown method", "var p := Plane()\nprint(p.intersect_3(p, p))\n"],
+    ["Plane field wrong type", "var p := Plane()\np.normal = 1.0\n"],
+    ["Plane component wrong type", "var p := Plane()\np.x = \"x\"\n"],
+    ["Quaternion single numeric argument", "print(Quaternion(1.0))\n"],
+    ["Quaternion wrong single arg", "print(Quaternion(Vector2()))\n"],
+    ["Quaternion axis-angle wrong scalar", "print(Quaternion(Vector3(), \"x\"))\n"],
+    ["Quaternion three args", "print(Quaternion(1, 2, 3))\n"],
+    ["Quaternion five args", "print(Quaternion(1, 2, 3, 4, 5))\n"],
+    ["Quaternion divide quaternion", "var q := Quaternion()\nprint(q / q)\n"],
+    ["Quaternion ordering rejected", "var q := Quaternion()\nprint(q < q)\n"],
+    ["Quaternion mixed add", "var q := Quaternion()\nprint(q + Vector3())\n"],
+    ["Quaternion unknown method", "var q := Quaternion()\nprint(q.exp())\n"],
+    ["Quaternion slerp non-numeric weight", "var q := Quaternion()\nprint(q.slerp(q, \"x\"))\n"],
     ["Vector2 mixed with Vector2i", "var v := Vector2(1.0, 2.0)\nvar i := Vector2i(1, 2)\nprint(v + i)\n"],
     ["Vector2 scalar addition", "var v := Vector2(1.0, 2.0)\nprint(v + 1.0)\n"],
     ["scalar divided by Vector2", "var v := Vector2(1.0, 2.0)\nprint(1.0 / v)\n"],
@@ -615,6 +637,49 @@ describe("P16 Vector4 slices", () => {
     expect(source).toContain("a.w = gdFloat32(9.0)");
     expect(source).toContain("b.y = gdInt32(5)");
     expect(source).toContain("b.scaleFloat(2.0)");
+  });
+});
+
+describe("P17 Plane and Quaternion slices", () => {
+  it("compiles Plane constructors, fields and methods", () => {
+    const source = compileGd(
+      'var p := Plane(1, 2, 3, 4)\nvar q := Plane(Vector3(1.0, 0.0, 0.0), 2.0)\nvar r := Plane(Vector3(0.0, 1.0, 0.0), Vector3(0.0, 2.0, 0.0))\nvar s := Plane(Vector3(1.0, 0.0, 0.0), Vector3(0.0, 1.0, 0.0), Vector3(0.0, 0.0, 1.0))\np.x = 5.0\np.d = 2.0\np.normal = Vector3(1.0, 0.0, 0.0)\nprint(p.distance_to(Vector3(0.0, 0.0, 0.0)), p.get_center(), p.has_point(Vector3(0.0, 0.0, 0.0)), p.is_equal_approx(q), p.is_finite(), p.is_point_over(Vector3(0.0, 0.0, 0.0)), p.normalized(), p.project(Vector3(1.0, 2.0, 3.0)), -p, p == q, typeof(p))\n',
+    );
+    expect(source).toContain("new GdPlane(1, 2, 3, 4)");
+    expect(source).toContain("new GdPlane(");
+    expect(source).toContain("p.distanceTo(");
+    expect(source).toContain("p.getCenter()");
+    expect(source).toContain("p.hasPoint(");
+    expect(source).toContain("p.isEqualApprox(q)");
+    expect(source).toContain("p.isFinite()");
+    expect(source).toContain("p.isPointOver(");
+    expect(source).toContain("p.normalized()");
+    expect(source).toContain("p.project(");
+    expect(source).toContain("p.negate()");
+    expect(source).toContain("p.x = gdFloat32(5.0)");
+    expect(source).toContain("p.d = gdFloat32(2.0)");
+    expect(source).toContain("p.normal = new GdVector3(1.0, 0.0, 0.0).copy()");
+  });
+
+  it("compiles Quaternion constructors, fields, operators and methods", () => {
+    const source = compileGd(
+      'var q := Quaternion(1.0, 2.0, 3.0, 4.0)\nvar a := Quaternion(Vector3(0.0, 1.0, 0.0), 1.0)\nvar b := Quaternion(Vector3(1.0, 0.0, 0.0), Vector3(0.0, 1.0, 0.0))\nq.w = 5.0\nprint(q.x, q.y, q.z, q.w)\nprint(q + a, q - a, q * 2, 2 * q, q / 2, -q, q * a, q * Vector3(1.0, 2.0, 3.0), Vector3(1.0, 2.0, 3.0) * q)\nprint(q.angle_to(a), q.dot(a), q.inverse(), q.length(), q.length_squared(), q.normalized(), q.is_normalized(), q.is_equal_approx(a), q.is_finite(), q.get_angle(), q.get_axis(), q.slerp(a, 0.5), q == a, typeof(q))\n',
+    );
+    expect(source).toContain("new GdQuaternion(1.0, 2.0, 3.0, 4.0)");
+    expect(source).toContain("new GdQuaternion(");
+    expect(source).toContain("q.w = gdFloat32(5.0)");
+    expect(source).toContain("q.angleTo(a)");
+    expect(source).toContain("q.dot(a)");
+    expect(source).toContain("q.inverse()");
+    expect(source).toContain("q.normalized()");
+    expect(source).toContain("q.isNormalized()");
+    expect(source).toContain("q.isEqualApprox(a)");
+    expect(source).toContain("q.isFinite()");
+    expect(source).toContain("q.getAngle()");
+    expect(source).toContain("q.getAxis()");
+    expect(source).toContain("q.slerp(a, 0.5)");
+    expect(source).toContain("q.mulVector(");
+    expect(source).toContain(".mulVectorInverse(");
   });
 });
 

@@ -87,7 +87,7 @@ Packed 数组与内置值类型的语义同样由钉死版本 golden 实测决�
 | `Array` / `Array[T]` | `GdArray<T>` | 运行时类 | 负索引、按引用、类型化约束 |
 | `Dictionary` | `GdDict<K,V>` | 运行时类 | 保持 Godot 的键与迭代语义 |
 | `PackedStringArray` / `PackedInt32Array` / `PackedFloat32Array` / `PackedByteArray` / `PackedInt64Array` / `PackedFloat64Array` | `GdPacked*Array` | 运行时类 | 元素类型封闭、float32 / float64 定宽、`to_byte_array` 逐字节校准；赋值与传参按引用（4.6.3 实测）；int64 受安全整数范围约束 |
-| `Vector2` / `Vector2i` / `Vector3` / `Vector3i` / `Vector4` / `Vector4i` / `Rect2` / `Rect2i` / `Color` | `GdVector*` / `GdRect*` / `GdColor` | 运行时类 | 值类型（赋值/传参拷贝）；分量按 float32（`Math.fround`）运算与打印（Color 4 位小数，向量 6 位基数） |
+| `Vector2` / `Vector2i` / `Vector3` / `Vector3i` / `Vector4` / `Vector4i` / `Rect2` / `Rect2i` / `Color` / `Plane` / `Quaternion` | `GdVector*` / `GdRect*` / `GdColor` / `GdPlane` / `GdQuaternion` | 运行时类 | 值类型（赋值/传参拷贝）；分量按 float32（`Math.fround`）运算与打印（Color 4 位小数，向量 6 位基数） |
 | `Variant` | `Variant`（判别联合） | 装箱标签值 | **禁止**用 `any` / `unknown` 顶替 |
 | `FileAccess` / `DirAccess` | `GdFileHandle \| null` / `GdDirHandle \| null` | 数值句柄 | 句柄经宿主端口解析；不可打印、不可装入容器 |
 | 用户脚本类 | TS `class` | TS 原生类 | `extends` 仅限用户脚本链 |

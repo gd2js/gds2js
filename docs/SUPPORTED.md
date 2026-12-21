@@ -18,6 +18,7 @@
 | `Vector2` / `Vector2i` 类型标注、构造、`x`/`y` 字段读写、值赋值拷贝 | 支持 | `p13_vector2_core`、`p13_vector2i_core` |
 | `Vector3` / `Vector3i` 类型标注、构造、`x`/`y`/`z` 字段读写、值赋值拷贝 | 支持 | `p13_vector3_core`、`p13_vector3i_core` |
 | `Vector4` / `Vector4i` 类型标注、构造（含互转）、`x`/`y`/`z`/`w` 字段读写、值赋值拷贝 | 支持 | `p16_vector4_core`、`p16_vector4i_core` |
+| `Plane` / `Quaternion` 类型标注、构造、字段读写、值赋值拷贝 | 支持 | `p17_plane_core`、`p17_quaternion_core` |
 | `Rect2` / `Rect2i` 类型标注、构造、`position`/`size`/`end`（及分量）读写、值赋值拷贝 | 支持 | `p13_rect2_core`、`p13_rect2i_core` |
 | `Color` 类型标注、构造、`r`/`g`/`b`/`a` 字段读写、值赋值拷贝 | 支持 | `p13_color_core` |
 | 用户类、`class_name`、用户 `extends` 链 | 支持 | `p5_inner_class`、`p5_cross_file` |
@@ -86,7 +87,7 @@
 | PackedByteArray | `hex_encode`、`get_string_from_utf8`、`encode_u8` / `u16` / `u32`、`encode_s8` / `s16` / `s32`、`decode_u8` / `u16` / `u32`、`decode_s8` / `s16` / `s32`、`to_int32_array`、`to_float32_array` | 支持 | `p13_packed_byte_codec` |
 | PackedInt64Array / PackedFloat64Array | 同 P13a 方法面（含 `to_byte_array`：int64 小端 8 字节，float64 小端 IEEE754 8 字节）；下标读写、`+`、`==` / `!=`、`typeof`（31 / 33）、`str` / `print` | 支持 | `p15_packed64` |
 
-## 数学值类型（P13d–P13g、P16）
+## 数学值类型（P13d–P13g、P16、P17）
 
 | 类型 | 方法 / 运算 | 状态 | golden 证据 |
 | --- | --- | --- | --- |
@@ -109,6 +110,10 @@
 | Color | `blend`、`clamp`（0/1/2 参数）、`darkened`、`get_luminance`、`inverted`、`lerp`、`lightened`、`linear_to_srgb`、`srgb_to_linear`、`to_html` | 支持 | `p13_color_core` |
 | Color（静态） | `Color.from_rgba8`、`Color.from_string`、`Color.hex`、`Color.hex64`、`Color.html` | 支持 | `p13_color_core` |
 | Color | `Color(...)` 0–4 参数（r,g,b[,a]；Color/String[, alpha]）、`r`/`g`/`b`/`a` 读写、`+` / `-` / `*` / `/`（Color 与标量）、一元 `-`、`==` / `!=`、`typeof`（20）、`str` / `print` | 支持 | `p13_color_core` |
+| Plane | `distance_to`、`get_center`、`has_point`（可选 tolerance）、`is_equal_approx`、`is_finite`、`is_point_over`、`normalized`、`project` | 支持 | `p17_plane_core` |
+| Plane | `Plane()` / `Plane(a, b, c, d)` / `Plane(Plane)` / `Plane(Vector3, float)` / `Plane(Vector3, Vector3)` / `Plane(p1, p2, p3)`、`normal`/`d`/`x`/`y`/`z` 读写、`==` / `!=`、一元 `-`、`typeof`（14）、`str` / `print` | 支持 | `p17_plane_core` |
+| Quaternion | `angle_to`、`dot`、`inverse`、`length`、`length_squared`、`normalized`、`is_normalized`、`is_equal_approx`、`is_finite`、`get_angle`、`get_axis`、`slerp` | 支持 | `p17_quaternion_core` |
+| Quaternion | `Quaternion()` / `Quaternion(x, y, z, w)` / `Quaternion(Quaternion)` / `Quaternion(Vector3, float)` / `Quaternion(Vector3, Vector3)`、`x`/`y`/`z`/`w` 读写、`+` / `-` / `*` / `/`（四元数、四元数*四元数、双向 Quaternion–Vector3、标量）、一元 `-`、`==` / `!=`、`typeof`（15）、`str` / `print` | 支持 | `p17_quaternion_core` |
 
 ## 宿主 API
 
@@ -187,6 +192,8 @@
 | `String.hex_decode` 非法字符或奇数长度 | 返回 `[]`，不打印 Godot `ERROR` 日志 | `docs/P15-REPORT.md` 第 6 节 |
 | `Vector4` / `Vector4i` 未纳入方法（`clampf`/`maxf`/`minf`/`snappedf`、`normalized`/`dot`、`ceil` 等）与构造/混合运算/字段类型错误 | `UnsupportedError` | vitest P16 用例、`docs/P16-REPORT.md` 第 6 节 |
 | `Vector4i` 平方和超出安全整数、除零 | 运行时 `RangeError` | 标准库契约测试 |
+| `Plane` / `Quaternion` 未纳入成员（`intersect_3`/`intersects_ray`/`intersects_segment`、`exp`/`log`/`get_euler`、常量等）与构造/运算/字段类型错误 | `UnsupportedError` | vitest P17 用例、`docs/P17-REPORT.md` 第 6 节 |
+| 未归一化四元数触发 Godot `MATH_CHECKS` 错误路径（`inverse` / `slerp` / 旋转 / 零轴构造） | 本项目不打印日志，按公式计算 | golden 只覆盖合法路径；见 P17 报告台账 |
 | 类实例字段赋值（`obj.field = x`） | `UnsupportedError`（仅数学值类型支持成员赋值） | vitest `rejects class field member assignment` |
 | `Vector2i` 除法除数为 0、平方长度超过安全整数范围 | 运行时 `RangeError` | stdlib 契约测试 |
 | Packed 数组装入 `Array` / `Dictionary` / `Variant` | `UnsupportedError` | vitest `rejects packed array stored in Array` / `... boxing into Variant` |
@@ -202,5 +209,5 @@
 | Node | `pnpm gds2js run <input.gd> --host node` | `tools/forms-check.ts` node 列 |
 | Web bundle | `pnpm gds2js export <input.gd> --format web` | `tools/forms-check.ts` web 列、导出目录 `index.html` |
 | Native scriptc | `pnpm gds2js export <input.gd> --format native` | `tools/forms-check.ts` native 列、`coverage.txt` / `build.txt` |
-| 三形态逐字节一致 | `pnpm forms:check` | 77/77 |
-| dynamic layer / dynamic slots | `pnpm ledger:generate` | `docs/DYNAMIC-LEDGER.md`：77 条用例，dynamic tier 408，blocker 0 |
+| 三形态逐字节一致 | `pnpm forms:check` | 79/79 |
+| dynamic layer / dynamic slots | `pnpm ledger:generate` | `docs/DYNAMIC-LEDGER.md`：79 条用例，dynamic tier 416，blocker 0 |

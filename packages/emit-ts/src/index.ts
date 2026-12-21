@@ -39,6 +39,8 @@ const MATH_CLASS_NAMES: Readonly<Record<string, string>> = {
   vector3i: "GdVector3i",
   vector4: "GdVector4",
   vector4i: "GdVector4i",
+  plane: "GdPlane",
+  quaternion: "GdQuaternion",
   rect2: "GdRect2",
   rect2i: "GdRect2i",
   color: "GdColor",
@@ -51,6 +53,8 @@ const MATH_TYPE_CODES: Readonly<Record<string, number>> = {
   vector3i: 10,
   vector4: 12,
   vector4i: 13,
+  plane: 14,
+  quaternion: 15,
   rect2: 7,
   rect2i: 8,
   color: 20,
@@ -596,6 +600,8 @@ function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call" }>): s
     case "Vector3i":
     case "Vector4":
     case "Vector4i":
+    case "Plane":
+    case "Quaternion":
     case "Rect2":
     case "Rect2i":
     case "Color": {
@@ -799,15 +805,19 @@ function emitMemberCall(expression: Extract<IrExpression, { kind: "memberCall" }
   if (expression.object.type === "math") {
     const methodMap: Readonly<Record<string, string>> = {
       abs: "abs",
+      angle_to: "angleTo",
       blend: "blend",
       clamp: "clamp",
       clampi: "clampi",
       darkened: "darkened",
       distance_squared_to: "distanceSquaredTo",
       distance_to: "distanceTo",
+      dot: "dot",
       encloses: "encloses",
       expand: "expand",
+      get_angle: "getAngle",
       get_area: "getArea",
+      get_axis: "getAxis",
       get_center: "getCenter",
       get_luminance: "getLuminance",
       grow: "grow",
@@ -817,7 +827,12 @@ function emitMemberCall(expression: Extract<IrExpression, { kind: "memberCall" }
       has_point: "hasPoint",
       intersection: "intersection",
       intersects: "intersects",
+      inverse: "inverse",
       inverted: "inverted",
+      is_equal_approx: "isEqualApprox",
+      is_finite: "isFinite",
+      is_normalized: "isNormalized",
+      is_point_over: "isPointOver",
       length: "length",
       length_squared: "lengthSquared",
       lerp: "lerp",
@@ -830,7 +845,10 @@ function emitMemberCall(expression: Extract<IrExpression, { kind: "memberCall" }
       min: "min",
       mini: "mini",
       min_axis_index: "minAxisIndex",
+      normalized: "normalized",
+      project: "project",
       sign: "sign",
+      slerp: "slerp",
       snapped: "snapped",
       snappedi: "snappedi",
       srgb_to_linear: "srgbToLinear",
@@ -1147,6 +1165,14 @@ function emitMathBinary(expression: Extract<IrExpression, { kind: "binary" }>): 
       return `${left}.sub(${right})`;
     case "*": {
       if (leftMath && rightMath) {
+        const leftKind = expression.left.container.mathKind;
+        const rightKind = expression.right.container.mathKind;
+        if (leftKind === "quaternion" && rightKind === "vector3") {
+          return `${left}.mulVector(${right})`;
+        }
+        if (leftKind === "vector3" && rightKind === "quaternion") {
+          return `${right}.mulVectorInverse(${left})`;
+        }
         return `${left}.mul(${right})`;
       }
       const mathSide = leftMath ? left : right;
@@ -1705,6 +1731,8 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
           case "Vector3i":
           case "Vector4":
           case "Vector4i":
+          case "Plane":
+          case "Quaternion":
           case "Rect2":
           case "Rect2i":
           case "Color":

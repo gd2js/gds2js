@@ -1,0 +1,28 @@
+{
+  "id": "p17_quaternion_core",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "Quaternion",
+    "constructors",
+    "x/y/z/w fields",
+    "+ - * / unary -",
+    "Quaternion * Vector3 / Vector3 * Quaternion",
+    "angle_to",
+    "dot",
+    "inverse",
+    "length",
+    "length_squared",
+    "normalized",
+    "is_normalized",
+    "is_equal_approx",
+    "is_finite",
+    "get_angle",
+    "get_axis",
+    "slerp",
+    "typeof",
+    "value copy semantics"
+  ]
+}

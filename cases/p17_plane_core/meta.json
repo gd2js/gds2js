@@ -1,0 +1,23 @@
+{
+  "id": "p17_plane_core",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "Plane",
+    "constructors",
+    "normal/d/x/y/z fields",
+    "distance_to",
+    "get_center",
+    "has_point",
+    "is_equal_approx",
+    "is_finite",
+    "is_point_over",
+    "normalized",
+    "project",
+    "== != unary -",
+    "typeof",
+    "value copy semantics"
+  ]
+}

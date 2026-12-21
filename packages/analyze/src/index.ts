@@ -176,6 +176,32 @@ function checkExpression(expression: IrExpression, program: IrProgram): void {
                       "intersects",
                       "merge",
                     ]
+                  : expression.object.container.mathKind === "plane"
+                  ? [
+                      "distance_to",
+                      "get_center",
+                      "has_point",
+                      "is_equal_approx",
+                      "is_finite",
+                      "is_point_over",
+                      "normalized",
+                      "project",
+                    ]
+                  : expression.object.container.mathKind === "quaternion"
+                  ? [
+                      "angle_to",
+                      "dot",
+                      "inverse",
+                      "length",
+                      "length_squared",
+                      "normalized",
+                      "is_normalized",
+                      "is_equal_approx",
+                      "is_finite",
+                      "get_angle",
+                      "get_axis",
+                      "slerp",
+                    ]
                   : expression.object.container.mathKind === "vector2i" ||
                       expression.object.container.mathKind === "vector3i" ||
                       expression.object.container.mathKind === "vector4i"
@@ -626,6 +652,56 @@ function checkExpression(expression: IrExpression, program: IrProgram): void {
               throw new UnsupportedError("Color.from_rgba8 expects three or four int arguments", expression.span);
             }
             break;
+          case "Plane": {
+            const mathKindAt = (index: number): string | undefined => {
+              const argument = expression.args[index];
+              return argument?.type === "math" ? argument.container.mathKind : undefined;
+            };
+            const count = expression.args.length;
+            if (count === 0) break;
+            if (count === 1) {
+              if (mathKindAt(0) === "plane") break;
+              throw new UnsupportedError("Plane expects a Plane argument", expression.span);
+            }
+            if (count === 2) {
+              const second = expression.args[1];
+              const secondOk = mathKindAt(1) === "vector3" || second?.type === "int" || second?.type === "float";
+              if (mathKindAt(0) === "vector3" && secondOk) break;
+              throw new UnsupportedError("Plane expects a Vector3 normal and a float or Vector3", expression.span);
+            }
+            if (count === 3) {
+              if (expression.args.every((argument) => argument.type === "math" && argument.container.mathKind === "vector3")) break;
+              throw new UnsupportedError("Plane with three arguments expects three Vector3 points", expression.span);
+            }
+            if (count === 4) {
+              if (expression.args.every((argument) => argument.type === "int" || argument.type === "float")) break;
+              throw new UnsupportedError("Plane expects four numeric arguments", expression.span);
+            }
+            throw new UnsupportedError("Plane takes zero to four arguments", expression.span);
+          }
+          case "Quaternion": {
+            const mathKindAt = (index: number): string | undefined => {
+              const argument = expression.args[index];
+              return argument?.type === "math" ? argument.container.mathKind : undefined;
+            };
+            const count = expression.args.length;
+            if (count === 0) break;
+            if (count === 1) {
+              if (mathKindAt(0) === "quaternion") break;
+              throw new UnsupportedError("Quaternion expects a Quaternion argument", expression.span);
+            }
+            if (count === 2) {
+              const second = expression.args[1];
+              const secondOk = mathKindAt(1) === "vector3" || second?.type === "int" || second?.type === "float";
+              if (mathKindAt(0) === "vector3" && secondOk) break;
+              throw new UnsupportedError("Quaternion expects a Vector3 and a float or Vector3", expression.span);
+            }
+            if (count === 4) {
+              if (expression.args.every((argument) => argument.type === "int" || argument.type === "float")) break;
+              throw new UnsupportedError("Quaternion expects four numeric arguments", expression.span);
+            }
+            throw new UnsupportedError("Quaternion takes zero, one, two or four arguments", expression.span);
+          }
           case "Rect2":
           case "Rect2i": {
             const vectorKind = expression.callee === "Rect2" ? "vector2" : "vector2i";

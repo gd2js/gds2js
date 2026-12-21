@@ -31,6 +31,7 @@
 | P14 | 宿主 API 扩展 | `FileAccess` / `DirAccess` / `OS` / `Time` 扩展与 `HostConfig` 注入 | 注入值 golden；三适配器一致；关闭能力位错误可见 |
 | P15 | 遗留补齐 | `PackedInt64Array` / `PackedFloat64Array`、String / Array / Dictionary 遗留方法 | 逐字节 golden；RNG 固定 seed；白名单外 `UnsupportedError` |
 | P16 | 数学值类型补齐 | `Vector4` / `Vector4i` 核心 | 逐字节 golden；值拷贝；白名单外 `UnsupportedError` |
+| P17 | 数学值类型补齐 | `Plane` / `Quaternion` 核心 | 逐字节 golden；float32 精度；白名单外 `UnsupportedError` |
 
 ## 2. 各阶段任务
 
@@ -158,10 +159,11 @@ P0–P6 全部完成并逐阶段过门：
 | P14 | `06a677d`（主仓）/ `8e48b84`（标准库） | `docs/P14-REPORT.md` |
 | P15 | `ed88750`（主仓）/ `3fe0b5b`（标准库） | `docs/P15-REPORT.md` |
 | P16 | `d4f2352`（主仓）/ `bff1fb5`（标准库） | `docs/P16-REPORT.md` |
+| P17 | `PENDING`（主仓）/ `PENDING`（标准库） | `docs/P17-REPORT.md` |
 
 P0–P6 完成时读数：35/35 golden 逐字节通过，47/47 测试通过，Node / web bundle / native 三形态逐字节一致 35/35，`tsc --strict` 与 `scriptc coverage --fail-on=blockers` 均为 exit 0。
 
-当前读数（P0–P16 全部完成）：77/77 golden 逐字节通过，247/247 主仓测试通过，72/72 标准库测试通过，三形态一致 77/77，`pnpm verify` 报阶段 P16，dynamic ledger 77 行 / dynamic tier 408 / blocker 0。白名单证据见 `docs/SUPPORTED.md`，dynamic layer / dynamic slots 逐项台账见 `docs/DYNAMIC-LEDGER.md`。
+当前读数（P0–P17 全部完成）：79/79 golden 逐字节通过，271/271 主仓测试通过，74/74 标准库测试通过，三形态一致 79/79，`pnpm verify` 报阶段 P17，dynamic ledger 79 行 / dynamic tier 416 / blocker 0。白名单证据见 `docs/SUPPORTED.md`，dynamic layer / dynamic slots 逐项台账见 `docs/DYNAMIC-LEDGER.md`。
 
 ## 8. P7 扩展：确定性数值内建函数
 
@@ -297,6 +299,17 @@ P15 报告见 `docs/P15-REPORT.md`。**P0–P15 全部阶段完成**；后续候
 
 P16 报告见 `docs/P16-REPORT.md`。**P0–P16 全部阶段完成**；后续候选（`Plane`/`Quaternion`、`Vector4` 的 float 标量变体与高阶方法、其余 Packed 类型、Variant 序列化、哈希、`String.format`、`rand_from_seed` 等）仍登记在 `docs/STDLIB-SCOPE.md`。
 
-## 18. 后续标准库范围
+## 18. P17 Plane / Quaternion 核心（完成）
 
-Godot 标准库候选面、Tier 分层、准入检查单与 P10–P16 清单见 `docs/STDLIB-SCOPE.md`；其中 P10–P16 已全部完成。原则是先纯函数/纯值，再字符串与容器扩展，再宿主 API 扩展；引擎相关 API 继续永久拒绝。
+按 `docs/STDLIB-SCOPE.md` 第 10 节的 P17 清单推进，全部完成：
+
+| 批次 | 内容 | 状态 | golden |
+| --- | --- | --- | --- |
+| P17a | `Plane` 核心（构造、`normal`/`d`/`x`/`y`/`z`、`distance_to`/`get_center`/`has_point`/`is_equal_approx`/`is_finite`/`is_point_over`/`normalized`/`project`） | 完成 | `p17_plane_core` |
+| P17b | `Quaternion` 核心（构造、字段、四则/比较、双向向量旋转、`angle_to`/`dot`/`inverse`/长度/归一化/`slerp`） | 完成 | `p17_quaternion_core` |
+
+P17 报告见 `docs/P17-REPORT.md`。**P0–P17 全部阶段完成**；后续候选（`Vector4` float 标量变体与高阶方法、`Plane`/`Quaternion` 其余方法与常量、其余 Packed 类型、Variant 序列化、哈希、`String.format`、`rand_from_seed` 等）仍登记在 `docs/STDLIB-SCOPE.md`。
+
+## 19. 后续标准库范围
+
+Godot 标准库候选面、Tier 分层、准入检查单与 P10–P17 清单见 `docs/STDLIB-SCOPE.md`；其中 P10–P17 已全部完成。原则是先纯函数/纯值，再字符串与容器扩展，再宿主 API 扩展；引擎相关 API 继续永久拒绝。
