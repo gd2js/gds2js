@@ -189,6 +189,32 @@ describe("unsupported inputs", () => {
     ["Time timezone with arg", "print(Time.get_time_zone_from_system(1))\n"],
     ["Time.get_unix_time_from_system with arg", "print(Time.get_unix_time_from_system(1))\n"],
     ["Time.get_ticks_usec with arg", "print(Time.get_ticks_usec(1))\n"],
+    ["PackedInt64Array wrong source", "var a: Array[String] = [\"x\"]\nprint(PackedInt64Array(a))\n"],
+    ["PackedFloat64Array wrong source", "print(PackedFloat64Array(PackedByteArray([1])))\n"],
+    ["PackedFloat64Array to_int32_array", "print(PackedFloat64Array([1.0]).to_int32_array())\n"],
+    ["PackedInt64Array codec", "print(PackedInt64Array([1]).hex_encode())\n"],
+    ["PackedInt64Array to_byte_array on byte", "print(PackedByteArray([1]).to_byte_array())\n"],
+    ["String.join non-packed", "var a: Array[String] = [\"a\"]\nprint(\"|\".join(a))\n"],
+    ["String.join wrong packed kind", "print(\"|\".join(PackedInt64Array([1])))\n"],
+    ["String.split_floats non-bool flag", "print(\"1,2\".split_floats(\",\", 1))\n"],
+    ["String.hex_decode with arg", "print(\"41\".hex_decode(1))\n"],
+    ["String.uri_encode with arg", "print(\"a\".uri_encode(1))\n"],
+    ["String.format rejected", "print(\"{}\".format([1]))\n"],
+    ["Array.bsearch wrong element type", "var a: Array[int] = [1]\nprint(a.bsearch(\"x\"))\n"],
+    ["Array.bsearch non-bool flag", "var a: Array[int] = [1]\nprint(a.bsearch(1, 1))\n"],
+    ["Array.sort_custom non-callable", "var a: Array[int] = [1]\na.sort_custom(1)\n"],
+    ["Array.sort_custom wrong arity", "var a: Array[int] = [1]\na.sort_custom(func(x: int) -> bool: return true)\n"],
+    ["Array.sort_custom non-bool", "var a: Array[int] = [1]\na.sort_custom(func(x: int, y: int) -> int: return x - y)\n"],
+    ["Array.bsearch_custom wrong comparator types", "var a: Array[int] = [1]\nprint(a.bsearch_custom(1, func(x: String, y: String) -> bool: return x < y))\n"],
+    ["Array.pick_random with arg", "var a: Array[int] = [1]\nprint(a.pick_random(1))\n"],
+    ["Array.shuffle with arg", "var a: Array[int] = [1]\na.shuffle(1)\n"],
+    ["Dictionary.get_or_add missing default", "var d: Dictionary[String, int] = {\"a\": 1}\nprint(d.get_or_add(\"b\"))\n"],
+    ["Dictionary.get_or_add wrong default", "var d: Dictionary[String, int] = {\"a\": 1}\nprint(d.get_or_add(\"b\", \"x\"))\n"],
+    ["Dictionary.merged wrong dict type", "var d: Dictionary[String, int] = {\"a\": 1}\nvar e: Dictionary[String, String] = {\"b\": \"x\"}\nprint(d.merged(e))\n"],
+    ["Dictionary.merged non-bool overwrite", "var d: Dictionary[String, int] = {\"a\": 1}\nprint(d.merged(d, 1))\n"],
+    ["Dictionary.recursive_equal missing count", "var d: Dictionary[String, int] = {\"a\": 1}\nprint(d.recursive_equal(d))\n"],
+    ["Dictionary.recursive_equal non-int count", "var d: Dictionary[String, int] = {\"a\": 1}\nprint(d.recursive_equal(d, \"x\"))\n"],
+    ["Dictionary.duplicate_deep non-int", "var d: Dictionary[String, int] = {\"a\": 1}\nprint(d.duplicate_deep(\"x\"))\n"],
     ["Vector2 mixed with Vector2i", "var v := Vector2(1.0, 2.0)\nvar i := Vector2i(1, 2)\nprint(v + i)\n"],
     ["Vector2 scalar addition", "var v := Vector2(1.0, 2.0)\nprint(v + 1.0)\n"],
     ["scalar divided by Vector2", "var v := Vector2(1.0, 2.0)\nprint(1.0 / v)\n"],
@@ -522,6 +548,45 @@ describe("P14 host api slices", () => {
     expect(source).toContain("gdTimeZoneFromSystem(host)");
     expect(source).toContain("host.os.ticksUsec()");
     expect(source).toContain("host.os.unixTime()");
+  });
+});
+
+describe("P15 stdlib leftover slices", () => {
+  it("compiles PackedInt64Array and PackedFloat64Array", () => {
+    const source = compileGd(
+      'var a := PackedInt64Array([1, 2])\nvar b := PackedFloat64Array([1.0, 2.5])\nprint(typeof(a), typeof(b), a.to_byte_array(), b.slice(0, 1))\na.append(3)\nprint(a.bsearch(2), b.find(2.5))\n',
+    );
+    expect(source).toContain("new GdPackedInt64Array(");
+    expect(source).toContain("new GdPackedFloat64Array(");
+    expect(source).toContain("a.toByteArray()");
+    expect(source).toContain("b.slice(0, 1)");
+    expect(source).toContain("a.bsearch(2)");
+  });
+
+  it("compiles String extension helpers", () => {
+    const source = compileGd(
+      'print("|".join(PackedStringArray(["a", "b"])))\nprint("1,2".split_floats(","), "1,,2".split_floats(",", false))\nprint("4142".hex_decode(), "hi".to_utf8_buffer(), "a b".uri_encode(), "a%20b".uri_decode())\n',
+    );
+    expect(source).toContain("gdStringJoin(");
+    expect(source).toContain("new GdPackedFloat64Array(gdStringSplitFloats(");
+    expect(source).toContain("new GdPackedByteArray(gdStringHexDecode(");
+    expect(source).toContain("new GdPackedByteArray(gdStringToUtf8Buffer(");
+    expect(source).toContain("gdStringUriEncode(");
+    expect(source).toContain("gdStringUriDecode(");
+  });
+
+  it("compiles Array leftovers and Dictionary leftovers", () => {
+    const source = compileGd(
+      'var a: Array[int] = [1, 2, 3]\nprint(a.bsearch(2), a.bsearch_custom(2, func(x: int, y: int) -> bool: return x < y))\na.sort_custom(func(x: int, y: int) -> bool: return x > y)\nseed(1)\nprint(a.pick_random())\na.shuffle()\nvar d: Dictionary[String, int] = {"a": 1}\nprint(d.get_or_add("b", 2), d.merged(d, true), d.recursive_equal(d, 3), d.duplicate_deep())\n',
+    );
+    expect(source).toContain("a.bsearchCustom(2,");
+    expect(source).toContain("a.sortCustom(");
+    expect(source).toContain("a.pickRandom()");
+    expect(source).toContain("a.shuffle()");
+    expect(source).toContain("d.getOrAdd(\"b\", 2)");
+    expect(source).toContain("d.merged(d, true)");
+    expect(source).toContain("d.recursiveEqual(d, 3)");
+    expect(source).toContain("d.duplicateDeep()");
   });
 });
 

@@ -10,7 +10,7 @@ import type {
   TypeAnnotation,
 } from "@gds2js/parser";
 
-export type IrPackedKind = "string" | "int32" | "float32" | "byte";
+export type IrPackedKind = "string" | "int32" | "float32" | "byte" | "int64" | "float64";
 export type IrMathKind = "vector2" | "vector2i" | "vector3" | "vector3i" | "rect2" | "rect2i" | "color";
 
 export type IrType =
@@ -455,6 +455,8 @@ export const GLOBAL_BUILTINS: readonly string[] = [
   "PackedInt32Array",
   "PackedFloat32Array",
   "PackedByteArray",
+  "PackedInt64Array",
+  "PackedFloat64Array",
   "Vector2",
   "Vector2i",
   "Vector3",
@@ -471,6 +473,8 @@ export const PACKED_TYPE_NAMES: Readonly<Record<string, IrPackedKind>> = {
   PackedInt32Array: "int32",
   PackedFloat32Array: "float32",
   PackedByteArray: "byte",
+  PackedInt64Array: "int64",
+  PackedFloat64Array: "float64",
 };
 
 export const MATH_TYPE_NAMES: Readonly<Record<string, IrMathKind>> = {
@@ -539,9 +543,11 @@ function packedElementType(kind: IrPackedKind): IrType {
     case "string":
       return "string";
     case "float32":
+    case "float64":
       return "float";
     case "int32":
     case "byte":
+    case "int64":
       return "int";
   }
 }
@@ -783,7 +789,9 @@ class LowerContext {
       case "PackedStringArray":
       case "PackedInt32Array":
       case "PackedFloat32Array":
-      case "PackedByteArray": {
+      case "PackedByteArray":
+      case "PackedInt64Array":
+      case "PackedFloat64Array": {
         if (annotation.args.length !== 0) {
           throw new UnsupportedError(`${annotation.name} does not take type arguments`, annotation.span);
         }
@@ -1149,7 +1157,9 @@ class LowerContext {
       case "PackedStringArray":
       case "PackedInt32Array":
       case "PackedFloat32Array":
-      case "PackedByteArray": {
+      case "PackedByteArray":
+      case "PackedInt64Array":
+      case "PackedFloat64Array": {
         const kind = packedKindOf(name, span);
         if (args.length > 1) {
           throw new UnsupportedError(`${name} takes at most one array argument`, span);
@@ -1861,8 +1871,31 @@ class LowerContext {
         case "to_float":
           if (args.length !== 0) throw new UnsupportedError("String.to_float takes no arguments", span);
           return { type: "float", container: NO_CONTAINER };
+        case "join":
+          if (args.length !== 1 || args[0]?.type !== "packed" || args[0].container.packedKind !== "string") {
+            throw new UnsupportedError("String.join expects one PackedStringArray argument", span);
+          }
+          return { type: "string", container: NO_CONTAINER };
+        case "split_floats":
+          if (
+            args.length < 1 ||
+            args.length > 2 ||
+            args[0]?.type !== "string" ||
+            (args[1] !== undefined && args[1].type !== "bool")
+          ) {
+            throw new UnsupportedError("String.split_floats expects a String delimiter and an optional bool", span);
+          }
+          return { type: "packed", container: packedContainer("float64") };
+        case "hex_decode":
+        case "to_utf8_buffer":
+          if (args.length !== 0) throw new UnsupportedError(`String.${method} takes no arguments`, span);
+          return { type: "packed", container: packedContainer("byte") };
+        case "uri_encode":
+        case "uri_decode":
+          if (args.length !== 0) throw new UnsupportedError(`String.${method} takes no arguments`, span);
+          return { type: "string", container: NO_CONTAINER };
         default:
-          throw new UnsupportedError(`String method '${method}' is outside P3/P11`, span);
+          throw new UnsupportedError(`String method '${method}' is outside P3/P11/P15`, span);
       }
     }
     if (object.type === "array") {
@@ -2011,8 +2044,58 @@ class LowerContext {
           }
           return { type: accumulatorType, container: NO_CONTAINER };
         }
+        case "bsearch":
+          if (
+            args.length < 1 ||
+            args.length > 2 ||
+            !matchesElement() ||
+            (args[1] !== undefined && args[1].type !== "bool")
+          ) {
+            throw new UnsupportedError("Array.bsearch expects one element and an optional bool", span);
+          }
+          return { type: "int", container: NO_CONTAINER };
+        case "bsearch_custom": {
+          const info = callableInfo(args[1]);
+          if (
+            args.length < 2 ||
+            args.length > 3 ||
+            !matchesElement() ||
+            info === undefined ||
+            info.callableParams?.length !== 2 ||
+            info.callableParams[0] !== elementType ||
+            info.callableParams[1] !== elementType ||
+            info.callableReturn !== "bool" ||
+            (args[2] !== undefined && args[2].type !== "bool")
+          ) {
+            throw new UnsupportedError(
+              "Array.bsearch_custom expects one element, a Callable(element, element) -> bool and an optional bool",
+              span,
+            );
+          }
+          return { type: "int", container: NO_CONTAINER };
+        }
+        case "sort_custom": {
+          const info = callableInfo(args[0]);
+          if (
+            args.length !== 1 ||
+            info === undefined ||
+            info.callableParams?.length !== 2 ||
+            info.callableParams[0] !== elementType ||
+            info.callableParams[1] !== elementType ||
+            info.callableReturn !== "bool"
+          ) {
+            throw new UnsupportedError("Array.sort_custom expects a Callable(element, element) -> bool", span);
+          }
+          return { type: "void", container: NO_CONTAINER };
+        }
+        case "pick_random":
+          if (args.length !== 0) throw new UnsupportedError("Array.pick_random takes no arguments", span);
+          return { type: elementType, container: NO_CONTAINER };
+        case "shuffle":
+          if (args.length !== 0) throw new UnsupportedError("Array.shuffle takes no arguments", span);
+          return { type: "void", container: NO_CONTAINER };
         default:
-          throw new UnsupportedError(`Array method '${method}' is outside P3/P12`, span);
+          throw new UnsupportedError(`Array method '${method}' is outside P3/P12/P15`, span);
       }
     }
     if (object.type === "dict") {
@@ -2092,8 +2175,39 @@ class LowerContext {
         case "clear":
           if (args.length !== 0) throw new UnsupportedError("Dictionary.clear takes no arguments", span);
           return { type: "void", container: NO_CONTAINER };
+        case "get_or_add":
+          if (
+            args.length < 1 ||
+            args.length > 2 ||
+            !matchesKey() ||
+            (args[1] !== undefined && !matchesValue(args[1])) ||
+            (args.length === 1 && valueType !== "null" && valueType !== "variant")
+          ) {
+            throw new UnsupportedError("Dictionary.get_or_add expects a key and a default value of the dictionary value type", span);
+          }
+          return { type: valueType, container: NO_CONTAINER };
+        case "merged":
+          if (
+            args.length < 1 ||
+            args.length > 2 ||
+            !sameDictionary(args[0]) ||
+            (args[1] !== undefined && args[1].type !== "bool")
+          ) {
+            throw new UnsupportedError("Dictionary.merged expects a Dictionary and an optional bool", span);
+          }
+          return { type: "dict", container: { elementType: undefined, keyType, valueType } };
+        case "recursive_equal":
+          if (args.length !== 2 || !sameDictionary(args[0]) || args[1]?.type !== "int") {
+            throw new UnsupportedError("Dictionary.recursive_equal expects a Dictionary and an int recursion count", span);
+          }
+          return { type: "bool", container: NO_CONTAINER };
+        case "duplicate_deep":
+          if (args.length > 1 || (args[0] !== undefined && args[0].type !== "int")) {
+            throw new UnsupportedError("Dictionary.duplicate_deep expects an optional int argument", span);
+          }
+          return { type: "dict", container: { elementType: undefined, keyType, valueType } };
         default:
-          throw new UnsupportedError(`Dictionary method '${method}' is outside P3/P12`, span);
+          throw new UnsupportedError(`Dictionary method '${method}' is outside P3/P12/P15`, span);
       }
     }
     if (object.type === "math") {

@@ -29,6 +29,7 @@
 | P12 | 容器与 JSON 扩展 | Array / Dictionary 扩展、Callable 高阶方法、JSON 编解码 | 容器与 JSON golden 逐字节通过 |
 | P13 | Packed 数组与数学值类型 | Packed 数组、`PackedByteArray` 编解码、`Vector` / `Rect` / `Color` | 每类值类型可构造、打印、核心运算；golden 逐字节通过 |
 | P14 | 宿主 API 扩展 | `FileAccess` / `DirAccess` / `OS` / `Time` 扩展与 `HostConfig` 注入 | 注入值 golden；三适配器一致；关闭能力位错误可见 |
+| P15 | 遗留补齐 | `PackedInt64Array` / `PackedFloat64Array`、String / Array / Dictionary 遗留方法 | 逐字节 golden；RNG 固定 seed；白名单外 `UnsupportedError` |
 
 ## 2. 各阶段任务
 
@@ -154,10 +155,11 @@ P0–P6 全部完成并逐阶段过门：
 | P12 | `94639e4`、`89f7be7`、`ba898c1`、`33acd6f`（主仓）/ `b121686`、`17aeea4`、`45b84e6`、`44c7471`（标准库） | `docs/P12-ARRAY-REPORT.md`、`docs/P12-DICT-REPORT.md`、`docs/P12-ARRAY-CALLABLE-REPORT.md`、`docs/P12-JSON-REPORT.md` |
 | P13 | `87ea5f5`、`6d89678`（主仓）/ `2612034`、`771e5d3`（标准库） | `docs/P13-REPORT.md` |
 | P14 | `06a677d`（主仓）/ `8e48b84`（标准库） | `docs/P14-REPORT.md` |
+| P15 | `PENDING`（主仓）/ `PENDING`（标准库） | `docs/P15-REPORT.md` |
 
 P0–P6 完成时读数：35/35 golden 逐字节通过，47/47 测试通过，Node / web bundle / native 三形态逐字节一致 35/35，`tsc --strict` 与 `scriptc coverage --fail-on=blockers` 均为 exit 0。
 
-当前读数（P0–P14 全部完成）：71/71 golden 逐字节通过，207/207 主仓测试通过，67/67 标准库测试通过，三形态一致 71/71，`pnpm verify` 报阶段 P14，dynamic ledger 71 行 / dynamic tier 367 / blocker 0。白名单证据见 `docs/SUPPORTED.md`，dynamic layer / dynamic slots 逐项台账见 `docs/DYNAMIC-LEDGER.md`。
+当前读数（P0–P15 全部完成）：75/75 golden 逐字节通过，236/236 主仓测试通过，71/71 标准库测试通过，三形态一致 75/75，`pnpm verify` 报阶段 P15，dynamic ledger 75 行 / dynamic tier 384 / blocker 0。白名单证据见 `docs/SUPPORTED.md`，dynamic layer / dynamic slots 逐项台账见 `docs/DYNAMIC-LEDGER.md`。
 
 ## 8. P7 扩展：确定性数值内建函数
 
@@ -269,6 +271,19 @@ P13 报告见 `docs/P13-REPORT.md`。**P13 全部完成**（P13a–P13g，共 12
 
 P14 报告见 `docs/P14-REPORT.md`。P14 退出条件与批次清单以 `docs/STDLIB-SCOPE.md` 为准：宿主相关 golden 全部使用注入值；三适配器一致；关闭能力位时错误可见。**P0–P14 全部阶段完成。**
 
-## 16. 后续标准库范围
+## 16. P15 遗留补齐（完成）
 
-Godot 标准库候选面、Tier 分层、准入检查单与 P10–P14 清单见 `docs/STDLIB-SCOPE.md`；其中 P10–P14 已全部完成。原则是先纯函数/纯值，再字符串与容器扩展，再宿主 API 扩展；引擎相关 API 继续永久拒绝。
+按 `docs/STDLIB-SCOPE.md` 第 10 节的 P15 清单推进，全部完成：
+
+| 批次 | 内容 | 状态 | golden |
+| --- | --- | --- | --- |
+| P15a | `PackedInt64Array` / `PackedFloat64Array` 全方法面（含 `to_byte_array`） | 完成 | `p15_packed64` |
+| P15b | String `join`、`split_floats`、`hex_decode`、`to_utf8_buffer`、`uri_encode`、`uri_decode` | 完成 | `p15_string_ext` |
+| P15c | Array `bsearch`、`bsearch_custom`、`sort_custom`、`pick_random`、`shuffle` | 完成 | `p15_array_ext` |
+| P15d | Dictionary `get_or_add`、`merged`、`recursive_equal`、`duplicate_deep` | 完成 | `p15_dict_ext` |
+
+P15 报告见 `docs/P15-REPORT.md`。**P0–P15 全部阶段完成**；后续候选（`Vector4`/`Plane`/`Quaternion`、Variant 序列化、哈希、`String.format`、`rand_from_seed` 等）仍登记在 `docs/STDLIB-SCOPE.md`。
+
+## 17. 后续标准库范围
+
+Godot 标准库候选面、Tier 分层、准入检查单与 P10–P15 清单见 `docs/STDLIB-SCOPE.md`；其中 P10–P15 已全部完成。原则是先纯函数/纯值，再字符串与容器扩展，再宿主 API 扩展；引擎相关 API 继续永久拒绝。

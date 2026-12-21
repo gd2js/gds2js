@@ -83,6 +83,12 @@ function checkExpression(expression: IrExpression, program: IrProgram): void {
               "to_int",
               "to_float",
               "is_empty",
+              "join",
+              "split_floats",
+              "hex_decode",
+              "to_utf8_buffer",
+              "uri_encode",
+              "uri_decode",
             ]
           : expression.object.type === "array"
             ? [
@@ -114,9 +120,31 @@ function checkExpression(expression: IrExpression, program: IrProgram): void {
                 "filter",
                 "map",
                 "reduce",
+                "bsearch",
+                "bsearch_custom",
+                "sort_custom",
+                "pick_random",
+                "shuffle",
               ]
             : expression.object.type === "dict"
-              ? ["keys", "has", "values", "size", "get", "erase", "is_empty", "merge", "has_all", "find_key", "duplicate", "clear"]
+              ? [
+                  "keys",
+                  "has",
+                  "values",
+                  "size",
+                  "get",
+                  "erase",
+                  "is_empty",
+                  "merge",
+                  "has_all",
+                  "find_key",
+                  "duplicate",
+                  "clear",
+                  "get_or_add",
+                  "merged",
+                  "recursive_equal",
+                  "duplicate_deep",
+                ]
               : expression.object.type === "math"
                 ? expression.object.container.mathKind === "color"
                   ? [
@@ -651,7 +679,9 @@ function checkExpression(expression: IrExpression, program: IrProgram): void {
           case "PackedStringArray":
           case "PackedInt32Array":
           case "PackedFloat32Array":
-          case "PackedByteArray": {
+          case "PackedByteArray":
+          case "PackedInt64Array":
+          case "PackedFloat64Array": {
             const kind = PACKED_TYPE_NAMES[expression.callee];
             if (kind === undefined) {
               throw new UnsupportedError(`unknown packed array type '${expression.callee}'`, expression.span);

@@ -30,7 +30,7 @@ gd2js 不是 Godot 引擎的替代运行时。只纳入满足下列条件的能�
 
 ## 3. 当前已支持面
 
-当前白名单见 `docs/SUPPORTED.md`，共 71 条 golden。已经覆盖：
+当前白名单见 `docs/SUPPORTED.md`，共 75 条 golden。已经覆盖：
 
 - 基础语法、类型、容器、类、enum、lambda、跨文件静态依赖
 - 全局函数：`print` / `assert` / `range` / `str` / `int` / `float` / `typeof`
@@ -40,6 +40,7 @@ gd2js 不是 Godot 引擎的替代运行时。只纳入满足下列条件的能�
 - P4 的 FileAccess / DirAccess / OS / Time 基础宿主 API
 - P14a–P14e（P14 完成）：FileAccess 扩展、DirAccess 实例句柄、OS 信息（HostConfig 注入）、Time 纯转换与系统时钟
 - P13a–P13g（P13 完成）：`PackedStringArray` / `PackedInt32Array` / `PackedFloat32Array` 全方法面；`PackedByteArray` 方法面与编解码；`Vector2` / `Vector2i` / `Vector3` / `Vector3i` 核心；`Rect2` / `Rect2i` 核心；`Color` 核心与静态工厂
+- P15a–P15d（P15 完成）：`PackedInt64Array` / `PackedFloat64Array` 全方法面；String `join` / `split_floats` / `hex_decode` / `to_utf8_buffer` / `uri_encode` / `uri_decode`；Array `bsearch` / `bsearch_custom` / `sort_custom` / `pick_random` / `shuffle`；Dictionary `get_or_add` / `merged` / `recursive_equal` / `duplicate_deep`
 
 ## 4. Tier 0：优先候选
 
@@ -66,7 +67,7 @@ P8 已纳入 PCG32 主路径。可继续评估：
 
 | 函数 | 条件 |
 | --- | --- |
-| `rand_from_seed` | 不依赖全局 RNG 状态；返回值与 seed 推进值都可 golden |
+| `rand_from_seed` | 不依赖全局 RNG 状态；返回值与 seed 推进值都可 golden。P15 已纳入 `PackedInt64Array`，但 64 位 RNG 状态可能超出本项目安全整数范围，仍暂缓 |
 | `randfn` | 依赖 Box-Muller 与全局 RNG 消耗；必须先固定 seed  golden 其完整消耗序列 |
 | `randi` / `randf` 的 `*f` / `*i` 变体 | 只在类型语义与本编译器映射一致时纳入，不自动批量开放 |
 
@@ -93,7 +94,7 @@ Godot 4.6.3 `String.xml` 有 116 个方法。优先纳入不依赖区域设置�
 | 转换 | `to_int`、`to_float` |
 | 结构 | `is_empty`、`reverse` |
 
-`split_floats`（返回 `PackedFloat64Array`）与 `join`（接受 `PackedStringArray`）依赖 Packed 数组；P13 范围未纳入，仍留作后续候选。
+`split_floats`（返回 `PackedFloat64Array`）与 `join`（接受 `PackedStringArray`）依赖 Packed 数组；P15 已纳入（随 `PackedFloat64Array`）；同类已纳入的还有 `hex_decode`、`to_utf8_buffer`、`uri_encode`、`uri_decode`。
 
 延后评估：
 
@@ -109,10 +110,10 @@ Godot 4.6.3 `String.xml` 有 116 个方法。优先纳入不依赖区域设置�
 | --- | --- | --- |
 | Array | `push_front`、`pop_front`、`insert`、`remove_at`、`fill`、`resize`、`count`、`rfind`、`slice`、`duplicate`、`append_array`、`is_empty`、`min`、`max` | 保持按引用语义与类型化约束；逐项 golden |
 | Array | `all` / `any` / `filter` / `map` / `reduce` | 依赖 Callable 调用与 Variant 参数传递；需先做 lambda 调用语义 golden |
-| Array | `bsearch` / `bsearch_custom`、`sort_custom` | 比较器语义与稳定性需单独验证 |
-| Array | `pick_random` / `shuffle` | 绑定全局 RNG；必须固定 seed 后 golden |
-| Dictionary | `clear`、`duplicate`、`find_key`、`get_or_add`、`merge`、`merged`、`recursive_equal`、`has_all` | 键类型与迭代顺序需 golden |
-| Dictionary | `merged` 与 `duplicate` 的深拷贝变体 | 先定义引用语义，再纳入 |
+| Array | `bsearch` / `bsearch_custom`、`sort_custom` | 比较器语义与稳定性需单独验证；P15 已纳入（golden 使用互异元素） |
+| Array | `pick_random` / `shuffle` | 绑定全局 RNG；必须固定 seed 后 golden；P15 已纳入（复用 P8 PCG32） |
+| Dictionary | `clear`、`duplicate`、`find_key`、`get_or_add`、`merge`、`merged`、`recursive_equal`、`has_all` | 键类型与迭代顺序需 golden；其中 `clear` / `duplicate` / `find_key` / `merge` / `has_all` 在 P12，`get_or_add` / `merged` / `recursive_equal` 在 P15 |
+| Dictionary | `duplicate_deep`（深拷贝变体） | P15 已纳入（参数接受但当前 typed 字典值类型为原始类型，等价深拷贝） |
 
 拒绝或延后：只读/类型反射方法（`make_read_only`、`is_read_only`、`get_typed_*`）、`hash`、自定义排序与 lambda 容器高阶函数未过门前的批量开放。
 
@@ -124,7 +125,7 @@ Godot 4.6.3 `String.xml` 有 116 个方法。优先纳入不依赖区域设置�
 | --- | --- |
 | `JSON.stringify` | 数值格式、对象键顺序、null/bool 表示需 golden |
 | `JSON.parse_string` | 返回值类型与错误返回 `null` 需 golden |
-| `JSON.get_error_message` / `get_error_line` | 依赖解析状态，先评估错误文本是否稳定 |
+| `JSON.get_error_message` / `get_error_line` | 依赖解析状态，先评估错误文本是否稳定；当前无 JSON 实例对象模型，P15 未纳入，仍延后 |
 
 `from_native` / `to_native` 涉及引擎对象引用，拒绝。
 
@@ -147,7 +148,7 @@ Godot 4.6.3 `String.xml` 有 116 个方法。优先纳入不依赖区域设置�
 | Packed 数组 | `PackedStringArray`、`PackedInt32Array`、`PackedFloat32Array`、`PackedByteArray` | 固定类型语义、二进制编码、与 `Array` 的互操作；**P13 已纳入这四类**；`PackedFloat64Array`、`PackedInt64Array`、`PackedVector*Array`、`PackedColorArray` 未纳入 |
 | 数学值类型 | `Vector2` / `Vector3` / `Vector4`、`Vector2i` / `Vector3i`、`Rect2` / `Rect2i`、`Color` | 方法面大；但不属于场景/Node，可在容器稳定后分期纳入；**P13 已纳入 `Vector2`/`Vector2i`/`Vector3`/`Vector3i`/`Rect2`/`Rect2i`/`Color` 核心**；`Vector4`/`Vector4i`/`Plane`/`Quaternion` 等未纳入 |
 | Variant 序列化 | `var_to_str` / `str_to_var`、`var_to_bytes` / `bytes_to_var` | Godot 版本敏感、对象引用风险 |
-| 字符串编码 | `uri_encode` / `uri_decode`、`hex_encode` / `hex_decode`、UTF 转换 | 编码细节与错误路径需逐项 golden |
+| 字符串编码 | `uri_encode` / `uri_decode`、`hex_encode` / `hex_decode`、UTF 转换 | 编码细节与错误路径需逐项 golden；String 的 `uri_*`、`hex_decode`、`to_utf8_buffer` 已在 P15 纳入；`md5_*` / `sha_*` / `format` 等仍未纳入 |
 | 哈希 | `hash`、`md5_*`、`sha_*` | 实现细节与输入编码必须钉死 |
 
 ## 7. 永久拒绝面
@@ -172,8 +173,9 @@ Godot 4.6.3 `String.xml` 有 116 个方法。优先纳入不依赖区域设置�
 | P12 | Array / Dictionary 扩展 + JSON | 按引用/键顺序/错误返回 golden；lambda 高阶函数单独过门 |
 | P13 | Packed 数组 + 数学值类型 | 每类最小闭环；与容器互操作明确 |
 | P14 | FileAccess / DirAccess / OS / Time 扩展 | HostConfig 注入确定值；能力位关闭时显式报错 |
+| P15 | 遗留补齐：64 位 Packed 数组、String / Array / Dictionary 遗留方法 | 逐字节 golden；RNG 绑定固定 seed；无静默降级 |
 
-P10–P14 已全部完成（报告见 `docs/P10-REPORT.md` 至 `docs/P14-REPORT.md`）。每阶段都必须同步更新 `docs/SUPPORTED.md`、`docs/DYNAMIC-LEDGER.md` 与阶段报告。
+P10–P14 已全部完成（报告见 `docs/P10-REPORT.md` 至 `docs/P14-REPORT.md`）；P15 完成后新增 `docs/P15-REPORT.md`。每阶段都必须同步更新 `docs/SUPPORTED.md`、`docs/DYNAMIC-LEDGER.md` 与阶段报告。
 
 ## 9. 准入检查单
 
@@ -189,9 +191,9 @@ P10–P14 已全部完成（报告见 `docs/P10-REPORT.md` 至 `docs/P14-REPORT.
 
 任一项不满足，就不纳入；先抛 `UnsupportedError`。
 
-## 10. P10–P14 具体 API 清单
+## 10. P10–P15 具体 API 清单
 
-以下清单**不包含** `docs/SUPPORTED.md` 已列入的 API；签名以 Godot 4.6.3 内置类参考为准。每组都要先落 golden，再实现。P10–P14 均已全部完成，实际支持面、越界拒绝与差异台账以 `docs/SUPPORTED.md` 及各阶段报告为准。
+以下清单**不包含** `docs/SUPPORTED.md` 已列入的 API；签名以 Godot 4.6.3 内置类参考为准。每组都要先落 golden，再实现。P10–P15 均已全部完成，实际支持面、越界拒绝与差异台账以 `docs/SUPPORTED.md` 及各阶段报告为准。
 
 ### P10：标量数学、常量与随机补充
 
@@ -264,3 +266,14 @@ P14 标准库改动（已完成）：
 - 所有新增能力先在标准库 `tests/stdlib.test.ts` 做契约测试，再上 golden；`host.json` 夹具同时驱动 Godot 复核与三适配器。
 
 P14 退出：宿主相关 golden 全部使用注入值；三适配器一致；关闭能力位时错误可见。P14 报告见 `docs/P14-REPORT.md`，P14 全部完成。
+
+### P15：遗留补齐
+
+| 批次 | API | Golden 用例 | 依赖 / 备注 |
+| --- | --- | --- | --- |
+| P15a（已完成） | `PackedInt64Array`、`PackedFloat64Array` 全方法面（含 `to_byte_array`） | `p15_packed64` | `typeof` 31 / 33；安全整数范围；小端 8 字节编码 |
+| P15b（已完成） | String `join`、`split_floats`、`hex_decode`、`to_utf8_buffer`、`uri_encode`、`uri_decode` | `p15_string_ext` | `split_floats` 依赖 `PackedFloat64Array`；`hex_decode` 非法输入返回空数组（差异见 P15 报告） |
+| P15c（已完成） | Array `bsearch`、`bsearch_custom`、`sort_custom`、`pick_random`、`shuffle` | `p15_array_ext` | `pick_random` / `shuffle` 复用 P8 PCG32 全局 RNG，golden 固定 seed |
+| P15d（已完成） | Dictionary `get_or_add`、`merged`、`recursive_equal`、`duplicate_deep` | `p15_dict_ext` | typed 字典 `get_or_add` 要求显式默认值；`recursive_equal` 接受 recursion_count |
+
+P15 退出：64 位 packed 与 String / Array / Dictionary 遗留方法逐字节 golden；RNG 固定 seed；三适配器一致；白名单外输入全部 `UnsupportedError`。P15 报告见 `docs/P15-REPORT.md`。

@@ -1,0 +1,13 @@
+{
+  "id": "p15_dict_ext",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "Dictionary.get_or_add",
+    "Dictionary.merged",
+    "Dictionary.recursive_equal",
+    "Dictionary.duplicate_deep"
+  ]
+}

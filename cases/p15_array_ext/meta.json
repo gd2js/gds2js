@@ -1,0 +1,14 @@
+{
+  "id": "p15_array_ext",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "Array.bsearch",
+    "Array.bsearch_custom",
+    "Array.sort_custom",
+    "Array.pick_random",
+    "Array.shuffle"
+  ]
+}

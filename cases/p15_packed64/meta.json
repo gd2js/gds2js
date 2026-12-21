@@ -1,0 +1,16 @@
+{
+  "id": "p15_packed64",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "PackedFloat64Array",
+    "PackedInt64Array",
+    "to_byte_array",
+    "bsearch",
+    "slice",
+    "sort",
+    "typeof"
+  ]
+}

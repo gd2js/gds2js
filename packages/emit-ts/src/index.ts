@@ -19,6 +19,8 @@ const PACKED_CLASS_NAMES: Readonly<Record<string, string>> = {
   int32: "GdPackedInt32Array",
   float32: "GdPackedFloat32Array",
   byte: "GdPackedByteArray",
+  int64: "GdPackedInt64Array",
+  float64: "GdPackedFloat64Array",
 };
 
 const PACKED_TYPE_CODES: Readonly<Record<string, number>> = {
@@ -26,6 +28,8 @@ const PACKED_TYPE_CODES: Readonly<Record<string, number>> = {
   int32: 30,
   float32: 32,
   byte: 29,
+  int64: 31,
+  float64: 33,
 };
 
 const MATH_CLASS_NAMES: Readonly<Record<string, string>> = {
@@ -596,7 +600,9 @@ function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call" }>): s
     case "PackedStringArray":
     case "PackedInt32Array":
     case "PackedFloat32Array":
-    case "PackedByteArray": {
+    case "PackedByteArray":
+    case "PackedInt64Array":
+    case "PackedFloat64Array": {
       const className = packedClass(expression.container.packedKind);
       const source = args[0];
       if (source === undefined) {
@@ -945,6 +951,18 @@ function emitMemberCall(expression: Extract<IrExpression, { kind: "memberCall" }
         return `gdStringToFloat(${object})`;
       case "is_empty":
         return `gdStringIsEmpty(${object})`;
+      case "join":
+        return `gdStringJoin(${object}, ${first}.values())`;
+      case "split_floats":
+        return `new GdPackedFloat64Array(gdStringSplitFloats(${object}, ${first}, ${args[1] ?? "true"}))`;
+      case "hex_decode":
+        return `new GdPackedByteArray(gdStringHexDecode(${object}))`;
+      case "to_utf8_buffer":
+        return `new GdPackedByteArray(gdStringToUtf8Buffer(${object}))`;
+      case "uri_encode":
+        return `gdStringUriEncode(${object})`;
+      case "uri_decode":
+        return `gdStringUriDecode(${object})`;
     }
   }
   if (expression.object.type === "array") {
@@ -977,6 +995,11 @@ function emitMemberCall(expression: Extract<IrExpression, { kind: "memberCall" }
       filter: "filter",
       map: "map",
       reduce: "reduce",
+      bsearch: "bsearch",
+      bsearch_custom: "bsearchCustom",
+      sort_custom: "sortCustom",
+      pick_random: "pickRandom",
+      shuffle: "shuffle",
     };
     const emittedMethod = methodMap[method];
     if (emittedMethod !== undefined) {
@@ -998,6 +1021,10 @@ function emitMemberCall(expression: Extract<IrExpression, { kind: "memberCall" }
       find_key: "findKey",
       duplicate: "duplicate",
       clear: "clear",
+      get_or_add: "getOrAdd",
+      merged: "merged",
+      recursive_equal: "recursiveEqual",
+      duplicate_deep: "duplicateDeep",
     };
     const emittedMethod = methodMap[method];
     if (emittedMethod !== undefined) {
@@ -1686,6 +1713,8 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
           case "PackedInt32Array":
           case "PackedFloat32Array":
           case "PackedByteArray":
+          case "PackedInt64Array":
+          case "PackedFloat64Array":
             sets.containerValues.add(packedClass(expression.container.packedKind));
             if (expression.args[0]?.type === "array") {
               sets.containerValues.add("gdArrayValues");
@@ -1749,10 +1778,20 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
           to_int: "gdStringToInt",
           to_float: "gdStringToFloat",
           is_empty: "gdStringIsEmpty",
+          join: "gdStringJoin",
+          split_floats: "gdStringSplitFloats",
+          hex_decode: "gdStringHexDecode",
+          to_utf8_buffer: "gdStringToUtf8Buffer",
+          uri_encode: "gdStringUriEncode",
+          uri_decode: "gdStringUriDecode",
         };
         const helper = helpers[expression.method];
         if (helper !== undefined) sets.runtimeValues.add(helper);
         if (expression.method === "split") sets.containerValues.add("GdArray");
+        if (expression.method === "split_floats") sets.containerValues.add("GdPackedFloat64Array");
+        if (expression.method === "hex_decode" || expression.method === "to_utf8_buffer") {
+          sets.containerValues.add("GdPackedByteArray");
+        }
       }
       if (expression.object.type === "dict" && expression.method === "keys") {
         sets.containerValues.add("GdArray");
@@ -1783,6 +1822,10 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
         "find_key",
         "values",
         "get",
+        "pick_random",
+        "get_or_add",
+        "merged",
+        "duplicate_deep",
       ];
       if (castMethods.includes(expression.method)) {
         addTypeHelpers(expression.type, expression.container, sets);

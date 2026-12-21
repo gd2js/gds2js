@@ -1,0 +1,13 @@
+join:a|b|c|ab|
+splitf:[1.0, 2.5, -3.25, 100.0]
+splitf empty:[]
+splitf trailing:[1.0, 0.0, 2.0]|[1.0, 2.0]
+splitf multi:[0.0, 0.0, 0.0]
+splitf bad:[0.0, 3.5, 0.0, 0.0]
+splitf type:33
+hexdec:[65, 66, 67]|[10, 255]
+urienc:a%20b%2Fc%3Fd%3De%26f%3Dg%23h
+urienc2:hello_world-1.2~3%2B4%255
+urienc3:%E4%B8%AD%E6%96%87%20%C3%A9
+uridec:a b/c?d中|bad%zz|a b
+utf8:[104, 195, 169, 108, 108, 111]|[]

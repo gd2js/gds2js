@@ -1,0 +1,7 @@
+goa:15{ "a": 1, "b": 2, "c": 5 }
+merged:{ "a": 1, "b": 2, "c": 5, "d": 4 } orig:{ "a": 1, "b": 2, "c": 5 } overwrite:{ "a": 1, "b": 20, "c": 5, "d": 4 }
+equal:truetrue
+equal2:falsefalse
+dupdeep:{ "a": 1, "b": 2, "c": 5 }true
+goa2:9false{ "a": 1, "b": 2, "c": 5, "z": 9 }
+dupdeep2:{ "a": 1, "b": 2, "c": 5 }

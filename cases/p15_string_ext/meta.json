@@ -1,0 +1,15 @@
+{
+  "id": "p15_string_ext",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "String.join",
+    "String.split_floats",
+    "String.hex_decode",
+    "String.to_utf8_buffer",
+    "String.uri_encode",
+    "String.uri_decode"
+  ]
+}
