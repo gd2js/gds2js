@@ -14,7 +14,7 @@
 | `assert` | 支持 | `p1_assert` |
 | 安全整数边界 | 支持 | `p2_int_safe` |
 | `Array[T]` / `Dictionary[K,V]` / `Variant` | 支持 | `p2_array`、`p2_dict`、`p2_typed_array`、`p2_variant` |
-| `PackedStringArray` / `PackedInt32Array` / `PackedFloat32Array` / `PackedByteArray` / `PackedInt64Array` / `PackedFloat64Array` 类型标注与构造 | 支持 | `p13_packed_string`、`p13_packed_int32`、`p13_packed_float32`、`p13_packed_byte_basic`、`p15_packed64` |
+| `PackedStringArray` / `PackedInt32Array` / `PackedFloat32Array` / `PackedByteArray` / `PackedInt64Array` / `PackedFloat64Array` / `PackedVector2Array` / `PackedVector3Array` / `PackedVector4Array` / `PackedColorArray` 类型标注与构造（数学值数组支持字面量数组构造） | 支持 | `p13_packed_string`、`p13_packed_int32`、`p13_packed_float32`、`p13_packed_byte_basic`、`p15_packed64`、`p18_packed_vec`、`p18_packed_vec4_color` |
 | `Vector2` / `Vector2i` 类型标注、构造、`x`/`y` 字段读写、值赋值拷贝 | 支持 | `p13_vector2_core`、`p13_vector2i_core` |
 | `Vector3` / `Vector3i` 类型标注、构造、`x`/`y`/`z` 字段读写、值赋值拷贝 | 支持 | `p13_vector3_core`、`p13_vector3i_core` |
 | `Vector4` / `Vector4i` 类型标注、构造（含互转）、`x`/`y`/`z`/`w` 字段读写、值赋值拷贝 | 支持 | `p16_vector4_core`、`p16_vector4i_core` |
@@ -77,7 +77,7 @@
 | Dictionary | `merge`、`has_all`、`find_key`、`duplicate`、`clear`、`get` 默认值 | 支持 | `p12_dict_ext` |
 | Dictionary | `get_or_add`、`merged`、`recursive_equal`、`duplicate_deep` | 支持 | `p15_dict_ext` |
 
-## Packed 数组方法（P13）
+## Packed 数组方法（P13–P18）
 
 | 类型 | 方法 | 状态 | golden 证据 |
 | --- | --- | --- | --- |
@@ -86,6 +86,8 @@
 | PackedByteArray | `append`、`append_array`、`bsearch`、`clear`、`count`、`duplicate`、`erase`、`fill`、`find`、`get`、`has`、`insert`、`is_empty`、`push_back`、`remove_at`、`resize`、`reverse`、`rfind`、`set`、`size`、`slice`、`sort`；下标读写、`==` / `!=` / `+`、`typeof`、`str` / `print` | 支持 | `p13_packed_byte_basic` |
 | PackedByteArray | `hex_encode`、`get_string_from_utf8`、`encode_u8` / `u16` / `u32`、`encode_s8` / `s16` / `s32`、`decode_u8` / `u16` / `u32`、`decode_s8` / `s16` / `s32`、`to_int32_array`、`to_float32_array` | 支持 | `p13_packed_byte_codec` |
 | PackedInt64Array / PackedFloat64Array | 同 P13a 方法面（含 `to_byte_array`：int64 小端 8 字节，float64 小端 IEEE754 8 字节）；下标读写、`+`、`==` / `!=`、`typeof`（31 / 33）、`str` / `print` | 支持 | `p15_packed64` |
+| PackedVector2Array / PackedVector3Array | 标准 packed 方法面（含 `to_byte_array`：各分量小端 float32）；下标读写、`+`、`==` / `!=`、`typeof`（35 / 36）、`str` / `print`；排序/二分按分量字典序；元素值语义 | 支持 | `p18_packed_vec` |
+| PackedVector4Array / PackedColorArray | 同上方法面与语义；`typeof`（38 / 37）；Color 按 r/g/b/a 字典序排序，默认填充 `(0, 0, 0, 1)` | 支持 | `p18_packed_vec4_color` |
 
 ## 数学值类型（P13d–P13g、P16、P17）
 
@@ -194,6 +196,8 @@
 | `Vector4i` 平方和超出安全整数、除零 | 运行时 `RangeError` | 标准库契约测试 |
 | `Plane` / `Quaternion` 未纳入成员（`intersect_3`/`intersects_ray`/`intersects_segment`、`exp`/`log`/`get_euler`、常量等）与构造/运算/字段类型错误 | `UnsupportedError` | vitest P17 用例、`docs/P17-REPORT.md` 第 6 节 |
 | 未归一化四元数触发 Godot `MATH_CHECKS` 错误路径（`inverse` / `slerp` / 旋转 / 零轴构造） | 本项目不打印日志，按公式计算 | golden 只覆盖合法路径；见 P17 报告台账 |
+| `PackedVector*Array` / `PackedColorArray` 元素错误（跨 math 种类、混合字面量、非数学数组来源）、不同 packed 种类 `+`、byte 专属方法误用 | `UnsupportedError` | vitest P18 用例 |
+| Packed 数学数组越界 / 负索引 `get` | 运行时 `RangeError`（Godot 记录 `ERROR` 并返回默认元素） | 与既有 packed 数组策略一致 |
 | 类实例字段赋值（`obj.field = x`） | `UnsupportedError`（仅数学值类型支持成员赋值） | vitest `rejects class field member assignment` |
 | `Vector2i` 除法除数为 0、平方长度超过安全整数范围 | 运行时 `RangeError` | stdlib 契约测试 |
 | Packed 数组装入 `Array` / `Dictionary` / `Variant` | `UnsupportedError` | vitest `rejects packed array stored in Array` / `... boxing into Variant` |
@@ -209,5 +213,5 @@
 | Node | `pnpm gds2js run <input.gd> --host node` | `tools/forms-check.ts` node 列 |
 | Web bundle | `pnpm gds2js export <input.gd> --format web` | `tools/forms-check.ts` web 列、导出目录 `index.html` |
 | Native scriptc | `pnpm gds2js export <input.gd> --format native` | `tools/forms-check.ts` native 列、`coverage.txt` / `build.txt` |
-| 三形态逐字节一致 | `pnpm forms:check` | 79/79 |
-| dynamic layer / dynamic slots | `pnpm ledger:generate` | `docs/DYNAMIC-LEDGER.md`：79 条用例，dynamic tier 416，blocker 0 |
+| 三形态逐字节一致 | `pnpm forms:check` | 81/81 |
+| dynamic layer / dynamic slots | `pnpm ledger:generate` | `docs/DYNAMIC-LEDGER.md`：81 条用例，dynamic tier 426，blocker 0 |

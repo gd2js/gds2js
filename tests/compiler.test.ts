@@ -247,6 +247,18 @@ describe("unsupported inputs", () => {
     ["Quaternion mixed add", "var q := Quaternion()\nprint(q + Vector3())\n"],
     ["Quaternion unknown method", "var q := Quaternion()\nprint(q.exp())\n"],
     ["Quaternion slerp non-numeric weight", "var q := Quaternion()\nprint(q.slerp(q, \"x\"))\n"],
+    ["PackedVector2Array wrong element array", "print(PackedVector2Array([Vector3(1.0, 2.0, 3.0)]))\n"],
+    ["PackedVector2Array mixed element array", "print(PackedVector2Array([Vector2(1.0, 2.0), Vector3(1.0, 2.0, 3.0)]))\n"],
+    ["PackedVector2Array from wrong packed", "print(PackedVector2Array(PackedVector3Array()))\n"],
+    ["PackedVector2Array from int array", "var a: Array[int] = [1]\nprint(PackedVector2Array(a))\n"],
+    ["PackedColorArray wrong element array", "print(PackedColorArray([Vector2(1.0, 2.0)]))\n"],
+    ["PackedVector2Array append wrong math", "var a := PackedVector2Array()\na.append(Vector3())\n"],
+    ["PackedVector2Array append non-math", "var a := PackedVector2Array()\na.append(1.0)\n"],
+    ["PackedVector2Array set wrong math", "var a := PackedVector2Array([Vector2(1.0, 2.0)])\na.set(0, Vector4())\n"],
+    ["PackedVector2Array mixed plus", "var a := PackedVector2Array()\nvar b := PackedVector3Array()\nprint(a + b)\n"],
+    ["PackedVector3Array byte method", "print(PackedVector3Array().hex_encode())\n"],
+    ["PackedVector2Array int method", "print(PackedVector2Array().to_int32_array())\n"],
+    ["PackedColorArray sort allowed but bsearch wrong element", "var c := PackedColorArray()\nprint(c.bsearch(Vector2()))\n"],
     ["Vector2 mixed with Vector2i", "var v := Vector2(1.0, 2.0)\nvar i := Vector2i(1, 2)\nprint(v + i)\n"],
     ["Vector2 scalar addition", "var v := Vector2(1.0, 2.0)\nprint(v + 1.0)\n"],
     ["scalar divided by Vector2", "var v := Vector2(1.0, 2.0)\nprint(1.0 / v)\n"],
@@ -680,6 +692,32 @@ describe("P17 Plane and Quaternion slices", () => {
     expect(source).toContain("q.slerp(a, 0.5)");
     expect(source).toContain("q.mulVector(");
     expect(source).toContain(".mulVectorInverse(");
+  });
+});
+
+describe("P18 packed math array slices", () => {
+  it("compiles PackedVector2Array and PackedVector3Array", () => {
+    const source = compileGd(
+      'var v2 := PackedVector2Array([Vector2(1.0, 2.0), Vector2(3.0, 4.0)])\nvar v3 := PackedVector3Array()\nv3.append(Vector3(1.0, 2.0, 3.0))\nprint(typeof(v2), v2.get(0), v2[1], v2.size(), v2.slice(0, 1), v2.to_byte_array())\nprint(v3.bsearch(Vector3(0.0, 0.0, 0.0)), v3.has(Vector3(1.0, 2.0, 3.0)), v3 + v3, v3 == v3)\n',
+    );
+    expect(source).toContain("new GdPackedVector2Array([new GdVector2(1.0, 2.0), new GdVector2(3.0, 4.0)])");
+    expect(source).toContain("new GdPackedVector3Array()");
+    expect(source).toContain("v2.get(0)");
+    expect(source).toContain("v2.slice(0, 1)");
+    expect(source).toContain("v2.toByteArray()");
+    expect(source).toContain("v3.bsearch(");
+  });
+
+  it("compiles PackedVector4Array and PackedColorArray", () => {
+    const source = compileGd(
+      'var v4 := PackedVector4Array([Vector4(1.0, 2.0, 3.0, 4.0)])\nvar c := PackedColorArray([Color(1.0, 0.5, 0.0, 1.0)])\nc.sort()\nc.fill(Color(1.0, 0.0, 0.0, 1.0))\nprint(typeof(v4), typeof(c), v4.get(0), c.get(0), v4.to_byte_array(), c.to_byte_array(), c.bsearch(Color(0.0, 0.0, 0.0, 1.0)))\n',
+    );
+    expect(source).toContain("new GdPackedVector4Array([new GdVector4(1.0, 2.0, 3.0, 4.0)])");
+    expect(source).toContain("new GdPackedColorArray([new GdColor(1.0, 0.5, 0.0, 1.0)])");
+    expect(source).toContain("c.sort()");
+    expect(source).toContain("c.fill(");
+    expect(source).toContain("v4.toByteArray()");
+    expect(source).toContain("c.bsearch(");
   });
 });
 

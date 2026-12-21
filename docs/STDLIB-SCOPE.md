@@ -30,7 +30,7 @@ gd2js 不是 Godot 引擎的替代运行时。只纳入满足下列条件的能�
 
 ## 3. 当前已支持面
 
-当前白名单见 `docs/SUPPORTED.md`，共 79 条 golden。已经覆盖：
+当前白名单见 `docs/SUPPORTED.md`，共 81 条 golden。已经覆盖：
 
 - 基础语法、类型、容器、类、enum、lambda、跨文件静态依赖
 - 全局函数：`print` / `assert` / `range` / `str` / `int` / `float` / `typeof`
@@ -43,6 +43,7 @@ gd2js 不是 Godot 引擎的替代运行时。只纳入满足下列条件的能�
 - P15a–P15d（P15 完成）：`PackedInt64Array` / `PackedFloat64Array` 全方法面；String `join` / `split_floats` / `hex_decode` / `to_utf8_buffer` / `uri_encode` / `uri_decode`；Array `bsearch` / `bsearch_custom` / `sort_custom` / `pick_random` / `shuffle`；Dictionary `get_or_add` / `merged` / `recursive_equal` / `duplicate_deep`
 - P16a–P16b（P16 完成）：`Vector4` / `Vector4i` 核心（构造、字段、算术、比较、`abs`/`clamp`/`clampi`/`max`/`maxi`/`min`/`mini`/`sign`/`snapped`/`snappedi`/长度/距离/轴索引）
 - P17a–P17b（P17 完成）：`Plane` 核心（构造、字段、距离/投影/包含/归一化/有限性）与 `Quaternion` 核心（构造、字段、四元数运算、轴角/角度/长度、归一化、slerp 与向量旋转）
+- P18a–P18b（P18 完成）：`PackedVector2Array` / `PackedVector3Array` / `PackedVector4Array` / `PackedColorArray` 全方法面（Godot 全部 Packed 数组类型至此纳入）
 
 ## 4. Tier 0：优先候选
 
@@ -147,7 +148,7 @@ Godot 4.6.3 `String.xml` 有 116 个方法。优先纳入不依赖区域设置�
 
 | 类别 | 候选 | 主要风险 |
 | --- | --- | --- |
-| Packed 数组 | `PackedStringArray`、`PackedInt32Array`、`PackedFloat32Array`、`PackedByteArray` | 固定类型语义、二进制编码、与 `Array` 的互操作；**P13 已纳入这四类**；`PackedFloat64Array`、`PackedInt64Array`、`PackedVector*Array`、`PackedColorArray` 未纳入 |
+| Packed 数组 | `PackedStringArray`、`PackedInt32Array`、`PackedFloat32Array`、`PackedByteArray`、`PackedInt64Array`、`PackedFloat64Array`、`PackedVector2Array`、`PackedVector3Array`、`PackedVector4Array`、`PackedColorArray` | 固定类型语义、二进制编码、与 `Array` 的互操作；**P13 纳入四类、P15 纳入 64 位两类、P18 纳入向量/颜色四类**，Godot 全部 10 个 Packed 数组类型已纳入 |
 | 数学值类型 | `Vector2` / `Vector3` / `Vector4`、`Vector2i` / `Vector3i`、`Rect2` / `Rect2i`、`Color` | 方法面大；但不属于场景/Node，可在容器稳定后分期纳入；**P13 已纳入 `Vector2`/`Vector2i`/`Vector3`/`Vector3i`/`Rect2`/`Rect2i`/`Color` 核心；P16 已纳入 `Vector4`/`Vector4i` 核心；P17 已纳入 `Plane`/`Quaternion` 核心**；其余数学类型（`Basis`/`Transform3D`/`Projection`/`AABB` 等）未纳入 |
 | Variant 序列化 | `var_to_str` / `str_to_var`、`var_to_bytes` / `bytes_to_var` | Godot 版本敏感、对象引用风险 |
 | 字符串编码 | `uri_encode` / `uri_decode`、`hex_encode` / `hex_decode`、UTF 转换 | 编码细节与错误路径需逐项 golden；String 的 `uri_*`、`hex_decode`、`to_utf8_buffer` 已在 P15 纳入；`md5_*` / `sha_*` / `format` 等仍未纳入 |
@@ -178,6 +179,7 @@ Godot 4.6.3 `String.xml` 有 116 个方法。优先纳入不依赖区域设置�
 | P15 | 遗留补齐：64 位 Packed 数组、String / Array / Dictionary 遗留方法 | 逐字节 golden；RNG 绑定固定 seed；无静默降级 |
 | P16 | 数学值类型补齐：`Vector4` / `Vector4i` 核心 | 逐字节 golden；值拷贝语义；白名单外 `UnsupportedError` |
 | P17 | 数学值类型补齐：`Plane` / `Quaternion` 核心 | 逐字节 golden；float32 精度；白名单外 `UnsupportedError` |
+| P18 | Packed 数组补齐：`PackedVector2Array` / `PackedVector3Array` / `PackedVector4Array` / `PackedColorArray` | 逐字节 golden；元素值语义；白名单外 `UnsupportedError` |
 
 P10–P14 已全部完成（报告见 `docs/P10-REPORT.md` 至 `docs/P14-REPORT.md`）；P15 完成后新增 `docs/P15-REPORT.md`。每阶段都必须同步更新 `docs/SUPPORTED.md`、`docs/DYNAMIC-LEDGER.md` 与阶段报告。
 
@@ -195,9 +197,9 @@ P10–P14 已全部完成（报告见 `docs/P10-REPORT.md` 至 `docs/P14-REPORT.
 
 任一项不满足，就不纳入；先抛 `UnsupportedError`。
 
-## 10. P10–P17 具体 API 清单
+## 10. P10–P18 具体 API 清单
 
-以下清单**不包含** `docs/SUPPORTED.md` 已列入的 API；签名以 Godot 4.6.3 内置类参考为准。每组都要先落 golden，再实现。P10–P17 均已全部完成，实际支持面、越界拒绝与差异台账以 `docs/SUPPORTED.md` 及各阶段报告为准。
+以下清单**不包含** `docs/SUPPORTED.md` 已列入的 API；签名以 Godot 4.6.3 内置类参考为准。每组都要先落 golden，再实现。P10–P18 均已全部完成，实际支持面、越界拒绝与差异台账以 `docs/SUPPORTED.md` 及各阶段报告为准。
 
 ### P10：标量数学、常量与随机补充
 
@@ -299,3 +301,12 @@ P16 退出：`Vector4` / `Vector4i` 核心逐字节 golden；值拷贝语义；�
 | P17b（已完成） | `Quaternion`：构造（0 / 4 数值 / `Quaternion` / 轴角 / 最短弧）、`x`/`y`/`z`/`w` 字段、`+`/`-`/`*`/`/`、一元 `-`、`==`/`!=`、双向 Quaternion–Vector3 旋转、`angle_to`、`dot`、`inverse`、`length`、`length_squared`、`normalized`、`is_normalized`、`is_equal_approx`、`is_finite`、`get_angle`、`get_axis`、`slerp` | `p17_quaternion_core` | `typeof` 15；打印用 `num_real(float, false)`；`exp`/`log`/`get_euler` 等留后续 |
 
 P17 退出：`Plane` / `Quaternion` 核心逐字节 golden；float32 精度与值拷贝语义一致；三适配器一致；白名单外输入全部 `UnsupportedError`。P17 报告见 `docs/P17-REPORT.md`。
+
+### P18：Packed 数组补齐（PackedVector / PackedColor）
+
+| 批次 | API | Golden 用例 | 依赖 / 备注 |
+| --- | --- | --- | --- |
+| P18a（已完成） | `PackedVector2Array`、`PackedVector3Array`：标准 packed 方法面（`append`、`append_array`、`bsearch`、`clear`、`count`、`duplicate`、`erase`、`fill`、`find`、`get`、`has`、`insert`、`is_empty`、`push_back`、`remove_at`、`resize`、`reverse`、`rfind`、`set`、`size`、`slice`、`sort`、`to_byte_array`） | `p18_packed_vec` | `typeof` 35 / 36；支持从数学值字面量数组构造；元素为值语义拷贝 |
+| P18b（已完成） | `PackedVector4Array`、`PackedColorArray`：同方法面 | `p18_packed_vec4_color` | `typeof` 38 / 37；Color 默认填充 `(0,0,0,1)`；Color 四分量字典序排序 |
+
+P18 退出：四类数组全方法面逐字节 golden；元素值语义与数组引用语义一致；三适配器一致；白名单外输入全部 `UnsupportedError`。P18 报告见 `docs/P18-REPORT.md`。

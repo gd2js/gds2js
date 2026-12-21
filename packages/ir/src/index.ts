@@ -10,7 +10,7 @@ import type {
   TypeAnnotation,
 } from "@gds2js/parser";
 
-export type IrPackedKind = "string" | "int32" | "float32" | "byte" | "int64" | "float64";
+export type IrPackedKind = "string" | "int32" | "float32" | "byte" | "int64" | "float64" | "vector2" | "vector3" | "vector4" | "color";
 export type IrMathKind = "vector2" | "vector2i" | "vector3" | "vector3i" | "vector4" | "vector4i" | "rect2" | "rect2i" | "color" | "plane" | "quaternion";
 
 export type IrType =
@@ -61,6 +61,7 @@ export type IrExpression =
   | IrVariableRef
   | IrCall
   | IrArrayLiteral
+  | IrMathList
   | IrDictLiteral
   | IrIndex
   | IrMemberCall
@@ -116,6 +117,12 @@ export interface IrCall extends IrExpressionBase {
 
 export interface IrArrayLiteral extends IrExpressionBase {
   readonly kind: "arrayLiteral";
+  readonly items: readonly IrExpression[];
+  readonly type: "array";
+}
+
+export interface IrMathList extends IrExpressionBase {
+  readonly kind: "mathList";
   readonly items: readonly IrExpression[];
   readonly type: "array";
 }
@@ -457,6 +464,10 @@ export const GLOBAL_BUILTINS: readonly string[] = [
   "PackedByteArray",
   "PackedInt64Array",
   "PackedFloat64Array",
+  "PackedVector2Array",
+  "PackedVector3Array",
+  "PackedVector4Array",
+  "PackedColorArray",
   "Vector2",
   "Vector2i",
   "Vector3",
@@ -479,6 +490,10 @@ export const PACKED_TYPE_NAMES: Readonly<Record<string, IrPackedKind>> = {
   PackedByteArray: "byte",
   PackedInt64Array: "int64",
   PackedFloat64Array: "float64",
+  PackedVector2Array: "vector2",
+  PackedVector3Array: "vector3",
+  PackedVector4Array: "vector4",
+  PackedColorArray: "color",
 };
 
 export const MATH_TYPE_NAMES: Readonly<Record<string, IrMathKind>> = {
@@ -546,6 +561,10 @@ function packedContainer(kind: IrPackedKind): ContainerTypeInfo {
   return { elementType: undefined, keyType: undefined, valueType: undefined, packedKind: kind };
 }
 
+function packedMathKind(kind: IrPackedKind): IrMathKind | undefined {
+  return kind === "vector2" || kind === "vector3" || kind === "vector4" || kind === "color" ? kind : undefined;
+}
+
 function packedElementType(kind: IrPackedKind): IrType {
   switch (kind) {
     case "string":
@@ -557,7 +576,31 @@ function packedElementType(kind: IrPackedKind): IrType {
     case "byte":
     case "int64":
       return "int";
+    case "vector2":
+    case "vector3":
+    case "vector4":
+    case "color":
+      return "math";
   }
+}
+
+function packedElementResolved(kind: IrPackedKind): ResolvedType {
+  const mathKind = packedMathKind(kind);
+  if (mathKind !== undefined) {
+    return { type: "math", container: mathContainer(mathKind) };
+  }
+  return { type: packedElementType(kind), container: NO_CONTAINER };
+}
+
+function packedAcceptsArgument(kind: IrPackedKind, argument: IrExpression | undefined): boolean {
+  if (argument === undefined) {
+    return false;
+  }
+  const mathKind = packedMathKind(kind);
+  if (mathKind !== undefined) {
+    return argument.type === "math" && argument.container.mathKind === mathKind;
+  }
+  return packedAcceptsElement(kind, argument.type);
 }
 
 function mathKindOf(name: string, span: SourceSpan): IrMathKind {
@@ -828,7 +871,11 @@ class LowerContext {
       case "PackedFloat32Array":
       case "PackedByteArray":
       case "PackedInt64Array":
-      case "PackedFloat64Array": {
+      case "PackedFloat64Array":
+      case "PackedVector2Array":
+      case "PackedVector3Array":
+      case "PackedVector4Array":
+      case "PackedColorArray": {
         if (annotation.args.length !== 0) {
           throw new UnsupportedError(`${annotation.name} does not take type arguments`, annotation.span);
         }
@@ -1107,7 +1154,7 @@ class LowerContext {
       if (kind === undefined) {
         throw new UnsupportedError("packed type is missing its kind", span);
       }
-      return { type: packedElementType(kind), container: NO_CONTAINER };
+      return packedElementResolved(kind);
     }
     throw new UnsupportedError("indexing is only supported on Array, Dictionary and packed arrays", span);
   }
@@ -1308,7 +1355,11 @@ class LowerContext {
       case "PackedFloat32Array":
       case "PackedByteArray":
       case "PackedInt64Array":
-      case "PackedFloat64Array": {
+      case "PackedFloat64Array":
+      case "PackedVector2Array":
+      case "PackedVector3Array":
+      case "PackedVector4Array":
+      case "PackedColorArray": {
         const kind = packedKindOf(name, span);
         if (args.length > 1) {
           throw new UnsupportedError(`${name} takes at most one array argument`, span);
@@ -1316,9 +1367,15 @@ class LowerContext {
         const source = args[0];
         if (source !== undefined) {
           const samePacked = source.type === "packed" && source.container.packedKind === kind;
-          const fromArray = source.type === "array" && packedAcceptsElement(kind, source.container.elementType);
+          const mathKind = packedMathKind(kind);
+          let fromArray = false;
+          if (mathKind !== undefined) {
+            fromArray = source.kind === "mathList" && source.container.mathKind === mathKind;
+          } else {
+            fromArray = source.type === "array" && packedAcceptsElement(kind, source.container.elementType);
+          }
           if (!samePacked && !fromArray) {
-            throw new UnsupportedError(`${name} expects an Array of ${packedElementType(kind)} or another ${name}`, span);
+            throw new UnsupportedError(`${name} expects an Array of ${String(mathKind ?? packedElementType(kind))} or another ${name}`, span);
           }
         }
         return { type: "packed", container: packedContainer(kind) };
@@ -2674,8 +2731,9 @@ class LowerContext {
         throw new UnsupportedError("packed type is missing its kind", span);
       }
       const elementType = packedElementType(kind);
+      const elementResolved = packedElementResolved(kind);
       const returnsPacked: ResolvedType = { type: "packed", container: packedContainer(kind) };
-      const matchesElement = (argument: IrExpression | undefined): boolean => argument !== undefined && packedAcceptsElement(kind, argument.type);
+      const matchesElement = (argument: IrExpression | undefined): boolean => packedAcceptsArgument(kind, argument);
       const samePackedSource = (argument: IrExpression | undefined): boolean =>
         argument !== undefined && argument.type === "packed" && argument.container.packedKind === kind;
       const expectCount = (count: number): void => {
@@ -2737,7 +2795,7 @@ class LowerContext {
           if (args[0]?.type !== "int") {
             throw new UnsupportedError("packed array get expects one int index", span);
           }
-          return { type: elementType, container: NO_CONTAINER };
+          return elementResolved;
         case "insert":
           expectCount(2);
           if (args[0]?.type !== "int" || !matchesElement(args[1])) {
@@ -3020,8 +3078,50 @@ class LowerContext {
           throw new UnsupportedError("only direct calls are supported", expression.span);
         }
         const name = expression.callee.name;
-        const loweredArgs = expression.args.map((arg) => this.lowerExpression(arg));
         const builtin = GLOBAL_BUILTINS.includes(name);
+        const packedKindForCtor = builtin ? PACKED_TYPE_NAMES[name] : undefined;
+        const packedMathForCtor = packedKindForCtor === undefined ? undefined : packedMathKind(packedKindForCtor);
+        const singleCstArg = expression.args.length === 1 ? expression.args[0] : undefined;
+        let loweredArgs: IrExpression[];
+        if (
+          packedKindForCtor !== undefined &&
+          packedMathForCtor !== undefined &&
+          singleCstArg !== undefined &&
+          singleCstArg.kind === "arrayLiteral"
+        ) {
+          const items = singleCstArg.items.map((item) => this.lowerExpression(item));
+          const firstItem = items[0];
+          if (firstItem === undefined) {
+            loweredArgs = [
+              {
+                kind: "mathList",
+                items,
+                type: "array",
+                container: { elementType: undefined, keyType: undefined, valueType: undefined, mathKind: packedMathForCtor },
+                span: singleCstArg.span,
+              },
+            ];
+          } else {
+            const itemMathKind = firstItem.type === "math" ? firstItem.container.mathKind : undefined;
+            if (
+              itemMathKind === undefined ||
+              !items.every((item) => item.type === "math" && item.container.mathKind === itemMathKind)
+            ) {
+              throw new UnsupportedError(`${name} expects an array of ${packedMathForCtor} values`, singleCstArg.span);
+            }
+            loweredArgs = [
+              {
+                kind: "mathList",
+                items,
+                type: "array",
+                container: { elementType: undefined, keyType: undefined, valueType: undefined, mathKind: itemMathKind },
+                span: singleCstArg.span,
+              },
+            ];
+          }
+        } else {
+          loweredArgs = expression.args.map((arg) => this.lowerExpression(arg));
+        }
         const signature = this.signatures.get(name);
         if (!builtin && signature === undefined) {
           throw new UnsupportedError(`unknown function '${name}'`, expression.span);

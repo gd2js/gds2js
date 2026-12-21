@@ -21,6 +21,10 @@ const PACKED_CLASS_NAMES: Readonly<Record<string, string>> = {
   byte: "GdPackedByteArray",
   int64: "GdPackedInt64Array",
   float64: "GdPackedFloat64Array",
+  vector2: "GdPackedVector2Array",
+  vector3: "GdPackedVector3Array",
+  vector4: "GdPackedVector4Array",
+  color: "GdPackedColorArray",
 };
 
 const PACKED_TYPE_CODES: Readonly<Record<string, number>> = {
@@ -30,6 +34,10 @@ const PACKED_TYPE_CODES: Readonly<Record<string, number>> = {
   byte: 29,
   int64: 31,
   float64: 33,
+  vector2: 35,
+  vector3: 36,
+  color: 37,
+  vector4: 38,
 };
 
 const MATH_CLASS_NAMES: Readonly<Record<string, string>> = {
@@ -614,11 +622,18 @@ function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call" }>): s
     case "PackedFloat32Array":
     case "PackedByteArray":
     case "PackedInt64Array":
-    case "PackedFloat64Array": {
+    case "PackedFloat64Array":
+    case "PackedVector2Array":
+    case "PackedVector3Array":
+    case "PackedVector4Array":
+    case "PackedColorArray": {
       const className = packedClass(expression.container.packedKind);
       const source = args[0];
       if (source === undefined) {
         return `new ${className}()`;
+      }
+      if (source.kind === "mathList") {
+        return `new ${className}([${source.items.map(emitExpression).join(", ")}])`;
       }
       if (source.type === "array") {
         return `new ${className}(gdArrayValues(${emitExpression(source)}))`;
@@ -1243,6 +1258,8 @@ function emitExpression(expression: IrExpression): string {
       return expression.builtin ? emitBuiltinCall(expression) : `${expression.callee}(host${expression.args.length === 0 ? "" : `, ${expression.args.map(emitExpression).join(", ")}`})`;
     case "arrayLiteral":
       return `new GdArray([${expression.items.map(emitExpression).join(", ")}], "${elementKind(expression.container.elementType)}")`;
+    case "mathList":
+      return `[${expression.items.map(emitExpression).join(", ")}]`;
     case "dictLiteral": {
       const entries = expression.entries.map((entry) => `[${emitExpression(entry.key)}, ${emitExpression(entry.value)}]`).join(", ");
       return `new GdDict([${entries}], "${elementKind(expression.container.valueType)}")`;
@@ -1751,8 +1768,12 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
           case "PackedByteArray":
           case "PackedInt64Array":
           case "PackedFloat64Array":
+          case "PackedVector2Array":
+          case "PackedVector3Array":
+          case "PackedVector4Array":
+          case "PackedColorArray":
             sets.containerValues.add(packedClass(expression.container.packedKind));
-            if (expression.args[0]?.type === "array") {
+            if (expression.args[0]?.type === "array" && expression.args[0]?.kind !== "mathList") {
               sets.containerValues.add("gdArrayValues");
             }
             break;
@@ -1761,6 +1782,11 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
       break;
     case "arrayLiteral":
       sets.containerValues.add("GdArray");
+      for (const item of expression.items) {
+        collectExpressionHelpers(item, sets);
+      }
+      break;
+    case "mathList":
       for (const item of expression.items) {
         collectExpressionHelpers(item, sets);
       }

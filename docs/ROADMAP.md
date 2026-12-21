@@ -32,6 +32,7 @@
 | P15 | 遗留补齐 | `PackedInt64Array` / `PackedFloat64Array`、String / Array / Dictionary 遗留方法 | 逐字节 golden；RNG 固定 seed；白名单外 `UnsupportedError` |
 | P16 | 数学值类型补齐 | `Vector4` / `Vector4i` 核心 | 逐字节 golden；值拷贝；白名单外 `UnsupportedError` |
 | P17 | 数学值类型补齐 | `Plane` / `Quaternion` 核心 | 逐字节 golden；float32 精度；白名单外 `UnsupportedError` |
+| P18 | Packed 数组补齐 | `PackedVector2Array` / `PackedVector3Array` / `PackedVector4Array` / `PackedColorArray` | 逐字节 golden；元素值语义；白名单外 `UnsupportedError` |
 
 ## 2. 各阶段任务
 
@@ -160,10 +161,11 @@ P0–P6 全部完成并逐阶段过门：
 | P15 | `ed88750`（主仓）/ `3fe0b5b`（标准库） | `docs/P15-REPORT.md` |
 | P16 | `d4f2352`（主仓）/ `bff1fb5`（标准库） | `docs/P16-REPORT.md` |
 | P17 | `07ad1f7`（主仓）/ `a59ff7b`（标准库） | `docs/P17-REPORT.md` |
+| P18 | `PENDING`（主仓）/ `PENDING`（标准库） | `docs/P18-REPORT.md` |
 
 P0–P6 完成时读数：35/35 golden 逐字节通过，47/47 测试通过，Node / web bundle / native 三形态逐字节一致 35/35，`tsc --strict` 与 `scriptc coverage --fail-on=blockers` 均为 exit 0。
 
-当前读数（P0–P17 全部完成）：79/79 golden 逐字节通过，271/271 主仓测试通过，74/74 标准库测试通过，三形态一致 79/79，`pnpm verify` 报阶段 P17，dynamic ledger 79 行 / dynamic tier 416 / blocker 0。白名单证据见 `docs/SUPPORTED.md`，dynamic layer / dynamic slots 逐项台账见 `docs/DYNAMIC-LEDGER.md`。
+当前读数（P0–P18 全部完成）：81/81 golden 逐字节通过，285/285 主仓测试通过，76/76 标准库测试通过，三形态一致 81/81，`pnpm verify` 报阶段 P18，dynamic ledger 81 行 / dynamic tier 426 / blocker 0。白名单证据见 `docs/SUPPORTED.md`，dynamic layer / dynamic slots 逐项台账见 `docs/DYNAMIC-LEDGER.md`。
 
 ## 8. P7 扩展：确定性数值内建函数
 
@@ -310,6 +312,17 @@ P16 报告见 `docs/P16-REPORT.md`。**P0–P16 全部阶段完成**；后续候
 
 P17 报告见 `docs/P17-REPORT.md`。**P0–P17 全部阶段完成**；后续候选（`Vector4` float 标量变体与高阶方法、`Plane`/`Quaternion` 其余方法与常量、其余 Packed 类型、Variant 序列化、哈希、`String.format`、`rand_from_seed` 等）仍登记在 `docs/STDLIB-SCOPE.md`。
 
-## 19. 后续标准库范围
+## 19. P18 PackedVector / PackedColor 数组（完成）
 
-Godot 标准库候选面、Tier 分层、准入检查单与 P10–P17 清单见 `docs/STDLIB-SCOPE.md`；其中 P10–P17 已全部完成。原则是先纯函数/纯值，再字符串与容器扩展，再宿主 API 扩展；引擎相关 API 继续永久拒绝。
+按 `docs/STDLIB-SCOPE.md` 第 10 节的 P18 清单推进，全部完成：
+
+| 批次 | 内容 | 状态 | golden |
+| --- | --- | --- | --- |
+| P18a | `PackedVector2Array` / `PackedVector3Array` 全方法面（标准 packed 方法 + `to_byte_array`） | 完成 | `p18_packed_vec` |
+| P18b | `PackedVector4Array` / `PackedColorArray` 全方法面 | 完成 | `p18_packed_vec4_color` |
+
+P18 报告见 `docs/P18-REPORT.md`。**P0–P18 全部阶段完成**；Godot 的 10 个 Packed 数组类型已全部纳入。后续候选（`Vector4` float 标量变体与高阶方法、`Plane`/`Quaternion` 其余方法与常量、Variant 序列化、哈希、`String.format`、`rand_from_seed`、`JSON.get_error_*` 等）仍登记在 `docs/STDLIB-SCOPE.md`。
+
+## 20. 后续标准库范围
+
+Godot 标准库候选面、Tier 分层、准入检查单与 P10–P18 清单见 `docs/STDLIB-SCOPE.md`；其中 P10–P18 已全部完成。原则是先纯函数/纯值，再字符串与容器扩展，再宿主 API 扩展；引擎相关 API 继续永久拒绝。

@@ -1,0 +1,17 @@
+{
+  "id": "p18_packed_vec",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "PackedVector2Array",
+    "PackedVector3Array",
+    "constructors",
+    "all standard packed array methods",
+    "to_byte_array",
+    "sort/bsearch lexicographic",
+    "value elements",
+    "reference semantics"
+  ]
+}

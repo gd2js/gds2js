@@ -8,6 +8,7 @@ function packedElementAllows(kind: string, type: string | undefined): boolean {
 }
 
 function packedSourceAllowed(kind: string, source: IrExpression): boolean {
+  if (source.kind === "mathList") return source.container.mathKind !== undefined && source.container.mathKind === kind;
   if (source.type === "array") return packedElementAllows(kind, source.container.elementType);
   if (source.type === "packed") return source.container.packedKind === kind;
   return false;
@@ -23,6 +24,7 @@ function checkExpression(expression: IrExpression, program: IrProgram): void {
     case "variableRef":
       return;
     case "arrayLiteral":
+    case "mathList":
       for (const item of expression.items) {
         checkExpression(item, program);
       }
@@ -765,7 +767,11 @@ function checkExpression(expression: IrExpression, program: IrProgram): void {
           case "PackedFloat32Array":
           case "PackedByteArray":
           case "PackedInt64Array":
-          case "PackedFloat64Array": {
+          case "PackedFloat64Array":
+          case "PackedVector2Array":
+          case "PackedVector3Array":
+          case "PackedVector4Array":
+          case "PackedColorArray": {
             const kind = PACKED_TYPE_NAMES[expression.callee];
             if (kind === undefined) {
               throw new UnsupportedError(`unknown packed array type '${expression.callee}'`, expression.span);
