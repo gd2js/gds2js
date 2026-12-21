@@ -37,6 +37,8 @@ const MATH_CLASS_NAMES: Readonly<Record<string, string>> = {
   vector2i: "GdVector2i",
   vector3: "GdVector3",
   vector3i: "GdVector3i",
+  vector4: "GdVector4",
+  vector4i: "GdVector4i",
   rect2: "GdRect2",
   rect2i: "GdRect2i",
   color: "GdColor",
@@ -47,6 +49,8 @@ const MATH_TYPE_CODES: Readonly<Record<string, number>> = {
   vector2i: 6,
   vector3: 9,
   vector3i: 10,
+  vector4: 12,
+  vector4i: 13,
   rect2: 7,
   rect2i: 8,
   color: 20,
@@ -590,6 +594,8 @@ function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call" }>): s
     case "Vector2i":
     case "Vector3":
     case "Vector3i":
+    case "Vector4":
+    case "Vector4i":
     case "Rect2":
     case "Rect2i":
     case "Color": {
@@ -1146,7 +1152,7 @@ function emitMathBinary(expression: Extract<IrExpression, { kind: "binary" }>): 
       const mathSide = leftMath ? left : right;
       const scalarSide = leftMath ? right : left;
       const scalarType = leftMath ? expression.right.type : expression.left.type;
-      if (kind === "vector2i" || kind === "vector3i") {
+      if (kind === "vector2i" || kind === "vector3i" || kind === "vector4i") {
         return scalarType === "int" ? `${mathSide}.scaleInt(${scalarSide})` : `${mathSide}.scaleFloat(${scalarSide})`;
       }
       return `${mathSide}.scale(${scalarSide})`;
@@ -1158,7 +1164,7 @@ function emitMathBinary(expression: Extract<IrExpression, { kind: "binary" }>): 
       if (!leftMath) {
         throw new UnsupportedError("scalar division by a math value is unsupported", expression.span);
       }
-      if (kind === "vector2i" || kind === "vector3i") {
+      if (kind === "vector2i" || kind === "vector3i" || kind === "vector4i") {
         return expression.right.type === "int" ? `${left}.divInt(${right})` : `${left}.divFloat(${right})`;
       }
       return `${left}.divScalar(${right})`;
@@ -1697,6 +1703,8 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
           case "Vector2i":
           case "Vector3":
           case "Vector3i":
+          case "Vector4":
+          case "Vector4i":
           case "Rect2":
           case "Rect2i":
           case "Color":

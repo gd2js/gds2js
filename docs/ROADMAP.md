@@ -30,6 +30,7 @@
 | P13 | Packed 数组与数学值类型 | Packed 数组、`PackedByteArray` 编解码、`Vector` / `Rect` / `Color` | 每类值类型可构造、打印、核心运算；golden 逐字节通过 |
 | P14 | 宿主 API 扩展 | `FileAccess` / `DirAccess` / `OS` / `Time` 扩展与 `HostConfig` 注入 | 注入值 golden；三适配器一致；关闭能力位错误可见 |
 | P15 | 遗留补齐 | `PackedInt64Array` / `PackedFloat64Array`、String / Array / Dictionary 遗留方法 | 逐字节 golden；RNG 固定 seed；白名单外 `UnsupportedError` |
+| P16 | 数学值类型补齐 | `Vector4` / `Vector4i` 核心 | 逐字节 golden；值拷贝；白名单外 `UnsupportedError` |
 
 ## 2. 各阶段任务
 
@@ -156,10 +157,11 @@ P0–P6 全部完成并逐阶段过门：
 | P13 | `87ea5f5`、`6d89678`（主仓）/ `2612034`、`771e5d3`（标准库） | `docs/P13-REPORT.md` |
 | P14 | `06a677d`（主仓）/ `8e48b84`（标准库） | `docs/P14-REPORT.md` |
 | P15 | `ed88750`（主仓）/ `3fe0b5b`（标准库） | `docs/P15-REPORT.md` |
+| P16 | `PENDING`（主仓）/ `PENDING`（标准库） | `docs/P16-REPORT.md` |
 
 P0–P6 完成时读数：35/35 golden 逐字节通过，47/47 测试通过，Node / web bundle / native 三形态逐字节一致 35/35，`tsc --strict` 与 `scriptc coverage --fail-on=blockers` 均为 exit 0。
 
-当前读数（P0–P15 全部完成）：75/75 golden 逐字节通过，236/236 主仓测试通过，71/71 标准库测试通过，三形态一致 75/75，`pnpm verify` 报阶段 P15，dynamic ledger 75 行 / dynamic tier 384 / blocker 0。白名单证据见 `docs/SUPPORTED.md`，dynamic layer / dynamic slots 逐项台账见 `docs/DYNAMIC-LEDGER.md`。
+当前读数（P0–P16 全部完成）：77/77 golden 逐字节通过，247/247 主仓测试通过，72/72 标准库测试通过，三形态一致 77/77，`pnpm verify` 报阶段 P16，dynamic ledger 77 行 / dynamic tier 408 / blocker 0。白名单证据见 `docs/SUPPORTED.md`，dynamic layer / dynamic slots 逐项台账见 `docs/DYNAMIC-LEDGER.md`。
 
 ## 8. P7 扩展：确定性数值内建函数
 
@@ -284,6 +286,17 @@ P14 报告见 `docs/P14-REPORT.md`。P14 退出条件与批次清单以 `docs/ST
 
 P15 报告见 `docs/P15-REPORT.md`。**P0–P15 全部阶段完成**；后续候选（`Vector4`/`Plane`/`Quaternion`、Variant 序列化、哈希、`String.format`、`rand_from_seed` 等）仍登记在 `docs/STDLIB-SCOPE.md`。
 
-## 17. 后续标准库范围
+## 17. P16 Vector4 / Vector4i 核心（完成）
 
-Godot 标准库候选面、Tier 分层、准入检查单与 P10–P15 清单见 `docs/STDLIB-SCOPE.md`；其中 P10–P15 已全部完成。原则是先纯函数/纯值，再字符串与容器扩展，再宿主 API 扩展；引擎相关 API 继续永久拒绝。
+按 `docs/STDLIB-SCOPE.md` 第 10 节的 P16 清单推进，全部完成：
+
+| 批次 | 内容 | 状态 | golden |
+| --- | --- | --- | --- |
+| P16a | `Vector4` 核心（构造、字段、算术、比较、`abs`/`clamp`/`max`/`min`/`sign`/`snapped`/长度/距离/轴索引） | 完成 | `p16_vector4_core` |
+| P16b | `Vector4i` 核心（同上 + `clampi`/`maxi`/`mini`/`snappedi`；float 标量运算返回 `Vector4`） | 完成 | `p16_vector4i_core` |
+
+P16 报告见 `docs/P16-REPORT.md`。**P0–P16 全部阶段完成**；后续候选（`Plane`/`Quaternion`、`Vector4` 的 float 标量变体与高阶方法、其余 Packed 类型、Variant 序列化、哈希、`String.format`、`rand_from_seed` 等）仍登记在 `docs/STDLIB-SCOPE.md`。
+
+## 18. 后续标准库范围
+
+Godot 标准库候选面、Tier 分层、准入检查单与 P10–P16 清单见 `docs/STDLIB-SCOPE.md`；其中 P10–P16 已全部完成。原则是先纯函数/纯值，再字符串与容器扩展，再宿主 API 扩展；引擎相关 API 继续永久拒绝。

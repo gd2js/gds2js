@@ -11,7 +11,7 @@ import type {
 } from "@gds2js/parser";
 
 export type IrPackedKind = "string" | "int32" | "float32" | "byte" | "int64" | "float64";
-export type IrMathKind = "vector2" | "vector2i" | "vector3" | "vector3i" | "rect2" | "rect2i" | "color";
+export type IrMathKind = "vector2" | "vector2i" | "vector3" | "vector3i" | "vector4" | "vector4i" | "rect2" | "rect2i" | "color";
 
 export type IrType =
   | "int"
@@ -461,6 +461,8 @@ export const GLOBAL_BUILTINS: readonly string[] = [
   "Vector2i",
   "Vector3",
   "Vector3i",
+  "Vector4",
+  "Vector4i",
   "Rect2",
   "Rect2i",
   "Color",
@@ -482,6 +484,8 @@ export const MATH_TYPE_NAMES: Readonly<Record<string, IrMathKind>> = {
   Vector2i: "vector2i",
   Vector3: "vector3",
   Vector3i: "vector3i",
+  Vector4: "vector4",
+  Vector4i: "vector4i",
   Rect2: "rect2",
   Rect2i: "rect2i",
   Color: "color",
@@ -593,6 +597,20 @@ function mathFields(kind: IrMathKind): Readonly<Record<string, MathField>> {
         y: { type: "int", container: NO_CONTAINER },
         z: { type: "int", container: NO_CONTAINER },
       };
+    case "vector4":
+      return {
+        x: { type: "float", container: NO_CONTAINER },
+        y: { type: "float", container: NO_CONTAINER },
+        z: { type: "float", container: NO_CONTAINER },
+        w: { type: "float", container: NO_CONTAINER },
+      };
+    case "vector4i":
+      return {
+        x: { type: "int", container: NO_CONTAINER },
+        y: { type: "int", container: NO_CONTAINER },
+        z: { type: "int", container: NO_CONTAINER },
+        w: { type: "int", container: NO_CONTAINER },
+      };
     case "rect2":
       return {
         position: { type: "math", container: mathContainer("vector2") },
@@ -616,11 +634,11 @@ function mathFields(kind: IrMathKind): Readonly<Record<string, MathField>> {
 }
 
 function isIntegerMathKind(kind: IrMathKind): boolean {
-  return kind === "vector2i" || kind === "vector3i";
+  return kind === "vector2i" || kind === "vector3i" || kind === "vector4i";
 }
 
 function isVectorMathKind(kind: IrMathKind): boolean {
-  return kind === "vector2" || kind === "vector2i" || kind === "vector3" || kind === "vector3i";
+  return kind === "vector2" || kind === "vector2i" || kind === "vector3" || kind === "vector3i" || kind === "vector4" || kind === "vector4i";
 }
 
 function isRectMathKind(kind: IrMathKind): boolean {
@@ -801,6 +819,8 @@ class LowerContext {
       case "Vector2i":
       case "Vector3":
       case "Vector3i":
+      case "Vector4":
+      case "Vector4i":
       case "Rect2":
       case "Rect2i":
       case "Color": {
@@ -902,6 +922,9 @@ class LowerContext {
       }
       if (leftKind === "vector3i") {
         return { type: "math", container: mathContainer("vector3") };
+      }
+      if (leftKind === "vector4i") {
+        return { type: "math", container: mathContainer("vector4") };
       }
     }
     return { type: "math", container: mathContainer(leftKind) };
@@ -1092,6 +1115,28 @@ class LowerContext {
           return { type: "math", container: mathContainer(kind) };
         }
         throw new UnsupportedError(`${name} takes zero, one or ${String(arity)} arguments`, span);
+      }
+      case "Vector4":
+      case "Vector4i": {
+        const kind = mathKindOf(name, span);
+        const result: ResolvedType = { type: "math", container: mathContainer(kind) };
+        if (args.length === 0) {
+          return result;
+        }
+        if (args.length === 1) {
+          const sourceKind = args[0]?.type === "math" ? args[0].container.mathKind : undefined;
+          if (sourceKind !== "vector4" && sourceKind !== "vector4i") {
+            throw new UnsupportedError(`${name} expects a Vector4 or Vector4i argument`, span);
+          }
+          return result;
+        }
+        if (args.length === 4) {
+          if (args.some((argument) => !isNumeric(argument.type))) {
+            throw new UnsupportedError(`${name} expects four numeric arguments`, span);
+          }
+          return result;
+        }
+        throw new UnsupportedError(`${name} takes zero, one or four arguments`, span);
       }
       case "Rect2":
       case "Rect2i": {

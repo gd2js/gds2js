@@ -215,6 +215,16 @@ describe("unsupported inputs", () => {
     ["Dictionary.recursive_equal missing count", "var d: Dictionary[String, int] = {\"a\": 1}\nprint(d.recursive_equal(d))\n"],
     ["Dictionary.recursive_equal non-int count", "var d: Dictionary[String, int] = {\"a\": 1}\nprint(d.recursive_equal(d, \"x\"))\n"],
     ["Dictionary.duplicate_deep non-int", "var d: Dictionary[String, int] = {\"a\": 1}\nprint(d.duplicate_deep(\"x\"))\n"],
+    ["Vector4 too few numeric args", "print(Vector4(1.0, 2.0))\n"],
+    ["Vector4 wrong single arg", "print(Vector4(Vector2(1.0, 2.0)))\n"],
+    ["Vector4 string channel", "print(Vector4(1.0, 2.0, 3.0, \"x\"))\n"],
+    ["Vector4i wrong single arg", "print(Vector4i(Vector2i(1, 2)))\n"],
+    ["Vector4 mixed add", "var a := Vector4()\nvar b := Vector4i()\nprint(a + b)\n"],
+    ["Vector4 mixed mul", "var a := Vector4()\nvar b := Vector4i()\nprint(a * b)\n"],
+    ["Vector4i clampi float", "var b := Vector4i()\nprint(b.clampi(0.0, 2.0))\n"],
+    ["Vector4 unknown method", "var a := Vector4()\nprint(a.ceil())\n"],
+    ["Vector4i unknown method", "var b := Vector4i()\nprint(b.distance_to(\"x\"))\n"],
+    ["Vector4 field wrong type", "var a := Vector4()\na.x = \"x\"\n"],
     ["Vector2 mixed with Vector2i", "var v := Vector2(1.0, 2.0)\nvar i := Vector2i(1, 2)\nprint(v + i)\n"],
     ["Vector2 scalar addition", "var v := Vector2(1.0, 2.0)\nprint(v + 1.0)\n"],
     ["scalar divided by Vector2", "var v := Vector2(1.0, 2.0)\nprint(1.0 / v)\n"],
@@ -587,6 +597,24 @@ describe("P15 stdlib leftover slices", () => {
     expect(source).toContain("d.merged(d, true)");
     expect(source).toContain("d.recursiveEqual(d, 3)");
     expect(source).toContain("d.duplicateDeep()");
+  });
+});
+
+describe("P16 Vector4 slices", () => {
+  it("compiles Vector4 and Vector4i", () => {
+    const source = compileGd(
+      'var a := Vector4(1.0, 2.0, 3.0, 4.0)\nvar b := Vector4i(1, 2, 3, 4)\nprint(a.x, a.w, a.length(), a.max_axis_index(), b.w, b.clampi(0, 2), typeof(a), typeof(b))\nprint(Vector4(b), Vector4i(a))\na.w = 9.0\nb.y = 5\nprint(a + Vector4(1.0, 1.0, 1.0, 1.0), b * 2, b * 2.0, -b)\n',
+    );
+    expect(source).toContain("new GdVector4(1.0, 2.0, 3.0, 4.0)");
+    expect(source).toContain("new GdVector4i(1, 2, 3, 4)");
+    expect(source).toContain("a.length()");
+    expect(source).toContain("a.maxAxisIndex()");
+    expect(source).toContain("b.clampi(0, 2)");
+    expect(source).toContain("new GdVector4(b)");
+    expect(source).toContain("new GdVector4i(a)");
+    expect(source).toContain("a.w = gdFloat32(9.0)");
+    expect(source).toContain("b.y = gdInt32(5)");
+    expect(source).toContain("b.scaleFloat(2.0)");
   });
 });
 

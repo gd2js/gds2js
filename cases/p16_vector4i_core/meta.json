@@ -1,0 +1,32 @@
+{
+  "id": "p16_vector4i_core",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "Vector4i",
+    "x/y/z/w fields get/set",
+    "+ - * / unary -",
+    "== != < <= > >=",
+    "abs",
+    "clampi",
+    "clamp",
+    "distance_squared_to",
+    "distance_to",
+    "length",
+    "length_squared",
+    "max",
+    "maxi",
+    "max_axis_index",
+    "min",
+    "mini",
+    "min_axis_index",
+    "sign",
+    "snapped",
+    "snappedi",
+    "typeof",
+    "str",
+    "value copy semantics"
+  ]
+}

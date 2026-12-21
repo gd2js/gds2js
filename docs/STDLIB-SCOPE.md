@@ -30,7 +30,7 @@ gd2js 不是 Godot 引擎的替代运行时。只纳入满足下列条件的能�
 
 ## 3. 当前已支持面
 
-当前白名单见 `docs/SUPPORTED.md`，共 75 条 golden。已经覆盖：
+当前白名单见 `docs/SUPPORTED.md`，共 77 条 golden。已经覆盖：
 
 - 基础语法、类型、容器、类、enum、lambda、跨文件静态依赖
 - 全局函数：`print` / `assert` / `range` / `str` / `int` / `float` / `typeof`
@@ -41,6 +41,7 @@ gd2js 不是 Godot 引擎的替代运行时。只纳入满足下列条件的能�
 - P14a–P14e（P14 完成）：FileAccess 扩展、DirAccess 实例句柄、OS 信息（HostConfig 注入）、Time 纯转换与系统时钟
 - P13a–P13g（P13 完成）：`PackedStringArray` / `PackedInt32Array` / `PackedFloat32Array` 全方法面；`PackedByteArray` 方法面与编解码；`Vector2` / `Vector2i` / `Vector3` / `Vector3i` 核心；`Rect2` / `Rect2i` 核心；`Color` 核心与静态工厂
 - P15a–P15d（P15 完成）：`PackedInt64Array` / `PackedFloat64Array` 全方法面；String `join` / `split_floats` / `hex_decode` / `to_utf8_buffer` / `uri_encode` / `uri_decode`；Array `bsearch` / `bsearch_custom` / `sort_custom` / `pick_random` / `shuffle`；Dictionary `get_or_add` / `merged` / `recursive_equal` / `duplicate_deep`
+- P16a–P16b（P16 完成）：`Vector4` / `Vector4i` 核心（构造、字段、算术、比较、`abs`/`clamp`/`clampi`/`max`/`maxi`/`min`/`mini`/`sign`/`snapped`/`snappedi`/长度/距离/轴索引）
 
 ## 4. Tier 0：优先候选
 
@@ -146,7 +147,7 @@ Godot 4.6.3 `String.xml` 有 116 个方法。优先纳入不依赖区域设置�
 | 类别 | 候选 | 主要风险 |
 | --- | --- | --- |
 | Packed 数组 | `PackedStringArray`、`PackedInt32Array`、`PackedFloat32Array`、`PackedByteArray` | 固定类型语义、二进制编码、与 `Array` 的互操作；**P13 已纳入这四类**；`PackedFloat64Array`、`PackedInt64Array`、`PackedVector*Array`、`PackedColorArray` 未纳入 |
-| 数学值类型 | `Vector2` / `Vector3` / `Vector4`、`Vector2i` / `Vector3i`、`Rect2` / `Rect2i`、`Color` | 方法面大；但不属于场景/Node，可在容器稳定后分期纳入；**P13 已纳入 `Vector2`/`Vector2i`/`Vector3`/`Vector3i`/`Rect2`/`Rect2i`/`Color` 核心**；`Vector4`/`Vector4i`/`Plane`/`Quaternion` 等未纳入 |
+| 数学值类型 | `Vector2` / `Vector3` / `Vector4`、`Vector2i` / `Vector3i`、`Rect2` / `Rect2i`、`Color` | 方法面大；但不属于场景/Node，可在容器稳定后分期纳入；**P13 已纳入 `Vector2`/`Vector2i`/`Vector3`/`Vector3i`/`Rect2`/`Rect2i`/`Color` 核心；P16 已纳入 `Vector4`/`Vector4i` 核心**；`Plane`/`Quaternion` 等未纳入 |
 | Variant 序列化 | `var_to_str` / `str_to_var`、`var_to_bytes` / `bytes_to_var` | Godot 版本敏感、对象引用风险 |
 | 字符串编码 | `uri_encode` / `uri_decode`、`hex_encode` / `hex_decode`、UTF 转换 | 编码细节与错误路径需逐项 golden；String 的 `uri_*`、`hex_decode`、`to_utf8_buffer` 已在 P15 纳入；`md5_*` / `sha_*` / `format` 等仍未纳入 |
 | 哈希 | `hash`、`md5_*`、`sha_*` | 实现细节与输入编码必须钉死 |
@@ -174,6 +175,7 @@ Godot 4.6.3 `String.xml` 有 116 个方法。优先纳入不依赖区域设置�
 | P13 | Packed 数组 + 数学值类型 | 每类最小闭环；与容器互操作明确 |
 | P14 | FileAccess / DirAccess / OS / Time 扩展 | HostConfig 注入确定值；能力位关闭时显式报错 |
 | P15 | 遗留补齐：64 位 Packed 数组、String / Array / Dictionary 遗留方法 | 逐字节 golden；RNG 绑定固定 seed；无静默降级 |
+| P16 | 数学值类型补齐：`Vector4` / `Vector4i` 核心 | 逐字节 golden；值拷贝语义；白名单外 `UnsupportedError` |
 
 P10–P14 已全部完成（报告见 `docs/P10-REPORT.md` 至 `docs/P14-REPORT.md`）；P15 完成后新增 `docs/P15-REPORT.md`。每阶段都必须同步更新 `docs/SUPPORTED.md`、`docs/DYNAMIC-LEDGER.md` 与阶段报告。
 
@@ -191,9 +193,9 @@ P10–P14 已全部完成（报告见 `docs/P10-REPORT.md` 至 `docs/P14-REPORT.
 
 任一项不满足，就不纳入；先抛 `UnsupportedError`。
 
-## 10. P10–P15 具体 API 清单
+## 10. P10–P16 具体 API 清单
 
-以下清单**不包含** `docs/SUPPORTED.md` 已列入的 API；签名以 Godot 4.6.3 内置类参考为准。每组都要先落 golden，再实现。P10–P15 均已全部完成，实际支持面、越界拒绝与差异台账以 `docs/SUPPORTED.md` 及各阶段报告为准。
+以下清单**不包含** `docs/SUPPORTED.md` 已列入的 API；签名以 Godot 4.6.3 内置类参考为准。每组都要先落 golden，再实现。P10–P16 均已全部完成，实际支持面、越界拒绝与差异台账以 `docs/SUPPORTED.md` 及各阶段报告为准。
 
 ### P10：标量数学、常量与随机补充
 
@@ -277,3 +279,12 @@ P14 退出：宿主相关 golden 全部使用注入值；三适配器一致；�
 | P15d（已完成） | Dictionary `get_or_add`、`merged`、`recursive_equal`、`duplicate_deep` | `p15_dict_ext` | typed 字典 `get_or_add` 要求显式默认值；`recursive_equal` 接受 recursion_count |
 
 P15 退出：64 位 packed 与 String / Array / Dictionary 遗留方法逐字节 golden；RNG 固定 seed；三适配器一致；白名单外输入全部 `UnsupportedError`。P15 报告见 `docs/P15-REPORT.md`。
+
+### P16：数学值类型补齐（Vector4 / Vector4i）
+
+| 批次 | API | Golden 用例 | 依赖 / 备注 |
+| --- | --- | --- | --- |
+| P16a（已完成） | `Vector4`：构造、`x`/`y`/`z`/`w` 字段、`+`/`-`/`*`/`/`、一元 `-`、比较、`abs`、`clamp`、`distance_squared_to`、`distance_to`、`length`、`length_squared`、`max`、`max_axis_index`、`min`、`min_axis_index`、`sign`、`snapped` | `p16_vector4_core` | `typeof` 12；打印按 float32 `num_real(…, true)`；`clampf`/`maxf`/`minf`/`snappedf` 与高阶方法留待后续 |
+| P16b（已完成） | `Vector4i`：构造、`x`/`y`/`z`/`w` 字段、`+`/`-`/`*`/`/`、一元 `-`、比较、`abs`、`clamp`、`clampi`、`distance_squared_to`、`distance_to`、`length`、`length_squared`、`max`、`maxi`、`max_axis_index`、`min`、`mini`、`min_axis_index`、`sign`、`snapped`、`snappedi` | `p16_vector4i_core` | `typeof` 13；int32 回绕与安全整数检查；float 标量运算返回 `Vector4` |
+
+P16 退出：`Vector4` / `Vector4i` 核心逐字节 golden；值拷贝语义；三适配器一致；白名单外输入全部 `UnsupportedError`。P16 报告见 `docs/P16-REPORT.md`。

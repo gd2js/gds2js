@@ -177,7 +177,8 @@ function checkExpression(expression: IrExpression, program: IrProgram): void {
                       "merge",
                     ]
                   : expression.object.container.mathKind === "vector2i" ||
-                      expression.object.container.mathKind === "vector3i"
+                      expression.object.container.mathKind === "vector3i" ||
+                      expression.object.container.mathKind === "vector4i"
                   ? [
                       "abs",
                       "clamp",
@@ -657,8 +658,15 @@ function checkExpression(expression: IrExpression, program: IrProgram): void {
           case "Vector2":
           case "Vector2i":
           case "Vector3":
-          case "Vector3i": {
-            const arity = expression.callee === "Vector3" || expression.callee === "Vector3i" ? 3 : 2;
+          case "Vector3i":
+          case "Vector4":
+          case "Vector4i": {
+            const arity =
+              expression.callee === "Vector4" || expression.callee === "Vector4i"
+                ? 4
+                : expression.callee === "Vector3" || expression.callee === "Vector3i"
+                  ? 3
+                  : 2;
             if (expression.args.length !== 0 && expression.args.length !== 1 && expression.args.length !== arity) {
               throw new UnsupportedError(
                 `${expression.callee} takes zero, one or ${String(arity)} arguments`,

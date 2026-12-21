@@ -17,6 +17,7 @@
 | `PackedStringArray` / `PackedInt32Array` / `PackedFloat32Array` / `PackedByteArray` / `PackedInt64Array` / `PackedFloat64Array` 类型标注与构造 | 支持 | `p13_packed_string`、`p13_packed_int32`、`p13_packed_float32`、`p13_packed_byte_basic`、`p15_packed64` |
 | `Vector2` / `Vector2i` 类型标注、构造、`x`/`y` 字段读写、值赋值拷贝 | 支持 | `p13_vector2_core`、`p13_vector2i_core` |
 | `Vector3` / `Vector3i` 类型标注、构造、`x`/`y`/`z` 字段读写、值赋值拷贝 | 支持 | `p13_vector3_core`、`p13_vector3i_core` |
+| `Vector4` / `Vector4i` 类型标注、构造（含互转）、`x`/`y`/`z`/`w` 字段读写、值赋值拷贝 | 支持 | `p16_vector4_core`、`p16_vector4i_core` |
 | `Rect2` / `Rect2i` 类型标注、构造、`position`/`size`/`end`（及分量）读写、值赋值拷贝 | 支持 | `p13_rect2_core`、`p13_rect2i_core` |
 | `Color` 类型标注、构造、`r`/`g`/`b`/`a` 字段读写、值赋值拷贝 | 支持 | `p13_color_core` |
 | 用户类、`class_name`、用户 `extends` 链 | 支持 | `p5_inner_class`、`p5_cross_file` |
@@ -85,7 +86,7 @@
 | PackedByteArray | `hex_encode`、`get_string_from_utf8`、`encode_u8` / `u16` / `u32`、`encode_s8` / `s16` / `s32`、`decode_u8` / `u16` / `u32`、`decode_s8` / `s16` / `s32`、`to_int32_array`、`to_float32_array` | 支持 | `p13_packed_byte_codec` |
 | PackedInt64Array / PackedFloat64Array | 同 P13a 方法面（含 `to_byte_array`：int64 小端 8 字节，float64 小端 IEEE754 8 字节）；下标读写、`+`、`==` / `!=`、`typeof`（31 / 33）、`str` / `print` | 支持 | `p15_packed64` |
 
-## 数学值类型（P13d–P13g）
+## 数学值类型（P13d–P13g、P16）
 
 | 类型 | 方法 / 运算 | 状态 | golden 证据 |
 | --- | --- | --- | --- |
@@ -97,6 +98,10 @@
 | Vector3 | `+` / `-` / `*` / `/`、一元 `-`、`==` / `!=` / `<` / `<=` / `>` / `>=`、`Vector3(x, y, z)` / `Vector3(Vector3)` / `Vector3(Vector3i)`、`x`/`y`/`z` 读写、`typeof`（9）、`str` / `print` | 支持 | `p13_vector3_core` |
 | Vector3i | `abs`、`clamp`、`clampi`、`distance_squared_to`、`distance_to`、`length`、`length_squared`、`max`、`maxi`、`max_axis_index`、`min`、`mini`、`min_axis_index`、`sign`、`snapped`、`snappedi` | 支持 | `p13_vector3i_core` |
 | Vector3i | `+` / `-` / `*` / `/`（同型、int 标量、float 标量转 Vector3）、一元 `-`、`==` / `!=` / `<` / `<=` / `>` / `>=`、`Vector3i(x, y, z)` / `Vector3i(Vector3i)` / `Vector3i(Vector3)`、`x`/`y`/`z` 读写、`typeof`（10）、`str` / `print` | 支持 | `p13_vector3i_core` |
+| Vector4 | `abs`、`clamp`、`distance_squared_to`、`distance_to`、`length`、`length_squared`、`max`、`max_axis_index`、`min`、`min_axis_index`、`sign`、`snapped` | 支持 | `p16_vector4_core` |
+| Vector4 | `+` / `-` / `*` / `/`、一元 `-`、`==` / `!=` / `<` / `<=` / `>` / `>=`、`Vector4(x, y, z, w)` / `Vector4(Vector4)` / `Vector4(Vector4i)`、`x`/`y`/`z`/`w` 读写、`typeof`（12）、`str` / `print` | 支持 | `p16_vector4_core` |
+| Vector4i | `abs`、`clamp`、`clampi`、`distance_squared_to`、`distance_to`、`length`、`length_squared`、`max`、`maxi`、`max_axis_index`、`min`、`mini`、`min_axis_index`、`sign`、`snapped`、`snappedi` | 支持 | `p16_vector4i_core` |
+| Vector4i | `+` / `-` / `*` / `/`（同型、int 标量、float 标量转 Vector4）、一元 `-`、`==` / `!=` / `<` / `<=` / `>` / `>=`、`Vector4i(x, y, z, w)` / `Vector4i(Vector4i)` / `Vector4i(Vector4)`、`x`/`y`/`z`/`w` 读写、`typeof`（13）、`str` / `print` | 支持 | `p16_vector4i_core` |
 | Rect2 | `abs`、`encloses`、`expand`、`get_area`、`get_center`、`grow`、`grow_individual`、`grow_side`、`has_area`、`has_point`、`intersection`、`intersects`、`merge` | 支持 | `p13_rect2_core` |
 | Rect2 | `Rect2()` / `Rect2(x, y, w, h)` / `Rect2(position, size)` / `Rect2(Rect2i)` / `Rect2(Rect2)`、`==` / `!=`、`position`/`size`/`end` 读写与链式分量读写、`typeof`（7）、`str` / `print` | 支持 | `p13_rect2_core` |
 | Rect2i | 同 Rect2 方法集合（`intersects` 仅单参数）；`Rect2i(x, y, w, h)` 接受数值截断、`get_area` 为 int32 回绕 | 支持 | `p13_rect2i_core` |
@@ -180,6 +185,8 @@
 | `Dictionary.get_or_add` 缺少默认值或类型不匹配、`merged` / `recursive_equal` / `duplicate_deep` 参数错误 | `UnsupportedError` | vitest P15 用例 |
 | `String.split_floats` 空分隔符、`PackedInt64Array` 超出安全整数、空数组 `Array.pick_random` | 运行时 `RangeError` | 标准库契约测试 |
 | `String.hex_decode` 非法字符或奇数长度 | 返回 `[]`，不打印 Godot `ERROR` 日志 | `docs/P15-REPORT.md` 第 6 节 |
+| `Vector4` / `Vector4i` 未纳入方法（`clampf`/`maxf`/`minf`/`snappedf`、`normalized`/`dot`、`ceil` 等）与构造/混合运算/字段类型错误 | `UnsupportedError` | vitest P16 用例、`docs/P16-REPORT.md` 第 6 节 |
+| `Vector4i` 平方和超出安全整数、除零 | 运行时 `RangeError` | 标准库契约测试 |
 | 类实例字段赋值（`obj.field = x`） | `UnsupportedError`（仅数学值类型支持成员赋值） | vitest `rejects class field member assignment` |
 | `Vector2i` 除法除数为 0、平方长度超过安全整数范围 | 运行时 `RangeError` | stdlib 契约测试 |
 | Packed 数组装入 `Array` / `Dictionary` / `Variant` | `UnsupportedError` | vitest `rejects packed array stored in Array` / `... boxing into Variant` |
@@ -195,5 +202,5 @@
 | Node | `pnpm gds2js run <input.gd> --host node` | `tools/forms-check.ts` node 列 |
 | Web bundle | `pnpm gds2js export <input.gd> --format web` | `tools/forms-check.ts` web 列、导出目录 `index.html` |
 | Native scriptc | `pnpm gds2js export <input.gd> --format native` | `tools/forms-check.ts` native 列、`coverage.txt` / `build.txt` |
-| 三形态逐字节一致 | `pnpm forms:check` | 75/75 |
-| dynamic layer / dynamic slots | `pnpm ledger:generate` | `docs/DYNAMIC-LEDGER.md`：75 条用例，dynamic tier 384，blocker 0 |
+| 三形态逐字节一致 | `pnpm forms:check` | 77/77 |
+| dynamic layer / dynamic slots | `pnpm ledger:generate` | `docs/DYNAMIC-LEDGER.md`：77 条用例，dynamic tier 408，blocker 0 |
