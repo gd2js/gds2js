@@ -1,0 +1,46 @@
+truetrueres://tmp/p14-res/p14_file_ext/data.txttrue4
+size=11 len=11 pos=0 eof=false err=0
+alpha6false0
+beta11false0
+[]11true18
+seek0:0false18110
+seek6:alpha
+beta
+pos=6
+seek_end:8falseta11false
+at end:11false0
+over:100
+read over:100true18
+utf:77héllo76
+trueres://tmp/p14-res/p14_file_ext/out.txt00
+truetruetrue
+true
+true
+true
+3434
+34
+line1
+
+line'3
+a,"b,c","d""e"
+x;y
+
+
+["line1"]
+[""]
+["line\'3"]
+["a", "b,c", "d\"e"]
+["x;y"]
+[""]
+[""]true18
+["a,b", "c"]
+["say \"hi\"", "x"]
+["plain"]
+["last"]
+[""]true18
+["multi\nline", "x"]
+["next", "row"]
+rw:true1100
+rw after:11110
+hello there11
+true

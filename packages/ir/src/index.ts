@@ -24,6 +24,7 @@ export type IrType =
   | "array"
   | "dict"
   | "file"
+  | "dir"
   | "class"
   | "enum"
   | "callable"
@@ -483,6 +484,16 @@ export const MATH_TYPE_NAMES: Readonly<Record<string, IrMathKind>> = {
 };
 
 export const FILE_MODE_VALUES: Readonly<Record<string, number>> = { READ: 1, WRITE: 2, READ_WRITE: 3 };
+export const OS_SYSTEM_DIR_VALUES: Readonly<Record<string, number>> = {
+  SYSTEM_DIR_DESKTOP: 0,
+  SYSTEM_DIR_DCIM: 1,
+  SYSTEM_DIR_DOCUMENTS: 2,
+  SYSTEM_DIR_DOWNLOADS: 3,
+  SYSTEM_DIR_MOVIES: 4,
+  SYSTEM_DIR_MUSIC: 5,
+  SYSTEM_DIR_PICTURES: 6,
+  SYSTEM_DIR_RINGTONES: 7,
+};
 
 interface Binding {
   readonly slot: number;
@@ -913,7 +924,9 @@ class LowerContext {
         }
         return { type: "bool", container: NO_CONTAINER };
       }
-      const fileNull = (left.type === "file" && right.type === "null") || (left.type === "null" && right.type === "file");
+      const fileNull =
+        ((left.type === "file" || left.type === "dir") && right.type === "null") ||
+        (left.type === "null" && (right.type === "file" || right.type === "dir"));
       const packedComparable = left.type === "packed" && right.type === "packed" && left.container.packedKind === right.container.packedKind;
       const sameTypeComparable = left.type === right.type && (left.type !== "packed" || packedComparable);
       const comparable = (isNumeric(left.type) && isNumeric(right.type)) || sameTypeComparable || fileNull;
@@ -1527,6 +1540,16 @@ class LowerContext {
         throw new UnsupportedError(`${namespace}.${method} expects a String argument`, span);
       }
     };
+    const optionalBool = (index: number): void => {
+      const argument = args[index];
+      if (argument !== undefined && argument.type !== "bool") {
+        throw new UnsupportedError(`${namespace}.${method} expects a bool argument`, span);
+      }
+    };
+    const intDict: ResolvedType = {
+      type: "dict",
+      container: { elementType: undefined, keyType: "string", valueType: "int" },
+    };
     switch (`${namespace}.${method}`) {
       case "FileAccess.open":
         requireCount(2);
@@ -1539,10 +1562,21 @@ class LowerContext {
         requireCount(1);
         requireString();
         return { type: "bool", container: NO_CONTAINER };
+      case "FileAccess.get_size":
+        requireCount(1);
+        requireString();
+        return { type: "int", container: NO_CONTAINER };
       case "DirAccess.get_files_at":
         requireCount(1);
         requireString();
         return { type: "array", container: { elementType: "string", keyType: undefined, valueType: undefined } };
+      case "DirAccess.open":
+        requireCount(1);
+        requireString();
+        return { type: "dir", container: NO_CONTAINER };
+      case "DirAccess.get_open_error":
+        requireCount(0);
+        return { type: "int", container: NO_CONTAINER };
       case "OS.get_name":
         requireCount(0);
         return { type: "string", container: NO_CONTAINER };
@@ -1554,10 +1588,103 @@ class LowerContext {
         requireCount(1);
         requireString();
         return { type: "bool", container: NO_CONTAINER };
-      case "Time.get_ticks_msec":
-      case "Time.get_unix_time_from_system":
+      case "OS.get_version":
+      case "OS.get_version_alias":
+      case "OS.get_locale":
+      case "OS.get_locale_language":
+      case "OS.get_temp_dir":
+      case "OS.get_user_data_dir":
+      case "OS.get_cache_dir":
+      case "OS.get_config_dir":
+        requireCount(0);
+        return { type: "string", container: NO_CONTAINER };
+      case "OS.is_debug_build":
+        requireCount(0);
+        return { type: "bool", container: NO_CONTAINER };
+      case "OS.get_processor_count":
         requireCount(0);
         return { type: "int", container: NO_CONTAINER };
+      case "OS.get_system_dir":
+        if (args.length < 1 || args.length > 2 || args[0]?.type !== "int") {
+          throw new UnsupportedError("OS.get_system_dir expects an int dir and an optional bool", span);
+        }
+        optionalBool(1);
+        return { type: "string", container: NO_CONTAINER };
+      case "OS.has_feature":
+        requireCount(1);
+        requireString();
+        return { type: "bool", container: NO_CONTAINER };
+      case "Time.get_ticks_msec":
+      case "Time.get_ticks_usec":
+        requireCount(0);
+        return { type: "int", container: NO_CONTAINER };
+      case "Time.get_unix_time_from_system":
+        requireCount(0);
+        return { type: "float", container: NO_CONTAINER };
+      case "Time.get_unix_time_from_datetime_dict":
+        requireCount(1);
+        if (
+          args[0]?.type !== "dict" ||
+          args[0].container.keyType !== "string" ||
+          args[0].container.valueType !== "int"
+        ) {
+          throw new UnsupportedError("Time.get_unix_time_from_datetime_dict expects a Dictionary[String, int]", span);
+        }
+        return { type: "int", container: NO_CONTAINER };
+      case "Time.get_datetime_dict_from_unix_time":
+      case "Time.get_date_dict_from_unix_time":
+      case "Time.get_time_dict_from_unix_time":
+        requireCount(1);
+        if (args[0]?.type !== "int") {
+          throw new UnsupportedError(`${namespace}.${method} expects one int argument`, span);
+        }
+        return intDict;
+      case "Time.get_date_string_from_unix_time":
+      case "Time.get_time_string_from_unix_time":
+        requireCount(1);
+        if (args[0]?.type !== "int") {
+          throw new UnsupportedError(`${namespace}.${method} expects one int argument`, span);
+        }
+        return { type: "string", container: NO_CONTAINER };
+      case "Time.get_datetime_string_from_unix_time":
+        if (args.length < 1 || args.length > 2 || args[0]?.type !== "int") {
+          throw new UnsupportedError("Time.get_datetime_string_from_unix_time expects an int and an optional bool", span);
+        }
+        optionalBool(1);
+        return { type: "string", container: NO_CONTAINER };
+      case "Time.get_datetime_dict_from_system":
+        if (args.length > 1) {
+          throw new UnsupportedError("Time.get_datetime_dict_from_system takes an optional bool", span);
+        }
+        optionalBool(0);
+        return intDict;
+      case "Time.get_date_dict_from_system":
+      case "Time.get_time_dict_from_system":
+        if (args.length > 1) {
+          throw new UnsupportedError(`${namespace}.${method} takes an optional bool`, span);
+        }
+        optionalBool(0);
+        return intDict;
+      case "Time.get_date_string_from_system":
+      case "Time.get_time_string_from_system":
+        if (args.length > 1) {
+          throw new UnsupportedError(`${namespace}.${method} takes an optional bool`, span);
+        }
+        optionalBool(0);
+        return { type: "string", container: NO_CONTAINER };
+      case "Time.get_datetime_string_from_system":
+        if (args.length > 2) {
+          throw new UnsupportedError("Time.get_datetime_string_from_system takes up to two bool arguments", span);
+        }
+        optionalBool(0);
+        optionalBool(1);
+        return { type: "string", container: NO_CONTAINER };
+      case "Time.get_time_zone_from_system":
+        requireCount(0);
+        return {
+          type: "dict",
+          container: { elementType: undefined, keyType: "string", valueType: "variant" },
+        };
       case "JSON.stringify": {
         if (args.length < 1 || args.length > 4) {
           throw new UnsupportedError("JSON.stringify expects one to four arguments", span);
@@ -1578,7 +1705,7 @@ class LowerContext {
         requireString();
         return { type: "variant", container: NO_CONTAINER };
       default:
-        throw new UnsupportedError(`static API '${namespace}.${method}' is outside P4`, span);
+        throw new UnsupportedError(`static API '${namespace}.${method}' is outside P14`, span);
     }
   }
 
@@ -2346,6 +2473,7 @@ class LowerContext {
       }
     }
     if (object.type === "file") {
+      const packedString: ResolvedType = { type: "packed", container: packedContainer("string") };
       switch (method) {
         case "get_as_text":
         case "get_line":
@@ -2359,8 +2487,96 @@ class LowerContext {
         case "close":
           if (args.length !== 0) throw new UnsupportedError("FileAccess.close takes no arguments", span);
           return { type: "void", container: NO_CONTAINER };
+        case "get_length":
+        case "get_position":
+        case "get_error":
+          if (args.length !== 0) throw new UnsupportedError(`FileAccess.${method} takes no arguments`, span);
+          return { type: "int", container: NO_CONTAINER };
+        case "is_open":
+        case "eof_reached":
+          if (args.length !== 0) throw new UnsupportedError(`FileAccess.${method} takes no arguments`, span);
+          return { type: "bool", container: NO_CONTAINER };
+        case "flush":
+          if (args.length !== 0) throw new UnsupportedError("FileAccess.flush takes no arguments", span);
+          return { type: "void", container: NO_CONTAINER };
+        case "get_path":
+        case "get_path_absolute":
+          if (args.length !== 0) throw new UnsupportedError(`FileAccess.${method} takes no arguments`, span);
+          return { type: "string", container: NO_CONTAINER };
+        case "seek":
+          if (args.length !== 1 || args[0]?.type !== "int") {
+            throw new UnsupportedError("FileAccess.seek expects one int position", span);
+          }
+          return { type: "void", container: NO_CONTAINER };
+        case "seek_end":
+          if (args.length > 1 || (args[0] !== undefined && args[0].type !== "int")) {
+            throw new UnsupportedError("FileAccess.seek_end expects an optional int position", span);
+          }
+          return { type: "void", container: NO_CONTAINER };
+        case "store_line":
+          if (args.length !== 1 || args[0]?.type !== "string") {
+            throw new UnsupportedError("FileAccess.store_line expects one String argument", span);
+          }
+          return { type: "bool", container: NO_CONTAINER };
+        case "get_csv_line":
+          if (args.length > 1 || (args[0] !== undefined && args[0].type !== "string")) {
+            throw new UnsupportedError("FileAccess.get_csv_line expects an optional String delimiter", span);
+          }
+          return packedString;
+        case "store_csv_line": {
+          const first = args[0];
+          const isPackedString =
+            first !== undefined && first.type === "packed" && first.container.packedKind === "string";
+          if (
+            first === undefined ||
+            !isPackedString ||
+            args.length > 2 ||
+            (args[1] !== undefined && args[1].type !== "string")
+          ) {
+            throw new UnsupportedError("FileAccess.store_csv_line expects a PackedStringArray and an optional String delimiter", span);
+          }
+          return { type: "bool", container: NO_CONTAINER };
+        }
         default:
-          throw new UnsupportedError(`FileAccess method '${method}' is outside P4`, span);
+          throw new UnsupportedError(`FileAccess method '${method}' is outside P4/P14`, span);
+      }
+    }
+    if (object.type === "dir") {
+      const packedString: ResolvedType = { type: "packed", container: packedContainer("string") };
+      const requireOneString = (): void => {
+        if (args.length !== 1 || args[0]?.type !== "string") {
+          throw new UnsupportedError(`DirAccess.${method} expects one String argument`, span);
+        }
+      };
+      switch (method) {
+        case "dir_exists":
+        case "file_exists":
+          requireOneString();
+          return { type: "bool", container: NO_CONTAINER };
+        case "make_dir":
+        case "make_dir_recursive":
+        case "remove":
+          requireOneString();
+          return { type: "int", container: NO_CONTAINER };
+        case "rename":
+          if (args.length !== 2 || args[0]?.type !== "string" || args[1]?.type !== "string") {
+            throw new UnsupportedError("DirAccess.rename expects two String arguments", span);
+          }
+          return { type: "int", container: NO_CONTAINER };
+        case "get_files":
+        case "get_directories":
+          if (args.length !== 0) throw new UnsupportedError(`DirAccess.${method} takes no arguments`, span);
+          return packedString;
+        case "get_current_dir":
+          if (args.length > 1 || (args[0] !== undefined && args[0].type !== "bool")) {
+            throw new UnsupportedError("DirAccess.get_current_dir expects an optional bool", span);
+          }
+          return { type: "string", container: NO_CONTAINER };
+        case "current_is_dir":
+          if (args.length !== 0) throw new UnsupportedError("DirAccess.current_is_dir takes no arguments", span);
+          return { type: "bool", container: NO_CONTAINER };
+        default:
+          throw new UnsupportedError(`DirAccess method '${method}' is outside P14`, span);
       }
     }
     if (object.type === "class") {
@@ -2634,6 +2850,13 @@ class LowerContext {
             const value = FILE_MODE_VALUES[expression.member];
             if (value === undefined) {
               throw new UnsupportedError(`FileAccess.${expression.member} is outside P4`, expression.span);
+            }
+            return { kind: "intLiteral", value, type: "int", container: NO_CONTAINER, span: expression.span };
+          }
+          if (expression.object.name === "OS") {
+            const value = OS_SYSTEM_DIR_VALUES[expression.member];
+            if (value === undefined) {
+              throw new UnsupportedError(`OS.${expression.member} is outside P14`, expression.span);
             }
             return { kind: "intLiteral", value, type: "int", container: NO_CONTAINER, span: expression.span };
           }

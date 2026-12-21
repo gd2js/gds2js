@@ -1,0 +1,22 @@
+{
+  "id": "p14_os_info",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "OS.get_version",
+    "OS.get_version_alias",
+    "OS.is_debug_build",
+    "OS.get_processor_count",
+    "OS.get_locale",
+    "OS.get_locale_language",
+    "OS.get_temp_dir",
+    "OS.get_user_data_dir",
+    "OS.get_system_dir",
+    "OS.get_cache_dir",
+    "OS.get_config_dir",
+    "OS.has_feature",
+    "OS.SYSTEM_DIR_*"
+  ]
+}

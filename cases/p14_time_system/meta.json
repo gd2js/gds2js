@@ -1,0 +1,19 @@
+{
+  "id": "p14_time_system",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "Time.get_date_dict_from_system",
+    "Time.get_time_dict_from_system",
+    "Time.get_datetime_dict_from_system",
+    "Time.get_date_string_from_system",
+    "Time.get_time_string_from_system",
+    "Time.get_datetime_string_from_system",
+    "Time.get_time_zone_from_system",
+    "Time.get_unix_time_from_system",
+    "Time.get_ticks_msec",
+    "Time.get_ticks_usec"
+  ]
+}

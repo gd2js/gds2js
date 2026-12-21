@@ -70,7 +70,7 @@ describe("unsupported inputs", () => {
     ["unknown host namespace", 'print(Node.get_name())\n'],
     ["unknown FileAccess constant", 'var f = FileAccess.open("x", FileAccess.APPEND)\n'],
     ["wrong FileAccess.open arity", 'var f = FileAccess.open("x")\n'],
-    ["unsupported FileAccess method", 'var f = FileAccess.open("x", FileAccess.READ)\nf.get_length()\n'],
+    ["unsupported FileAccess method", 'var f = FileAccess.open("x", FileAccess.READ)\nf.store_var(1)\n'],
     ["wrong OS.get_name arity", 'print(OS.get_name("x"))\n'],
     ["engine base class", 'class_name Bad\nextends Node\nvar x: int = 1\n'],
     ["preload", 'var x = preload("res://x.gd")\n'],
@@ -160,6 +160,35 @@ describe("unsupported inputs", () => {
     ["Color stored in Array", "var c := Color(1, 0, 0)\nprint([c])\n"],
     ["hex literal outside safe range", "print(0x20000000000000)\n"],
     ["hex literal without digits", "print(0x)\n"],
+    ["FileAccess.get_size non-String", "print(FileAccess.get_size(1))\n"],
+    ["FileAccess.seek non-int", 'var f = FileAccess.open("res://x", FileAccess.READ)\nf.seek("1")\n'],
+    ["FileAccess.seek_end non-int", 'var f = FileAccess.open("res://x", FileAccess.READ)\nf.seek_end("1")\n'],
+    ["FileAccess.store_line non-String", 'var f = FileAccess.open("res://x", FileAccess.READ)\nf.store_line(1)\n'],
+    ["FileAccess.get_csv_line non-String", 'var f = FileAccess.open("res://x", FileAccess.READ)\nprint(f.get_csv_line(1))\n'],
+    ["FileAccess.store_csv_line non-packed", 'var f = FileAccess.open("res://x", FileAccess.READ)\nvar a: Array[String] = ["a"]\nf.store_csv_line(a)\n'],
+    ["FileAccess.store_csv_line wrong packed kind", 'var f = FileAccess.open("res://x", FileAccess.READ)\nf.store_csv_line(PackedInt32Array([1]))\n'],
+    ["unknown FileAccess method", 'var f = FileAccess.open("res://x", FileAccess.READ)\nf.get_buffer(1)\n'],
+    ["DirAccess.open non-String", "print(DirAccess.open(1))\n"],
+    ["DirAccess.get_open_error with arg", "print(DirAccess.get_open_error(1))\n"],
+    ["unknown DirAccess method", 'var d = DirAccess.open("res://x")\nd.list_dir_begin()\n'],
+    ["DirAccess.rename wrong arity", 'var d = DirAccess.open("res://x")\nd.rename("a")\n'],
+    ["DirAccess.get_current_dir non-bool", 'var d = DirAccess.open("res://x")\nprint(d.get_current_dir(1))\n'],
+    ["dir method on file handle", 'var f = FileAccess.open("res://x", FileAccess.READ)\nprint(f.dir_exists("a"))\n'],
+    ["file method on dir handle", 'var d = DirAccess.open("res://x")\nprint(d.is_open())\n'],
+    ["OS unknown static", "print(OS.execute(\"x\"))\n"],
+    ["OS.has_feature non-String", "print(OS.has_feature(1))\n"],
+    ["OS.get_system_dir bool", "print(OS.get_system_dir(true))\n"],
+    ["OS unknown constant", "print(OS.UNKNOWN_FEATURE)\n"],
+    ["OS.get_version with arg", "print(OS.get_version(1))\n"],
+    ["unknown OS info method", "print(OS.get_processor_name())\n"],
+    ["Time int method with float", "print(Time.get_datetime_dict_from_unix_time(1.5))\n"],
+    ["Time dict method wrong dict", 'var d: Dictionary[String, String] = {"year": "2024"}\nprint(Time.get_unix_time_from_datetime_dict(d))\n'],
+    ["Time string method bad flag", "print(Time.get_datetime_string_from_unix_time(1, 1))\n"],
+    ["Time system flag non-bool", "print(Time.get_datetime_dict_from_system(1))\n"],
+    ["Time system string bad flag", "print(Time.get_datetime_string_from_system(1, 1))\n"],
+    ["Time timezone with arg", "print(Time.get_time_zone_from_system(1))\n"],
+    ["Time.get_unix_time_from_system with arg", "print(Time.get_unix_time_from_system(1))\n"],
+    ["Time.get_ticks_usec with arg", "print(Time.get_ticks_usec(1))\n"],
     ["Vector2 mixed with Vector2i", "var v := Vector2(1.0, 2.0)\nvar i := Vector2i(1, 2)\nprint(v + i)\n"],
     ["Vector2 scalar addition", "var v := Vector2(1.0, 2.0)\nprint(v + 1.0)\n"],
     ["scalar divided by Vector2", "var v := Vector2(1.0, 2.0)\nprint(1.0 / v)\n"],
@@ -408,6 +437,91 @@ describe("P13g color slices", () => {
     expect(source).toContain(".linearToSrgb()");
     expect(source).toContain(".toHtml()");
     expect(source).toContain(".getLuminance()");
+  });
+});
+
+describe("P14 host api slices", () => {
+  it("compiles extended FileAccess methods", () => {
+    const source = compileGd(
+      'var f = FileAccess.open("res://x.txt", FileAccess.READ)\nprint(f.is_open(), f.get_length(), f.get_position(), f.eof_reached(), f.get_error(), f.get_path(), f.get_path_absolute())\nf.seek(1)\nf.seek_end()\nf.flush()\nprint(f.get_csv_line(), f.get_csv_line(";"), f.store_line("a"), f.store_csv_line(PackedStringArray(["a"]), ";"), FileAccess.get_size("res://x.txt"))\nf.close()\n',
+    );
+    expect(source).toContain("host.fs.isOpen(f)");
+    expect(source).toContain("host.fs.getLength(f)");
+    expect(source).toContain("host.fs.getPosition(f)");
+    expect(source).toContain("host.fs.eofReached(f)");
+    expect(source).toContain("host.fs.getError(f)");
+    expect(source).toContain("host.fs.getPath(f)");
+    expect(source).toContain("host.fs.getPathAbsolute(f)");
+    expect(source).toContain("host.fs.seek(f, 1)");
+    expect(source).toContain("host.fs.seekEnd(f, 0)");
+    expect(source).toContain("host.fs.flush(f)");
+    expect(source).toContain("new GdPackedStringArray(host.fs.readCsvLine(f, \",\"))");
+    expect(source).toContain("host.fs.storeCsvLine(f, new GdPackedStringArray(");
+    expect(source).toContain(".values(), \";\")");
+    expect(source).toContain("host.fs.getSize(");
+    expect(source).toContain("GdPackedStringArray");
+  });
+
+  it("compiles DirAccess handles and directory methods", () => {
+    const source = compileGd(
+      'var d = DirAccess.open("res://dir")\nprint(d != null, DirAccess.get_open_error())\nif d != null:\n\tprint(d.get_current_dir(), d.get_current_dir(false), d.current_is_dir())\n\tprint(d.get_files(), d.get_directories())\n\tprint(d.dir_exists("a"), d.file_exists("a.txt"))\n\tprint(d.make_dir("x"), d.make_dir_recursive("y/z"), d.rename("a", "b"), d.remove("a"))\n',
+    );
+    expect(source).toContain("GdDirHandle");
+    expect(source).toContain("host.fs.openDir(\"res://dir\")");
+    expect(source).toContain("host.fs.getDirOpenError()");
+    expect(source).toContain("host.fs.getCurrentDir(d, true)");
+    expect(source).toContain("host.fs.getCurrentDir(d, false)");
+    expect(source).toContain("host.fs.currentIsDir(d)");
+    expect(source).toContain("new GdPackedStringArray(host.fs.listFiles(d))");
+    expect(source).toContain("new GdPackedStringArray(host.fs.listDirs(d))");
+    expect(source).toContain("host.fs.dirExists(d, \"a\")");
+    expect(source).toContain("host.fs.dirFileExists(d, \"a.txt\")");
+    expect(source).toContain("host.fs.makeDir(d, \"x\")");
+    expect(source).toContain("host.fs.makeDirRecursive(d, \"y/z\")");
+    expect(source).toContain("host.fs.renameEntry(d, \"a\", \"b\")");
+    expect(source).toContain("host.fs.removeEntry(d, \"a\")");
+  });
+
+  it("compiles OS info and feature queries", () => {
+    const source = compileGd(
+      'print(OS.get_version(), OS.get_version_alias(), OS.is_debug_build(), OS.get_processor_count(), OS.get_locale(), OS.get_locale_language())\nprint(OS.get_temp_dir(), OS.get_user_data_dir(), OS.get_cache_dir(), OS.get_config_dir())\nprint(OS.get_system_dir(OS.SYSTEM_DIR_DESKTOP), OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS, false), OS.has_feature("windows"))\n',
+    );
+    expect(source).toContain("host.os.getVersion()");
+    expect(source).toContain("host.os.getVersionAlias()");
+    expect(source).toContain("host.os.isDebugBuild()");
+    expect(source).toContain("host.os.getProcessorCount()");
+    expect(source).toContain("host.os.getLocale()");
+    expect(source).toContain("host.os.getLocaleLanguage()");
+    expect(source).toContain("host.os.getTempDir()");
+    expect(source).toContain("host.os.getUserDataDir()");
+    expect(source).toContain("host.os.getCacheDir()");
+    expect(source).toContain("host.os.getConfigDir()");
+    expect(source).toContain("host.os.getSystemDir(0, true)");
+    expect(source).toContain("host.os.getSystemDir(2, false)");
+    expect(source).toContain('host.os.hasFeature("windows")');
+  });
+
+  it("compiles Time conversions and system clock helpers", () => {
+    const source = compileGd(
+      'var d: Dictionary[String, int] = {"year": 2024, "month": 1, "day": 1}\nprint(Time.get_unix_time_from_datetime_dict(d), Time.get_datetime_dict_from_unix_time(5), Time.get_date_dict_from_unix_time(5), Time.get_time_dict_from_unix_time(5))\nprint(Time.get_date_string_from_unix_time(5), Time.get_time_string_from_unix_time(5), Time.get_datetime_string_from_unix_time(5), Time.get_datetime_string_from_unix_time(5, true))\nprint(Time.get_datetime_dict_from_system(), Time.get_date_dict_from_system(true), Time.get_time_dict_from_system())\nprint(Time.get_date_string_from_system(true), Time.get_time_string_from_system(), Time.get_datetime_string_from_system(false, true))\nprint(Time.get_time_zone_from_system(), Time.get_ticks_usec(), Time.get_unix_time_from_system())\n',
+    );
+    expect(source).toContain("gdTimeUnixFromDatetimeDict(d)");
+    expect(source).toContain("gdTimeDatetimeDictFromUnix(5)");
+    expect(source).toContain("gdTimeDateDictFromUnix(5)");
+    expect(source).toContain("gdTimeTimeDictFromUnix(5)");
+    expect(source).toContain("gdTimeDateStringFromUnix(5)");
+    expect(source).toContain("gdTimeTimeStringFromUnix(5)");
+    expect(source).toContain("gdTimeDatetimeStringFromUnix(5, false)");
+    expect(source).toContain("gdTimeDatetimeStringFromUnix(5, true)");
+    expect(source).toContain("gdTimeDatetimeDictFromSystem(host, false)");
+    expect(source).toContain("gdTimeDateDictFromSystem(host, true)");
+    expect(source).toContain("gdTimeTimeDictFromSystem(host, false)");
+    expect(source).toContain("gdTimeDateStringFromSystem(host, true)");
+    expect(source).toContain("gdTimeTimeStringFromSystem(host, false)");
+    expect(source).toContain("gdTimeDatetimeStringFromSystem(host, false, true)");
+    expect(source).toContain("gdTimeZoneFromSystem(host)");
+    expect(source).toContain("host.os.ticksUsec()");
+    expect(source).toContain("host.os.unixTime()");
   });
 });
 

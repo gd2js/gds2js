@@ -1,0 +1,19 @@
+true0
+res://tmp/p14-res/p14_dir_extres://tmp/p14-res/p14_dir_extfalse
+["Alpha.txt", "beta.txt", "zeta.txt"]["sub"]
+truetruefalse
+truetruefalse
+032true
+20
+00
+["a", "newdir", "sub"]
+0truefalse
+1
+0false
+0false
+000false
+1
+["Alpha.txt", "zeta.txt"]["sub"]
+res://tmp/p14-res/p14_dir_ext/sub["nested.txt"]["deep"]
+truetrue
+true31

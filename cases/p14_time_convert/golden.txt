@@ -1,0 +1,19 @@
+1709209845
+{ "year": 2024, "month": 2, "day": 29, "weekday": 4, "hour": 12, "minute": 30, "second": 45 }
+{ "year": 2024, "month": 2, "day": 29, "weekday": 4 }
+{ "hour": 12, "minute": 30, "second": 45 }
+2024-02-29|12:30:45|2024-02-29T12:30:45|2024-02-29 12:30:45
+0
+1704164400
+86400
+-1
+{ "year": 1970, "month": 1, "day": 1, "weekday": 4, "hour": 0, "minute": 0, "second": 0 }
+{ "year": 1969, "month": 12, "day": 31, "weekday": 3, "hour": 23, "minute": 59, "second": 59 }
+{ "year": 1969, "month": 12, "day": 31, "weekday": 3 }{ "hour": 23, "minute": 59, "second": 59 }
+1969-12-3123:59:59
+{ "year": 2023, "month": 11, "day": 14, "weekday": 2, "hour": 22, "minute": 13, "second": 20 }
+2038-01-1903:14:07
+{ "year": 2100, "month": 1, "day": 1, "weekday": 5, "hour": 0, "minute": 0, "second": 0 }
+{ "year": 2000, "month": 2, "day": 29, "weekday": 2 }
+{ "year": 9999, "month": 12, "day": 31, "weekday": 5, "hour": 23, "minute": 59, "second": 59 }
+951782400

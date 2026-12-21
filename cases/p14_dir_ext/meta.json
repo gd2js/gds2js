@@ -1,0 +1,21 @@
+{
+  "id": "p14_dir_ext",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "DirAccess.open",
+    "dir_exists",
+    "make_dir",
+    "make_dir_recursive",
+    "remove",
+    "rename",
+    "get_files",
+    "get_directories",
+    "get_current_dir",
+    "current_is_dir",
+    "file_exists",
+    "get_open_error"
+  ]
+}

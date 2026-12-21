@@ -1,0 +1,9 @@
+{
+  "files": {
+    "res://tmp/p14-res/p14_dir_ext/Alpha.txt": "a",
+    "res://tmp/p14-res/p14_dir_ext/beta.txt": "b",
+    "res://tmp/p14-res/p14_dir_ext/zeta.txt": "z",
+    "res://tmp/p14-res/p14_dir_ext/sub/nested.txt": "n",
+    "res://tmp/p14-res/p14_dir_ext/sub/deep/leaf.txt": "l"
+  }
+}

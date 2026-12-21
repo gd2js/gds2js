@@ -1,0 +1,9 @@
+{
+  "files": {
+    "res://tmp/p14-res/p14_file_ext/data.txt": "alpha\nbeta\n",
+    "res://tmp/p14-res/p14_file_ext/csv.txt": "\"a,b\",c\n\"say \"\"hi\"\"\",x\nplain\r\nlast",
+    "res://tmp/p14-res/p14_file_ext/quotes.txt": "\"multi\nline\",x\nnext,row\n",
+    "res://tmp/p14-res/p14_file_ext/rw.txt": "hello world",
+    "res://tmp/p14-res/p14_file_ext/utf.txt": "héllo\n"
+  }
+}

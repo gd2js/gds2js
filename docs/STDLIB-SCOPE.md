@@ -250,11 +250,11 @@ P13 退出：每类值类型都能构造、打印、做核心运算；没有引�
 
 | 批次 | API | Golden 用例 | 依赖 / 备注 |
 | --- | --- | --- | --- |
-| P14a | FileAccess `get_size`、`get_length`、`eof_reached`、`seek`、`seek_end`、`get_position`、`flush`、`get_error`、`is_open`、`get_path`、`get_path_absolute`、`store_line`、`get_csv_line`、`store_csv_line` | `p14_file_ext` | 走内存 FS 夹具；压缩/加密/权限 API 拒绝 |
-| P14b | DirAccess `dir_exists`、`make_dir`、`make_dir_recursive`、`remove`、`rename`、`get_files`、`get_directories`、`get_current_dir`、`current_is_dir`、`file_exists`、`get_open_error` | `p14_dir_ext` | 能力位关闭时抛 `HostCapabilityError` |
-| P14c | OS `get_version`、`get_version_alias`、`is_debug_build`、`get_processor_count`、`get_locale`、`get_locale_language`、`get_temp_dir`、`get_user_data_dir`、`get_system_dir`、`get_cache_dir`、`get_config_dir`、`has_feature` | `p14_os_info` | 全部由 `HostConfig` 注入，不读真实主机值参与 golden |
-| P14d | Time 纯转换：`get_unix_time_from_datetime_dict`、`get_datetime_dict_from_unix_time`、`get_date_dict_from_unix_time`、`get_time_dict_from_unix_time`、`get_date_string_from_unix_time`、`get_time_string_from_unix_time`、`get_datetime_string_from_unix_time` | `p14_time_convert` | 不依赖当前时间，可直接 golden |
-| P14e | Time 系统时钟：`get_date_dict_from_system`、`get_time_dict_from_system`、`get_datetime_dict_from_system`、`get_date_string_from_system`、`get_time_string_from_system`、`get_datetime_string_from_system`、`get_time_zone_from_system`、`get_unix_time_from_system`、`get_ticks_msec`、`get_ticks_usec` | `p14_time_system` | 由 `HostConfig` 注入固定 now / ticks / timezone；真实时钟不进 golden |
+| P14a（已完成） | FileAccess `get_size`、`get_length`、`eof_reached`、`seek`、`seek_end`、`get_position`、`flush`、`get_error`、`is_open`、`get_path`、`get_path_absolute`、`store_line`、`get_csv_line`、`store_csv_line` | `p14_file_ext` | 走内存 FS 夹具；压缩/加密/权限 API 拒绝 |
+| P14b（已完成） | DirAccess `dir_exists`、`make_dir`、`make_dir_recursive`、`remove`、`rename`、`get_files`、`get_directories`、`get_current_dir`、`current_is_dir`、`file_exists`、`get_open_error` | `p14_dir_ext` | 能力位关闭时抛 `HostCapabilityError` |
+| P14c（已完成） | OS `get_version`、`get_version_alias`、`is_debug_build`、`get_processor_count`、`get_locale`、`get_locale_language`、`get_temp_dir`、`get_user_data_dir`、`get_system_dir`、`get_cache_dir`、`get_config_dir`、`has_feature` | `p14_os_info` | 全部由 `HostConfig` 注入，不读真实主机值参与 golden |
+| P14d（已完成） | Time 纯转换：`get_unix_time_from_datetime_dict`、`get_datetime_dict_from_unix_time`、`get_date_dict_from_unix_time`、`get_time_dict_from_unix_time`、`get_date_string_from_unix_time`、`get_time_string_from_unix_time`、`get_datetime_string_from_unix_time` | `p14_time_convert` | 不依赖当前时间，可直接 golden |
+| P14e（已完成） | Time 系统时钟：`get_date_dict_from_system`、`get_time_dict_from_system`、`get_datetime_dict_from_system`、`get_date_string_from_system`、`get_time_string_from_system`、`get_datetime_string_from_system`、`get_time_zone_from_system`、`get_unix_time_from_system`、`get_ticks_msec`、`get_ticks_usec` | `p14_time_system` | 由 `HostConfig` 注入固定 now / ticks / timezone；真实时钟不进 golden |
 
 P14 标准库改动：
 
@@ -262,4 +262,4 @@ P14 标准库改动：
 - `FileSystemPort` 扩展 seek / flush / csv / dir 操作。
 - 所有新增能力先在 `test-host` 中做契约测试，再上 golden。
 
-P14 退出：宿主相关 golden 全部使用注入值；三适配器一致；关闭能力位时错误可见。
+P14 退出：宿主相关 golden 全部使用注入值；三适配器一致；关闭能力位时错误可见。P14 报告见 `docs/P14-REPORT.md`，P14 全部完成。

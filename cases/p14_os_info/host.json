@@ -1,0 +1,17 @@
+{
+  "osVersion": "10.0.26300",
+  "osVersionAlias": "11 (build 26300)",
+  "osDebugBuild": true,
+  "processorCount": 12,
+  "locale": "zh_CN",
+  "localeLanguage": "zh",
+  "tempDir": "C:/Users/17835/AppData/Local/Temp",
+  "userDataDir": "C:/Users/17835/AppData/Roaming/Godot/app_userdata/[unnamed project]",
+  "cacheDir": "C:/Users/17835/AppData/Local",
+  "configDir": "C:/Users/17835/AppData/Roaming",
+  "systemDirs": {
+    "0": "C:/Users/17835/Desktop",
+    "2": "C:/Users/17835/Documents"
+  },
+  "features": ["windows", "pc"]
+}

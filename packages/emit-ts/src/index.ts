@@ -91,6 +91,8 @@ function emitType(type: IrType, container: ContainerTypeInfo): string {
       return "GdDict";
     case "file":
       return "GdFileHandle | null";
+    case "dir":
+      return "GdDirHandle | null";
     case "packed":
       return packedClass(container.packedKind);
     case "math":
@@ -191,11 +193,12 @@ function emitValueArgument(expression: IrExpression): string {
     case "math":
       return `${value}.toPrintString()`;
     case "file":
+    case "dir":
     case "class":
     case "enum":
     case "callable":
     case "void":
-      throw new UnsupportedError("cannot print a void, file, class, enum or callable value", expression.span);
+      throw new UnsupportedError("cannot print a void, file, dir, class, enum or callable value", expression.span);
   }
 }
 
@@ -210,6 +213,7 @@ const TYPE_CODES: Record<IrType, number> = {
   array: 28,
   dict: 27,
   file: 0,
+  dir: 0,
   class: 0,
   enum: 0,
   callable: 0,
@@ -640,13 +644,109 @@ function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call" }>): s
       if (path === undefined) throw new UnsupportedError("FileAccess.file_exists is missing its path", expression.span);
       return `host.fs.exists(${emitExpression(path)})`;
     }
+    case "FileAccess.get_size": {
+      const path = args[0];
+      if (path === undefined) throw new UnsupportedError("FileAccess.get_size is missing its path", expression.span);
+      return `host.fs.getSize(${emitExpression(path)})`;
+    }
     case "DirAccess.get_files_at": {
       const path = args[0];
       if (path === undefined) throw new UnsupportedError("DirAccess.get_files_at is missing its path", expression.span);
       return `new GdArray(host.fs.list(${emitExpression(path)}), "String")`;
     }
+    case "DirAccess.open": {
+      const path = args[0];
+      if (path === undefined) throw new UnsupportedError("DirAccess.open is missing its path", expression.span);
+      return `host.fs.openDir(${emitExpression(path)})`;
+    }
+    case "DirAccess.get_open_error":
+      return "host.fs.getDirOpenError()";
     case "OS.get_name":
       return "host.os.getName()";
+    case "OS.get_version":
+      return "host.os.getVersion()";
+    case "OS.get_version_alias":
+      return "host.os.getVersionAlias()";
+    case "OS.is_debug_build":
+      return "host.os.isDebugBuild()";
+    case "OS.get_processor_count":
+      return "host.os.getProcessorCount()";
+    case "OS.get_locale":
+      return "host.os.getLocale()";
+    case "OS.get_locale_language":
+      return "host.os.getLocaleLanguage()";
+    case "OS.get_temp_dir":
+      return "host.os.getTempDir()";
+    case "OS.get_user_data_dir":
+      return "host.os.getUserDataDir()";
+    case "OS.get_cache_dir":
+      return "host.os.getCacheDir()";
+    case "OS.get_config_dir":
+      return "host.os.getConfigDir()";
+    case "OS.get_system_dir": {
+      const dir = args[0];
+      const shared = args[1];
+      if (dir === undefined) throw new UnsupportedError("OS.get_system_dir is missing its dir", expression.span);
+      return `host.os.getSystemDir(${emitExpression(dir)}, ${shared === undefined ? "true" : emitExpression(shared)})`;
+    }
+    case "OS.has_feature": {
+      const tag = args[0];
+      if (tag === undefined) throw new UnsupportedError("OS.has_feature is missing its tag", expression.span);
+      return `host.os.hasFeature(${emitExpression(tag)})`;
+    }
+    case "Time.get_ticks_usec":
+      return "host.os.ticksUsec()";
+    case "Time.get_unix_time_from_datetime_dict":
+    case "Time.get_datetime_dict_from_unix_time":
+    case "Time.get_date_dict_from_unix_time":
+    case "Time.get_time_dict_from_unix_time":
+    case "Time.get_date_string_from_unix_time":
+    case "Time.get_time_string_from_unix_time":
+    case "Time.get_datetime_string_from_unix_time": {
+      const map: Readonly<Record<string, string>> = {
+        "Time.get_unix_time_from_datetime_dict": "gdTimeUnixFromDatetimeDict",
+        "Time.get_datetime_dict_from_unix_time": "gdTimeDatetimeDictFromUnix",
+        "Time.get_date_dict_from_unix_time": "gdTimeDateDictFromUnix",
+        "Time.get_time_dict_from_unix_time": "gdTimeTimeDictFromUnix",
+        "Time.get_date_string_from_unix_time": "gdTimeDateStringFromUnix",
+        "Time.get_time_string_from_unix_time": "gdTimeTimeStringFromUnix",
+        "Time.get_datetime_string_from_unix_time": "gdTimeDatetimeStringFromUnix",
+      };
+      const helper = map[expression.callee];
+      if (helper === undefined) throw new UnsupportedError(`cannot emit ${expression.callee}`, expression.span);
+      if (expression.callee === "Time.get_datetime_string_from_unix_time") {
+        const value = args[0];
+        if (value === undefined) throw new UnsupportedError("Time.get_datetime_string_from_unix_time is missing its time", expression.span);
+        return `${helper}(${emitExpression(value)}, ${args[1] === undefined ? "false" : emitExpression(args[1])})`;
+      }
+      const rendered = args.map(emitExpression);
+      return `${helper}(${rendered.join(", ")})`;
+    }
+    case "Time.get_datetime_dict_from_system":
+    case "Time.get_date_dict_from_system":
+    case "Time.get_time_dict_from_system":
+    case "Time.get_date_string_from_system":
+    case "Time.get_time_string_from_system":
+    case "Time.get_datetime_string_from_system": {
+      const map: Readonly<Record<string, string>> = {
+        "Time.get_datetime_dict_from_system": "gdTimeDatetimeDictFromSystem",
+        "Time.get_date_dict_from_system": "gdTimeDateDictFromSystem",
+        "Time.get_time_dict_from_system": "gdTimeTimeDictFromSystem",
+        "Time.get_date_string_from_system": "gdTimeDateStringFromSystem",
+        "Time.get_time_string_from_system": "gdTimeTimeStringFromSystem",
+        "Time.get_datetime_string_from_system": "gdTimeDatetimeStringFromSystem",
+      };
+      const helper = map[expression.callee];
+      if (helper === undefined) throw new UnsupportedError(`cannot emit ${expression.callee}`, expression.span);
+      const utc = args[0] === undefined ? "false" : emitExpression(args[0]);
+      if (expression.callee === "Time.get_datetime_string_from_system") {
+        const useSpace = args[1] === undefined ? "false" : emitExpression(args[1]);
+        return `${helper}(host, ${utc}, ${useSpace})`;
+      }
+      return `${helper}(host, ${utc})`;
+    }
+    case "Time.get_time_zone_from_system":
+      return "gdTimeZoneFromSystem(host)";
     case "OS.get_environment": {
       const key = args[0];
       if (key === undefined) throw new UnsupportedError("OS.get_environment is missing its key", expression.span);
@@ -922,6 +1022,56 @@ function emitMemberCall(expression: Extract<IrExpression, { kind: "memberCall" }
         return `host.fs.storeString(${object}, ${first})`;
       case "close":
         return `host.fs.close(${object})`;
+      case "get_length":
+        return `host.fs.getLength(${object})`;
+      case "eof_reached":
+        return `host.fs.eofReached(${object})`;
+      case "seek":
+        return `host.fs.seek(${object}, ${first})`;
+      case "seek_end":
+        return `host.fs.seekEnd(${object}, ${args[0] ?? "0"})`;
+      case "get_position":
+        return `host.fs.getPosition(${object})`;
+      case "flush":
+        return `host.fs.flush(${object})`;
+      case "get_error":
+        return `host.fs.getError(${object})`;
+      case "is_open":
+        return `host.fs.isOpen(${object})`;
+      case "get_path":
+        return `host.fs.getPath(${object})`;
+      case "get_path_absolute":
+        return `host.fs.getPathAbsolute(${object})`;
+      case "store_line":
+        return `host.fs.storeLine(${object}, ${first})`;
+      case "get_csv_line":
+        return `new GdPackedStringArray(host.fs.readCsvLine(${object}, ${args[0] ?? '","'}))`;
+      case "store_csv_line":
+        return `host.fs.storeCsvLine(${object}, ${first}.values(), ${args[1] ?? '","'})`;
+    }
+  }
+  if (expression.object.type === "dir") {
+    switch (method) {
+      case "dir_exists":
+        return `host.fs.dirExists(${object}, ${first})`;
+      case "file_exists":
+        return `host.fs.dirFileExists(${object}, ${first})`;
+      case "make_dir":
+        return `host.fs.makeDir(${object}, ${first})`;
+      case "make_dir_recursive":
+        return `host.fs.makeDirRecursive(${object}, ${first})`;
+      case "remove":
+        return `host.fs.removeEntry(${object}, ${first})`;
+      case "rename":
+        return `host.fs.renameEntry(${object}, ${first}, ${second})`;
+      case "get_files":
+        return `new GdPackedStringArray(host.fs.listFiles(${object}))`;
+      case "get_directories":
+        return `new GdPackedStringArray(host.fs.listDirs(${object}))`;
+      case "get_current_dir":
+        return `host.fs.getCurrentDir(${object}, ${args[0] ?? "true"})`;
+      case "current_is_dir":
+        return `host.fs.currentIsDir(${object})`;
     }
   }
   throw new UnsupportedError(`cannot emit method '${method}'`, expression.span);
@@ -1288,6 +1438,9 @@ function addTypeHelpers(type: IrType, container: ContainerTypeInfo, sets: Import
     case "file":
       sets.runtimeTypes.add("GdFileHandle");
       return;
+    case "dir":
+      sets.runtimeTypes.add("GdDirHandle");
+      return;
     case "packed":
       sets.containerTypes.add(packedClass(container.packedKind));
       return;
@@ -1471,6 +1624,42 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
           case "DirAccess.get_files_at":
             sets.containerValues.add("GdArray");
             break;
+          case "Time.get_unix_time_from_datetime_dict":
+          case "Time.get_datetime_dict_from_unix_time":
+          case "Time.get_date_dict_from_unix_time":
+          case "Time.get_time_dict_from_unix_time":
+          case "Time.get_date_string_from_unix_time":
+          case "Time.get_time_string_from_unix_time":
+          case "Time.get_datetime_string_from_unix_time":
+          case "Time.get_datetime_dict_from_system":
+          case "Time.get_date_dict_from_system":
+          case "Time.get_time_dict_from_system":
+          case "Time.get_date_string_from_system":
+          case "Time.get_time_string_from_system":
+          case "Time.get_datetime_string_from_system":
+          case "Time.get_time_zone_from_system": {
+            const timeHelpers: Readonly<Record<string, string>> = {
+              "Time.get_unix_time_from_datetime_dict": "gdTimeUnixFromDatetimeDict",
+              "Time.get_datetime_dict_from_unix_time": "gdTimeDatetimeDictFromUnix",
+              "Time.get_date_dict_from_unix_time": "gdTimeDateDictFromUnix",
+              "Time.get_time_dict_from_unix_time": "gdTimeTimeDictFromUnix",
+              "Time.get_date_string_from_unix_time": "gdTimeDateStringFromUnix",
+              "Time.get_time_string_from_unix_time": "gdTimeTimeStringFromUnix",
+              "Time.get_datetime_string_from_unix_time": "gdTimeDatetimeStringFromUnix",
+              "Time.get_datetime_dict_from_system": "gdTimeDatetimeDictFromSystem",
+              "Time.get_date_dict_from_system": "gdTimeDateDictFromSystem",
+              "Time.get_time_dict_from_system": "gdTimeTimeDictFromSystem",
+              "Time.get_date_string_from_system": "gdTimeDateStringFromSystem",
+              "Time.get_time_string_from_system": "gdTimeTimeStringFromSystem",
+              "Time.get_datetime_string_from_system": "gdTimeDatetimeStringFromSystem",
+              "Time.get_time_zone_from_system": "gdTimeZoneFromSystem",
+            };
+            const helper = timeHelpers[expression.callee];
+            if (helper !== undefined) {
+              sets.containerValues.add(helper);
+            }
+            break;
+          }
           case "JSON.stringify":
             sets.containerValues.add("gdJsonStringify");
             break;
@@ -1573,6 +1762,12 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
       }
       if (expression.object.type === "math") {
         addTypeHelpers(expression.type, expression.container, sets);
+      }
+      if (expression.object.type === "file" && expression.method === "get_csv_line") {
+        sets.containerValues.add("GdPackedStringArray");
+      }
+      if (expression.object.type === "dir" && (expression.method === "get_files" || expression.method === "get_directories")) {
+        sets.containerValues.add("GdPackedStringArray");
       }
       const castMethods: readonly string[] = [
         "front",

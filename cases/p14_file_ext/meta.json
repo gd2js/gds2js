@@ -1,0 +1,23 @@
+{
+  "id": "p14_file_ext",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "FileAccess.get_size",
+    "get_length",
+    "eof_reached",
+    "seek",
+    "seek_end",
+    "get_position",
+    "flush",
+    "get_error",
+    "is_open",
+    "get_path",
+    "get_path_absolute",
+    "store_line",
+    "get_csv_line",
+    "store_csv_line"
+  ]
+}

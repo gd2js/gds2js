@@ -117,7 +117,22 @@ function parseHostConfig(raw: string): HostConfig {
     env?: Record<string, string>;
     osName?: string;
     ticksMsec?: number;
+    ticksUsec?: number;
     unixTime?: number;
+    osVersion?: string;
+    osVersionAlias?: string;
+    osDebugBuild?: boolean;
+    processorCount?: number;
+    locale?: string;
+    localeLanguage?: string;
+    tempDir?: string;
+    userDataDir?: string;
+    cacheDir?: string;
+    configDir?: string;
+    systemDirs?: Record<string, string>;
+    features?: string[];
+    timeZoneBias?: number;
+    timeZoneName?: string;
   } = {};
   if (record.capabilities !== undefined) {
     if (typeof record.capabilities !== "object" || record.capabilities === null) {
@@ -136,11 +151,25 @@ function parseHostConfig(raw: string): HostConfig {
   }
   if (record.files !== undefined) config.files = readStringRecord(record.files, "files");
   if (record.env !== undefined) config.env = readStringRecord(record.env, "env");
-  if (record.osName !== undefined) {
-    if (typeof record.osName !== "string") throw new Error("host.json.osName must be a string");
-    config.osName = record.osName;
+  if (record.systemDirs !== undefined) config.systemDirs = readStringRecord(record.systemDirs, "systemDirs");
+  for (const key of ["osName", "osVersion", "osVersionAlias", "locale", "localeLanguage", "tempDir", "userDataDir", "cacheDir", "configDir", "timeZoneName"] as const) {
+    const value = record[key];
+    if (value !== undefined) {
+      if (typeof value !== "string") throw new Error(`host.json.${key} must be a string`);
+      config[key] = value;
+    }
   }
-  for (const key of ["ticksMsec", "unixTime"] as const) {
+  if (record.osDebugBuild !== undefined) {
+    if (typeof record.osDebugBuild !== "boolean") throw new Error("host.json.osDebugBuild must be a boolean");
+    config.osDebugBuild = record.osDebugBuild;
+  }
+  if (record.features !== undefined) {
+    if (!Array.isArray(record.features) || !record.features.every((item) => typeof item === "string")) {
+      throw new Error("host.json.features must be a string array");
+    }
+    config.features = record.features as string[];
+  }
+  for (const key of ["ticksMsec", "ticksUsec", "unixTime", "processorCount", "timeZoneBias"] as const) {
     const value = record[key];
     if (value !== undefined) {
       if (typeof value !== "number" || !Number.isFinite(value)) {

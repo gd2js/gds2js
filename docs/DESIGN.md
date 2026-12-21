@@ -110,6 +110,7 @@ export interface Host {
 ```
 
 - 适配器：`host-node`（Node 的 fs / os / process 子集）、`host-web`（内存 FS 或嵌入方注入的 OPFS，能力位显式声明）、`host-scriptc`（只使用 scriptc 静态可编译的 Node API 子集）。
+- `FileSystemPort` 覆盖随机读写（字节偏移）、CSV、文件大小/错误码与目录句柄（`GdDirHandle`）；`OsPort` 覆盖环境变量、时钟（`unixTime` / `ticksMsec` / `ticksUsec`）与 `HostConfig` 注入的 OS 信息、时区；所有宿主相关能力通过 `HostConfig` 字段（`files` / `env` / `osVersion` / `locale` / `systemDirs` / `features` / `timeZoneBias` 等）固定，golden 不读取真实机器值。
 - `FileAccess` 与 `OS` 的方法面必须逐项列出并逐项 golden；未列出即不支持。浏览器没有文件系统时不是「降级」，而是由宿主能力位决定可用集合，越界调用抛错。
 - 产物中禁止出现 `import "node:*"`；宿主注入只在入口处完成。
 - scriptc 的模块图在构建期固定、运行时不加载模块（依据：scriptc limitations），因此 `preload` / `load` 不在 v1 范围；未来只能转成静态 import，不能动态求值。

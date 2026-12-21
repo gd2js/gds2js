@@ -111,8 +111,13 @@
 | `DirAccess.get_files_at` | 支持 | `p4_dir_list` |
 | `OS.get_name` | 支持 | `p4_os_name` |
 | `OS.get_environment` / `has_environment` | 支持 | `p4_os_env` |
-| `Time.get_ticks_msec` / `get_unix_time_from_system` | 支持 | `p4_time_clock` |
+| `Time.get_ticks_msec` / `get_unix_time_from_system` | 支持 | `p4_time_clock`、`p14_time_system` |
 | `JSON.stringify` / `parse_string` | 支持 | `p12_json` |
+| `FileAccess.get_size`（静态）、`get_length` / `eof_reached` / `seek` / `seek_end` / `get_position` / `flush` / `get_error` / `is_open` / `get_path` / `get_path_absolute` / `store_line` / `get_csv_line` / `store_csv_line` | 支持 | `p14_file_ext` |
+| `DirAccess.open` / `get_open_error`；实例 `dir_exists` / `file_exists` / `make_dir` / `make_dir_recursive` / `remove` / `rename` / `get_files` / `get_directories` / `get_current_dir` / `current_is_dir` | 支持 | `p14_dir_ext` |
+| `OS.get_version` / `get_version_alias` / `is_debug_build` / `get_processor_count` / `get_locale` / `get_locale_language` / `get_temp_dir` / `get_user_data_dir` / `get_cache_dir` / `get_config_dir` / `get_system_dir` / `has_feature` / `SYSTEM_DIR_*` | 支持 | `p14_os_info` |
+| `Time.get_unix_time_from_datetime_dict` / `get_datetime_dict_from_unix_time` / `get_date_dict_from_unix_time` / `get_time_dict_from_unix_time` / `get_date_string_from_unix_time` / `get_time_string_from_unix_time` / `get_datetime_string_from_unix_time` | 支持 | `p14_time_convert` |
+| `Time.get_date_dict_from_system` / `get_time_dict_from_system` / `get_datetime_dict_from_system` / `get_date_string_from_system` / `get_time_string_from_system` / `get_datetime_string_from_system` / `get_time_zone_from_system` / `get_ticks_usec` | 支持 | `p14_time_system` |
 
 ## 宿主能力位（非 GDScript 白名单）
 
@@ -123,6 +128,7 @@
 | `capabilities.filesystem` | 支持 | 标准库仓库 `tests/stdlib.test.ts`；关闭时抛 `HostCapabilityError` |
 | `capabilities.environment` | 支持 | 标准库仓库 `tests/stdlib.test.ts` |
 | `capabilities.clock` | 支持 | 标准库仓库 `tests/stdlib.test.ts` |
+| `HostConfig` 注入：`osVersion` / `osVersionAlias` / `osDebugBuild` / `processorCount` / `locale` / `localeLanguage` / `tempDir` / `userDataDir` / `cacheDir` / `configDir` / `systemDirs` / `features` / `timeZoneBias` / `timeZoneName` / `ticksUsec` / `unixTime` | 支持 | `p14_os_info`、`p14_time_system`、标准库契约测试 |
 
 ## 越界行为台账（非白名单）
 
@@ -153,6 +159,13 @@
 | Color 构造参数组合不合法（2 个数字、5 参数等）、静态方法参数类型错误 | `UnsupportedError` | vitest |
 | Color / 数学值类型装入 `Array` / `Variant` | `UnsupportedError` | vitest |
 | 十六进制字面量越界或缺少数字（`0x20000000000000`、`0x`） | `UnsupportedError` | vitest |
+| `FileAccess` / `DirAccess` / `OS` / `Time` 扩展方法的未知方法或错误参数类型 | `UnsupportedError` | vitest P14 用例 |
+| `store_csv_line` 传入非 packed string 数组 | `UnsupportedError` | vitest |
+| 文件句柄调用目录方法、目录句柄调用文件方法 | `UnsupportedError` | vitest |
+| `OS` 未知静态方法或未知常量 | `UnsupportedError` | vitest |
+| CSV 分隔符非单字符或为 `"` | 运行时 `RangeError` | 标准库契约测试 |
+| 宿主能力位关闭时调用对应端口 | `HostCapabilityError` | 标准库契约测试 |
+| `DirAccess.open` 失败返回 `null`、`get_open_error` 返回 31 | 运行时值 | `p14_dir_ext` |
 | 类实例字段赋值（`obj.field = x`） | `UnsupportedError`（仅数学值类型支持成员赋值） | vitest `rejects class field member assignment` |
 | `Vector2i` 除法除数为 0、平方长度超过安全整数范围 | 运行时 `RangeError` | stdlib 契约测试 |
 | Packed 数组装入 `Array` / `Dictionary` / `Variant` | `UnsupportedError` | vitest `rejects packed array stored in Array` / `... boxing into Variant` |
@@ -168,5 +181,5 @@
 | Node | `pnpm gds2js run <input.gd> --host node` | `tools/forms-check.ts` node 列 |
 | Web bundle | `pnpm gds2js export <input.gd> --format web` | `tools/forms-check.ts` web 列、导出目录 `index.html` |
 | Native scriptc | `pnpm gds2js export <input.gd> --format native` | `tools/forms-check.ts` native 列、`coverage.txt` / `build.txt` |
-| 三形态逐字节一致 | `pnpm forms:check` | 66/66 |
-| dynamic layer / dynamic slots | `pnpm ledger:generate` | `docs/DYNAMIC-LEDGER.md`：66 条用例，dynamic tier 按生成结果登记，blocker 0 |
+| 三形态逐字节一致 | `pnpm forms:check` | 71/71 |
+| dynamic layer / dynamic slots | `pnpm ledger:generate` | `docs/DYNAMIC-LEDGER.md`：71 条用例，dynamic tier 按生成结果登记，blocker 0 |

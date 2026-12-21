@@ -250,8 +250,39 @@ function checkExpression(expression: IrExpression, program: IrProgram): void {
                       "to_byte_array",
                     ]
                 : expression.object.type === "file"
-                  ? ["get_as_text", "get_line", "store_string", "close"]
-                  : [];
+                  ? [
+                      "get_as_text",
+                      "get_line",
+                      "store_string",
+                      "close",
+                      "get_length",
+                      "eof_reached",
+                      "seek",
+                      "seek_end",
+                      "get_position",
+                      "flush",
+                      "get_error",
+                      "is_open",
+                      "get_path",
+                      "get_path_absolute",
+                      "store_line",
+                      "get_csv_line",
+                      "store_csv_line",
+                    ]
+                  : expression.object.type === "dir"
+                    ? [
+                        "dir_exists",
+                        "file_exists",
+                        "make_dir",
+                        "make_dir_recursive",
+                        "remove",
+                        "rename",
+                        "get_files",
+                        "get_directories",
+                        "get_current_dir",
+                        "current_is_dir",
+                      ]
+                    : [];
       if (!allowed.includes(expression.method)) {
         throw new UnsupportedError(`method '${expression.method}' is not on the P3 whitelist`, expression.span);
       }
@@ -636,12 +667,95 @@ function checkExpression(expression: IrExpression, program: IrProgram): void {
               throw new UnsupportedError("FileAccess.open expects a String path and an int mode", expression.span);
             }
             break;
+          case "FileAccess.get_size":
+            if (expression.args.length !== 1 || expression.args[0]?.type !== "string") {
+              throw new UnsupportedError("FileAccess.get_size expects one String argument", expression.span);
+            }
+            break;
           case "FileAccess.file_exists":
           case "DirAccess.get_files_at":
+          case "DirAccess.open":
           case "OS.get_environment":
           case "OS.has_environment":
+          case "OS.has_feature":
             if (expression.args.length !== 1 || expression.args[0]?.type !== "string") {
               throw new UnsupportedError(`${expression.callee} expects one String argument`, expression.span);
+            }
+            break;
+          case "DirAccess.get_open_error":
+          case "OS.get_version":
+          case "OS.get_version_alias":
+          case "OS.is_debug_build":
+          case "OS.get_processor_count":
+          case "OS.get_locale":
+          case "OS.get_locale_language":
+          case "OS.get_temp_dir":
+          case "OS.get_user_data_dir":
+          case "OS.get_cache_dir":
+          case "OS.get_config_dir":
+          case "Time.get_ticks_usec":
+          case "Time.get_time_zone_from_system":
+            if (expression.args.length !== 0) {
+              throw new UnsupportedError(`${expression.callee} takes no arguments`, expression.span);
+            }
+            break;
+          case "OS.get_system_dir":
+            if (
+              expression.args.length < 1 ||
+              expression.args.length > 2 ||
+              expression.args[0]?.type !== "int" ||
+              (expression.args[1] !== undefined && expression.args[1].type !== "bool")
+            ) {
+              throw new UnsupportedError("OS.get_system_dir expects an int dir and an optional bool", expression.span);
+            }
+            break;
+          case "Time.get_unix_time_from_datetime_dict":
+            if (
+              expression.args.length !== 1 ||
+              expression.args[0]?.type !== "dict" ||
+              expression.args[0].container.keyType !== "string" ||
+              expression.args[0].container.valueType !== "int"
+            ) {
+              throw new UnsupportedError("Time.get_unix_time_from_datetime_dict expects a Dictionary[String, int]", expression.span);
+            }
+            break;
+          case "Time.get_datetime_dict_from_unix_time":
+          case "Time.get_date_dict_from_unix_time":
+          case "Time.get_time_dict_from_unix_time":
+          case "Time.get_date_string_from_unix_time":
+          case "Time.get_time_string_from_unix_time":
+            if (expression.args.length !== 1 || expression.args[0]?.type !== "int") {
+              throw new UnsupportedError(`${expression.callee} expects one int argument`, expression.span);
+            }
+            break;
+          case "Time.get_datetime_string_from_unix_time":
+            if (
+              expression.args.length < 1 ||
+              expression.args.length > 2 ||
+              expression.args[0]?.type !== "int" ||
+              (expression.args[1] !== undefined && expression.args[1].type !== "bool")
+            ) {
+              throw new UnsupportedError(
+                "Time.get_datetime_string_from_unix_time expects an int and an optional bool",
+                expression.span,
+              );
+            }
+            break;
+          case "Time.get_datetime_dict_from_system":
+          case "Time.get_date_dict_from_system":
+          case "Time.get_time_dict_from_system":
+          case "Time.get_date_string_from_system":
+          case "Time.get_time_string_from_system":
+            if (expression.args.length > 1 || (expression.args[0] !== undefined && expression.args[0].type !== "bool")) {
+              throw new UnsupportedError(`${expression.callee} takes an optional bool`, expression.span);
+            }
+            break;
+          case "Time.get_datetime_string_from_system":
+            if (
+              expression.args.length > 2 ||
+              expression.args.some((argument) => argument.type !== "bool")
+            ) {
+              throw new UnsupportedError("Time.get_datetime_string_from_system takes up to two bool arguments", expression.span);
             }
             break;
           case "JSON.stringify":

@@ -147,7 +147,7 @@ P0–P6 全部完成并逐阶段过门：
 
 P0–P6 完成时读数：35/35 golden 逐字节通过，47/47 测试通过，Node / web bundle / native 三形态逐字节一致 35/35，`tsc --strict` 与 `scriptc coverage --fail-on=blockers` 均为 exit 0。
 
-当前读数（P0–P13 全部完成）：66/66 golden 逐字节通过，174/174 主仓测试通过，60/60 标准库测试通过，三形态一致 66/66，`pnpm verify` 报阶段 P13，dynamic ledger 66 行 / blocker 0（dynamic tier 见台账）。白名单证据见 `docs/SUPPORTED.md`，dynamic layer / dynamic slots 逐项台账见 `docs/DYNAMIC-LEDGER.md`。
+当前读数（P0–P14 全部完成）：71/71 golden 逐字节通过，207/207 主仓测试通过，67/67 标准库测试通过，三形态一致 71/71，`pnpm verify` 报阶段 P14，dynamic ledger 71 行 / blocker 0（dynamic tier 见台账）。白名单证据见 `docs/SUPPORTED.md`，dynamic layer / dynamic slots 逐项台账见 `docs/DYNAMIC-LEDGER.md`。
 
 ## 8. P7 扩展：确定性数值内建函数
 
@@ -245,6 +245,20 @@ P0–P6 关闭后新增的扩展阶段，不改变原完成定义。
 
 P13 报告见 `docs/P13-REPORT.md`。**P13 全部完成**（P13a–P13g）；`Color` 之外未纳入 `r8`/`h`/`s`/`v`/`ok_hsl_*`、向量 `cross`/`dot`/`normalized` 等后续小批。P13 退出条件与批次清单以 `docs/STDLIB-SCOPE.md` 为准：每类值类型都能构造、打印、做核心运算，且不引入场景/节点语义。
 
-## 15. 后续标准库范围
+## 15. P14 宿主 API 扩展
+
+按 `docs/STDLIB-SCOPE.md` 第 10 节的 P14 清单推进，全部完成：
+
+| 批次 | 内容 | 状态 | golden |
+| --- | --- | --- | --- |
+| P14a | `FileAccess` 扩展（`get_size`、`get_length`、`eof_reached`、`seek`、`seek_end`、`get_position`、`flush`、`get_error`、`is_open`、`get_path`、`get_path_absolute`、`store_line`、`get_csv_line`、`store_csv_line`） | 完成 | `p14_file_ext` |
+| P14b | `DirAccess` 实例句柄（`open`、`get_open_error`、`dir_exists`、`file_exists`、`make_dir`、`make_dir_recursive`、`remove`、`rename`、`get_files`、`get_directories`、`get_current_dir`、`current_is_dir`） | 完成 | `p14_dir_ext` |
+| P14c | `OS` 信息查询与 `SYSTEM_DIR_*` 常量（全部由 `HostConfig` 注入） | 完成 | `p14_os_info` |
+| P14d | `Time` 纯转换 | 完成 | `p14_time_convert` |
+| P14e | `Time` 系统时钟（注入 now / ticks / timezone） | 完成 | `p14_time_system` |
+
+P14 报告见 `docs/P14-REPORT.md`。P14 退出条件与批次清单以 `docs/STDLIB-SCOPE.md` 为准：宿主相关 golden 全部使用注入值；三适配器一致；关闭能力位时错误可见。**P0–P14 全部阶段完成。**
+
+## 16. 后续标准库范围
 
 Godot 标准库候选面、Tier 分层、阶段建议（P10–P14）与准入检查单见 `docs/STDLIB-SCOPE.md`。原则是先纯函数/纯值，再字符串与容器扩展，再宿主 API 扩展；引擎相关 API 继续永久拒绝。
