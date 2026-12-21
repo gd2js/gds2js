@@ -53,7 +53,7 @@
 | `pnpm test` | exit 0；207/207 |
 | `pnpm --dir ../gds2js-stdlib test` | exit 0；67/67 |
 | `pnpm forms:check` | exit 0；71/71 三形态一致 |
-| `pnpm ledger:generate` | 71 行台账，blocker 0 |
+| `pnpm ledger:generate` | 71 行台账，dynamic tier 367，blocker 0 |
 | `pnpm ci:fast` | exit 0 |
 | `pnpm verify` | 阶段 P14，缺口 0，静默错误 0 |
 

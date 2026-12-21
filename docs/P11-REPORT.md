@@ -61,7 +61,7 @@ p11_string_convert
 
 1. 只支持 Godot 4.6.3 的 print 族与 String 语义；换 Godot pin 需要重新 golden。
 2. `printraw` 通过新增的 `Host.write` 写入原始文本；stdout/stderr 的换行仍由适配器 sink 控制。
-3. 字符串索引仍按当前运行时的 UTF-16 表示实现；编码敏感方法留到 P13 之后逐项 golden。
+3. 字符串索引仍按当前运行时的 UTF-16 表示实现；编码敏感方法留待后续阶段逐项 golden（P13 未纳入 `join` / `split_floats` 与编码类方法，仍属候选）。
 4. `pad_decimals` / `pad_zeros` 使用数值格式化语义，非法数字回退为原字符串。
 
 ## 7. 结论

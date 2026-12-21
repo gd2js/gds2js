@@ -2,17 +2,20 @@
 
 ## 1. 范围
 
-P13 按 `docs/STDLIB-SCOPE.md` 分成 P13a–P13g 七批。当前完成 **P13a–P13d**（第 1–6 节为 P13a，第 8 节续报 P13b–P13d）。P13a：`PackedStringArray`、`PackedInt32Array`、`PackedFloat32Array` 的最小闭环。`PackedByteArray` 只开放构造、打印、下标与相等性，方法面留给 P13b。
+P13 按 `docs/STDLIB-SCOPE.md` 分成 P13a–P13g 七批，**已全部完成**。第 1–6 节记录 P13a 的基础闭环与 packed 数组通用语义，第 7 节续报 P13b–P13g，第 8 节为结论。
 
-新增 3 条 golden：
+P13 共新增 12 条 golden：
 
 ```text
-p13_packed_string
-p13_packed_int32
-p13_packed_float32
+p13_packed_string / p13_packed_int32 / p13_packed_float32   （P13a）
+p13_packed_byte_basic / p13_packed_byte_codec               （P13b / P13c）
+p13_vector2_core / p13_vector2i_core                        （P13d）
+p13_vector3_core / p13_vector3i_core                        （P13e）
+p13_rect2_core / p13_rect2i_core                            （P13f）
+p13_color_core                                              （P13g）
 ```
 
-覆盖：
+P13a 覆盖：
 
 ```text
 PackedStringArray / PackedInt32Array / PackedFloat32Array 的
@@ -50,36 +53,42 @@ rfind / set / size / slice / sort / to_byte_array
 - 打印走运行时类 `toPrintString()`；`str()` / `print` 复用同一条路径。
 - `float32` 打印依赖 `gdFormatFloat`，本阶段把运行时格式化改成 Godot `String::num_real(double, trailing=true)` 的规则：整数值输出 `<整数>.0`；否则小数位为 `14 - floor(log10(|v|))`（`|v| > 10` 时逐级减少，负值按 `%lf` 取 6 位），再去尾零并保留至少一位小数。
 - 越界下标（`get`/`set`/`remove_at`）在运行时抛 `RangeError`，与既有 `GdArray` 决策一致；Godot 只打印 `ERROR` 并返回默认值，这条差异在 `docs/SUPPORTED.md` 的越界行为台账中登记。
+- P13a 里程碑读数：57 条 golden / 106 主仓测试 / 42 标准库测试；P13 全部完成时读数见第 4 节。
 - scriptc：新增类全部是普通类 + 手写插入排序 + 手写 UTF-8/IEEE754 编码，未引入 `Array.sort`、`TextEncoder`、`DataView` 等外部依赖；`coverage --fail-on=blockers` 仍为 0，三形态逐字节一致。
 
 ## 4. 可复现命令与结果
 
+以下为 P13 全部完成（P13a–P13g）时的读数：
+
 | 命令 | 结果 |
 | --- | --- |
-| `pnpm golden:generate` | exit 0；57 条 golden |
-| `pnpm golden:check` | exit 0；57/57 |
+| `pnpm golden:generate` | exit 0；66 条 golden（含 P0–P12） |
+| `pnpm golden:check` | exit 0；66/66 |
 | `pnpm typecheck` | exit 0 |
 | `pnpm --dir ../gds2js-stdlib typecheck` | exit 0 |
-| `pnpm test` | exit 0；106/106 |
-| `pnpm --dir ../gds2js-stdlib test` | exit 0；42/42 |
-| `pnpm forms:check` | exit 0；57/57 三形态一致 |
-| `pnpm ledger:generate` | 57 行台账，dynamic tier 60，blocker 0 |
+| `pnpm test` | exit 0；174/174 |
+| `pnpm --dir ../gds2js-stdlib test` | exit 0；60/60 |
+| `pnpm forms:check` | exit 0；66/66 三形态一致 |
+| `pnpm ledger:generate` | 66 行台账，dynamic tier 153，blocker 0 |
 | `pnpm ci:fast` | exit 0 |
 | `pnpm verify` | 阶段 P13，缺口 0，静默错误 0 |
 
 ## 5. 越界拒绝
 
-新增 vitest 覆盖（主仓 `tests/compiler.test.ts`）：
+新增 vitest 覆盖（主仓 `tests/compiler.test.ts`），按最终状态列出：
 
-- 未知 packed 方法（`pop_back`）
-- 元素类型不匹配的 `append`
-- 构造函数参数个数超限
-- `PackedStringArray` 接受非 `String` 元素
-- packed 装入 `Variant` / `Array`
+- 未知 packed 方法（如 `pop_back`）、`PackedByteArray.to_byte_array`、非 byte 数组调用 byte 编解码方法
+- 元素类型或参数类型不匹配（`append`、`encode_*` 等）
+- 构造函数参数个数或来源不匹配（含 `PackedStringArray` 非 `String`、`Rect2(Vector2i, Vector2)`、向量/颜色参数组合错误）
+- packed 装入 `Variant` / `Array` / `Dictionary`
 - `for` 遍历 packed
-- `PackedByteArray` 方法调用（P13b 才开放）
-- packed 的 `<` 等排序比较
-- 不同类型 packed 的 `==`
+- packed 的 `<` 等排序比较、不同种类 packed 的 `==` 或传参
+- 数学值类型未知方法/成员/静态方法、跨类型运算、`v + 标量`、标量除以向量
+- 数学值类型字段赋错类型、装入容器/Variant、下标访问、`for` 遍历
+- Rect2/Rect2i 算术与排序比较、Rect2i `intersects` 传 `include_borders`、成员写入类型不匹配
+- Color 排序比较、未列成员（`r8`/`h` 等）、未知静态方法、构造参数不合法
+- 类实例字段赋值（仅数学值类型支持成员赋值）
+- 十六进制字面量越界或缺少数字（`0x20000000000000`、`0x`）
 - 函数实参 packed 类型不匹配
 
 ## 6. 已知差异（台账）
@@ -88,11 +97,12 @@ rfind / set / size / slice / sort / to_byte_array
 | --- | --- | --- |
 | 越界下标 | Godot 记录 `ERROR` 并返回默认值；本项目抛 `RangeError` | 显式失败优先；正确路径不受影响 |
 | 非法 `insert` / 负数 `resize` | 保留 Godot 的错误码返回值（`31`），但 Godot 同时向 stderr 打印 `ERROR` | golden 只覆盖合法返回值；stderr 差异不在 golden 内 |
-| `|v| ≥ 1e21` 的浮点打印 | `Number.prototype.toFixed` 在 `1e21` 以上返回指数形式，Godot 输出十进制展开 | 该区间不纳入 golden；P13b 之后如需要再加定点展开 |
+| `|v| ≥ 1e21` 的浮点打印 | `Number.prototype.toFixed` 在 `1e21` 以上返回指数形式，Godot 输出十进制展开 | 登记为已知缺口；该区间不纳入 golden |
 | `String` 元素的 `to_byte_array` | 只覆盖 UTF-8 + `0` 终止；孤立代理项未定义 | 不做近似，遇到编码歧义不纳入 |
-| `PackedByteArray` 方法面 | 仅构造/打印/下标/相等 | P13b 按路线图补齐并单独 golden |
+| `PackedByteArray` 方法面 | P13b 补齐公共方法、P13c 补齐编解码（见第 7 节） | 已由 `p13_packed_byte_basic`、`p13_packed_byte_codec` 覆盖 |
+| 数学值类型差异 | 负尺寸 Rect 的 ERROR 日志、Color 未列成员、向量高阶运算等 | 见第 7 节各批次台账与 `docs/SUPPORTED.md` 拒绝台账 |
 
-## 8. P13b–P13d 续报
+## 7. P13b–P13g 续报
 
 ### P13b：PackedByteArray 公共方法（`p13_packed_byte_basic`）
 
@@ -148,7 +158,7 @@ rfind / set / size / slice / sort / to_byte_array
 - 新增语言支持：**十六进制整数字面量 `0x…`**（lexer 读取 `0x`/`0X` + 十六进制数字；越界仍按安全整数拒绝，缺数字报 `UnsupportedError`）。`r8`/`g8`/`b8`/`a8`/`h`/`s`/`v`/`ok_hsl_*` 成员未纳入，访问报 `UnsupportedError`。
 - 测试读数：主仓 174/174，标准库 60/60；golden 66/66。
 
-## 7. 结论
+## 8. 结论
 
 **P13 完成**（P13a–P13g）：三类 packed 数组、`PackedByteArray` 方法面与编解码、`Vector2` / `Vector2i` / `Vector3` / `Vector3i` / `Rect2` / `Rect2i` 核心与 `Color` 核心均在 Godot 4.6.3 golden 下逐字节一致，Node / web / native 三形态一致，白名单外输入全部 `UnsupportedError`。
 

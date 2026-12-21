@@ -50,7 +50,7 @@ adapters：host-node | host-web | host-scriptc
 | `packages/analyze` | 作用域、类型推断、支持面白名单校验 |
 | `packages/emit-ts` | IR → TypeScript 源码 |
 | `gds2js-stdlib/packages/runtime` | 值表示、`Variant`、双轨运算、内建函数、`Host` 接口与端口 |
-| `gds2js-stdlib/packages/containers` | `GdArray` / `GdDict` 与 Godot 格式化 |
+| `gds2js-stdlib/packages/containers` | `GdArray` / `GdDict`、Packed 数组、`Vector` / `Rect` / `Color`、JSON 与 Time 辅助函数、Godot 格式化 |
 | `gds2js-stdlib/packages/host-node` | Node 适配器（fs / os / process 白名单子集） |
 | `gds2js-stdlib/packages/host-web` | 浏览器适配器（内存 FS 或嵌入方注入的 OPFS） |
 | `gds2js-stdlib/packages/host-scriptc` | scriptc 静态可编译子集适配器 |
@@ -67,12 +67,14 @@ adapters：host-node | host-web | host-scriptc
 
 | 层 | 内容 | 说明 |
 | --- | --- | --- |
-| L0 | 字面量（`int` / `float` / `String` / `bool` / `null`）、`var` / `const`、算术 / 比较 / 逻辑 / 三元、`if` / `elif` / `else`、`for` / `while`、`break` / `continue` / `pass`、`return`、函数（默认参数、`->` 返回类型）、`print` / `assert` | 第一闭环目标 |
+| L0 | 字面量（`int` 含 `0x` 十六进制 / `float` / `String` / `bool` / `null`）、`var` / `const`、算术 / 比较 / 逻辑 / 三元、`if` / `elif` / `else`、`for` / `while`、`break` / `continue` / `pass`、`return`、函数（默认参数、`->` 返回类型）、`print` / `assert` | 第一闭环目标 |
 | L1 | 类型标注与推断、`Array[T]` / `Dictionary[K,V]`、`match`、String / Array / Dictionary 方法白名单、`enum` | 容器语义必须先有 golden |
 | L2 | 用户脚本类、`class_name`、`extends`（仅限用户脚本继承链）、内部类、`is` / `as`、lambda → `Callable` | 不做引擎基类 |
 | 拒绝 | `signal`、`await` / 协程、`preload` / `load`、`@export` / `@onready` 等注解、引擎类与场景 API | 与引擎或资源系统耦合；纳入需重新拍板 |
 
 Godot 的 `Array` 是按下标 0 开始、支持负索引、按引用传递，且 `Array[T]` 有元素类型约束（依据：Godot `class_array` 文档）。这些语义不能用 JS 原生数组直接代替，必须由运行时容器实现并逐项 golden 校准。Godot 静态类型文档还明确嵌套类型化数组不受支持（`Array[Array[int]]` 不允许），本编译器同样拒绝。
+
+Packed 数组与内置值类型的语义同样由钉死版本 golden 实测决定（见 `docs/P13-REPORT.md`）：Packed 数组按引用赋值/传参，`Vector` / `Rect` / `Color` 为值类型（赋值、传参、返回均拷贝）；嵌套进 `Array` / `Dictionary` / `Variant` 与 `for` 遍历一律拒绝。
 
 ## 5. 类型映射
 
@@ -87,7 +89,7 @@ Godot 的 `Array` 是按下标 0 开始、支持负索引、按引用传递，�
 | `PackedStringArray` / `PackedInt32Array` / `PackedFloat32Array` / `PackedByteArray` | `GdPacked*Array` | 运行时类 | 元素类型封闭、float32 定宽、`to_byte_array` 逐字节校准；赋值与传参按引用（4.6.3 实测） |
 | `Vector2` / `Vector2i` / `Vector3` / `Vector3i` / `Rect2` / `Rect2i` / `Color` | `GdVector*` / `GdRect*` / `GdColor` | 运行时类 | 值类型（赋值/传参拷贝）；分量按 float32（`Math.fround`）运算与打印（Color 4 位小数，向量 6 位基数） |
 | `Variant` | `Variant`（判别联合） | 装箱标签值 | **禁止**用 `any` / `unknown` 顶替 |
-| 内建向量 / `Color` | runtime class | 显式方法白名单 | 只做基础运算与构造 |
+| `FileAccess` / `DirAccess` | `GdFileHandle \| null` / `GdDirHandle \| null` | 数值句柄 | 句柄经宿主端口解析；不可打印、不可装入容器 |
 | 用户脚本类 | TS `class` | TS 原生类 | `extends` 仅限用户脚本链 |
 | 引擎类 | — | — | `UnsupportedError` |
 
@@ -102,14 +104,14 @@ Godot 的 `Array` 是按下标 0 开始、支持负索引、按引用传递，�
 export interface Host {
   readonly capabilities: { filesystem: boolean; environment: boolean; clock: boolean };
   print(line: string): void;
+  write(text: string): void;
   eprint(line: string): void;
-  fs: FileSystemPort; // open / read / write / close / exists / list
-  os: OsPort;         // 白名单成员
-  clock(): number;
+  fs: FileSystemPort; // 文件随机读写/CSV/目录句柄
+  os: OsPort;         // 环境、时钟（ticksMsec/ticksUsec/unixTime）、OS 信息与时区
 }
 ```
 
-- 适配器：`host-node`（Node 的 fs / os / process 子集）、`host-web`（内存 FS 或嵌入方注入的 OPFS，能力位显式声明）、`host-scriptc`（只使用 scriptc 静态可编译的 Node API 子集）。
+- 适配器：`host-node`（Node 的 fs / os / process 子集）、`host-web`（内存 FS 或嵌入方注入的 OPFS，能力位显式声明）、`host-scriptc`（scriptc 静态可编译子集适配器，使用内存宿主）。
 - `FileSystemPort` 覆盖随机读写（字节偏移）、CSV、文件大小/错误码与目录句柄（`GdDirHandle`）；`OsPort` 覆盖环境变量、时钟（`unixTime` / `ticksMsec` / `ticksUsec`）与 `HostConfig` 注入的 OS 信息、时区；所有宿主相关能力通过 `HostConfig` 字段（`files` / `env` / `osVersion` / `locale` / `systemDirs` / `features` / `timeZoneBias` 等）固定，golden 不读取真实机器值。
 - `FileAccess` 与 `OS` 的方法面必须逐项列出并逐项 golden；未列出即不支持。浏览器没有文件系统时不是「降级」，而是由宿主能力位决定可用集合，越界调用抛错。
 - 产物中禁止出现 `import "node:*"`；宿主注入只在入口处完成。

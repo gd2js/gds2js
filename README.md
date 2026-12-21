@@ -29,7 +29,7 @@ GDScript 4.x → TypeScript 的 AOT 编译器，附带宿主无关的运行时�
 - [P14 报告](docs/P14-REPORT.md) —— FileAccess / DirAccess / OS / Time 宿主 API 扩展与 HostConfig 注入。
 - [Playground](docs/PLAYGROUND.md) —— Vite 8 驱动的浏览器实验台：GDScript 编辑、AST JSON 与调试日志。
 - [支持面白名单](docs/SUPPORTED.md) —— 逐项列出语言特性、内建函数、API 与证据用例。
-- [标准库范围设计](docs/STDLIB-SCOPE.md) —— Godot 标准库候选面、Tier 分层与后续阶段建议。
+- [标准库范围设计](docs/STDLIB-SCOPE.md) —— Godot 标准库候选面、Tier 分层、准入检查单与 P10–P14 清单。
 - [Dynamic slots 台账](docs/DYNAMIC-LEDGER.md) —— 逐项登记 scriptc dynamic tier 与 blocker 读数。
 
 ## 本地命令
@@ -47,6 +47,8 @@ pnpm golden:check      # 版本校验 + Godot 复核 + 产物执行 + 逐字节�
 pnpm verify            # 阶段汇总 + scriptc coverage/build 探针
 pnpm verify:p7         # P7 阶段汇总
 pnpm verify:p8         # P8 阶段汇总
+pnpm forms:check       # Node / web / native 三形态逐字节一致
+pnpm ledger:generate   # 生成 docs/DYNAMIC-LEDGER.md（需先跑 forms:check）
 pnpm gds2js check cases/p0_hello/input.gd
 pnpm gds2js run cases/p0_hello/input.gd --host node
 pnpm gds2js export cases/p0_hello/input.gd --out dist/example --format all

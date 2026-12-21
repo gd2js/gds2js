@@ -50,7 +50,7 @@ next=3391941925
 - `wrap` 当前只开放 Godot Variant 重载中的三参数整数路径；浮点与整数路径分别用 `wrapf` / `wrapi`。
 - `randfn` 复用 P8 PCG32 状态，按 Godot `RandomPCG::randfn` 消耗两次 `randd()`。
 - 公共运行时新增 Godot 兼容 helper：posmod、wrap、step_decimals、snapped、approx、插值与 randfn。
-- `log2` 在 Godot 4.6.3 GDScript 中不可用，明确拒绝；`rand_from_seed` 返回 `PackedInt64Array`，留给 Packed 数组阶段。
+- `log2` 在 Godot 4.6.3 GDScript 中不可用，明确拒绝；`rand_from_seed` 返回 `PackedInt64Array`，留给 Packed 数组阶段（后续 P13 未纳入 `PackedInt64Array`，`rand_from_seed` 至今仍拒绝）。
 
 ## 4. 可复现命令与结果
 

@@ -72,7 +72,7 @@
 | Dictionary | `keys`、`has`、`values`、`size`、`get`、`erase`、`is_empty` | 支持 | `p3_dict_methods` |
 | Dictionary | `merge`、`has_all`、`find_key`、`duplicate`、`clear`、`get` 默认值 | 支持 | `p12_dict_ext` |
 
-## Packed 数组方法（P13a）
+## Packed 数组方法（P13）
 
 | 类型 | 方法 | 状态 | golden 证据 |
 | --- | --- | --- | --- |
@@ -81,7 +81,7 @@
 | PackedByteArray | `append`、`append_array`、`bsearch`、`clear`、`count`、`duplicate`、`erase`、`fill`、`find`、`get`、`has`、`insert`、`is_empty`、`push_back`、`remove_at`、`resize`、`reverse`、`rfind`、`set`、`size`、`slice`、`sort`；下标读写、`==` / `!=` / `+`、`typeof`、`str` / `print` | 支持 | `p13_packed_byte_basic` |
 | PackedByteArray | `hex_encode`、`get_string_from_utf8`、`encode_u8` / `u16` / `u32`、`encode_s8` / `s16` / `s32`、`decode_u8` / `u16` / `u32`、`decode_s8` / `s16` / `s32`、`to_int32_array`、`to_float32_array` | 支持 | `p13_packed_byte_codec` |
 
-## 数学值类型（P13d）
+## 数学值类型（P13d–P13g）
 
 | 类型 | 方法 / 运算 | 状态 | golden 证据 |
 | --- | --- | --- | --- |
@@ -119,6 +119,8 @@
 | `Time.get_unix_time_from_datetime_dict` / `get_datetime_dict_from_unix_time` / `get_date_dict_from_unix_time` / `get_time_dict_from_unix_time` / `get_date_string_from_unix_time` / `get_time_string_from_unix_time` / `get_datetime_string_from_unix_time` | 支持 | `p14_time_convert` |
 | `Time.get_date_dict_from_system` / `get_time_dict_from_system` / `get_datetime_dict_from_system` / `get_date_string_from_system` / `get_time_string_from_system` / `get_datetime_string_from_system` / `get_time_zone_from_system` / `get_ticks_usec` | 支持 | `p14_time_system` |
 
+注：`get_datetime_dict_from_system` / `get_datetime_dict_from_system(true)` 的返回字典包含 `dst` 键（Godot 为 bool）；静态字典值类型按 int 槽位处理，差异见 `docs/P14-REPORT.md` 台账。`get_time_zone_from_system` 返回 `{ "bias": int, "name": String }`（Variant 值槽位）。
+
 ## 宿主能力位（非 GDScript 白名单）
 
 这些是宿主端口的实现契约，不通过 Godot golden 判定。
@@ -128,7 +130,8 @@
 | `capabilities.filesystem` | 支持 | 标准库仓库 `tests/stdlib.test.ts`；关闭时抛 `HostCapabilityError` |
 | `capabilities.environment` | 支持 | 标准库仓库 `tests/stdlib.test.ts` |
 | `capabilities.clock` | 支持 | 标准库仓库 `tests/stdlib.test.ts` |
-| `HostConfig` 注入：`osVersion` / `osVersionAlias` / `osDebugBuild` / `processorCount` / `locale` / `localeLanguage` / `tempDir` / `userDataDir` / `cacheDir` / `configDir` / `systemDirs` / `features` / `timeZoneBias` / `timeZoneName` / `ticksUsec` / `unixTime` | 支持 | `p14_os_info`、`p14_time_system`、标准库契约测试 |
+| `HostConfig` 注入：`osVersion` / `osVersionAlias` / `osDebugBuild` / `processorCount` / `locale` / `localeLanguage` / `tempDir` / `userDataDir` / `cacheDir` / `configDir` / `systemDirs` / `features` / `timeZoneBias` / `timeZoneName` / `ticksUsec` / `unixTime`（连同 P4 的 `files` / `env` / `osName` / `ticksMsec`） | 支持 | `p14_os_info`、`p14_time_system`、标准库契约测试 |
+| `FileSystemPort` / `OsPort` 扩展（随机读写、CSV、目录句柄 `GdDirHandle`、OS 信息与时区；Node 与内存宿主同实现契约） | 支持 | 标准库契约测试（`tests/stdlib.test.ts`） |
 
 ## 越界行为台账（非白名单）
 
@@ -166,6 +169,8 @@
 | CSV 分隔符非单字符或为 `"` | 运行时 `RangeError` | 标准库契约测试 |
 | 宿主能力位关闭时调用对应端口 | `HostCapabilityError` | 标准库契约测试 |
 | `DirAccess.open` 失败返回 `null`、`get_open_error` 返回 31 | 运行时值 | `p14_dir_ext` |
+| `DirAccess` 迭代与切换目录（`list_dir_begin` / `get_next` / `list_dir_end` / `change_dir` 等）、`FileAccess.get_open_error`、压缩/加密/权限 API | 未纳入白名单，`UnsupportedError` | `docs/P14-REPORT.md`、`docs/STDLIB-SCOPE.md` |
+| `OS.get_system_dir` 未知目录 / `FileAccess.get_size` 缺失文件 | 分别返回 `""` / `-1`，不打印 Godot 的 `ERROR` 日志 | `docs/P14-REPORT.md` 第 6 节 |
 | 类实例字段赋值（`obj.field = x`） | `UnsupportedError`（仅数学值类型支持成员赋值） | vitest `rejects class field member assignment` |
 | `Vector2i` 除法除数为 0、平方长度超过安全整数范围 | 运行时 `RangeError` | stdlib 契约测试 |
 | Packed 数组装入 `Array` / `Dictionary` / `Variant` | `UnsupportedError` | vitest `rejects packed array stored in Array` / `... boxing into Variant` |
@@ -182,4 +187,4 @@
 | Web bundle | `pnpm gds2js export <input.gd> --format web` | `tools/forms-check.ts` web 列、导出目录 `index.html` |
 | Native scriptc | `pnpm gds2js export <input.gd> --format native` | `tools/forms-check.ts` native 列、`coverage.txt` / `build.txt` |
 | 三形态逐字节一致 | `pnpm forms:check` | 71/71 |
-| dynamic layer / dynamic slots | `pnpm ledger:generate` | `docs/DYNAMIC-LEDGER.md`：71 条用例，dynamic tier 按生成结果登记，blocker 0 |
+| dynamic layer / dynamic slots | `pnpm ledger:generate` | `docs/DYNAMIC-LEDGER.md`：71 条用例，dynamic tier 367，blocker 0 |

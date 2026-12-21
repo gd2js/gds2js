@@ -24,6 +24,11 @@
 | P7 | 数值内建扩展 | 确定性数学内建函数白名单 | 新增 golden 逐字节通过；三形态一致 |
 | P8 | 随机 API 扩展 | Godot 兼容 PCG32 随机 API | 固定 seed 逐字节通过；`randomize()` 结果不进 golden |
 | P9 | 发布工程化 | 包元数据、许可、CI badge、pack 演练、CLI bin | 双仓 `release:check` 全绿；不自动 publish |
+| P10 | 标量数学与常量扩展 | Tier 0 标量数学、常量与随机补充 | 每个函数 golden 逐字节通过；三形态一致 |
+| P11 | 输出函数族与 String 扩展 | `printerr` / `printraw` / `prints` / `printt` 与 String 纯方法 | stdout / stderr 分别逐字节通过 |
+| P12 | 容器与 JSON 扩展 | Array / Dictionary 扩展、Callable 高阶方法、JSON 编解码 | 容器与 JSON golden 逐字节通过 |
+| P13 | Packed 数组与数学值类型 | Packed 数组、`PackedByteArray` 编解码、`Vector` / `Rect` / `Color` | 每类值类型可构造、打印、核心运算；golden 逐字节通过 |
+| P14 | 宿主 API 扩展 | `FileAccess` / `DirAccess` / `OS` / `Time` 扩展与 `HostConfig` 注入 | 注入值 golden；三适配器一致；关闭能力位错误可见 |
 
 ## 2. 各阶段任务
 
@@ -144,10 +149,15 @@ P0–P6 全部完成并逐阶段过门：
 | P7 | `4dcea4e`（主仓）/ `60cf7a4`（标准库） | `docs/P7-REPORT.md` |
 | P8 | `615da41`（主仓）/ `8828488`（标准库） | `docs/P8-REPORT.md` |
 | P9 | `8fcaa6c` → `000871a`（主仓）/ `1bd58fb`（标准库） | `docs/P9-REPORT.md` |
+| P10 | `d176511`（主仓）/ `bbe8df0`（标准库） | `docs/P10-REPORT.md` |
+| P11 | `d5022c4`（主仓）/ `184f382`（标准库） | `docs/P11-REPORT.md` |
+| P12 | `94639e4`、`89f7be7`、`ba898c1`、`33acd6f`（主仓）/ `b121686`、`17aeea4`、`45b84e6`、`44c7471`（标准库） | `docs/P12-ARRAY-REPORT.md`、`docs/P12-DICT-REPORT.md`、`docs/P12-ARRAY-CALLABLE-REPORT.md`、`docs/P12-JSON-REPORT.md` |
+| P13 | `87ea5f5`、`6d89678`（主仓）/ `2612034`、`771e5d3`（标准库） | `docs/P13-REPORT.md` |
+| P14 | `06a677d`（主仓）/ `8e48b84`（标准库） | `docs/P14-REPORT.md` |
 
 P0–P6 完成时读数：35/35 golden 逐字节通过，47/47 测试通过，Node / web bundle / native 三形态逐字节一致 35/35，`tsc --strict` 与 `scriptc coverage --fail-on=blockers` 均为 exit 0。
 
-当前读数（P0–P14 全部完成）：71/71 golden 逐字节通过，207/207 主仓测试通过，67/67 标准库测试通过，三形态一致 71/71，`pnpm verify` 报阶段 P14，dynamic ledger 71 行 / blocker 0（dynamic tier 见台账）。白名单证据见 `docs/SUPPORTED.md`，dynamic layer / dynamic slots 逐项台账见 `docs/DYNAMIC-LEDGER.md`。
+当前读数（P0–P14 全部完成）：71/71 golden 逐字节通过，207/207 主仓测试通过，67/67 标准库测试通过，三形态一致 71/71，`pnpm verify` 报阶段 P14，dynamic ledger 71 行 / dynamic tier 367 / blocker 0。白名单证据见 `docs/SUPPORTED.md`，dynamic layer / dynamic slots 逐项台账见 `docs/DYNAMIC-LEDGER.md`。
 
 ## 8. P7 扩展：确定性数值内建函数
 
@@ -197,7 +207,7 @@ P0–P6 关闭后新增的扩展阶段，不改变原完成定义。
 | 目标 | 按 `docs/STDLIB-SCOPE.md` 的 Tier 0 路线纳入 Godot 标量数学、常量与确定性随机补充 |
 | 新增 golden | `p10_constants`、`p10_scalar_variants`、`p10_modular`、`p10_trig`、`p10_exp_interp`、`p10_approx`、`p10_random_extra` |
 | 新增白名单 | `PI` / `TAU` / `INF` / `NAN`、标量取整/符号/clamp 变体、取模与 wrap、三角/双曲、插值、近似判断、`randfn` |
-| 明确不纳入 | Godot 4.6.3 GDScript 中不存在的 `log2`；返回 `PackedInt64Array` 的 `rand_from_seed`（留给 Packed 数组阶段） |
+| 明确不纳入 | Godot 4.6.3 GDScript 中不存在的 `log2`；返回 `PackedInt64Array` 的 `rand_from_seed`（P13 未纳入 `PackedInt64Array`，仍拒绝） |
 | 退出 | 45/45 golden 逐字节通过；68/68 主仓测试；20/20 标准库测试；三形态 45/45；blocker 0 |
 
 报告见 `docs/P10-REPORT.md`。
@@ -210,7 +220,7 @@ P0–P6 关闭后新增的扩展阶段，不改变原完成定义。
 | 新增 golden | `p11_print_family`、`p11_printerr`、`p11_string_query`、`p11_string_transform`、`p11_string_convert` |
 | 新增白名单 | `prints` / `printt` / `printraw` / `printerr`，String 查询、变换与转换方法 |
 | Host 接口 | 新增 `write(text)` 与 `HostSinks.write`，用于 `printraw` 的无换行写入 |
-| 明确不纳入 | `print_verbose` / `print_rich`；`join` / `split_floats`（依赖 Packed 数组，留到 P13）；编码、哈希与区域敏感方法 |
+| 明确不纳入 | `print_verbose` / `print_rich`；`join` / `split_floats`（依赖 Packed 数组；P13 未纳入，仍留后续候选）；编码、哈希与区域敏感方法 |
 | 退出 | 50/50 golden 逐字节通过；74/74 主仓测试；24/24 标准库测试；stdout / stderr 分别比对 |
 
 报告见 `docs/P11-REPORT.md`。
@@ -225,11 +235,11 @@ P0–P6 关闭后新增的扩展阶段，不改变原完成定义。
 | P12d | JSON 编解码：`JSON.stringify`、`JSON.parse_string` |
 | 新增 golden | `p12_array_basic`、`p12_dict_ext`、`p12_array_callable`、`p12_json` |
 | 未纳入 | Array `bsearch` / `sort_custom` / `pick_random` / `shuffle` |
-| 当前读数 | 54/54 golden；93/93 主仓测试；35/35 标准库测试；三形态 54/54；blocker 0 |
+| 完成时读数 | 54/54 golden；93/93 主仓测试；35/35 标准库测试；三形态 54/54；blocker 0 |
 
 报告见 `docs/P12-ARRAY-REPORT.md`、`docs/P12-DICT-REPORT.md`、`docs/P12-ARRAY-CALLABLE-REPORT.md` 与 `docs/P12-JSON-REPORT.md`。P12 完成。
 
-## 14. P13 扩展：Packed 数组与数学值类型
+## 14. P13 扩展：Packed 数组与数学值类型（完成）
 
 `docs/STDLIB-SCOPE.md` 第 10 节给出 P13a–P13g 的完整 API 清单与 golden 计划。按批次推进，每批都要先落 golden 再写实现。
 
@@ -243,9 +253,9 @@ P0–P6 关闭后新增的扩展阶段，不改变原完成定义。
 | P13f | `Rect2` / `Rect2i` | 完成 | `p13_rect2_core`、`p13_rect2i_core` |
 | P13g | `Color` 核心 | 完成 | `p13_color_core` |
 
-P13 报告见 `docs/P13-REPORT.md`。**P13 全部完成**（P13a–P13g）；`Color` 之外未纳入 `r8`/`h`/`s`/`v`/`ok_hsl_*`、向量 `cross`/`dot`/`normalized` 等后续小批。P13 退出条件与批次清单以 `docs/STDLIB-SCOPE.md` 为准：每类值类型都能构造、打印、做核心运算，且不引入场景/节点语义。
+P13 报告见 `docs/P13-REPORT.md`。**P13 全部完成**（P13a–P13g，共 12 条 golden）；未纳入后续小批：`Color` 的 `r8`/`g8`/`b8`/`a8`/`h`/`s`/`v`/`ok_hsl_*` 成员、向量 `cross`/`dot`/`normalized`/`rotated` 等、`PackedFloat64Array` / `PackedInt64Array` 等其余 Packed 类型。P13 退出条件与批次清单以 `docs/STDLIB-SCOPE.md` 为准：每类值类型都能构造、打印、做核心运算，且不引入场景/节点语义。
 
-## 15. P14 宿主 API 扩展
+## 15. P14 宿主 API 扩展（完成）
 
 按 `docs/STDLIB-SCOPE.md` 第 10 节的 P14 清单推进，全部完成：
 
@@ -261,4 +271,4 @@ P14 报告见 `docs/P14-REPORT.md`。P14 退出条件与批次清单以 `docs/ST
 
 ## 16. 后续标准库范围
 
-Godot 标准库候选面、Tier 分层、阶段建议（P10–P14）与准入检查单见 `docs/STDLIB-SCOPE.md`。原则是先纯函数/纯值，再字符串与容器扩展，再宿主 API 扩展；引擎相关 API 继续永久拒绝。
+Godot 标准库候选面、Tier 分层、准入检查单与 P10–P14 清单见 `docs/STDLIB-SCOPE.md`；其中 P10–P14 已全部完成。原则是先纯函数/纯值，再字符串与容器扩展，再宿主 API 扩展；引擎相关 API 继续永久拒绝。

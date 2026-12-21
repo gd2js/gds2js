@@ -30,14 +30,15 @@ gd2js 不是 Godot 引擎的替代运行时。只纳入满足下列条件的能�
 
 ## 3. 当前已支持面
 
-当前白名单见 `docs/SUPPORTED.md`，共 66 条 golden。已经覆盖：
+当前白名单见 `docs/SUPPORTED.md`，共 71 条 golden。已经覆盖：
 
 - 基础语法、类型、容器、类、enum、lambda、跨文件静态依赖
 - 全局函数：`print` / `assert` / `range` / `str` / `int` / `float` / `typeof`
 - 确定性数值：P7 内建函数
 - 随机 API：P8 的 seed / PCG32 族
 - String / Array / Dictionary 基础方法
-- FileAccess / DirAccess / OS / Time 的基础宿主 API
+- P4 的 FileAccess / DirAccess / OS / Time 基础宿主 API
+- P14a–P14e（P14 完成）：FileAccess 扩展、DirAccess 实例句柄、OS 信息（HostConfig 注入）、Time 纯转换与系统时钟
 - P13a–P13g（P13 完成）：`PackedStringArray` / `PackedInt32Array` / `PackedFloat32Array` 全方法面；`PackedByteArray` 方法面与编解码；`Vector2` / `Vector2i` / `Vector3` / `Vector3i` 核心；`Rect2` / `Rect2i` 核心；`Color` 核心与静态工厂
 
 ## 4. Tier 0：优先候选
@@ -92,7 +93,7 @@ Godot 4.6.3 `String.xml` 有 116 个方法。优先纳入不依赖区域设置�
 | 转换 | `to_int`、`to_float` |
 | 结构 | `is_empty`、`reverse` |
 
-`split_floats`（返回 `PackedFloat64Array`）与 `join`（接受 `PackedStringArray`）依赖 Packed 数组，推迟到 P13。
+`split_floats`（返回 `PackedFloat64Array`）与 `join`（接受 `PackedStringArray`）依赖 Packed 数组；P13 范围未纳入，仍留作后续候选。
 
 延后评估：
 
@@ -143,8 +144,8 @@ Godot 4.6.3 `String.xml` 有 116 个方法。优先纳入不依赖区域设置�
 
 | 类别 | 候选 | 主要风险 |
 | --- | --- | --- |
-| Packed 数组 | `PackedStringArray`、`PackedInt32Array`、`PackedFloat32Array`、`PackedByteArray` | 固定类型语义、二进制编码、与 `Array` 的互操作 |
-| 数学值类型 | `Vector2` / `Vector3` / `Vector4`、`Vector2i` / `Vector3i`、`Rect2` / `Rect2i`、`Color` | 方法面大；但不属于场景/Node，可在容器稳定后分期纳入 |
+| Packed 数组 | `PackedStringArray`、`PackedInt32Array`、`PackedFloat32Array`、`PackedByteArray` | 固定类型语义、二进制编码、与 `Array` 的互操作；**P13 已纳入这四类**；`PackedFloat64Array`、`PackedInt64Array`、`PackedVector*Array`、`PackedColorArray` 未纳入 |
+| 数学值类型 | `Vector2` / `Vector3` / `Vector4`、`Vector2i` / `Vector3i`、`Rect2` / `Rect2i`、`Color` | 方法面大；但不属于场景/Node，可在容器稳定后分期纳入；**P13 已纳入 `Vector2`/`Vector2i`/`Vector3`/`Vector3i`/`Rect2`/`Rect2i`/`Color` 核心**；`Vector4`/`Vector4i`/`Plane`/`Quaternion` 等未纳入 |
 | Variant 序列化 | `var_to_str` / `str_to_var`、`var_to_bytes` / `bytes_to_var` | Godot 版本敏感、对象引用风险 |
 | 字符串编码 | `uri_encode` / `uri_decode`、`hex_encode` / `hex_decode`、UTF 转换 | 编码细节与错误路径需逐项 golden |
 | 哈希 | `hash`、`md5_*`、`sha_*` | 实现细节与输入编码必须钉死 |
@@ -172,7 +173,7 @@ Godot 4.6.3 `String.xml` 有 116 个方法。优先纳入不依赖区域设置�
 | P13 | Packed 数组 + 数学值类型 | 每类最小闭环；与容器互操作明确 |
 | P14 | FileAccess / DirAccess / OS / Time 扩展 | HostConfig 注入确定值；能力位关闭时显式报错 |
 
-每阶段都必须同步更新 `docs/SUPPORTED.md`、`docs/DYNAMIC-LEDGER.md` 与阶段报告。
+P10–P14 已全部完成（报告见 `docs/P10-REPORT.md` 至 `docs/P14-REPORT.md`）。每阶段都必须同步更新 `docs/SUPPORTED.md`、`docs/DYNAMIC-LEDGER.md` 与阶段报告。
 
 ## 9. 准入检查单
 
@@ -190,7 +191,7 @@ Godot 4.6.3 `String.xml` 有 116 个方法。优先纳入不依赖区域设置�
 
 ## 10. P10–P14 具体 API 清单
 
-以下清单**不包含** `docs/SUPPORTED.md` 已列入的 API；签名以 Godot 4.6.3 内置类参考为准。每组都要先落 golden，再实现。
+以下清单**不包含** `docs/SUPPORTED.md` 已列入的 API；签名以 Godot 4.6.3 内置类参考为准。每组都要先落 golden，再实现。P10–P14 均已全部完成，实际支持面、越界拒绝与差异台账以 `docs/SUPPORTED.md` 及各阶段报告为准。
 
 ### P10：标量数学、常量与随机补充
 
@@ -202,7 +203,7 @@ Godot 4.6.3 `String.xml` 有 116 个方法。优先纳入不依赖区域设置�
 | P10d | `sin`、`cos`、`tan`、`asin`、`acos`、`atan`、`atan2`、`sinh`、`cosh`、`tanh`、`asinh`、`acosh`、`atanh` | `p10_trig` | 浮点库差异逐项记录；`tan` 极点附近单独用例 |
 | P10e | `exp`、`log`、`lerpf`、`inverse_lerp`、`smoothstep`、`move_toward`、`remap`、`pingpong`、`ease`、`bezier_interpolate`、`bezier_derivative`、`cubic_interpolate`、`cubic_interpolate_angle`、`cubic_interpolate_in_time`、`cubic_interpolate_angle_in_time` | `p10_exp_interp` | 先做纯 float 路径；不混入 Vector 版本 |
 | P10f | `is_finite`、`is_equal_approx`、`is_zero_approx` | `p10_approx` | 与 P7 的 `is_nan` / `is_inf` 同组台账 |
-| P10g | `rand_from_seed`、`randfn` | `p10_random_extra` | 依赖 P8 PCG32；`randfn` 必须固定 seed 验证完整消耗序列 |
+| P10g | `rand_from_seed`、`randfn` | `p10_random_extra` | 依赖 P8 PCG32；`randfn` 必须固定 seed 验证完整消耗序列。实际 P10 只纳入 `randfn`；`rand_from_seed` 返回 `PackedInt64Array`，P13 未纳入 `PackedInt64Array`，至今仍拒绝 |
 
 P10 退出：上述 API 全部有 golden；浮点逐字节一致或明确拒绝；`scriptc coverage --fail-on=blockers` 为零。
 
@@ -250,16 +251,16 @@ P13 退出：每类值类型都能构造、打印、做核心运算；没有引�
 
 | 批次 | API | Golden 用例 | 依赖 / 备注 |
 | --- | --- | --- | --- |
-| P14a（已完成） | FileAccess `get_size`、`get_length`、`eof_reached`、`seek`、`seek_end`、`get_position`、`flush`、`get_error`、`is_open`、`get_path`、`get_path_absolute`、`store_line`、`get_csv_line`、`store_csv_line` | `p14_file_ext` | 走内存 FS 夹具；压缩/加密/权限 API 拒绝 |
-| P14b（已完成） | DirAccess `dir_exists`、`make_dir`、`make_dir_recursive`、`remove`、`rename`、`get_files`、`get_directories`、`get_current_dir`、`current_is_dir`、`file_exists`、`get_open_error` | `p14_dir_ext` | 能力位关闭时抛 `HostCapabilityError` |
+| P14a（已完成） | FileAccess `get_size`、`get_length`、`eof_reached`、`seek`、`seek_end`、`get_position`、`flush`、`get_error`、`is_open`、`get_path`、`get_path_absolute`、`store_line`、`get_csv_line`、`store_csv_line` | `p14_file_ext` | 走内存 FS 夹具；`get_size` 为静态方法，`get_length` 为实例方法；压缩/加密/权限 API 拒绝 |
+| P14b（已完成） | DirAccess `open`、`dir_exists`、`make_dir`、`make_dir_recursive`、`remove`、`rename`、`get_files`、`get_directories`、`get_current_dir`、`current_is_dir`、`file_exists`、`get_open_error` | `p14_dir_ext` | 能力位关闭时抛 `HostCapabilityError` |
 | P14c（已完成） | OS `get_version`、`get_version_alias`、`is_debug_build`、`get_processor_count`、`get_locale`、`get_locale_language`、`get_temp_dir`、`get_user_data_dir`、`get_system_dir`、`get_cache_dir`、`get_config_dir`、`has_feature` | `p14_os_info` | 全部由 `HostConfig` 注入，不读真实主机值参与 golden |
 | P14d（已完成） | Time 纯转换：`get_unix_time_from_datetime_dict`、`get_datetime_dict_from_unix_time`、`get_date_dict_from_unix_time`、`get_time_dict_from_unix_time`、`get_date_string_from_unix_time`、`get_time_string_from_unix_time`、`get_datetime_string_from_unix_time` | `p14_time_convert` | 不依赖当前时间，可直接 golden |
 | P14e（已完成） | Time 系统时钟：`get_date_dict_from_system`、`get_time_dict_from_system`、`get_datetime_dict_from_system`、`get_date_string_from_system`、`get_time_string_from_system`、`get_datetime_string_from_system`、`get_time_zone_from_system`、`get_unix_time_from_system`、`get_ticks_msec`、`get_ticks_usec` | `p14_time_system` | 由 `HostConfig` 注入固定 now / ticks / timezone；真实时钟不进 golden |
 
-P14 标准库改动：
+P14 标准库改动（已完成）：
 
-- `HostConfig` 增加 `osInfo`、`systemDirs`、`clockNow`、`clockTicks`、`timeZone` 等注入字段。
-- `FileSystemPort` 扩展 seek / flush / csv / dir 操作。
-- 所有新增能力先在 `test-host` 中做契约测试，再上 golden。
+- `HostConfig` 新增注入字段：`ticksUsec`、`osVersion`、`osVersionAlias`、`osDebugBuild`、`processorCount`、`locale`、`localeLanguage`、`tempDir`、`userDataDir`、`cacheDir`、`configDir`、`systemDirs`、`features`、`timeZoneBias`、`timeZoneName`（连同 P4 的 `files` / `env` / `osName` / `ticksMsec` / `unixTime`）。
+- `FileSystemPort` 扩展随机读写（字节偏移）/ CSV / 文件大小与错误码 / 目录句柄（`GdDirHandle`）；`OsPort` 扩展 `ticksUsec`、OS 信息与时区。
+- 所有新增能力先在标准库 `tests/stdlib.test.ts` 做契约测试，再上 golden；`host.json` 夹具同时驱动 Godot 复核与三适配器。
 
 P14 退出：宿主相关 golden 全部使用注入值；三适配器一致；关闭能力位时错误可见。P14 报告见 `docs/P14-REPORT.md`，P14 全部完成。
