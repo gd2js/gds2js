@@ -110,10 +110,71 @@ describe("unsupported inputs", () => {
     ["packed array boxing into Variant", "var p := PackedInt32Array([1])\nvar v: Variant = p\nprint(v)\n"],
     ["packed array stored in Array", "var p := PackedInt32Array([1])\nvar a := [p]\nprint(a)\n"],
     ["packed array iteration", "var p := PackedInt32Array([1])\nfor x in p:\n\tprint(x)\n"],
-    ["PackedByteArray method", "var b := PackedByteArray([1])\nprint(b.size())\n"],
+    ["PackedByteArray to_byte_array", "var b := PackedByteArray([1])\nprint(b.to_byte_array())\n"],
     ["packed array ordering comparison", "var p := PackedInt32Array([1])\nprint(p < p)\n"],
     ["mixed packed array comparison", "var a := PackedInt32Array([1])\nvar b := PackedFloat32Array([1.0])\nprint(a == b)\n"],
     ["packed array parameter mismatch", "func f(p: PackedInt32Array) -> void:\n\tpass\nvar q := PackedFloat32Array([1.0])\nf(q)\n"],
+    ["unknown Vector2 method", "var v := Vector2(1.0, 2.0)\nprint(v.angle())\n"],
+    ["unknown Vector2 member", "var v := Vector2(1.0, 2.0)\nprint(v.z)\n"],
+    ["Vector2 field type mismatch", "var v := Vector2(1.0, 2.0)\nv.x = 3\n"],
+    ["Vector2i field type mismatch", "var i := Vector2i(1, 2)\ni.x = 1.0\n"],
+    ["Vector3 constructor wrong arity", "print(Vector3(1.0, 2.0))\n"],
+    ["Vector3 from Vector2", "print(Vector3(Vector2(1.0, 2.0)))\n"],
+    ["Vector2 from Vector3", "print(Vector2(Vector3(1.0, 2.0, 3.0)))\n"],
+    ["Vector3 mixed with Vector2", "print(Vector3(1.0, 2.0, 3.0) + Vector2(1.0, 2.0))\n"],
+    ["Vector3i snappedi on Vector3", "print(Vector3(1.0, 2.0, 3.0).snappedi(2.0))\n"],
+    ["unknown Vector3i member", "var i := Vector3i(1, 2, 3)\nprint(i.w)\n"],
+    ["Vector3i clampi non-int bounds", "print(Vector3i(1, 2, 3).clampi(0, 1.0))\n"],
+    ["Vector3 boxed into Variant", "var v := Vector3(1.0, 2.0, 3.0)\nvar x: Variant = v\nprint(x)\n"],
+    ["unknown Rect2 method", "var r := Rect2(1.0, 2.0, 3.0, 4.0)\nprint(r.merge_self())\n"],
+    ["unknown Rect2 member", "var r := Rect2(1.0, 2.0, 3.0, 4.0)\nprint(r.width)\n"],
+    ["Rect2 arithmetic", "var r := Rect2(1.0, 2.0, 3.0, 4.0)\nprint(r + r)\n"],
+    ["Rect2 ordering comparison", "var r := Rect2(1.0, 2.0, 3.0, 4.0)\nprint(r < r)\n"],
+    ["Rect2 grow non-numeric", 'var r := Rect2(1.0, 2.0, 3.0, 4.0)\nprint(r.grow("x"))\n'],
+    ["Rect2 has_point Vector2i", "var r := Rect2(1.0, 2.0, 3.0, 4.0)\nprint(r.has_point(Vector2i(1, 2)))\n"],
+    ["Rect2 position Vector2i", "print(Rect2(Vector2i(1, 2), Vector2(3.0, 4.0)))\n"],
+    ["Rect2 from Vector2", "print(Rect2(Vector2(1, 2)))\n"],
+    ["Rect2 three args", "print(Rect2(1.0, 2.0, 3.0))\n"],
+    ["Rect2i intersects include_borders", "print(Rect2i(0, 0, 1, 1).intersects(Rect2i(0, 0, 1, 1), true))\n"],
+    ["rect method on Vector2", "print(Vector2(1.0, 2.0).merge(Vector2(3.0, 4.0)))\n"],
+    ["Rect2 boxed into Variant", "var r := Rect2(1.0, 2.0, 3.0, 4.0)\nvar x: Variant = r\nprint(x)\n"],
+    ["Rect2 end component type mismatch", "var r := Rect2(1.0, 2.0, 3.0, 4.0)\nr.end.x = 1\n"],
+    ["Color ordering comparison", "var c := Color(1, 0, 0)\nprint(c < c)\n"],
+    ["unknown Color method", "var c := Color(1, 0, 0)\nprint(c.gamma())\n"],
+    ["unknown Color member", "var c := Color(1, 0, 0)\nprint(c.h)\n"],
+    ["Color r8 member", "var c := Color(1, 0, 0)\nprint(c.r8)\n"],
+    ["Color two numeric args", "print(Color(1, 2))\n"],
+    ["Color five args", "print(Color(1, 2, 3, 4, 5))\n"],
+    ["Color field type mismatch", "var c := Color(1, 0, 0)\nc.r = 1\n"],
+    ["Color.hex non-int", 'print(Color.hex("ff0000"))\n'],
+    ["Color.hex64 float", "print(Color.hex64(1.5))\n"],
+    ["Color.html non-String", "print(Color.html(255))\n"],
+    ["Color.from_string wrong default", 'print(Color.from_string("red", 1))\n'],
+    ["Color.from_rgba8 wrong arity", "print(Color.from_rgba8(1, 2))\n"],
+    ["Color.from_rgba8 float", "print(Color.from_rgba8(1, 2, 3.0))\n"],
+    ["unknown Color static method", "print(Color.hsv(1.0, 0.5, 0.5))\n"],
+    ["Color.blend non-Color", "print(Color(1, 0, 0).blend(1))\n"],
+    ["Color.lerp wrong weight", 'print(Color(1, 0, 0).lerp(Color(0, 0, 1), "x"))\n'],
+    ["Color.to_html non-bool", "print(Color(1, 0, 0).to_html(1))\n"],
+    ["Color boxed into Variant", "var c := Color(1, 0, 0)\nvar v: Variant = c\nprint(v)\n"],
+    ["Color stored in Array", "var c := Color(1, 0, 0)\nprint([c])\n"],
+    ["hex literal outside safe range", "print(0x20000000000000)\n"],
+    ["hex literal without digits", "print(0x)\n"],
+    ["Vector2 mixed with Vector2i", "var v := Vector2(1.0, 2.0)\nvar i := Vector2i(1, 2)\nprint(v + i)\n"],
+    ["Vector2 scalar addition", "var v := Vector2(1.0, 2.0)\nprint(v + 1.0)\n"],
+    ["scalar divided by Vector2", "var v := Vector2(1.0, 2.0)\nprint(1.0 / v)\n"],
+    ["Vector2 stored in Array", "var v := Vector2(1.0, 2.0)\nprint([v])\n"],
+    ["Vector2 boxed into Variant", "var v := Vector2(1.0, 2.0)\nvar x: Variant = v\nprint(x)\n"],
+    ["Vector2 clamp arity", "var v := Vector2(1.0, 2.0)\nprint(v.clamp(Vector2(0.0, 0.0)))\n"],
+    ["Vector2i-only snappedi on Vector2", "var v := Vector2(1.0, 2.0)\nprint(v.snappedi(2.0))\n"],
+    ["Vector2 constructor with String", 'print(Vector2("a", 2.0))\n'],
+    ["Vector2 constructor with one number", "print(Vector2(1.0))\n"],
+    ["Vector2 indexing", "var v := Vector2(1.0, 2.0)\nprint(v[0])\n"],
+    ["class field member assignment", "class C:\n\tvar x: int = 1\nvar c = C.new()\nc.x = 2\n"],
+    ["Vector2 for loop", "for x in Vector2(1.0, 2.0):\n\tprint(x)\n"],
+    ["byte codec on PackedInt32Array", "var p := PackedInt32Array([1])\nprint(p.hex_encode())\n"],
+    ["byte encode float value", "var b := PackedByteArray([1])\nb.encode_u16(0, 1.0)\n"],
+    ["to_int32_array on PackedInt32Array", "var p := PackedInt32Array([1])\nprint(p.to_int32_array())\n"],
   ];
 
   for (const [name, source] of rejected) {
@@ -231,6 +292,122 @@ describe("P13 compiler slices", () => {
     expect(source).toContain(".set(1, 5)");
     expect(source).toContain(".toByteArray()");
     expect(source).toContain("GdPackedByteArray");
+  });
+});
+
+describe("P13b and P13c packed byte slices", () => {
+  it("compiles packed byte methods and codec helpers", () => {
+    const source = compileGd(
+      'var b := PackedByteArray([1, 2, 3, 4])\nb.append(5)\nb.sort()\nprint(b.size(), b.hex_encode(), b.get_string_from_utf8(), b.decode_u32(0), b.to_int32_array())\nb.encode_u16(0, 7)\nprint(b.slice(1), b.duplicate(), b.bsearch(2), typeof(b))\n',
+    );
+    expect(source).toContain("new GdPackedByteArray(");
+    expect(source).toContain(".append(5)");
+    expect(source).toContain(".hexEncode()");
+    expect(source).toContain(".getStringFromUtf8()");
+    expect(source).toContain(".decodeU32(0)");
+    expect(source).toContain(".toInt32Array()");
+    expect(source).toContain(".encodeU16(0, 7)");
+  });
+});
+
+describe("P13d math vector slices", () => {
+  it("compiles Vector2 construction, fields and operations", () => {
+    const source = compileGd(
+      'var v := Vector2(0.1, 0.2)\nv.x = 3.5\nprint(v + Vector2(1.0, 1.0), v * 2.0, 2.0 * v, v / 2.0, -v, v == Vector2(1.0, 2.0), v < Vector2(2.0, 1.0), v.length(), typeof(v))\n',
+    );
+    expect(source).toContain("new GdVector2(0.1, 0.2).copy()");
+    expect(source).toContain("v.x = gdFloat32(3.5)");
+    expect(source).toContain(".add(new GdVector2(1.0, 1.0))");
+    expect(source).toContain(".scale(2.0)");
+    expect(source).toContain(".divScalar(2.0)");
+    expect(source).toContain(".negate()");
+    expect(source).toContain(".equals(new GdVector2(1.0, 2.0))");
+    expect(source).toContain(".lessThan(new GdVector2(2.0, 1.0))");
+  });
+
+  it("compiles Vector2i construction, fields and integer operations", () => {
+    const source = compileGd(
+      'var i := Vector2i(3, -4)\ni.y = 5\nprint(i * 2, 2 * i, i * 2.0, i / 2.0, i / Vector2i(2, 2), i.mini(3), i.clampi(0, 2), i.snappedi(2), i.length_squared(), typeof(i))\n',
+    );
+    expect(source).toContain("new GdVector2i(3, (-4)).copy()");
+    expect(source).toContain("i.y = gdInt32(5)");
+    expect(source).toContain(".scaleInt(2)");
+    expect(source).toContain(".scaleFloat(2.0)");
+    expect(source).toContain(".divFloat(2.0)");
+    expect(source).toContain(".divVec(new GdVector2i(2, 2))");
+    expect(source).toContain(".clampi(0, 2)");
+    expect(source).toContain(".snappedi(2)");
+  });
+
+  it("compiles Vector2/Vector2i conversions and copies", () => {
+    const source = compileGd(
+      'var a := Vector2(Vector2i(1, 2))\nvar b := Vector2(a)\nvar c := Vector2i(Vector2(1.9, -1.9))\nprint(a, b, c)\n',
+    );
+    expect(source).toContain("new GdVector2(new GdVector2i(1, 2))");
+    expect(source).toContain("new GdVector2(a)");
+    expect(source).toContain("new GdVector2i(new GdVector2(1.9, (-1.9)))");
+    expect(source).toContain("new GdVector2(a).copy()");
+  });
+});
+
+describe("P13e math vector3 slices", () => {
+  it("compiles Vector3 and Vector3i construction and operations", () => {
+    const source = compileGd(
+      'var v := Vector3(1.5, 2.5, 3.5)\nv.z = 4.5\nvar i := Vector3i(1, 2, 3)\nprint(v + Vector3(1.0, 1.0, 1.0), v * 2.0, 2.0 * i, i / Vector3i(2, 2, 2), -v, v.max_axis_index(), typeof(v), typeof(i))\n',
+    );
+    expect(source).toContain("new GdVector3(1.5, 2.5, 3.5).copy()");
+    expect(source).toContain("v.z = gdFloat32(4.5)");
+    expect(source).toContain("new GdVector3i(1, 2, 3).copy()");
+    expect(source).toContain(".add(new GdVector3(1.0, 1.0, 1.0))");
+    expect(source).toContain(".scale(2.0)");
+    expect(source).toContain(".scaleFloat(2.0)");
+    expect(source).toContain(".divVec(new GdVector3i(2, 2, 2))");
+    expect(source).toContain(".negate()");
+  });
+});
+
+describe("P13f rect slices", () => {
+  it("compiles Rect2 and Rect2i construction, members and methods", () => {
+    const source = compileGd(
+      'var r := Rect2(1.0, 2.0, 3.0, 4.0)\nr.position = Vector2(5.0, 6.0)\nr.size.x = 7.0\nr.end.y = 8.0\nvar i := Rect2i(Vector2i(1, 2), Vector2i(3, 4))\nprint(r, r.position, r.end, r.grow(1.0), r.intersects(Rect2(0.0, 0.0, 9.0, 9.0), true), i.get_center(), i.expand(Vector2i(9, 9)), typeof(r), i.get_area())\n',
+    );
+    expect(source).toContain("new GdRect2(1.0, 2.0, 3.0, 4.0).copy()");
+    expect(source).toContain("r.setPosition(new GdVector2(5.0, 6.0).copy())");
+    expect(source).toContain("r.setSizeX(7.0)");
+    expect(source).toContain("r.setEndY(8.0)");
+    expect(source).toContain("new GdRect2i(new GdVector2i(1, 2), new GdVector2i(3, 4))");
+    expect(source).toContain("r.getPosition()");
+    expect(source).toContain("r.getEnd()");
+    expect(source).toContain(".grow(1.0)");
+    expect(source).toContain(".intersects(new GdRect2(0.0, 0.0, 9.0, 9.0), true)");
+    expect(source).toContain("i.getCenter()");
+    expect(source).toContain("i.expand(new GdVector2i(9, 9))");
+  });
+});
+
+describe("P13g color slices", () => {
+  it("compiles Color constructors, fields, operators and methods", () => {
+    const source = compileGd(
+      'var c := Color(0.1, 0.2, 0.3, 0.4)\nc.r = 0.5\nvar d := Color("#ff0000")\nvar e := Color.from_rgba8(255, 0, 0, 128)\nvar h := Color.hex(0xff0000)\nvar h64 := Color.hex64(0x12345678)\nprint(c + d, c * 2.0, 2.0 * c, c / 2, c / d, -c, e.blend(c), c.lerp(d, 0.5), c.srgb_to_linear(), c.linear_to_srgb(), c.lightened(0.1), c.darkened(0.2), c.inverted(), c.get_luminance(), c.clamp(), c.to_html(), c.to_html(false), Color.html("#abc"), Color.from_string("red", d), typeof(c), c.r)\n',
+    );
+    expect(source).toContain("new GdColor(0.1, 0.2, 0.3, 0.4).copy()");
+    expect(source).toContain("c.r = gdFloat32(0.5)");
+    expect(source).toContain('new GdColor("#ff0000").copy()');
+    expect(source).toContain("GdColor.fromRgba8(255, 0, 0, 128)");
+    expect(source).toContain("GdColor.hex(16711680)");
+    expect(source).toContain("GdColor.hex64(");
+    expect(source).toContain('GdColor.html("#abc")');
+    expect(source).toContain("GdColor.fromString(");
+    expect(source).toContain(".add(");
+    expect(source).toContain(".scale(2.0)");
+    expect(source).toContain(".divScalar(2)");
+    expect(source).toContain(".divVec(");
+    expect(source).toContain(".negate()");
+    expect(source).toContain(".blend(");
+    expect(source).toContain(".srgbToLinear()");
+    expect(source).toContain(".linearToSrgb()");
+    expect(source).toContain(".toHtml()");
+    expect(source).toContain(".getLuminance()");
   });
 });
 

@@ -117,9 +117,113 @@ function checkExpression(expression: IrExpression, program: IrProgram): void {
               ]
             : expression.object.type === "dict"
               ? ["keys", "has", "values", "size", "get", "erase", "is_empty", "merge", "has_all", "find_key", "duplicate", "clear"]
-              : expression.object.type === "packed"
+              : expression.object.type === "math"
+                ? expression.object.container.mathKind === "color"
+                  ? [
+                      "blend",
+                      "clamp",
+                      "darkened",
+                      "get_luminance",
+                      "inverted",
+                      "lerp",
+                      "lightened",
+                      "linear_to_srgb",
+                      "srgb_to_linear",
+                      "to_html",
+                    ]
+                  : expression.object.container.mathKind === "rect2" ||
+                      expression.object.container.mathKind === "rect2i"
+                  ? [
+                      "abs",
+                      "encloses",
+                      "expand",
+                      "get_area",
+                      "get_center",
+                      "grow",
+                      "grow_individual",
+                      "grow_side",
+                      "has_area",
+                      "has_point",
+                      "intersection",
+                      "intersects",
+                      "merge",
+                    ]
+                  : expression.object.container.mathKind === "vector2i" ||
+                      expression.object.container.mathKind === "vector3i"
+                  ? [
+                      "abs",
+                      "clamp",
+                      "clampi",
+                      "distance_squared_to",
+                      "distance_to",
+                      "length",
+                      "length_squared",
+                      "max",
+                      "max_axis_index",
+                      "maxi",
+                      "min",
+                      "min_axis_index",
+                      "mini",
+                      "sign",
+                      "snapped",
+                      "snappedi",
+                    ]
+                  : [
+                      "abs",
+                      "clamp",
+                      "distance_squared_to",
+                      "distance_to",
+                      "length",
+                      "length_squared",
+                      "max",
+                      "max_axis_index",
+                      "min",
+                      "min_axis_index",
+                      "sign",
+                      "snapped",
+                    ]
+                : expression.object.type === "packed"
                 ? expression.object.container.packedKind === "byte"
-                  ? []
+                  ? [
+                      "append",
+                      "append_array",
+                      "bsearch",
+                      "clear",
+                      "count",
+                      "duplicate",
+                      "erase",
+                      "fill",
+                      "find",
+                      "get",
+                      "has",
+                      "insert",
+                      "is_empty",
+                      "push_back",
+                      "remove_at",
+                      "resize",
+                      "reverse",
+                      "rfind",
+                      "set",
+                      "size",
+                      "slice",
+                      "sort",
+                      "hex_encode",
+                      "get_string_from_utf8",
+                      "encode_u8",
+                      "encode_u16",
+                      "encode_u32",
+                      "encode_s8",
+                      "encode_s16",
+                      "encode_s32",
+                      "decode_u8",
+                      "decode_u16",
+                      "decode_u32",
+                      "decode_s8",
+                      "decode_s16",
+                      "decode_s32",
+                      "to_int32_array",
+                      "to_float32_array",
+                    ]
                   : [
                       "append",
                       "append_array",
@@ -403,6 +507,116 @@ function checkExpression(expression: IrExpression, program: IrProgram): void {
               throw new UnsupportedError("randfn expects two float arguments", expression.span);
             }
             break;
+          case "Color": {
+            const isColor = (argument: { readonly type: string; readonly container: { readonly mathKind?: string } } | undefined): boolean =>
+              argument !== undefined && argument.type === "math" && argument.container.mathKind === "color";
+            const count = expression.args.length;
+            if (count === 0) {
+              break;
+            }
+            if (count === 1) {
+              const first = expression.args[0];
+              if (isColor(first) || first?.type === "string") {
+                break;
+              }
+              throw new UnsupportedError("Color expects a Color or String argument", expression.span);
+            }
+            if (count === 2) {
+              const first = expression.args[0];
+              const second = expression.args[1];
+              if ((isColor(first) || first?.type === "string") && (second?.type === "int" || second?.type === "float")) {
+                break;
+              }
+              throw new UnsupportedError("Color with two arguments expects a Color/String and a numeric alpha", expression.span);
+            }
+            if (count === 3 || count === 4) {
+              if (!expression.args.every((argument) => argument.type === "int" || argument.type === "float")) {
+                throw new UnsupportedError("Color expects numeric channels", expression.span);
+              }
+              break;
+            }
+            throw new UnsupportedError("Color takes zero to four arguments", expression.span);
+          }
+          case "Color.hex":
+          case "Color.hex64":
+            if (expression.args.length !== 1 || expression.args[0]?.type !== "int") {
+              throw new UnsupportedError(`${expression.callee} expects one int argument`, expression.span);
+            }
+            break;
+          case "Color.html":
+            if (expression.args.length !== 1 || expression.args[0]?.type !== "string") {
+              throw new UnsupportedError("Color.html expects one String argument", expression.span);
+            }
+            break;
+          case "Color.from_string":
+            if (
+              expression.args.length !== 2 ||
+              expression.args[0]?.type !== "string" ||
+              expression.args[1]?.type !== "math" ||
+              expression.args[1]?.container.mathKind !== "color"
+            ) {
+              throw new UnsupportedError("Color.from_string expects a String and a Color", expression.span);
+            }
+            break;
+          case "Color.from_rgba8":
+            if (
+              (expression.args.length !== 3 && expression.args.length !== 4) ||
+              expression.args.some((argument) => argument.type !== "int")
+            ) {
+              throw new UnsupportedError("Color.from_rgba8 expects three or four int arguments", expression.span);
+            }
+            break;
+          case "Rect2":
+          case "Rect2i": {
+            const vectorKind = expression.callee === "Rect2" ? "vector2" : "vector2i";
+            const count = expression.args.length;
+            if (count === 0) {
+              break;
+            }
+            if (count === 1) {
+              const source = expression.args[0];
+              const sourceKind = source?.type === "math" ? source.container.mathKind : undefined;
+              if (sourceKind !== "rect2" && sourceKind !== "rect2i") {
+                throw new UnsupportedError(`${expression.callee} expects a Rect2 or Rect2i argument`, expression.span);
+              }
+              break;
+            }
+            if (count === 2) {
+              if (expression.args.some((argument) => argument.type !== "math" || argument.container.mathKind !== vectorKind)) {
+                throw new UnsupportedError(`${expression.callee} expects a position and size vector`, expression.span);
+              }
+              break;
+            }
+            if (count === 4) {
+              if (expression.args.some((argument) => argument.type !== "int" && argument.type !== "float")) {
+                throw new UnsupportedError(`${expression.callee} expects four numeric arguments`, expression.span);
+              }
+              break;
+            }
+            throw new UnsupportedError(`${expression.callee} takes zero, one, two or four arguments`, expression.span);
+          }
+          case "Vector2":
+          case "Vector2i":
+          case "Vector3":
+          case "Vector3i": {
+            const arity = expression.callee === "Vector3" || expression.callee === "Vector3i" ? 3 : 2;
+            if (expression.args.length !== 0 && expression.args.length !== 1 && expression.args.length !== arity) {
+              throw new UnsupportedError(
+                `${expression.callee} takes zero, one or ${String(arity)} arguments`,
+                expression.span,
+              );
+            }
+            if (expression.args.length === 1 && expression.args[0]?.type !== "math") {
+              throw new UnsupportedError(`${expression.callee} expects a vector argument`, expression.span);
+            }
+            if (
+              expression.args.length === arity &&
+              expression.args.some((argument) => argument.type !== "int" && argument.type !== "float")
+            ) {
+              throw new UnsupportedError(`${expression.callee} expects numeric arguments`, expression.span);
+            }
+            break;
+          }
           case "PackedStringArray":
           case "PackedInt32Array":
           case "PackedFloat32Array":
@@ -487,6 +701,8 @@ function checkStatements(statements: readonly IrStatement[], program: IrProgram)
         if (statement.target.kind === "index") {
           checkExpression(statement.target.object, program);
           checkExpression(statement.target.index, program);
+        } else if (statement.target.kind === "member") {
+          checkExpression(statement.target.object, program);
         }
         checkExpression(statement.value, program);
         break;

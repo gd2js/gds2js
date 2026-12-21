@@ -85,6 +85,7 @@ Godot 的 `Array` 是按下标 0 开始、支持负索引、按引用传递，�
 | `Array` / `Array[T]` | `GdArray<T>` | 运行时类 | 负索引、按引用、类型化约束 |
 | `Dictionary` | `GdDict<K,V>` | 运行时类 | 保持 Godot 的键与迭代语义 |
 | `PackedStringArray` / `PackedInt32Array` / `PackedFloat32Array` / `PackedByteArray` | `GdPacked*Array` | 运行时类 | 元素类型封闭、float32 定宽、`to_byte_array` 逐字节校准；赋值与传参按引用（4.6.3 实测） |
+| `Vector2` / `Vector2i` / `Vector3` / `Vector3i` / `Rect2` / `Rect2i` / `Color` | `GdVector*` / `GdRect*` / `GdColor` | 运行时类 | 值类型（赋值/传参拷贝）；分量按 float32（`Math.fround`）运算与打印（Color 4 位小数，向量 6 位基数） |
 | `Variant` | `Variant`（判别联合） | 装箱标签值 | **禁止**用 `any` / `unknown` 顶替 |
 | 内建向量 / `Color` | runtime class | 显式方法白名单 | 只做基础运算与构造 |
 | 用户脚本类 | TS `class` | TS 原生类 | `extends` 仅限用户脚本链 |

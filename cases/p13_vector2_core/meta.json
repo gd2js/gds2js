@@ -1,0 +1,28 @@
+{
+  "id": "p13_vector2_core",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "Vector2",
+    "x/y fields get/set",
+    "+ - * / unary -",
+    "== != < <= > >=",
+    "abs",
+    "clamp",
+    "distance_squared_to",
+    "distance_to",
+    "length",
+    "length_squared",
+    "max",
+    "max_axis_index",
+    "min",
+    "min_axis_index",
+    "sign",
+    "snapped",
+    "typeof",
+    "str",
+    "value copy semantics"
+  ]
+}

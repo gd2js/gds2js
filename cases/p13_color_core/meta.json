@@ -1,0 +1,31 @@
+{
+  "id": "p13_color_core",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "Color",
+    "r/g/b/a fields",
+    "+ - * / unary -",
+    "== !=",
+    "from_rgba8",
+    "from_string",
+    "hex",
+    "hex64",
+    "html",
+    "to_html",
+    "lerp",
+    "lightened",
+    "darkened",
+    "inverted",
+    "blend",
+    "srgb_to_linear",
+    "linear_to_srgb",
+    "get_luminance",
+    "clamp",
+    "typeof",
+    "str",
+    "value copy semantics"
+  ]
+}

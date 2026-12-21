@@ -11,6 +11,7 @@ import type {
 } from "@gds2js/parser";
 
 export type IrPackedKind = "string" | "int32" | "float32" | "byte";
+export type IrMathKind = "vector2" | "vector2i" | "vector3" | "vector3i" | "rect2" | "rect2i" | "color";
 
 export type IrType =
   | "int"
@@ -26,7 +27,8 @@ export type IrType =
   | "class"
   | "enum"
   | "callable"
-  | "packed";
+  | "packed"
+  | "math";
 
 export interface ContainerTypeInfo {
   readonly elementType: IrType | undefined;
@@ -38,6 +40,7 @@ export interface ContainerTypeInfo {
   readonly callableParamNames?: readonly string[];
   readonly callableReturn?: IrType;
   readonly packedKind?: IrPackedKind;
+  readonly mathKind?: IrMathKind;
 }
 
 export const NO_CONTAINER: ContainerTypeInfo = { elementType: undefined, keyType: undefined, valueType: undefined };
@@ -63,6 +66,7 @@ export type IrExpression =
   | IrMemberRef
   | IrLambda
   | IrBox
+  | IrCopy
   | IrUnary
   | IrBinary
   | IrTernary;
@@ -160,6 +164,11 @@ export interface IrBox extends IrExpressionBase {
   readonly type: "variant";
 }
 
+export interface IrCopy extends IrExpressionBase {
+  readonly kind: "copy";
+  readonly value: IrExpression;
+}
+
 export interface IrUnary extends IrExpressionBase {
   readonly kind: "unary";
   readonly op: string;
@@ -182,7 +191,14 @@ export interface IrTernary extends IrExpressionBase {
 
 export type IrAssignmentTarget =
   | { readonly kind: "variable"; readonly name: string; readonly slot: number }
-  | { readonly kind: "index"; readonly object: IrExpression; readonly index: IrExpression };
+  | { readonly kind: "index"; readonly object: IrExpression; readonly index: IrExpression }
+  | {
+      readonly kind: "member";
+      readonly object: IrExpression;
+      readonly member: string;
+      readonly type: IrType;
+      readonly container: ContainerTypeInfo;
+    };
 
 export type IrStatement =
   | IrExpressionStatement
@@ -438,6 +454,13 @@ export const GLOBAL_BUILTINS: readonly string[] = [
   "PackedInt32Array",
   "PackedFloat32Array",
   "PackedByteArray",
+  "Vector2",
+  "Vector2i",
+  "Vector3",
+  "Vector3i",
+  "Rect2",
+  "Rect2i",
+  "Color",
 ];
 export const GLOBAL_CONSTANTS: readonly string[] = ["PI", "TAU", "INF", "NAN"];
 export const HOST_NAMESPACES: readonly string[] = ["FileAccess", "DirAccess", "OS", "Time", "JSON"];
@@ -447,6 +470,16 @@ export const PACKED_TYPE_NAMES: Readonly<Record<string, IrPackedKind>> = {
   PackedInt32Array: "int32",
   PackedFloat32Array: "float32",
   PackedByteArray: "byte",
+};
+
+export const MATH_TYPE_NAMES: Readonly<Record<string, IrMathKind>> = {
+  Vector2: "vector2",
+  Vector2i: "vector2i",
+  Vector3: "vector3",
+  Vector3i: "vector3i",
+  Rect2: "rect2",
+  Rect2i: "rect2i",
+  Color: "color",
 };
 
 export const FILE_MODE_VALUES: Readonly<Record<string, number>> = { READ: 1, WRITE: 2, READ_WRITE: 3 };
@@ -502,6 +535,92 @@ function packedElementType(kind: IrPackedKind): IrType {
   }
 }
 
+function mathKindOf(name: string, span: SourceSpan): IrMathKind {
+  const kind = MATH_TYPE_NAMES[name];
+  if (kind === undefined) {
+    throw new UnsupportedError(`unknown math value type '${name}'`, span);
+  }
+  return kind;
+}
+
+function mathContainer(kind: IrMathKind): ContainerTypeInfo {
+  return { elementType: undefined, keyType: undefined, valueType: undefined, mathKind: kind };
+}
+
+interface MathField {
+  readonly type: IrType;
+  readonly container: ContainerTypeInfo;
+}
+
+function mathFields(kind: IrMathKind): Readonly<Record<string, MathField>> {
+  switch (kind) {
+    case "vector2":
+      return {
+        x: { type: "float", container: NO_CONTAINER },
+        y: { type: "float", container: NO_CONTAINER },
+      };
+    case "vector2i":
+      return {
+        x: { type: "int", container: NO_CONTAINER },
+        y: { type: "int", container: NO_CONTAINER },
+      };
+    case "vector3":
+      return {
+        x: { type: "float", container: NO_CONTAINER },
+        y: { type: "float", container: NO_CONTAINER },
+        z: { type: "float", container: NO_CONTAINER },
+      };
+    case "vector3i":
+      return {
+        x: { type: "int", container: NO_CONTAINER },
+        y: { type: "int", container: NO_CONTAINER },
+        z: { type: "int", container: NO_CONTAINER },
+      };
+    case "rect2":
+      return {
+        position: { type: "math", container: mathContainer("vector2") },
+        size: { type: "math", container: mathContainer("vector2") },
+        end: { type: "math", container: mathContainer("vector2") },
+      };
+    case "rect2i":
+      return {
+        position: { type: "math", container: mathContainer("vector2i") },
+        size: { type: "math", container: mathContainer("vector2i") },
+        end: { type: "math", container: mathContainer("vector2i") },
+      };
+    case "color":
+      return {
+        r: { type: "float", container: NO_CONTAINER },
+        g: { type: "float", container: NO_CONTAINER },
+        b: { type: "float", container: NO_CONTAINER },
+        a: { type: "float", container: NO_CONTAINER },
+      };
+  }
+}
+
+function isIntegerMathKind(kind: IrMathKind): boolean {
+  return kind === "vector2i" || kind === "vector3i";
+}
+
+function isVectorMathKind(kind: IrMathKind): boolean {
+  return kind === "vector2" || kind === "vector2i" || kind === "vector3" || kind === "vector3i";
+}
+
+function isRectMathKind(kind: IrMathKind): boolean {
+  return kind === "rect2" || kind === "rect2i";
+}
+
+function supportsMathOperators(kind: IrMathKind): boolean {
+  return isVectorMathKind(kind) || kind === "color";
+}
+
+function valueCopy(value: IrExpression, span: SourceSpan): IrExpression {
+  if (value.type !== "math") {
+    return value;
+  }
+  return { kind: "copy", value, type: value.type, container: value.container, span };
+}
+
 function packedAcceptsElement(kind: IrPackedKind, type: IrType | undefined): boolean {
   if (type === undefined) return false;
   // Godot converts float elements by truncation for the integer packed arrays,
@@ -526,6 +645,9 @@ function sameType(left: IrExpression, rightType: IrType, rightContainer: Contain
   }
   if (rightType === "packed") {
     return left.container.packedKind === rightContainer.packedKind;
+  }
+  if (rightType === "math") {
+    return left.container.mathKind === rightContainer.mathKind;
   }
   return true;
 }
@@ -656,6 +778,18 @@ class LowerContext {
         }
         return { type: "packed", container: packedContainer(packedKindOf(annotation.name, annotation.span)) };
       }
+      case "Vector2":
+      case "Vector2i":
+      case "Vector3":
+      case "Vector3i":
+      case "Rect2":
+      case "Rect2i":
+      case "Color": {
+        if (annotation.args.length !== 0) {
+          throw new UnsupportedError(`${annotation.name} does not take type arguments`, annotation.span);
+        }
+        return { type: "math", container: mathContainer(mathKindOf(annotation.name, annotation.span)) };
+      }
       default:
         if (this.classInfos.has(annotation.name)) {
           return { type: "class", container: { elementType: undefined, keyType: undefined, valueType: undefined, className: annotation.name } };
@@ -671,6 +805,9 @@ class LowerContext {
     if (target.type === "variant" && value.type !== "variant") {
       if (value.type === "packed") {
         throw new UnsupportedError("packed arrays cannot be boxed into Variant", span);
+      }
+      if (value.type === "math") {
+        throw new UnsupportedError("math value types cannot be boxed into Variant", span);
       }
       return { kind: "box", value, sourceType: value.type, type: "variant", container: NO_CONTAINER, span };
     }
@@ -716,7 +853,7 @@ class LowerContext {
     }
   }
 
-  private inferUnary(op: string, operand: IrExpression, span: SourceSpan): IrType {
+  private inferUnary(op: string, operand: IrExpression, span: SourceSpan): ResolvedType {
     if (operand.type === "variant") {
       throw new UnsupportedError("unary operators on Variant are outside P2", span);
     }
@@ -724,28 +861,58 @@ class LowerContext {
       if (operand.type !== "bool") {
         throw new UnsupportedError("'not' requires a bool operand", span);
       }
-      return "bool";
+      return { type: "bool", container: NO_CONTAINER };
+    }
+    if (operand.type === "math") {
+      const kind = operand.container.mathKind;
+      if (op !== "-" || kind === undefined || !supportsMathOperators(kind)) {
+        throw new UnsupportedError(`unary '${op}' is not supported on this math value type`, span);
+      }
+      return { type: "math", container: operand.container };
     }
     if (!isNumeric(operand.type)) {
       throw new UnsupportedError(`unary '${op}' requires a numeric operand`, span);
     }
-    return operand.type;
+    return { type: operand.type, container: NO_CONTAINER };
   }
 
-  private inferBinary(op: string, left: IrExpression, right: IrExpression, span: SourceSpan): IrType {
+  private mathBinaryResult(leftKind: IrMathKind, scalarType: IrType | undefined): ResolvedType {
+    if (scalarType === "float") {
+      if (leftKind === "vector2i") {
+        return { type: "math", container: mathContainer("vector2") };
+      }
+      if (leftKind === "vector3i") {
+        return { type: "math", container: mathContainer("vector3") };
+      }
+    }
+    return { type: "math", container: mathContainer(leftKind) };
+  }
+
+  private inferBinary(op: string, left: IrExpression, right: IrExpression, span: SourceSpan): ResolvedType {
     if (left.type === "variant" || right.type === "variant") {
       if (op === "+") {
-        return "variant";
+        return { type: "variant", container: NO_CONTAINER };
       }
       throw new UnsupportedError("only '+' is supported for Variant in P2", span);
     }
+    const leftMath = left.type === "math" ? left.container.mathKind : undefined;
+    const rightMath = right.type === "math" ? right.container.mathKind : undefined;
     if (op === "and" || op === "or") {
       if (left.type !== "bool" || right.type !== "bool") {
         throw new UnsupportedError(`'${op}' requires bool operands`, span);
       }
-      return "bool";
+      return { type: "bool", container: NO_CONTAINER };
     }
     if (["==", "!=", "<", "<=", ">", ">="].includes(op)) {
+      if (leftMath !== undefined || rightMath !== undefined) {
+        if (leftMath === undefined || rightMath === undefined || leftMath !== rightMath) {
+          throw new UnsupportedError(`incompatible operands for '${op}'`, span);
+        }
+        if (op !== "==" && op !== "!=" && !isVectorMathKind(leftMath)) {
+          throw new UnsupportedError(`ordering comparisons are not supported on ${leftMath} values`, span);
+        }
+        return { type: "bool", container: NO_CONTAINER };
+      }
       const fileNull = (left.type === "file" && right.type === "null") || (left.type === "null" && right.type === "file");
       const packedComparable = left.type === "packed" && right.type === "packed" && left.container.packedKind === right.container.packedKind;
       const sameTypeComparable = left.type === right.type && (left.type !== "packed" || packedComparable);
@@ -756,34 +923,83 @@ class LowerContext {
       if (["<", "<=", ">", ">="].includes(op) && left.type === "packed") {
         throw new UnsupportedError("packed arrays only support '==' and '!=' comparisons", span);
       }
-      return "bool";
+      return { type: "bool", container: NO_CONTAINER };
+    }
+    if (
+      (leftMath !== undefined && !supportsMathOperators(leftMath)) ||
+      (rightMath !== undefined && !supportsMathOperators(rightMath))
+    ) {
+      throw new UnsupportedError(`operator '${op}' is not supported on this math value type`, span);
     }
     if (op === "%") {
       if (left.type !== "int" || right.type !== "int") {
         throw new UnsupportedError("'%' requires int operands", span);
       }
-      return "int";
+      return { type: "int", container: NO_CONTAINER };
     }
     if (op === "/") {
+      if (leftMath !== undefined && rightMath !== undefined) {
+        if (leftMath !== rightMath) {
+          throw new UnsupportedError("'/' requires the same math value types", span);
+        }
+        return { type: "math", container: mathContainer(leftMath) };
+      }
+      if (leftMath !== undefined) {
+        if (!isNumeric(right.type)) {
+          throw new UnsupportedError("'/' requires a numeric scalar divisor", span);
+        }
+        return this.mathBinaryResult(leftMath, right.type);
+      }
+      if (rightMath !== undefined) {
+        throw new UnsupportedError("'/' does not accept a math value as divisor", span);
+      }
       if (!isNumeric(left.type) || !isNumeric(right.type)) {
         throw new UnsupportedError("'/' requires numeric operands", span);
       }
-      return left.type === "int" && right.type === "int" ? "int" : "float";
+      return { type: left.type === "int" && right.type === "int" ? "int" : "float", container: NO_CONTAINER };
     }
     if (["+", "-", "*"].includes(op)) {
       if (op === "+" && left.type === "string" && right.type === "string") {
-        return "string";
+        return { type: "string", container: NO_CONTAINER };
       }
       if (op === "+" && left.type === "packed" && right.type === "packed") {
         if (left.container.packedKind !== right.container.packedKind) {
           throw new UnsupportedError("packed array '+' requires the same packed array type", span);
         }
-        return "packed";
+        return { type: "packed", container: left.container };
+      }
+      if (op === "*") {
+        if (leftMath !== undefined && rightMath !== undefined) {
+          if (leftMath !== rightMath) {
+            throw new UnsupportedError("math '*' requires the same value types", span);
+          }
+          return { type: "math", container: mathContainer(leftMath) };
+        }
+        if (leftMath !== undefined) {
+          if (!isNumeric(right.type)) {
+            throw new UnsupportedError("math '*' requires a numeric scalar", span);
+          }
+          return this.mathBinaryResult(leftMath, right.type);
+        }
+        if (rightMath !== undefined) {
+          if (!isNumeric(left.type)) {
+            throw new UnsupportedError("math '*' requires a numeric scalar", span);
+          }
+          return this.mathBinaryResult(rightMath, left.type);
+        }
+      }
+      if (op === "+" || op === "-") {
+        if (leftMath !== undefined || rightMath !== undefined) {
+          if (leftMath === undefined || rightMath === undefined || leftMath !== rightMath) {
+            throw new UnsupportedError(`'${op}' requires math operands of the same value type`, span);
+          }
+          return { type: "math", container: mathContainer(leftMath) };
+        }
       }
       if (!isNumeric(left.type) || !isNumeric(right.type)) {
         throw new UnsupportedError(`'${op}' requires numeric operands`, span);
       }
-      return left.type === "int" && right.type === "int" ? "int" : "float";
+      return { type: left.type === "int" && right.type === "int" ? "int" : "float", container: NO_CONTAINER };
     }
     throw new UnsupportedError(`unsupported operator '${op}'`, span);
   }
@@ -826,6 +1042,97 @@ class LowerContext {
       case "prints":
       case "printt":
         return { type: "void", container: NO_CONTAINER };
+      case "Vector2":
+      case "Vector2i":
+      case "Vector3":
+      case "Vector3i": {
+        const kind = mathKindOf(name, span);
+        const arity = name === "Vector3" || name === "Vector3i" ? 3 : 2;
+        if (args.length === 0) {
+          return { type: "math", container: mathContainer(kind) };
+        }
+        if (args.length === 1) {
+          const source = args[0];
+          const sourceKind = source?.type === "math" ? source.container.mathKind : undefined;
+          const compatible =
+            arity === 2 ? sourceKind === "vector2" || sourceKind === "vector2i" : sourceKind === "vector3" || sourceKind === "vector3i";
+          if (!compatible) {
+            throw new UnsupportedError(
+              `${name} expects a ${arity === 2 ? "Vector2 or Vector2i" : "Vector3 or Vector3i"} argument`,
+              span,
+            );
+          }
+          return { type: "math", container: mathContainer(kind) };
+        }
+        if (args.length === arity) {
+          if (args.some((argument) => !isNumeric(argument.type))) {
+            throw new UnsupportedError(`${name} expects ${String(arity)} numeric arguments`, span);
+          }
+          return { type: "math", container: mathContainer(kind) };
+        }
+        throw new UnsupportedError(`${name} takes zero, one or ${String(arity)} arguments`, span);
+      }
+      case "Rect2":
+      case "Rect2i": {
+        const kind = mathKindOf(name, span);
+        if (args.length === 0) {
+          return { type: "math", container: mathContainer(kind) };
+        }
+        if (args.length === 1) {
+          const sourceKind = args[0]?.type === "math" ? args[0].container.mathKind : undefined;
+          if (sourceKind !== "rect2" && sourceKind !== "rect2i") {
+            throw new UnsupportedError(`${name} expects a Rect2 or Rect2i argument`, span);
+          }
+          return { type: "math", container: mathContainer(kind) };
+        }
+        if (args.length === 2) {
+          const vectorKind = kind === "rect2" ? "vector2" : "vector2i";
+          const valid = args.every((argument) => argument.type === "math" && argument.container.mathKind === vectorKind);
+          if (!valid) {
+            throw new UnsupportedError(
+              `${name} expects a position and size ${vectorKind === "vector2" ? "Vector2" : "Vector2i"}`,
+              span,
+            );
+          }
+          return { type: "math", container: mathContainer(kind) };
+        }
+        if (args.length === 4) {
+          if (args.some((argument) => !isNumeric(argument.type))) {
+            throw new UnsupportedError(`${name} expects four numeric arguments`, span);
+          }
+          return { type: "math", container: mathContainer(kind) };
+        }
+        throw new UnsupportedError(`${name} takes zero, one, two or four arguments`, span);
+      }
+      case "Color": {
+        const result: ResolvedType = { type: "math", container: mathContainer(mathKindOf(name, span)) };
+        const isColorArg = (argument: IrExpression | undefined): boolean =>
+          argument !== undefined && argument.type === "math" && argument.container.mathKind === "color";
+        if (args.length === 0) {
+          return result;
+        }
+        if (args.length === 1) {
+          if (isColorArg(args[0]) || args[0]?.type === "string") {
+            return result;
+          }
+          throw new UnsupportedError("Color expects a Color or String argument", span);
+        }
+        if (args.length === 2) {
+          const first = args[0];
+          const second = args[1];
+          if ((isColorArg(first) || first?.type === "string") && second !== undefined && isNumeric(second.type)) {
+            return result;
+          }
+          throw new UnsupportedError("Color with two arguments expects a Color/String and a numeric alpha", span);
+        }
+        if (args.length === 3 || args.length === 4) {
+          if (args.every((argument) => isNumeric(argument.type))) {
+            return result;
+          }
+          throw new UnsupportedError("Color expects numeric channels", span);
+        }
+        throw new UnsupportedError("Color takes zero to four arguments", span);
+      }
       case "PackedStringArray":
       case "PackedInt32Array":
       case "PackedFloat32Array":
@@ -1275,6 +1582,40 @@ class LowerContext {
     }
   }
 
+  private mathStaticResult(name: string, args: readonly IrExpression[], span: SourceSpan): ResolvedType {
+    const color: ResolvedType = { type: "math", container: mathContainer("color") };
+    switch (name) {
+      case "hex":
+      case "hex64":
+        if (args.length !== 1 || args[0]?.type !== "int") {
+          throw new UnsupportedError(`Color.${name} expects one int argument`, span);
+        }
+        return color;
+      case "html":
+        if (args.length !== 1 || args[0]?.type !== "string") {
+          throw new UnsupportedError("Color.html expects one String argument", span);
+        }
+        return color;
+      case "from_string":
+        if (
+          args.length !== 2 ||
+          args[0]?.type !== "string" ||
+          args[1]?.type !== "math" ||
+          args[1]?.container.mathKind !== "color"
+        ) {
+          throw new UnsupportedError("Color.from_string expects a String and a Color", span);
+        }
+        return color;
+      case "from_rgba8":
+        if ((args.length !== 3 && args.length !== 4) || args.some((argument) => argument.type !== "int")) {
+          throw new UnsupportedError("Color.from_rgba8 expects three or four int arguments", span);
+        }
+        return color;
+      default:
+        throw new UnsupportedError(`static method 'Color.${name}' is outside P13g`, span);
+    }
+  }
+
   private memberCallResult(object: IrExpression, method: string, args: readonly IrExpression[], span: SourceSpan): ResolvedType {
     if (object.type === "string") {
       switch (method) {
@@ -1628,13 +1969,224 @@ class LowerContext {
           throw new UnsupportedError(`Dictionary method '${method}' is outside P3/P12`, span);
       }
     }
+    if (object.type === "math") {
+      const kind = object.container.mathKind;
+      if (kind === undefined) {
+        throw new UnsupportedError("math type is missing its kind", span);
+      }
+      const returnsSelf: ResolvedType = { type: "math", container: mathContainer(kind) };
+      const expectCount = (count: number): void => {
+        if (args.length !== count) {
+          throw new UnsupportedError(`math value ${method} expects ${String(count)} arguments`, span);
+        }
+      };
+      const expectSameKind = (index: number): void => {
+        const argument = args[index];
+        if (argument === undefined || argument.type !== "math" || argument.container.mathKind !== kind) {
+          throw new UnsupportedError(`math value ${method} expects a ${kind} argument`, span);
+        }
+      };
+      const expectInt = (index: number): void => {
+        if (args[index]?.type !== "int") {
+          throw new UnsupportedError(`math value ${method} expects an int argument`, span);
+        }
+      };
+      if (kind === "color") {
+        const expectColor = (index: number): void => {
+          const argument = args[index];
+          if (argument === undefined || argument.type !== "math" || argument.container.mathKind !== "color") {
+            throw new UnsupportedError(`Color method ${method} expects a Color argument`, span);
+          }
+        };
+        const expectNumeric = (index: number): void => {
+          const argument = args[index];
+          if (argument === undefined || !isNumeric(argument.type)) {
+            throw new UnsupportedError(`Color method ${method} expects a numeric argument`, span);
+          }
+        };
+        switch (method) {
+          case "inverted":
+          case "srgb_to_linear":
+          case "linear_to_srgb":
+            expectCount(0);
+            return returnsSelf;
+          case "get_luminance":
+            expectCount(0);
+            return { type: "float", container: NO_CONTAINER };
+          case "blend":
+            expectCount(1);
+            expectColor(0);
+            return returnsSelf;
+          case "lerp":
+            expectCount(2);
+            expectColor(0);
+            expectNumeric(1);
+            return returnsSelf;
+          case "lightened":
+          case "darkened":
+            expectCount(1);
+            expectNumeric(0);
+            return returnsSelf;
+          case "clamp":
+            if (args.length > 2) {
+              throw new UnsupportedError("Color.clamp takes zero, one or two Color arguments", span);
+            }
+            if (args[0] !== undefined) expectColor(0);
+            if (args[1] !== undefined) expectColor(1);
+            return returnsSelf;
+          case "to_html":
+            if (args.length > 1 || (args[0] !== undefined && args[0].type !== "bool")) {
+              throw new UnsupportedError("Color.to_html takes an optional bool", span);
+            }
+            return { type: "string", container: NO_CONTAINER };
+          default:
+            throw new UnsupportedError(`Color method '${method}' is outside P13g`, span);
+        }
+      }
+      if (isRectMathKind(kind)) {
+        const pointKind: IrMathKind = kind === "rect2" ? "vector2" : "vector2i";
+        const pointLabel = kind === "rect2" ? "Vector2" : "Vector2i";
+        const expectPoint = (index: number): void => {
+          const argument = args[index];
+          if (argument === undefined || argument.type !== "math" || argument.container.mathKind !== pointKind) {
+            throw new UnsupportedError(`Rect method ${method} expects a ${pointLabel} argument`, span);
+          }
+        };
+        const expectNumeric = (index: number): void => {
+          const argument = args[index];
+          if (argument === undefined || !isNumeric(argument.type)) {
+            throw new UnsupportedError(`Rect method ${method} expects a numeric argument`, span);
+          }
+        };
+        switch (method) {
+          case "abs":
+            expectCount(0);
+            return returnsSelf;
+          case "get_area":
+            expectCount(0);
+            return { type: kind === "rect2" ? "float" : "int", container: NO_CONTAINER };
+          case "get_center":
+            expectCount(0);
+            return { type: "math", container: mathContainer(pointKind) };
+          case "has_area":
+            expectCount(0);
+            return { type: "bool", container: NO_CONTAINER };
+          case "encloses":
+            expectCount(1);
+            expectSameKind(0);
+            return { type: "bool", container: NO_CONTAINER };
+          case "intersection":
+          case "merge":
+            expectCount(1);
+            expectSameKind(0);
+            return returnsSelf;
+          case "expand":
+            expectCount(1);
+            expectPoint(0);
+            return returnsSelf;
+          case "has_point":
+            expectCount(1);
+            expectPoint(0);
+            return { type: "bool", container: NO_CONTAINER };
+          case "grow":
+            expectCount(1);
+            expectNumeric(0);
+            return returnsSelf;
+          case "grow_individual":
+            expectCount(4);
+            expectNumeric(0);
+            expectNumeric(1);
+            expectNumeric(2);
+            expectNumeric(3);
+            return returnsSelf;
+          case "grow_side":
+            expectCount(2);
+            expectInt(0);
+            expectNumeric(1);
+            return returnsSelf;
+          case "intersects":
+            if (kind === "rect2i") {
+              expectCount(1);
+              expectSameKind(0);
+            } else {
+              if (args.length < 1 || args.length > 2) {
+                throw new UnsupportedError("Rect2.intersects expects a Rect2 and an optional bool", span);
+              }
+              expectSameKind(0);
+              if (args[1] !== undefined && args[1].type !== "bool") {
+                throw new UnsupportedError("Rect2.intersects optional include_borders must be bool", span);
+              }
+            }
+            return { type: "bool", container: NO_CONTAINER };
+          default:
+            throw new UnsupportedError(`rect method '${method}' is outside P13f`, span);
+        }
+      }
+      switch (method) {
+        case "abs":
+        case "sign":
+          expectCount(0);
+          return returnsSelf;
+        case "length":
+          expectCount(0);
+          return { type: "float", container: NO_CONTAINER };
+        case "length_squared":
+          expectCount(0);
+          return { type: isIntegerMathKind(kind) ? "int" : "float", container: NO_CONTAINER };
+        case "max_axis_index":
+        case "min_axis_index":
+          expectCount(0);
+          return { type: "int", container: NO_CONTAINER };
+        case "distance_to":
+          expectCount(1);
+          expectSameKind(0);
+          return { type: "float", container: NO_CONTAINER };
+        case "distance_squared_to":
+          expectCount(1);
+          expectSameKind(0);
+          return { type: isIntegerMathKind(kind) ? "int" : "float", container: NO_CONTAINER };
+        case "max":
+        case "min":
+        case "snapped":
+          expectCount(1);
+          expectSameKind(0);
+          return returnsSelf;
+        case "clamp":
+          expectCount(2);
+          expectSameKind(0);
+          expectSameKind(1);
+          return returnsSelf;
+        case "clampi":
+          if (!isIntegerMathKind(kind)) {
+            throw new UnsupportedError("math value clampi is only on integer vectors", span);
+          }
+          expectCount(2);
+          expectInt(0);
+          expectInt(1);
+          return returnsSelf;
+        case "mini":
+        case "maxi":
+          if (!isIntegerMathKind(kind)) {
+            throw new UnsupportedError(`math value ${method} is only on integer vectors`, span);
+          }
+          expectCount(1);
+          expectInt(0);
+          return returnsSelf;
+        case "snappedi":
+          if (!isIntegerMathKind(kind)) {
+            throw new UnsupportedError("math value snappedi is only on integer vectors", span);
+          }
+          expectCount(1);
+          expectInt(0);
+          return returnsSelf;
+        default:
+          throw new UnsupportedError(`math value method '${method}' is outside P13`, span);
+      }
+    }
     if (object.type === "packed") {
       const kind = object.container.packedKind;
       if (kind === undefined) {
         throw new UnsupportedError("packed type is missing its kind", span);
-      }
-      if (kind === "byte") {
-        throw new UnsupportedError(`PackedByteArray method '${method}' is outside P13a`, span);
       }
       const elementType = packedElementType(kind);
       const returnsPacked: ResolvedType = { type: "packed", container: packedContainer(kind) };
@@ -1737,10 +2289,60 @@ class LowerContext {
           }
           return returnsPacked;
         case "to_byte_array":
+          if (kind === "byte") {
+            throw new UnsupportedError("PackedByteArray has no to_byte_array method", span);
+          }
           expectCount(0);
           return { type: "packed", container: packedContainer("byte") };
+        case "hex_encode":
+        case "get_string_from_utf8":
+          if (kind !== "byte") {
+            throw new UnsupportedError(`packed array method '${method}' is only on PackedByteArray`, span);
+          }
+          expectCount(0);
+          return { type: "string", container: NO_CONTAINER };
+        case "encode_u8":
+        case "encode_u16":
+        case "encode_u32":
+        case "encode_s8":
+        case "encode_s16":
+        case "encode_s32":
+          if (kind !== "byte") {
+            throw new UnsupportedError(`packed array method '${method}' is only on PackedByteArray`, span);
+          }
+          expectCount(2);
+          if (args[0]?.type !== "int" || args[1]?.type !== "int") {
+            throw new UnsupportedError(`PackedByteArray ${method} expects two int arguments`, span);
+          }
+          return { type: "void", container: NO_CONTAINER };
+        case "decode_u8":
+        case "decode_u16":
+        case "decode_u32":
+        case "decode_s8":
+        case "decode_s16":
+        case "decode_s32":
+          if (kind !== "byte") {
+            throw new UnsupportedError(`packed array method '${method}' is only on PackedByteArray`, span);
+          }
+          expectCount(1);
+          if (args[0]?.type !== "int") {
+            throw new UnsupportedError(`PackedByteArray ${method} expects one int argument`, span);
+          }
+          return { type: "int", container: NO_CONTAINER };
+        case "to_int32_array":
+          if (kind !== "byte") {
+            throw new UnsupportedError("to_int32_array is only on PackedByteArray", span);
+          }
+          expectCount(0);
+          return { type: "packed", container: packedContainer("int32") };
+        case "to_float32_array":
+          if (kind !== "byte") {
+            throw new UnsupportedError("to_float32_array is only on PackedByteArray", span);
+          }
+          expectCount(0);
+          return { type: "packed", container: packedContainer("float32") };
         default:
-          throw new UnsupportedError(`packed array method '${method}' is outside P13a`, span);
+          throw new UnsupportedError(`packed array method '${method}' is outside P13`, span);
       }
     }
     if (object.type === "file") {
@@ -1857,7 +2459,8 @@ class LowerContext {
               if (param === undefined) {
                 return argument;
               }
-              return this.coerce(argument, { type: param.type, container: param.container }, argument.span);
+              const coerced = this.coerce(argument, { type: param.type, container: param.container }, argument.span);
+              return valueCopy(coerced, argument.span);
             });
         const result = builtin ? this.builtinResult(name, args, expression.span) : { type: signature?.returnType ?? "void", container: NO_CONTAINER };
         return {
@@ -1879,8 +2482,8 @@ class LowerContext {
         if (!items.every((item) => item.type === first.type)) {
           throw new UnsupportedError("array elements must have the same type", expression.span);
         }
-        if (first.type === "packed") {
-          throw new UnsupportedError("arrays of packed arrays are outside P13", expression.span);
+        if (first.type === "packed" || first.type === "math") {
+          throw new UnsupportedError("arrays of value types are outside P13", expression.span);
         }
         return {
           kind: "arrayLiteral",
@@ -1902,8 +2505,13 @@ class LowerContext {
         if (!entries.every((entry) => entry.key.type === first.key.type && entry.value.type === first.value.type)) {
           throw new UnsupportedError("dictionary entries must have uniform key/value types", expression.span);
         }
-        if (first.key.type === "packed" || first.value.type === "packed") {
-          throw new UnsupportedError("dictionary entries cannot hold packed arrays", expression.span);
+        if (
+          first.key.type === "packed" ||
+          first.value.type === "packed" ||
+          first.key.type === "math" ||
+          first.value.type === "math"
+        ) {
+          throw new UnsupportedError("dictionary entries cannot hold value types", expression.span);
         }
         return {
           kind: "dictLiteral",
@@ -1936,6 +2544,18 @@ class LowerContext {
             span: expression.span,
           };
         }
+        if (expression.object.kind === "identifier" && expression.object.name === "Color") {
+          const result = this.mathStaticResult(expression.method, args, expression.span);
+          return {
+            kind: "call",
+            callee: `Color.${expression.method}`,
+            args,
+            builtin: true,
+            type: result.type,
+            container: result.container,
+            span: expression.span,
+          };
+        }
         if (expression.object.kind === "identifier" && HOST_NAMESPACES.includes(expression.object.name)) {
           const namespace = expression.object.name;
           const result = this.staticHostCallResult(namespace, expression.method, args, expression.span);
@@ -1952,21 +2572,34 @@ class LowerContext {
         const object = this.lowerExpression(expression.object);
         const result = this.memberCallResult(object, expression.method, args, expression.span);
         if (object.type === "callable") {
+          const expected = object.container.callableParams ?? [];
+          const callArgs = args.map((argument, index) => (expected[index] === "math" ? valueCopy(argument, argument.span) : argument));
           return {
             kind: "call",
             callee: "Callable.call",
-            args: [object, ...args],
+            args: [object, ...callArgs],
             builtin: true,
             type: result.type,
             container: result.container,
             span: expression.span,
           };
         }
+        let callArgs: readonly IrExpression[] = args;
+        if (object.type === "class") {
+          const className = object.container.className;
+          const methodSignature = className === undefined ? undefined : this.lookupMethod(className, expression.method);
+          if (methodSignature !== undefined) {
+            callArgs = args.map((argument, index) => {
+              const param = methodSignature.params[index];
+              return param !== undefined && param.type === "math" ? valueCopy(argument, argument.span) : argument;
+            });
+          }
+        }
         return {
           kind: "memberCall",
           object,
           method: expression.method,
-          args,
+          args: callArgs,
           type: result.type,
           container: result.container,
           span: expression.span,
@@ -2006,6 +2639,21 @@ class LowerContext {
           }
         }
         const object = this.lowerExpression(expression.object);
+        if (object.type === "math") {
+          const kind = object.container.mathKind;
+          const field = kind === undefined ? undefined : mathFields(kind)[expression.member];
+          if (field === undefined) {
+            throw new UnsupportedError(`math value has no member '${expression.member}'`, expression.span);
+          }
+          return {
+            kind: "memberRef",
+            object,
+            member: expression.member,
+            type: field.type,
+            container: field.container,
+            span: expression.span,
+          };
+        }
         if (object.type === "class") {
           const className = object.container.className;
           if (className === undefined) {
@@ -2065,8 +2713,8 @@ class LowerContext {
       }
       case "unary": {
         const operand = this.lowerExpression(expression.operand);
-        const type = this.inferUnary(expression.op, operand, expression.span);
-        return { kind: "unary", op: expression.op, operand, type, container: NO_CONTAINER, span: expression.span };
+        const resolved = this.inferUnary(expression.op, operand, expression.span);
+        return { kind: "unary", op: expression.op, operand, type: resolved.type, container: resolved.container, span: expression.span };
       }
       case "binary": {
         if (expression.op === "is" || expression.op === "as") {
@@ -2098,9 +2746,8 @@ class LowerContext {
         }
         const left = this.lowerExpression(expression.left);
         const right = this.lowerExpression(expression.right);
-        const type = this.inferBinary(expression.op, left, right, expression.span);
-        const container = type === "packed" ? left.container : NO_CONTAINER;
-        return { kind: "binary", op: expression.op, left, right, type, container, span: expression.span };
+        const resolved = this.inferBinary(expression.op, left, right, expression.span);
+        return { kind: "binary", op: expression.op, left, right, type: resolved.type, container: resolved.container, span: expression.span };
       }
       case "ternary": {
         const condition = this.lowerExpression(expression.condition);
@@ -2139,7 +2786,7 @@ class LowerContext {
           } else {
             throw new UnsupportedError("variable needs a type or initializer", statement.span);
           }
-          const coerced = initializer === undefined ? undefined : this.coerce(initializer, resolved, statement.span);
+          const coerced = initializer === undefined ? undefined : valueCopy(this.coerce(initializer, resolved, statement.span), statement.span);
           const binding = this.bind(statement.name, resolved.type, resolved.container, false, statement.span);
           result.push({
             kind: "varDecl",
@@ -2154,7 +2801,7 @@ class LowerContext {
         }
         case "constDecl": {
           const raw = this.lowerExpression(statement.initializer);
-          const initializer = this.coerce(raw, { type: raw.type, container: raw.container }, statement.span);
+          const initializer = valueCopy(this.coerce(raw, { type: raw.type, container: raw.container }, statement.span), statement.span);
           const binding = this.bind(statement.name, initializer.type, initializer.container, true, statement.span);
           result.push({
             kind: "constDecl",
@@ -2177,13 +2824,56 @@ class LowerContext {
             }
             target = { kind: "variable", name: statement.target.name, slot: binding.slot };
             targetType = { type: binding.type, container: binding.container };
+          } else if (statement.target.kind === "memberRef") {
+            const object = this.lowerExpression(statement.target.object);
+            if (object.type !== "math") {
+              throw new UnsupportedError("member assignment is only supported on math value types", statement.span);
+            }
+            if (
+              object.kind === "memberRef" &&
+              object.object.type === "math" &&
+              object.object.container.mathKind !== undefined &&
+              isRectMathKind(object.object.container.mathKind)
+            ) {
+              const rectField = mathFields(object.object.container.mathKind)[object.member];
+              if (rectField === undefined) {
+                throw new UnsupportedError(`math value has no member '${object.member}'`, statement.span);
+              }
+              const componentKind = object.container.mathKind;
+              const componentField = componentKind === undefined ? undefined : mathFields(componentKind)[statement.target.member];
+              if (componentField === undefined) {
+                throw new UnsupportedError(`math value has no member '${statement.target.member}'`, statement.span);
+              }
+              target = {
+                kind: "member",
+                object: object.object,
+                member: `${object.member}.${statement.target.member}`,
+                type: componentField.type,
+                container: componentField.container,
+              };
+              targetType = { type: componentField.type, container: componentField.container };
+            } else {
+              const kind = object.container.mathKind;
+              const field = kind === undefined ? undefined : mathFields(kind)[statement.target.member];
+              if (field === undefined) {
+                throw new UnsupportedError(`math value has no member '${statement.target.member}'`, statement.span);
+              }
+              target = {
+                kind: "member",
+                object,
+                member: statement.target.member,
+                type: field.type,
+                container: field.container,
+              };
+              targetType = { type: field.type, container: field.container };
+            }
           } else {
             const object = this.lowerExpression(statement.target.object);
             const index = this.lowerExpression(statement.target.index);
             target = { kind: "index", object, index };
             targetType = this.indexResult(object, index, statement.span);
           }
-          const value = this.coerce(this.lowerExpression(statement.value), targetType, statement.span);
+          const value = valueCopy(this.coerce(this.lowerExpression(statement.value), targetType, statement.span), statement.span);
           result.push({ kind: "assignment", target, value, span: statement.span });
           break;
         }
@@ -2276,7 +2966,7 @@ class LowerContext {
           if (returnType.type !== "void" && raw === undefined) {
             throw new UnsupportedError("non-void function must return a value", statement.span);
           }
-          const value = raw === undefined ? undefined : this.coerce(raw, returnType, statement.span);
+          const value = raw === undefined ? undefined : valueCopy(this.coerce(raw, returnType, statement.span), statement.span);
           result.push({ kind: "return", value, span: statement.span });
           break;
         }
@@ -2435,7 +3125,7 @@ class LowerContext {
           name: field.name,
           type: resolved.type,
           container: resolved.container,
-          initializer: field.initializer === undefined ? undefined : this.lowerExpression(field.initializer),
+          initializer: field.initializer === undefined ? undefined : valueCopy(this.lowerExpression(field.initializer), field.span),
           span: field.span,
         };
       }),

@@ -147,7 +147,7 @@ P0–P6 全部完成并逐阶段过门：
 
 P0–P6 完成时读数：35/35 golden 逐字节通过，47/47 测试通过，Node / web bundle / native 三形态逐字节一致 35/35，`tsc --strict` 与 `scriptc coverage --fail-on=blockers` 均为 exit 0。
 
-当前读数（P0–P12 与 P13a 完成）：57/57 golden 逐字节通过，106/106 主仓测试通过，42/42 标准库测试通过，三形态一致 57/57，`pnpm verify` 报阶段 P13，dynamic ledger 57 行 / dynamic tier 60 / blocker 0。白名单证据见 `docs/SUPPORTED.md`，dynamic layer / dynamic slots 逐项台账见 `docs/DYNAMIC-LEDGER.md`。
+当前读数（P0–P13 全部完成）：66/66 golden 逐字节通过，174/174 主仓测试通过，60/60 标准库测试通过，三形态一致 66/66，`pnpm verify` 报阶段 P13，dynamic ledger 66 行 / blocker 0（dynamic tier 见台账）。白名单证据见 `docs/SUPPORTED.md`，dynamic layer / dynamic slots 逐项台账见 `docs/DYNAMIC-LEDGER.md`。
 
 ## 8. P7 扩展：确定性数值内建函数
 
@@ -236,14 +236,14 @@ P0–P6 关闭后新增的扩展阶段，不改变原完成定义。
 | 批次 | 内容 | 状态 | golden |
 | --- | --- | --- | --- |
 | P13a | `PackedStringArray` / `PackedInt32Array` / `PackedFloat32Array` 方法面；`PackedByteArray` 构造与打印 | 完成 | `p13_packed_string`、`p13_packed_int32`、`p13_packed_float32` |
-| P13b | `PackedByteArray` 公共方法面（去掉 `to_byte_array`） | 待做 | `p13_packed_byte_basic` |
-| P13c | `PackedByteArray` 编解码（hex / UTF-8 / encode / decode / to_*_array） | 待做 | `p13_packed_byte_codec` |
-| P13d | `Vector2` / `Vector2i` 核心 | 待做 | `p13_vector2_core`、`p13_vector2i_core` |
-| P13e | `Vector3` / `Vector3i` 核心 | 待做 | `p13_vector3_core`、`p13_vector3i_core` |
-| P13f | `Rect2` / `Rect2i` | 待做 | `p13_rect2_core`、`p13_rect2i_core` |
-| P13g | `Color` 核心 | 待做 | `p13_color_core` |
+| P13b | `PackedByteArray` 公共方法面（去掉 `to_byte_array`） | 完成 | `p13_packed_byte_basic` |
+| P13c | `PackedByteArray` 编解码（hex / UTF-8 / encode / decode / to_*_array） | 完成 | `p13_packed_byte_codec` |
+| P13d | `Vector2` / `Vector2i` 核心 | 完成 | `p13_vector2_core`、`p13_vector2i_core` |
+| P13e | `Vector3` / `Vector3i` 核心 | 完成 | `p13_vector3_core`、`p13_vector3i_core` |
+| P13f | `Rect2` / `Rect2i` | 完成 | `p13_rect2_core`、`p13_rect2i_core` |
+| P13g | `Color` 核心 | 完成 | `p13_color_core` |
 
-P13a 报告见 `docs/P13-REPORT.md`。P13 退出条件与批次清单以 `docs/STDLIB-SCOPE.md` 为准：每类值类型都能构造、打印、做核心运算，且不引入场景/节点语义。
+P13 报告见 `docs/P13-REPORT.md`。**P13 全部完成**（P13a–P13g）；`Color` 之外未纳入 `r8`/`h`/`s`/`v`/`ok_hsl_*`、向量 `cross`/`dot`/`normalized` 等后续小批。P13 退出条件与批次清单以 `docs/STDLIB-SCOPE.md` 为准：每类值类型都能构造、打印、做核心运算，且不引入场景/节点语义。
 
 ## 15. 后续标准库范围
 

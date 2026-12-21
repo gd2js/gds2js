@@ -137,7 +137,7 @@ export interface CstTernary {
   readonly span: SourceSpan;
 }
 
-export type CstAssignmentTarget = CstIdentifier | CstIndex;
+export type CstAssignmentTarget = CstIdentifier | CstIndex | CstMemberRef;
 
 export type CstStatement =
   | CstExpressionStatement
@@ -911,8 +911,8 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
     const expression = parseExpression();
     const next = peek();
     if (next?.kind === "operator" && next.text === "=") {
-      if (expression.kind !== "identifier" && expression.kind !== "index") {
-        throw new UnsupportedError("assignment target must be an identifier or index", expression.span);
+      if (expression.kind !== "identifier" && expression.kind !== "index" && expression.kind !== "memberRef") {
+        throw new UnsupportedError("assignment target must be an identifier, index or member reference", expression.span);
       }
       advance();
       const value = parseExpression();

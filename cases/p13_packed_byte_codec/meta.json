@@ -1,0 +1,26 @@
+{
+  "id": "p13_packed_byte_codec",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "PackedByteArray",
+    "hex_encode",
+    "get_string_from_utf8",
+    "encode_u8",
+    "encode_u16",
+    "encode_u32",
+    "encode_s8",
+    "encode_s16",
+    "encode_s32",
+    "decode_u8",
+    "decode_u16",
+    "decode_u32",
+    "decode_s8",
+    "decode_s16",
+    "decode_s32",
+    "to_int32_array",
+    "to_float32_array"
+  ]
+}

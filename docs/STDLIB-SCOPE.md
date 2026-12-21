@@ -30,7 +30,7 @@ gd2js 不是 Godot 引擎的替代运行时。只纳入满足下列条件的能�
 
 ## 3. 当前已支持面
 
-当前白名单见 `docs/SUPPORTED.md`，共 57 条 golden。已经覆盖：
+当前白名单见 `docs/SUPPORTED.md`，共 66 条 golden。已经覆盖：
 
 - 基础语法、类型、容器、类、enum、lambda、跨文件静态依赖
 - 全局函数：`print` / `assert` / `range` / `str` / `int` / `float` / `typeof`
@@ -38,7 +38,7 @@ gd2js 不是 Godot 引擎的替代运行时。只纳入满足下列条件的能�
 - 随机 API：P8 的 seed / PCG32 族
 - String / Array / Dictionary 基础方法
 - FileAccess / DirAccess / OS / Time 的基础宿主 API
-- P13a：`PackedStringArray` / `PackedInt32Array` / `PackedFloat32Array` 全方法面，`PackedByteArray` 构造与打印
+- P13a–P13g（P13 完成）：`PackedStringArray` / `PackedInt32Array` / `PackedFloat32Array` 全方法面；`PackedByteArray` 方法面与编解码；`Vector2` / `Vector2i` / `Vector3` / `Vector3i` 核心；`Rect2` / `Rect2i` 核心；`Color` 核心与静态工厂
 
 ## 4. Tier 0：优先候选
 
@@ -237,12 +237,12 @@ P12 退出：容器按引用语义 golden；lambda 高阶函数不混入 P12a；
 | 批次 | API | Golden 用例 | 依赖 / 备注 |
 | --- | --- | --- | --- |
 | P13a（已完成，见 `docs/P13-REPORT.md`） | `PackedStringArray`、`PackedInt32Array`、`PackedFloat32Array` 的 `append`、`append_array`、`bsearch`、`clear`、`count`、`duplicate`、`erase`、`fill`、`find`、`get`、`has`、`insert`、`is_empty`、`push_back`、`remove_at`、`resize`、`reverse`、`rfind`、`set`、`size`、`slice`、`sort`、`to_byte_array` | `p13_packed_string`、`p13_packed_int32`、`p13_packed_float32` | 每类最小闭环；与 `Array` 互操作明确 |
-| P13b | `PackedByteArray` 基础操作：同 P13a 的公共方法，去掉 `to_byte_array` | `p13_packed_byte_basic` | 字节值按 0–255 输出，不套用 int 格式化 |
-| P13c | `PackedByteArray` 编解码：`hex_encode`、`get_string_from_utf8`、`encode_u8` / `u16` / `u32`、`encode_s8` / `s16` / `s32`、`decode_u8` / `u16` / `u32`、`decode_s8` / `s16` / `s32`、`to_int32_array`、`to_float32_array` | `p13_packed_byte_codec` | 端序与错误读取必须 golden；64 位与 half float 延后 |
-| P13d | `Vector2` / `Vector2i` 核心：`abs`、`clamp` / `clampi`、`distance_squared_to`、`distance_to`、`length`、`length_squared`、`max` / `maxi`、`max_axis_index`、`min` / `mini`、`min_axis_index`、`sign`、`snapped` / `snappedi`，以及 `+` / `-` / `*` / `/` / `==` | `p13_vector2_core`、`p13_vector2i_core` | 先做构造、分量读写与核心运算 |
-| P13e | `Vector3` / `Vector3i` 核心：同 P13d 的对应方法 | `p13_vector3_core`、`p13_vector3i_core` | `cross`、`dot` 等向量运算留在后续小批 |
-| P13f | `Rect2` / `Rect2i`：`abs`、`encloses`、`expand`、`get_area`、`get_center`、`grow`、`grow_individual`、`grow_side`、`has_area`、`has_point`、`intersection`、`intersects`、`merge` | `p13_rect2_core`、`p13_rect2i_core` | 浮点 Rect2 与整数 Rect2i 分开 golden |
-| P13g | `Color` 核心：`from_rgba8`、`from_string`、`hex`、`hex64`、`html`、`to_html`、`lerp`、`lightened`、`darkened`、`inverted`、`blend`、`srgb_to_linear`、`linear_to_srgb`、`get_luminance`、`clamp` | `p13_color_core` | sRGB 与 OkHSL 相关方法延后 |
+| P13b（已完成） | `PackedByteArray` 基础操作：同 P13a 的公共方法，去掉 `to_byte_array` | `p13_packed_byte_basic` | 字节值按 0–255 输出，不套用 int 格式化 |
+| P13c（已完成） | `PackedByteArray` 编解码：`hex_encode`、`get_string_from_utf8`、`encode_u8` / `u16` / `u32`、`encode_s8` / `s16` / `s32`、`decode_u8` / `u16` / `u32`、`decode_s8` / `s16` / `s32`、`to_int32_array`、`to_float32_array` | `p13_packed_byte_codec` | 端序与错误读取必须 golden；64 位与 half float 延后 |
+| P13d（已完成） | `Vector2` / `Vector2i` 核心：`abs`、`clamp` / `clampi`、`distance_squared_to`、`distance_to`、`length`、`length_squared`、`max` / `maxi`、`max_axis_index`、`min` / `mini`、`min_axis_index`、`sign`、`snapped` / `snappedi`，以及 `+` / `-` / `*` / `/` / `==` | `p13_vector2_core`、`p13_vector2i_core` | 先做构造、分量读写与核心运算 |
+| P13e（已完成） | `Vector3` / `Vector3i` 核心：同 P13d 的对应方法 | `p13_vector3_core`、`p13_vector3i_core` | `cross`、`dot` 等向量运算留在后续小批 |
+| P13f（已完成） | `Rect2` / `Rect2i`：`abs`、`encloses`、`expand`、`get_area`、`get_center`、`grow`、`grow_individual`、`grow_side`、`has_area`、`has_point`、`intersection`、`intersects`、`merge` | `p13_rect2_core`、`p13_rect2i_core` | 浮点 Rect2 与整数 Rect2i 分开 golden |
+| P13g（已完成） | `Color` 核心：`from_rgba8`、`from_string`、`hex`、`hex64`、`html`、`to_html`、`lerp`、`lightened`、`darkened`、`inverted`、`blend`、`srgb_to_linear`、`linear_to_srgb`、`get_luminance`、`clamp` | `p13_color_core` | sRGB 与 OkHSL 相关方法延后 |
 
 P13 退出：每类值类型都能构造、打印、做核心运算；没有引入场景/节点语义；PackedByteArray 编解码可逐字节还原。
 

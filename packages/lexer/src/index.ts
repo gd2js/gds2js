@@ -30,6 +30,10 @@ function isDigit(char: string): boolean {
   return char >= "0" && char <= "9";
 }
 
+function isHexDigit(char: string): boolean {
+  return isDigit(char) || (char >= "a" && char <= "f") || (char >= "A" && char <= "F");
+}
+
 export function tokenize(source: string): readonly Token[] {
   const tokens: Token[] = [];
   let offset = 0;
@@ -159,6 +163,28 @@ export function tokenize(source: string): readonly Token[] {
     if (isDigit(char)) {
       let text = "";
       let isFloat = false;
+      if (char === "0" && (source[offset + 1] === "x" || source[offset + 1] === "X")) {
+        text += char;
+        advance();
+        const prefix = source[offset] ?? "";
+        text += prefix;
+        advance();
+        let digits = "";
+        for (;;) {
+          const next = source[offset];
+          if (next === undefined || !isHexDigit(next)) {
+            break;
+          }
+          digits += next;
+          advance();
+        }
+        if (digits.length === 0) {
+          throw new UnsupportedError("invalid hexadecimal literal", { start, end: position() });
+        }
+        text += digits;
+        emit("intLiteral", text, text, start, position());
+        continue;
+      }
       for (;;) {
         const next = source[offset];
         if (next === undefined || !isDigit(next)) {

@@ -1,0 +1,28 @@
+{
+  "id": "p13_rect2i_core",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "Rect2i",
+    "position/size/end get/set",
+    "abs",
+    "encloses",
+    "expand",
+    "get_area",
+    "get_center",
+    "grow",
+    "grow_individual",
+    "grow_side",
+    "has_area",
+    "has_point",
+    "intersection",
+    "intersects",
+    "merge",
+    "== !=",
+    "typeof",
+    "str",
+    "value copy semantics"
+  ]
+}

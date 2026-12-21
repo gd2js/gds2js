@@ -28,6 +28,37 @@ const PACKED_TYPE_CODES: Readonly<Record<string, number>> = {
   byte: 29,
 };
 
+const MATH_CLASS_NAMES: Readonly<Record<string, string>> = {
+  vector2: "GdVector2",
+  vector2i: "GdVector2i",
+  vector3: "GdVector3",
+  vector3i: "GdVector3i",
+  rect2: "GdRect2",
+  rect2i: "GdRect2i",
+  color: "GdColor",
+};
+
+const MATH_TYPE_CODES: Readonly<Record<string, number>> = {
+  vector2: 5,
+  vector2i: 6,
+  vector3: 9,
+  vector3i: 10,
+  rect2: 7,
+  rect2i: 8,
+  color: 20,
+};
+
+function mathClass(kind: string | undefined): string {
+  if (kind === undefined) {
+    throw new UnsupportedError("math type is missing its kind");
+  }
+  const name = MATH_CLASS_NAMES[kind];
+  if (name === undefined) {
+    throw new UnsupportedError(`unsupported math kind '${kind}'`);
+  }
+  return name;
+}
+
 function packedClass(kind: string | undefined): string {
   if (kind === undefined) {
     throw new UnsupportedError("packed type is missing its kind");
@@ -62,6 +93,8 @@ function emitType(type: IrType, container: ContainerTypeInfo): string {
       return "GdFileHandle | null";
     case "packed":
       return packedClass(container.packedKind);
+    case "math":
+      return mathClass(container.mathKind);
     case "class":
       return container.className ?? "object";
     case "enum":
@@ -155,6 +188,8 @@ function emitValueArgument(expression: IrExpression): string {
       return `gdValueToPrint(${value})`;
     case "packed":
       return `${value}.toPrintString()`;
+    case "math":
+      return `${value}.toPrintString()`;
     case "file":
     case "class":
     case "enum":
@@ -179,6 +214,7 @@ const TYPE_CODES: Record<IrType, number> = {
   enum: 0,
   callable: 0,
   packed: 0,
+  math: 0,
 };
 
 function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call" }>): string {
@@ -274,6 +310,13 @@ function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call" }>): s
         const code = PACKED_TYPE_CODES[argument.container.packedKind ?? ""];
         if (code === undefined) {
           throw new UnsupportedError("packed type is missing its kind", expression.span);
+        }
+        return String(code);
+      }
+      if (argument.type === "math") {
+        const code = MATH_TYPE_CODES[argument.container.mathKind ?? ""];
+        if (code === undefined) {
+          throw new UnsupportedError("math type is missing its kind", expression.span);
         }
         return String(code);
       }
@@ -535,6 +578,17 @@ function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call" }>): s
       if (helper === undefined) throw new UnsupportedError(`unknown builtin ${expression.callee}`, expression.span);
       return `${helper}(${args.map(emitExpression).join(", ")})`;
     }
+    case "Vector2":
+    case "Vector2i":
+    case "Vector3":
+    case "Vector3i":
+    case "Rect2":
+    case "Rect2i":
+    case "Color": {
+      const className = mathClass(expression.container.mathKind);
+      const rendered = args.map(emitExpression);
+      return `new ${className}(${rendered.join(", ")})`;
+    }
     case "PackedStringArray":
     case "PackedInt32Array":
     case "PackedFloat32Array":
@@ -551,6 +605,27 @@ function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call" }>): s
         return `new ${className}(${emitExpression(source)}.values())`;
       }
       throw new UnsupportedError(`${expression.callee} expects an array argument`, expression.span);
+    }
+    case "Color.hex":
+    case "Color.hex64":
+    case "Color.html": {
+      const argument = args[0];
+      if (argument === undefined) {
+        throw new UnsupportedError(`${expression.callee} is missing its argument`, expression.span);
+      }
+      const method = expression.callee === "Color.hex" ? "hex" : expression.callee === "Color.hex64" ? "hex64" : "html";
+      return `GdColor.${method}(${emitExpression(argument)})`;
+    }
+    case "Color.from_string": {
+      const text = args[0];
+      const fallback = args[1];
+      if (text === undefined || fallback === undefined) {
+        throw new UnsupportedError("Color.from_string expects two arguments", expression.span);
+      }
+      return `GdColor.fromString(${emitExpression(text)}, ${emitExpression(fallback)})`;
+    }
+    case "Color.from_rgba8": {
+      return `GdColor.fromRgba8(${args.map(emitExpression).join(", ")})`;
     }
     case "FileAccess.open": {
       const path = args[0];
@@ -609,6 +684,52 @@ function emitMemberCall(expression: Extract<IrExpression, { kind: "memberCall" }
   const first = args[0] ?? "";
   const second = args[1] ?? "";
   const method = expression.method;
+  if (expression.object.type === "math") {
+    const methodMap: Readonly<Record<string, string>> = {
+      abs: "abs",
+      blend: "blend",
+      clamp: "clamp",
+      clampi: "clampi",
+      darkened: "darkened",
+      distance_squared_to: "distanceSquaredTo",
+      distance_to: "distanceTo",
+      encloses: "encloses",
+      expand: "expand",
+      get_area: "getArea",
+      get_center: "getCenter",
+      get_luminance: "getLuminance",
+      grow: "grow",
+      grow_individual: "growIndividual",
+      grow_side: "growSide",
+      has_area: "hasArea",
+      has_point: "hasPoint",
+      intersection: "intersection",
+      intersects: "intersects",
+      inverted: "inverted",
+      length: "length",
+      length_squared: "lengthSquared",
+      lerp: "lerp",
+      lightened: "lightened",
+      linear_to_srgb: "linearToSrgb",
+      max: "max",
+      maxi: "maxi",
+      max_axis_index: "maxAxisIndex",
+      merge: "merge",
+      min: "min",
+      mini: "mini",
+      min_axis_index: "minAxisIndex",
+      sign: "sign",
+      snapped: "snapped",
+      snappedi: "snappedi",
+      srgb_to_linear: "srgbToLinear",
+      to_html: "toHtml",
+    };
+    const emittedMethod = methodMap[method];
+    if (emittedMethod === undefined) {
+      throw new UnsupportedError(`cannot emit math method '${method}'`, expression.span);
+    }
+    return asType(`${object}.${emittedMethod}(${args.join(", ")})`, expression.type, expression.container);
+  }
   if (expression.object.type === "packed") {
     const methodMap: Readonly<Record<string, string>> = {
       append: "append",
@@ -634,6 +755,22 @@ function emitMemberCall(expression: Extract<IrExpression, { kind: "memberCall" }
       slice: "slice",
       sort: "sort",
       to_byte_array: "toByteArray",
+      hex_encode: "hexEncode",
+      get_string_from_utf8: "getStringFromUtf8",
+      encode_u8: "encodeU8",
+      encode_u16: "encodeU16",
+      encode_u32: "encodeU32",
+      encode_s8: "encodeS8",
+      encode_s16: "encodeS16",
+      encode_s32: "encodeS32",
+      decode_u8: "decodeU8",
+      decode_u16: "decodeU16",
+      decode_u32: "decodeU32",
+      decode_s8: "decodeS8",
+      decode_s16: "decodeS16",
+      decode_s32: "decodeS32",
+      to_int32_array: "toInt32Array",
+      to_float32_array: "toFloat32Array",
     };
     const emittedMethod = methodMap[method];
     if (emittedMethod === undefined) {
@@ -802,6 +939,83 @@ function emitIndex(expression: IrIndex): string {
   return asType(`${emitExpression(expression.object)}.get(${emitExpression(expression.index)})`, expression.type, expression.container);
 }
 
+function emitMathBinary(expression: Extract<IrExpression, { kind: "binary" }>): string {
+  const left = emitExpression(expression.left);
+  const right = emitExpression(expression.right);
+  const leftMath = expression.left.type === "math";
+  const rightMath = expression.right.type === "math";
+  const kind = leftMath ? expression.left.container.mathKind : expression.right.container.mathKind;
+  switch (expression.op) {
+    case "==":
+      return `${left}.equals(${right})`;
+    case "!=":
+      return `(!${left}.equals(${right}))`;
+    case "<":
+      return `${left}.lessThan(${right})`;
+    case "<=":
+      return `${left}.lessOrEqual(${right})`;
+    case ">":
+      return `${left}.greaterThan(${right})`;
+    case ">=":
+      return `${left}.greaterOrEqual(${right})`;
+    case "+":
+      return `${left}.add(${right})`;
+    case "-":
+      return `${left}.sub(${right})`;
+    case "*": {
+      if (leftMath && rightMath) {
+        return `${left}.mul(${right})`;
+      }
+      const mathSide = leftMath ? left : right;
+      const scalarSide = leftMath ? right : left;
+      const scalarType = leftMath ? expression.right.type : expression.left.type;
+      if (kind === "vector2i" || kind === "vector3i") {
+        return scalarType === "int" ? `${mathSide}.scaleInt(${scalarSide})` : `${mathSide}.scaleFloat(${scalarSide})`;
+      }
+      return `${mathSide}.scale(${scalarSide})`;
+    }
+    case "/": {
+      if (leftMath && rightMath) {
+        return `${left}.divVec(${right})`;
+      }
+      if (!leftMath) {
+        throw new UnsupportedError("scalar division by a math value is unsupported", expression.span);
+      }
+      if (kind === "vector2i" || kind === "vector3i") {
+        return expression.right.type === "int" ? `${left}.divInt(${right})` : `${left}.divFloat(${right})`;
+      }
+      return `${left}.divScalar(${right})`;
+    }
+    default:
+      throw new UnsupportedError(`cannot emit math operator '${expression.op}'`, expression.span);
+  }
+}
+
+function rectSetterName(member: string): string | undefined {
+  switch (member) {
+    case "position":
+      return "setPosition";
+    case "size":
+      return "setSize";
+    case "end":
+      return "setEnd";
+    case "position.x":
+      return "setPositionX";
+    case "position.y":
+      return "setPositionY";
+    case "size.x":
+      return "setSizeX";
+    case "size.y":
+      return "setSizeY";
+    case "end.x":
+      return "setEndX";
+    case "end.y":
+      return "setEndY";
+    default:
+      return undefined;
+  }
+}
+
 function emitExpression(expression: IrExpression): string {
   switch (expression.kind) {
     case "intLiteral":
@@ -830,6 +1044,13 @@ function emitExpression(expression: IrExpression): string {
       return emitMemberCall(expression);
     case "memberRef": {
       const object = emitExpression(expression.object);
+      if (expression.object.type === "math") {
+        const kind = expression.object.container.mathKind;
+        if (kind === "rect2" || kind === "rect2i") {
+          const capitalized = expression.member.charAt(0).toUpperCase() + expression.member.slice(1);
+          return `${object}.get${capitalized}()`;
+        }
+      }
       return `${object}.${expression.member}`;
     }
     case "lambda": {
@@ -842,14 +1063,25 @@ function emitExpression(expression: IrExpression): string {
     }
     case "box":
       return emitBox(expression);
+    case "copy":
+      return `${emitExpression(expression.value)}.copy()`;
     case "unary": {
       const operand = emitExpression(expression.operand);
       if (expression.op === "not") {
         return `(!${operand})`;
       }
+      if (expression.operand.type === "math") {
+        if (expression.op === "-") {
+          return `${operand}.negate()`;
+        }
+        throw new UnsupportedError(`cannot emit unary '${expression.op}' on a math value`, expression.span);
+      }
       return `(${expression.op}${operand})`;
     }
     case "binary": {
+      if (expression.left.type === "math" || expression.right.type === "math") {
+        return emitMathBinary(expression);
+      }
       if (expression.left.type === "packed" && (expression.op === "==" || expression.op === "!=")) {
         const equals = `${emitExpression(expression.left)}.equals(${emitExpression(expression.right)})`;
         return expression.op === "==" ? equals : `(!${equals})`;
@@ -913,6 +1145,24 @@ function emitStatements(statements: readonly IrStatement[], indent: string): str
         const value = emitExpression(statement.value);
         if (statement.target.kind === "variable") {
           lines.push(`${indent}${statement.target.name} = ${value};`);
+        } else if (statement.target.kind === "member") {
+          const object = emitExpression(statement.target.object);
+          const objectKind = statement.target.object.type === "math" ? statement.target.object.container.mathKind : undefined;
+          if (objectKind === "rect2" || objectKind === "rect2i") {
+            const setter = rectSetterName(statement.target.member);
+            if (setter === undefined) {
+              throw new UnsupportedError(`cannot emit rect member assignment '${statement.target.member}'`, statement.span);
+            }
+            lines.push(`${indent}${object}.${setter}(${value});`);
+          } else {
+            let stored = value;
+            if (statement.target.type === "float") {
+              stored = `gdFloat32(${value})`;
+            } else if (statement.target.type === "int") {
+              stored = `gdInt32(${value})`;
+            }
+            lines.push(`${indent}${object}.${statement.target.member} = ${stored};`);
+          }
         } else {
           lines.push(`${indent}${emitExpression(statement.target.object)}.set(${emitExpression(statement.target.index)}, ${value});`);
         }
@@ -1041,6 +1291,9 @@ function addTypeHelpers(type: IrType, container: ContainerTypeInfo, sets: Import
     case "packed":
       sets.containerTypes.add(packedClass(container.packedKind));
       return;
+    case "math":
+      sets.containerTypes.add(mathClass(container.mathKind));
+      return;
     default:
       return;
   }
@@ -1084,6 +1337,7 @@ function addValueArgumentHelpers(argument: IrExpression, sets: ImportSets): void
     case "string":
     case "void":
     case "packed":
+    case "math":
       break;
   }
 }
@@ -1223,6 +1477,22 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
           case "JSON.parse_string":
             sets.containerValues.add("gdJsonParse");
             break;
+          case "Vector2":
+          case "Vector2i":
+          case "Vector3":
+          case "Vector3i":
+          case "Rect2":
+          case "Rect2i":
+          case "Color":
+            sets.containerValues.add(mathClass(expression.container.mathKind));
+            break;
+          case "Color.hex":
+          case "Color.hex64":
+          case "Color.html":
+          case "Color.from_string":
+          case "Color.from_rgba8":
+            sets.containerValues.add("GdColor");
+            break;
           case "PackedStringArray":
           case "PackedInt32Array":
           case "PackedFloat32Array":
@@ -1301,6 +1571,9 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
       if (expression.object.type === "packed" && expression.type === "packed") {
         addTypeHelpers(expression.type, expression.container, sets);
       }
+      if (expression.object.type === "math") {
+        addTypeHelpers(expression.type, expression.container, sets);
+      }
       const castMethods: readonly string[] = [
         "front",
         "back",
@@ -1328,6 +1601,9 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
       break;
     case "box":
       addBoxHelper(expression.sourceType, sets);
+      collectExpressionHelpers(expression.value, sets);
+      break;
+    case "copy":
       collectExpressionHelpers(expression.value, sets);
       break;
     case "unary":
@@ -1379,6 +1655,16 @@ function collectStatementHelpers(statements: readonly IrStatement[], sets: Impor
         if (statement.target.kind === "index") {
           collectExpressionHelpers(statement.target.object, sets);
           collectExpressionHelpers(statement.target.index, sets);
+        } else if (statement.target.kind === "member") {
+          collectExpressionHelpers(statement.target.object, sets);
+          const objectKind = statement.target.object.type === "math" ? statement.target.object.container.mathKind : undefined;
+          if (objectKind !== "rect2" && objectKind !== "rect2i") {
+            if (statement.target.type === "float") {
+              sets.runtimeValues.add("gdFloat32");
+            } else if (statement.target.type === "int") {
+              sets.runtimeValues.add("gdInt32");
+            }
+          }
         }
         collectExpressionHelpers(statement.value, sets);
         break;
@@ -1442,7 +1728,7 @@ export function emitTypeScript(program: IrProgram): string {
     containerTypes: new Set<string>(),
   };
   for (const declaration of program.functions) {
-    addTypeHelpers(declaration.returnType, EMPTY_CONTAINER, sets);
+    addTypeHelpers(declaration.returnType, declaration.returnContainer, sets);
     for (const param of declaration.params) {
       addTypeHelpers(param.type, param.container, sets);
     }
