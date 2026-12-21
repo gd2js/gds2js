@@ -155,7 +155,7 @@ P0–P6 全部完成并逐阶段过门：
 | P12 | `94639e4`、`89f7be7`、`ba898c1`、`33acd6f`（主仓）/ `b121686`、`17aeea4`、`45b84e6`、`44c7471`（标准库） | `docs/P12-ARRAY-REPORT.md`、`docs/P12-DICT-REPORT.md`、`docs/P12-ARRAY-CALLABLE-REPORT.md`、`docs/P12-JSON-REPORT.md` |
 | P13 | `87ea5f5`、`6d89678`（主仓）/ `2612034`、`771e5d3`（标准库） | `docs/P13-REPORT.md` |
 | P14 | `06a677d`（主仓）/ `8e48b84`（标准库） | `docs/P14-REPORT.md` |
-| P15 | `PENDING`（主仓）/ `PENDING`（标准库） | `docs/P15-REPORT.md` |
+| P15 | `ed88750`（主仓）/ `3fe0b5b`（标准库） | `docs/P15-REPORT.md` |
 
 P0–P6 完成时读数：35/35 golden 逐字节通过，47/47 测试通过，Node / web bundle / native 三形态逐字节一致 35/35，`tsc --strict` 与 `scriptc coverage --fail-on=blockers` 均为 exit 0。
 
