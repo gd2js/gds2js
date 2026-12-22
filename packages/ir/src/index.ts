@@ -2979,12 +2979,70 @@ class LowerContext {
           expectCount(0);
           return returnsSelf;
         case "rotated":
-          if (kind !== "vector2") {
-            throw new UnsupportedError("rotated is only supported on Vector2 in P24", span);
+          if (kind === "vector2") {
+            expectCount(1);
+            if (args[0] === undefined || !isNumeric(args[0].type)) {
+              throw new UnsupportedError("Vector2.rotated expects a numeric angle", span);
+            }
+            return returnsSelf;
           }
-          expectCount(1);
-          if (args[0] === undefined || !isNumeric(args[0].type)) {
-            throw new UnsupportedError("Vector2.rotated expects a numeric angle", span);
+          if (kind === "vector3") {
+            expectCount(2);
+            expectSameKind(0);
+            if (args[1] === undefined || !isNumeric(args[1].type)) {
+              throw new UnsupportedError("Vector3.rotated expects a Vector3 axis and a numeric angle", span);
+            }
+            return returnsSelf;
+          }
+          throw new UnsupportedError("rotated is only supported on Vector2 and Vector3", span);
+        case "slerp":
+          if (kind !== "vector2" && kind !== "vector3") {
+            throw new UnsupportedError("slerp is only supported on Vector2 and Vector3", span);
+          }
+          expectCount(2);
+          expectSameKind(0);
+          if (args[1] === undefined || !isNumeric(args[1].type)) {
+            throw new UnsupportedError("math value slerp expects a numeric weight", span);
+          }
+          return returnsSelf;
+        case "cubic_interpolate":
+          if (isIntegerMathKind(kind)) {
+            throw new UnsupportedError("math value cubic_interpolate is only on float vectors", span);
+          }
+          expectCount(4);
+          expectSameKind(0);
+          expectSameKind(1);
+          expectSameKind(2);
+          if (args[3] === undefined || !isNumeric(args[3].type)) {
+            throw new UnsupportedError("math value cubic_interpolate expects a numeric weight", span);
+          }
+          return returnsSelf;
+        case "cubic_interpolate_in_time":
+          if (isIntegerMathKind(kind)) {
+            throw new UnsupportedError("math value cubic_interpolate_in_time is only on float vectors", span);
+          }
+          expectCount(7);
+          expectSameKind(0);
+          expectSameKind(1);
+          expectSameKind(2);
+          for (let index = 3; index < 7; index += 1) {
+            const argument = args[index];
+            if (argument === undefined || !isNumeric(argument.type)) {
+              throw new UnsupportedError("math value cubic_interpolate_in_time expects numeric weights and times", span);
+            }
+          }
+          return returnsSelf;
+        case "bezier_interpolate":
+        case "bezier_derivative":
+          if (kind !== "vector2" && kind !== "vector3") {
+            throw new UnsupportedError(`${method} is only supported on Vector2 and Vector3`, span);
+          }
+          expectCount(4);
+          expectSameKind(0);
+          expectSameKind(1);
+          expectSameKind(2);
+          if (args[3] === undefined || !isNumeric(args[3].type)) {
+            throw new UnsupportedError(`math value ${method} expects a numeric t`, span);
           }
           return returnsSelf;
         case "reflect":
@@ -3557,6 +3615,23 @@ class LowerContext {
             builtin: true,
             type: result.type,
             container: result.container,
+            span: expression.span,
+          };
+        }
+        if (expression.object.kind === "identifier" && expression.object.name === "Vector2") {
+          if (expression.method !== "from_angle") {
+            throw new UnsupportedError(`Vector2.${expression.method} is outside P26`, expression.span);
+          }
+          if (args.length !== 1 || args[0] === undefined || !isNumeric(args[0].type)) {
+            throw new UnsupportedError("Vector2.from_angle expects one numeric angle", expression.span);
+          }
+          return {
+            kind: "call",
+            callee: "Vector2.from_angle",
+            args,
+            builtin: true,
+            type: "math",
+            container: mathContainer("vector2"),
             span: expression.span,
           };
         }

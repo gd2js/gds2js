@@ -664,6 +664,13 @@ function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call" }>): s
     case "Color.from_rgba8": {
       return `GdColor.fromRgba8(${args.map(emitExpression).join(", ")})`;
     }
+    case "Vector2.from_angle": {
+      const angle = args[0];
+      if (angle === undefined) {
+        throw new UnsupportedError("Vector2.from_angle is missing its angle", expression.span);
+      }
+      return `gdVector2FromAngle(${emitExpression(angle)})`;
+    }
     case "Quaternion.from_euler": {
       const euler = args[0];
       if (euler === undefined) {
@@ -838,6 +845,8 @@ function emitMemberCall(expression: Extract<IrExpression, { kind: "memberCall" }
       angle_to: "angleTo",
       angle_to_point: "angleToPoint",
       aspect: "aspect",
+      bezier_derivative: "bezierDerivative",
+      bezier_interpolate: "bezierInterpolate",
       blend: "blend",
       bounce: "bounce",
       ceil: "ceil",
@@ -845,6 +854,8 @@ function emitMemberCall(expression: Extract<IrExpression, { kind: "memberCall" }
       clampf: "clampf",
       clampi: "clampi",
       cross: "cross",
+      cubic_interpolate: "cubicInterpolate",
+      cubic_interpolate_in_time: "cubicInterpolateInTime",
       darkened: "darkened",
       direction_to: "directionTo",
       distance_squared_to: "distanceSquaredTo",
@@ -1844,6 +1855,9 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
           case "Rect2i":
           case "Color":
             sets.containerValues.add(mathClass(expression.container.mathKind));
+            break;
+          case "Vector2.from_angle":
+            sets.containerValues.add("gdVector2FromAngle");
             break;
           case "Quaternion.from_euler":
             sets.containerValues.add("gdQuaternionFromEuler");

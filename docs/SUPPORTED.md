@@ -112,7 +112,8 @@
 | Vector2 / Vector3 / Vector4（常量） | `ZERO`、`ONE`、`INF`、`LEFT`、`RIGHT`、`UP`、`DOWN`（3D 另有 `FORWARD`、`BACK`、`MODEL_*`）、`AXIS_X` / `AXIS_Y` / `AXIS_Z` / `AXIS_W` | 支持 | `p22_vector_methods` |
 | Vector2i / Vector3i / Vector4i（常量） | `ZERO`、`ONE`、`MIN`、`MAX`、`LEFT` / `RIGHT` / `UP` / `DOWN`（3D 另有 `FORWARD` / `BACK`）、`AXIS_*` | 支持 | `p22_vector_methods` |
 | Vector2 / Vector3 / Vector4（高阶方法） | `dot`、`normalized`、`is_normalized`、`is_equal_approx`、`is_finite`、`is_zero_approx`、`lerp`、`clampf`、`maxf`、`minf`、`snappedf`；`Vector2.cross(Vector2) -> float`、`Vector3.cross(Vector3) -> Vector3` | 支持 | `p22_vector_methods` |
-| Vector2 / Vector3 / Vector4（几何与方向方法） | `floor`、`ceil`、`round`、`direction_to`、`angle` / `angle_to` / `angle_to_point` / `signed_angle_to`、`aspect`、`orthogonal`、`rotated`（仅 Vector2）、`reflect`、`project`、`slide`、`bounce`、`limit_length`、`move_toward`、`posmod`、`posmodv`、`inverse`（Vector3/4） | 支持 | `p24_vector_geometry` |
+| Vector2 / Vector3 / Vector4（几何与方向方法） | `floor`、`ceil`、`round`、`direction_to`、`angle` / `angle_to` / `angle_to_point` / `signed_angle_to`、`aspect`、`orthogonal`、`rotated`（Vector2 角度 / Vector3 轴角）、`reflect`、`project`、`slide`、`bounce`、`limit_length`、`move_toward`、`posmod`、`posmodv`、`inverse`（Vector3/4） | 支持 | `p24_vector_geometry`、`p26_vector_interp` |
+| Vector2 / Vector3 / Vector4（插值族） | `Vector2.from_angle`；Vector2/3 `slerp`；Vector2/3/4 `cubic_interpolate`、`cubic_interpolate_in_time`；Vector2/3 `bezier_interpolate`、`bezier_derivative` | 支持 | `p26_vector_interp` |
 | Rect2 | `abs`、`encloses`、`expand`、`get_area`、`get_center`、`grow`、`grow_individual`、`grow_side`、`has_area`、`has_point`、`intersection`、`intersects`、`merge` | 支持 | `p13_rect2_core` |
 | Rect2 | `Rect2()` / `Rect2(x, y, w, h)` / `Rect2(position, size)` / `Rect2(Rect2i)` / `Rect2(Rect2)`、`==` / `!=`、`position`/`size`/`end` 读写与链式分量读写、`typeof`（7）、`str` / `print` | 支持 | `p13_rect2_core` |
 | Rect2i | 同 Rect2 方法集合（`intersects` 仅单参数）；`Rect2i(x, y, w, h)` 接受数值截断、`get_area` 为 int32 回绕 | 支持 | `p13_rect2i_core` |
@@ -219,7 +220,9 @@
 | `PackedVector*Array` / `PackedColorArray` 元素错误（跨 math 种类、混合字面量、非数学数组来源）、不同 packed 种类 `+`、byte 专属方法误用 | `UnsupportedError` | vitest P18 用例 |
 | Packed 数学数组越界 / 负索引 `get` | 运行时 `RangeError`（Godot 记录 `ERROR` 并返回默认元素） | 与既有 packed 数组策略一致 |
 | 整数向量调用 `dot`/`cross`/`normalized`/`is_*`/`lerp`/`clampf`/`maxf`/`minf`/`snappedf`、`Vector4.cross`、未知向量常量、高阶方法参数类型错误 | `UnsupportedError` | vitest P22 用例、`docs/P22-REPORT.md` 第 6 节 |
-| 整数向量调用几何方法、`Vector2.inverse`、`Vector4.angle_to`、`Vector3.rotated`、`Vector4.reflect`、几何方法参数类型/种类不匹配 | `UnsupportedError` | vitest P24 用例、`docs/P24-REPORT.md` 第 6 节 |
+| 整数向量调用几何方法、`Vector2.inverse`、`Vector4.angle_to`、`Vector4.reflect`、几何方法参数类型/种类不匹配 | `UnsupportedError` | vitest P24 用例、`docs/P24-REPORT.md` 第 6 节 |
+| 向量插值/旋转参数错误、整数向量或 Vector4 的 `slerp`/`bezier_*`、`Vector2.from_angle` 参数错误 | `UnsupportedError` | vitest P26 用例、`docs/P26-REPORT.md` 第 6 节 |
+| `Vector3.rotated` 非单位轴 | 按给定轴计算且不打印 Godot `MATH_CHECKS` 日志 | golden 使用单位轴；差异登记 |
 | `reflect` / `slide` / `bounce` 未归一化法线 | 按公式计算且不打印 Godot `MATH_CHECKS` 日志 | golden 使用归一化法线；差异登记 |
 | 类实例字段赋值（`obj.field = x`） | `UnsupportedError`（仅数学值类型支持成员赋值） | vitest `rejects class field member assignment` |
 | `Vector2i` 除法除数为 0、平方长度超过安全整数范围 | 运行时 `RangeError` | stdlib 契约测试 |
@@ -236,5 +239,5 @@
 | Node | `pnpm gds2js run <input.gd> --host node` | `tools/forms-check.ts` node 列 |
 | Web bundle | `pnpm gds2js export <input.gd> --format web` | `tools/forms-check.ts` web 列、导出目录 `index.html` |
 | Native scriptc | `pnpm gds2js export <input.gd> --format native` | `tools/forms-check.ts` native 列、`coverage.txt` / `build.txt` |
-| 三形态逐字节一致 | `pnpm forms:check` | 89/89 |
-| dynamic layer / dynamic slots | `pnpm ledger:generate` | `docs/DYNAMIC-LEDGER.md`：89 条用例，dynamic tier 463，blocker 0 |
+| 三形态逐字节一致 | `pnpm forms:check` | 90/90 |
+| dynamic layer / dynamic slots | `pnpm ledger:generate` | `docs/DYNAMIC-LEDGER.md`：90 条用例，dynamic tier 469，blocker 0 |

@@ -323,6 +323,21 @@ describe("unsupported inputs", () => {
     ["Quaternion.exp with arg", "var q := Quaternion()\nprint(q.exp(1))\n"],
     ["Quaternion.slerpni non-numeric weight", "var q := Quaternion()\nprint(q.slerpni(q, \"x\"))\n"],
     ["Quaternion.slerpni wrong target", "var q := Quaternion()\nprint(q.slerpni(Vector3(), 0.5))\n"],
+    ["Vector2 slerp wrong target", "var v := Vector2()\nprint(v.slerp(Vector3(), 0.5))\n"],
+    ["Vector2 slerp non-numeric", "var v := Vector2()\nprint(v.slerp(v, \"x\"))\n"],
+    ["Vector2i slerp rejected", "var v := Vector2i()\nprint(v.slerp(v, 0.5))\n"],
+    ["Vector4 slerp rejected", "var v := Vector4()\nprint(v.slerp(v, 0.5))\n"],
+    ["Vector4 bezier rejected", "var v := Vector4()\nprint(v.bezier_interpolate(v, v, v, 0.5))\n"],
+    ["Vector2 rotated missing angle", "var v := Vector2()\nprint(v.rotated())\n"],
+    ["Vector3 rotated single arg", "var v := Vector3()\nprint(v.rotated(0.5))\n"],
+    ["Vector3 rotated wrong axis", "var v := Vector3()\nprint(v.rotated(Vector2(), 0.5))\n"],
+    ["Vector2 cubic wrong arity", "var v := Vector2()\nprint(v.cubic_interpolate(v, v, 0.5))\n"],
+    ["Vector2 cubic non-numeric", "var v := Vector2()\nprint(v.cubic_interpolate(v, v, v, \"x\"))\n"],
+    ["Vector2 cubic_in_time wrong arity", "var v := Vector2()\nprint(v.cubic_interpolate_in_time(v, v, v, 0.5, 1.0, 0.0))\n"],
+    ["Vector2 bezier non-numeric", "var v := Vector2()\nprint(v.bezier_interpolate(v, v, v, \"x\"))\n"],
+    ["Vector2.from_angle missing arg", "print(Vector2.from_angle())\n"],
+    ["Vector2.from_angle non-numeric", "print(Vector2.from_angle(\"x\"))\n"],
+    ["Vector2 unknown static method", "print(Vector2.from_angle(0.5), Vector2.from_other(0.5))\n"],
     ["Vector2 mixed with Vector2i", "var v := Vector2(1.0, 2.0)\nvar i := Vector2i(1, 2)\nprint(v + i)\n"],
     ["Vector2 scalar addition", "var v := Vector2(1.0, 2.0)\nprint(v + 1.0)\n"],
     ["scalar divided by Vector2", "var v := Vector2(1.0, 2.0)\nprint(1.0 / v)\n"],
@@ -916,6 +931,24 @@ describe("P25 quaternion and plane misc slices", () => {
     expect(source).toContain("q.exp()");
     expect(source).toContain("q.slerpni(q, 0.5)");
     expect(source).toContain("gdQuaternionFromEuler(new GdVector3(0.3, 0.5, 0.7))");
+  });
+});
+
+describe("P26 vector interpolation slices", () => {
+  it("compiles slerp, cubic, bezier, rotated and from_angle", () => {
+    const source = compileGd(
+      'var a := Vector2(1.0, 0.0)\nprint(Vector2.from_angle(0.5), a.slerp(a, 0.5), a.cubic_interpolate(a, a, a, 0.5), a.cubic_interpolate_in_time(a, a, a, 0.5, 1.0, 0.0, 2.0))\nprint(a.bezier_interpolate(a, a, a, 0.5), a.bezier_derivative(a, a, a, 0.5))\nvar b := Vector3(1.0, 0.0, 0.0)\nprint(b.rotated(Vector3(0.0, 0.0, 1.0), 0.5), b.slerp(b, 0.5), b.cubic_interpolate(b, b, b, 0.5), b.bezier_interpolate(b, b, b, 0.5))\nvar c := Vector4(1.0, 2.0, 3.0, 4.0)\nprint(c.cubic_interpolate(c, c, c, 0.5), c.cubic_interpolate_in_time(c, c, c, 0.5, 1.0, 0.0, 2.0))\n',
+    );
+    expect(source).toContain("gdVector2FromAngle(0.5)");
+    expect(source).toContain("a.slerp(a, 0.5)");
+    expect(source).toContain("a.cubicInterpolate(a, a, a, 0.5)");
+    expect(source).toContain("a.cubicInterpolateInTime(a, a, a, 0.5, 1.0, 0.0, 2.0)");
+    expect(source).toContain("a.bezierInterpolate(a, a, a, 0.5)");
+    expect(source).toContain("a.bezierDerivative(a, a, a, 0.5)");
+    expect(source).toContain("b.rotated(new GdVector3(0.0, 0.0, 1.0), 0.5)");
+    expect(source).toContain("b.slerp(b, 0.5)");
+    expect(source).toContain("c.cubicInterpolate(c, c, c, 0.5)");
+    expect(source).toContain("c.cubicInterpolateInTime(c, c, c, 0.5, 1.0, 0.0, 2.0)");
   });
 });
 

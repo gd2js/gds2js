@@ -256,11 +256,15 @@ function checkExpression(expression: IrExpression, program: IrProgram): void {
                       "angle_to",
                       "angle_to_point",
                       "aspect",
+                      "bezier_derivative",
+                      "bezier_interpolate",
                       "bounce",
                       "ceil",
                       "clamp",
                       "clampf",
                       "cross",
+                      "cubic_interpolate",
+                      "cubic_interpolate_in_time",
                       "direction_to",
                       "distance_squared_to",
                       "distance_to",
@@ -293,6 +297,7 @@ function checkExpression(expression: IrExpression, program: IrProgram): void {
                       "signed_angle_to",
                       "sign",
                       "slide",
+                      "slerp",
                       "snapped",
                       "snappedf",
                     ]
@@ -709,6 +714,15 @@ function checkExpression(expression: IrExpression, program: IrProgram): void {
               expression.args.some((argument) => argument.type !== "int")
             ) {
               throw new UnsupportedError("Color.from_rgba8 expects three or four int arguments", expression.span);
+            }
+            break;
+          case "Vector2.from_angle":
+            if (
+              expression.args.length !== 1 ||
+              expression.args[0] === undefined ||
+              (expression.args[0].type !== "int" && expression.args[0].type !== "float")
+            ) {
+              throw new UnsupportedError("Vector2.from_angle expects one numeric argument", expression.span);
             }
             break;
           case "Quaternion.from_euler":

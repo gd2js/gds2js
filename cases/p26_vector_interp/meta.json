@@ -1,0 +1,16 @@
+{
+  "id": "p26_vector_interp",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "Vector2.from_angle",
+    "slerp",
+    "Vector3.rotated axis-angle",
+    "cubic_interpolate",
+    "cubic_interpolate_in_time",
+    "bezier_interpolate",
+    "bezier_derivative"
+  ]
+}

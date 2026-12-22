@@ -40,6 +40,7 @@
 | P23 | String 大小写转换与校验 | `to_*_case` / `capitalize` / `is_valid_*` / `to_wchar_buffer` | 大小写边界 golden；越界 `UnsupportedError` |
 | P24 | 向量几何与方向方法 | 取整/角度/方向/投影反射/`limit_length`/`move_toward`/`posmod`/`inverse` | 浮点精度 golden；越界 `UnsupportedError` |
 | P25 | Plane 常量与 Quaternion 补充 | `exp`/`log`/`slerpni`/`from_euler` 与常量 | float32 精度 golden；越界 `UnsupportedError` |
+| P26 | 向量插值族与 Vector3.rotated | slerp/cubic/bezier/旋转/from_angle | float32 精度 golden；越界 `UnsupportedError` |
 
 ## 2. 各阶段任务
 
@@ -176,10 +177,11 @@ P0–P6 全部完成并逐阶段过门：
 | P23 | `1123bb8`（主仓）/ `ac659a6`（标准库） | `docs/P23-REPORT.md` |
 | P24 | `ebf29e2`（主仓）/ `d86c598`（标准库） | `docs/P24-REPORT.md` |
 | P25 | `e2b87fe`（主仓）/ `3661e64`（标准库） | `docs/P25-REPORT.md` |
+| P26 | `PENDING`（主仓）/ `PENDING`（标准库） | `docs/P26-REPORT.md` |
 
 P0–P6 完成时读数：35/35 golden 逐字节通过，47/47 测试通过，Node / web bundle / native 三形态逐字节一致 35/35，`tsc --strict` 与 `scriptc coverage --fail-on=blockers` 均为 exit 0。
 
-当前读数（P0–P25 全部完成）：89/89 golden 逐字节通过，356/356 主仓测试通过，85/85 标准库测试通过，三形态一致 89/89，`pnpm verify` 报阶段 P25，dynamic ledger 89 行 / dynamic tier 463 / blocker 0。白名单证据见 `docs/SUPPORTED.md`，dynamic layer / dynamic slots 逐项台账见 `docs/DYNAMIC-LEDGER.md`。
+当前读数（P0–P26 全部完成）：90/90 golden 逐字节通过，372/372 主仓测试通过，86/86 标准库测试通过，三形态一致 90/90，`pnpm verify` 报阶段 P26，dynamic ledger 90 行 / dynamic tier 469 / blocker 0。白名单证据见 `docs/SUPPORTED.md`，dynamic layer / dynamic slots 逐项台账见 `docs/DYNAMIC-LEDGER.md`。
 
 ## 8. P7 扩展：确定性数值内建函数
 
@@ -408,6 +410,16 @@ P24 报告见 `docs/P24-REPORT.md`。**P0–P24 全部阶段完成**；后续候
 
 P25 报告见 `docs/P25-REPORT.md`。**P0–P25 全部阶段完成**；后续候选（Variant 序列化、`rand_from_seed`、`JSON.get_error_*`、向量插值族与 `Vector3.rotated`、`Plane` 交集方法、`Quaternion.get_euler` 与球面样条等）仍登记在 `docs/STDLIB-SCOPE.md`。
 
-## 27. 后续标准库范围
+## 27. P26 向量插值族与 Vector3.rotated（完成）
 
-Godot 标准库候选面、Tier 分层、准入检查单与 P10–P25 清单见 `docs/STDLIB-SCOPE.md`；其中 P10–P25 已全部完成。原则是先纯函数/纯值，再字符串与容器扩展，再宿主 API 扩展；引擎相关 API 继续永久拒绝。
+按 `docs/STDLIB-SCOPE.md` 第 10 节的 P26 清单推进，全部完成：
+
+| 批次 | 内容 | 状态 | golden |
+| --- | --- | --- | --- |
+| P26a | `Vector2.from_angle`、`slerp`、`Vector3.rotated(axis, angle)`、`cubic_interpolate`/`cubic_interpolate_in_time`、`bezier_interpolate`/`bezier_derivative` | 完成 | `p26_vector_interp` |
+
+P26 报告见 `docs/P26-REPORT.md`。**P0–P26 全部阶段完成**；后续候选（Variant 序列化、`rand_from_seed`、`JSON.get_error_*`、`Vector3.outer`/`octahedron_*`/`get_any_perpendicular`、`Plane` 交集方法、`Quaternion.get_euler` 与球面样条等）仍登记在 `docs/STDLIB-SCOPE.md`。
+
+## 28. 后续标准库范围
+
+Godot 标准库候选面、Tier 分层、准入检查单与 P10–P26 清单见 `docs/STDLIB-SCOPE.md`；其中 P10–P26 已全部完成。原则是先纯函数/纯值，再字符串与容器扩展，再宿主 API 扩展；引擎相关 API 继续永久拒绝。
