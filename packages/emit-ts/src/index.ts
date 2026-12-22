@@ -664,6 +664,13 @@ function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call" }>): s
     case "Color.from_rgba8": {
       return `GdColor.fromRgba8(${args.map(emitExpression).join(", ")})`;
     }
+    case "Quaternion.from_euler": {
+      const euler = args[0];
+      if (euler === undefined) {
+        throw new UnsupportedError("Quaternion.from_euler is missing its argument", expression.span);
+      }
+      return `gdQuaternionFromEuler(${emitExpression(euler)})`;
+    }
     case "FileAccess.open": {
       const path = args[0];
       const mode = args[1];
@@ -844,6 +851,7 @@ function emitMemberCall(expression: Extract<IrExpression, { kind: "memberCall" }
       distance_to: "distanceTo",
       dot: "dot",
       encloses: "encloses",
+      exp: "exp",
       floor: "floor",
       expand: "expand",
       get_angle: "getAngle",
@@ -870,6 +878,7 @@ function emitMemberCall(expression: Extract<IrExpression, { kind: "memberCall" }
       lerp: "lerp",
       lightened: "lightened",
       limit_length: "limitLength",
+      log: "log",
       linear_to_srgb: "linearToSrgb",
       max: "max",
       maxf: "maxf",
@@ -893,6 +902,7 @@ function emitMemberCall(expression: Extract<IrExpression, { kind: "memberCall" }
       sign: "sign",
       slide: "slide",
       slerp: "slerp",
+      slerpni: "slerpni",
       snapped: "snapped",
       snappedf: "snappedf",
       snappedi: "snappedi",
@@ -1834,6 +1844,10 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
           case "Rect2i":
           case "Color":
             sets.containerValues.add(mathClass(expression.container.mathKind));
+            break;
+          case "Quaternion.from_euler":
+            sets.containerValues.add("gdQuaternionFromEuler");
+            sets.containerValues.add("GdQuaternion");
             break;
           case "Color.hex":
           case "Color.hex64":

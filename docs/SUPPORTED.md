@@ -123,6 +123,8 @@
 | Plane | `distance_to`、`get_center`、`has_point`（可选 tolerance）、`is_equal_approx`、`is_finite`、`is_point_over`、`normalized`、`project` | 支持 | `p17_plane_core` |
 | Plane | `Plane()` / `Plane(a, b, c, d)` / `Plane(Plane)` / `Plane(Vector3, float)` / `Plane(Vector3, Vector3)` / `Plane(p1, p2, p3)`、`normal`/`d`/`x`/`y`/`z` 读写、`==` / `!=`、一元 `-`、`typeof`（14）、`str` / `print` | 支持 | `p17_plane_core` |
 | Quaternion | `angle_to`、`dot`、`inverse`、`length`、`length_squared`、`normalized`、`is_normalized`、`is_equal_approx`、`is_finite`、`get_angle`、`get_axis`、`slerp` | 支持 | `p17_quaternion_core` |
+| Quaternion | `IDENTITY` 常量、`log`、`exp`、`slerpni`、静态 `from_euler` | 支持 | `p25_quaternion_misc` |
+| Plane | `PLANE_YZ`、`PLANE_XZ`、`PLANE_XY` 常量 | 支持 | `p25_quaternion_misc` |
 | Quaternion | `Quaternion()` / `Quaternion(x, y, z, w)` / `Quaternion(Quaternion)` / `Quaternion(Vector3, float)` / `Quaternion(Vector3, Vector3)`、`x`/`y`/`z`/`w` 读写、`+` / `-` / `*` / `/`（四元数、四元数*四元数、双向 Quaternion–Vector3、标量）、一元 `-`、`==` / `!=`、`typeof`（15）、`str` / `print` | 支持 | `p17_quaternion_core` |
 
 ## 宿主 API
@@ -211,7 +213,8 @@
 | 非 ASCII 大小写映射与 `to_wchar_buffer` 平台差异 | JS Unicode 大小写映射；宽字符固定 UTF-16 小端（Windows 与 Godot 一致） | `docs/P23-REPORT.md` 第 6 节 |
 | `Vector4` / `Vector4i` 未纳入方法（`clampf`/`maxf`/`minf`/`snappedf`、`normalized`/`dot`、`ceil` 等）与构造/混合运算/字段类型错误 | `UnsupportedError` | vitest P16 用例、`docs/P16-REPORT.md` 第 6 节 |
 | `Vector4i` 平方和超出安全整数、除零 | 运行时 `RangeError` | 标准库契约测试 |
-| `Plane` / `Quaternion` 未纳入成员（`intersect_3`/`intersects_ray`/`intersects_segment`、`exp`/`log`/`get_euler`、常量等）与构造/运算/字段类型错误 | `UnsupportedError` | vitest P17 用例、`docs/P17-REPORT.md` 第 6 节 |
+| `Plane` 交集方法（`intersect_3`/`intersects_ray`/`intersects_segment`，返回 Variant）、`Quaternion.get_euler` 与球面样条等未纳入成员与构造/运算/字段类型错误 | `UnsupportedError` | vitest P17/P25 用例、`docs/P25-REPORT.md` 第 6 节 |
+| Plane/Quaternion 未知常量、`Quaternion.from_euler` 参数错误、`log`/`exp` 带参、`slerpni` 参数类型错误 | `UnsupportedError` | vitest P25 用例 |
 | 未归一化四元数触发 Godot `MATH_CHECKS` 错误路径（`inverse` / `slerp` / 旋转 / 零轴构造） | 本项目不打印日志，按公式计算 | golden 只覆盖合法路径；见 P17 报告台账 |
 | `PackedVector*Array` / `PackedColorArray` 元素错误（跨 math 种类、混合字面量、非数学数组来源）、不同 packed 种类 `+`、byte 专属方法误用 | `UnsupportedError` | vitest P18 用例 |
 | Packed 数学数组越界 / 负索引 `get` | 运行时 `RangeError`（Godot 记录 `ERROR` 并返回默认元素） | 与既有 packed 数组策略一致 |
@@ -233,5 +236,5 @@
 | Node | `pnpm gds2js run <input.gd> --host node` | `tools/forms-check.ts` node 列 |
 | Web bundle | `pnpm gds2js export <input.gd> --format web` | `tools/forms-check.ts` web 列、导出目录 `index.html` |
 | Native scriptc | `pnpm gds2js export <input.gd> --format native` | `tools/forms-check.ts` native 列、`coverage.txt` / `build.txt` |
-| 三形态逐字节一致 | `pnpm forms:check` | 88/88 |
-| dynamic layer / dynamic slots | `pnpm ledger:generate` | `docs/DYNAMIC-LEDGER.md`：88 条用例，dynamic tier 459，blocker 0 |
+| 三形态逐字节一致 | `pnpm forms:check` | 89/89 |
+| dynamic layer / dynamic slots | `pnpm ledger:generate` | `docs/DYNAMIC-LEDGER.md`：89 条用例，dynamic tier 463，blocker 0 |

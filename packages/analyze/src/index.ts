@@ -224,7 +224,10 @@ function checkExpression(expression: IrExpression, program: IrProgram): void {
                       "is_finite",
                       "get_angle",
                       "get_axis",
+                      "log",
+                      "exp",
                       "slerp",
+                      "slerpni",
                     ]
                   : expression.object.container.mathKind === "vector2i" ||
                       expression.object.container.mathKind === "vector3i" ||
@@ -706,6 +709,15 @@ function checkExpression(expression: IrExpression, program: IrProgram): void {
               expression.args.some((argument) => argument.type !== "int")
             ) {
               throw new UnsupportedError("Color.from_rgba8 expects three or four int arguments", expression.span);
+            }
+            break;
+          case "Quaternion.from_euler":
+            if (
+              expression.args.length !== 1 ||
+              expression.args[0]?.type !== "math" ||
+              expression.args[0]?.container.mathKind !== "vector3"
+            ) {
+              throw new UnsupportedError("Quaternion.from_euler expects one Vector3 argument", expression.span);
             }
             break;
           case "Plane": {

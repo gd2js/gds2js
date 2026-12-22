@@ -244,7 +244,7 @@ describe("unsupported inputs", () => {
     ["Quaternion divide quaternion", "var q := Quaternion()\nprint(q / q)\n"],
     ["Quaternion ordering rejected", "var q := Quaternion()\nprint(q < q)\n"],
     ["Quaternion mixed add", "var q := Quaternion()\nprint(q + Vector3())\n"],
-    ["Quaternion unknown method", "var q := Quaternion()\nprint(q.exp())\n"],
+    ["Quaternion unknown method", "var q := Quaternion()\nprint(q.is_same(q))\n"],
     ["Quaternion slerp non-numeric weight", "var q := Quaternion()\nprint(q.slerp(q, \"x\"))\n"],
     ["PackedVector2Array wrong element array", "print(PackedVector2Array([Vector3(1.0, 2.0, 3.0)]))\n"],
     ["PackedVector2Array mixed element array", "print(PackedVector2Array([Vector2(1.0, 2.0), Vector3(1.0, 2.0, 3.0)]))\n"],
@@ -314,6 +314,15 @@ describe("unsupported inputs", () => {
     ["Vector3 move_toward non-numeric delta", "var v := Vector3()\nprint(v.move_toward(v, \"x\"))\n"],
     ["Vector2 posmod non-numeric", "var v := Vector2()\nprint(v.posmod(\"x\"))\n"],
     ["Vector2 posmodv wrong type", "var v := Vector2()\nprint(v.posmodv(Vector3()))\n"],
+    ["Plane unknown constant", "print(Plane.NOPE)\n"],
+    ["Quaternion unknown constant", "print(Quaternion.NOPE)\n"],
+    ["Quaternion.from_euler missing arg", "print(Quaternion.from_euler())\n"],
+    ["Quaternion.from_euler wrong type", "print(Quaternion.from_euler(Vector2()))\n"],
+    ["Quaternion unknown static method", "print(Quaternion.from_axis_angle(Vector3(), 1.0))\n"],
+    ["Quaternion.log with arg", "var q := Quaternion()\nprint(q.log(1))\n"],
+    ["Quaternion.exp with arg", "var q := Quaternion()\nprint(q.exp(1))\n"],
+    ["Quaternion.slerpni non-numeric weight", "var q := Quaternion()\nprint(q.slerpni(q, \"x\"))\n"],
+    ["Quaternion.slerpni wrong target", "var q := Quaternion()\nprint(q.slerpni(Vector3(), 0.5))\n"],
     ["Vector2 mixed with Vector2i", "var v := Vector2(1.0, 2.0)\nvar i := Vector2i(1, 2)\nprint(v + i)\n"],
     ["Vector2 scalar addition", "var v := Vector2(1.0, 2.0)\nprint(v + 1.0)\n"],
     ["scalar divided by Vector2", "var v := Vector2(1.0, 2.0)\nprint(1.0 / v)\n"],
@@ -891,6 +900,22 @@ describe("P24 vector geometry slices", () => {
     expect(source).toContain("b.signedAngleTo(b, b)");
     expect(source).toContain("b.inverse()");
     expect(source).toContain("c.inverse()");
+  });
+});
+
+describe("P25 quaternion and plane misc slices", () => {
+  it("compiles constants, exp/log, slerpni and from_euler", () => {
+    const source = compileGd(
+      'print(Plane.PLANE_YZ, Plane.PLANE_XZ, Plane.PLANE_XY, Quaternion.IDENTITY)\nvar q := Quaternion(1.0, 2.0, 3.0, 4.0).normalized()\nprint(q.log(), q.exp(), q.slerpni(q, 0.5), Quaternion.from_euler(Vector3(0.3, 0.5, 0.7)))\n',
+    );
+    expect(source).toContain("new GdPlane(1.0, 0.0, 0.0, 0.0)");
+    expect(source).toContain("new GdPlane(0.0, 1.0, 0.0, 0.0)");
+    expect(source).toContain("new GdPlane(0.0, 0.0, 1.0, 0.0)");
+    expect(source).toContain("new GdQuaternion(0.0, 0.0, 0.0, 1.0)");
+    expect(source).toContain("q.log()");
+    expect(source).toContain("q.exp()");
+    expect(source).toContain("q.slerpni(q, 0.5)");
+    expect(source).toContain("gdQuaternionFromEuler(new GdVector3(0.3, 0.5, 0.7))");
   });
 });
 

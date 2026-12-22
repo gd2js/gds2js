@@ -2703,8 +2703,21 @@ class LowerContext {
               throw new UnsupportedError("Quaternion.slerp expects a numeric weight", span);
             }
             return returnsSelf;
+          case "log":
+          case "exp":
+            expectCount(0);
+            return returnsSelf;
+          case "slerpni":
+            if (args.length !== 2) {
+              throw new UnsupportedError("Quaternion.slerpni expects a Quaternion and a float weight", span);
+            }
+            expectQuat(0);
+            if (args[1] === undefined || !isNumeric(args[1].type)) {
+              throw new UnsupportedError("Quaternion.slerpni expects a numeric weight", span);
+            }
+            return returnsSelf;
           default:
-            throw new UnsupportedError(`Quaternion method '${method}' is outside P17`, span);
+            throw new UnsupportedError(`Quaternion method '${method}' is outside P17/P25`, span);
         }
       }
       if (isRectMathKind(kind)) {
@@ -3547,6 +3560,28 @@ class LowerContext {
             span: expression.span,
           };
         }
+        if (expression.object.kind === "identifier" && expression.object.name === "Quaternion") {
+          if (expression.method !== "from_euler") {
+            throw new UnsupportedError(`Quaternion.${expression.method} is outside P25`, expression.span);
+          }
+          if (
+            args.length !== 1 ||
+            args[0] === undefined ||
+            args[0].type !== "math" ||
+            args[0].container.mathKind !== "vector3"
+          ) {
+            throw new UnsupportedError("Quaternion.from_euler expects one Vector3", expression.span);
+          }
+          return {
+            kind: "call",
+            callee: "Quaternion.from_euler",
+            args,
+            builtin: true,
+            type: "math",
+            container: mathContainer("quaternion"),
+            span: expression.span,
+          };
+        }
         if (expression.object.kind === "identifier" && HOST_NAMESPACES.includes(expression.object.name)) {
           const namespace = expression.object.name;
           const result = this.staticHostCallResult(namespace, expression.method, args, expression.span);
@@ -3651,6 +3686,52 @@ class LowerContext {
               builtin: true,
               type: "math",
               container: mathContainer(vectorKind),
+              span: expression.span,
+            };
+          }
+          if (expression.object.name === "Plane") {
+            const planeConstants: Readonly<Record<string, readonly number[]>> = {
+              PLANE_YZ: [1, 0, 0, 0],
+              PLANE_XZ: [0, 1, 0, 0],
+              PLANE_XY: [0, 0, 1, 0],
+            };
+            const constant = planeConstants[expression.member];
+            if (constant === undefined) {
+              throw new UnsupportedError(`Plane.${expression.member} is outside P25`, expression.span);
+            }
+            return {
+              kind: "call",
+              callee: "Plane",
+              args: constant.map((component) => ({
+                kind: "floatLiteral" as const,
+                value: component,
+                type: "float" as const,
+                container: NO_CONTAINER,
+                span: expression.span,
+              })),
+              builtin: true,
+              type: "math",
+              container: mathContainer("plane"),
+              span: expression.span,
+            };
+          }
+          if (expression.object.name === "Quaternion") {
+            if (expression.member !== "IDENTITY") {
+              throw new UnsupportedError(`Quaternion.${expression.member} is outside P25`, expression.span);
+            }
+            return {
+              kind: "call",
+              callee: "Quaternion",
+              args: [0, 0, 0, 1].map((component) => ({
+                kind: "floatLiteral" as const,
+                value: component,
+                type: "float" as const,
+                container: NO_CONTAINER,
+                span: expression.span,
+              })),
+              builtin: true,
+              type: "math",
+              container: mathContainer("quaternion"),
               span: expression.span,
             };
           }

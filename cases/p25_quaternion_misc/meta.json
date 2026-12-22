@@ -1,0 +1,15 @@
+{
+  "id": "p25_quaternion_misc",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "Plane.PLANE_YZ / PLANE_XZ / PLANE_XY",
+    "Quaternion.IDENTITY",
+    "Quaternion.log",
+    "Quaternion.exp",
+    "Quaternion.slerpni",
+    "Quaternion.from_euler"
+  ]
+}
