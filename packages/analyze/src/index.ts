@@ -242,16 +242,28 @@ function checkExpression(expression: IrExpression, program: IrProgram): void {
                   : [
                       "abs",
                       "clamp",
+                      "clampf",
+                      "cross",
                       "distance_squared_to",
                       "distance_to",
+                      "dot",
+                      "is_equal_approx",
+                      "is_finite",
+                      "is_normalized",
+                      "is_zero_approx",
                       "length",
                       "length_squared",
+                      "lerp",
                       "max",
                       "max_axis_index",
+                      "maxf",
                       "min",
                       "min_axis_index",
+                      "minf",
+                      "normalized",
                       "sign",
                       "snapped",
+                      "snappedf",
                     ]
                 : expression.object.type === "packed"
                 ? expression.object.container.packedKind === "byte"

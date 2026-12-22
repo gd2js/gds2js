@@ -278,6 +278,19 @@ describe("unsupported inputs", () => {
     ["String.bin_to_int with arg", "print(\"1\".bin_to_int(1))\n"],
     ["String.is_valid_hex_number non-bool", "print(\"ff\".is_valid_hex_number(1))\n"],
     ["String.is_valid_hex_number too many args", "print(\"ff\".is_valid_hex_number(true, false))\n"],
+    ["Vector2i dot rejected", "var v := Vector2i()\nprint(v.dot(v))\n"],
+    ["Vector3i normalized rejected", "var v := Vector3i()\nprint(v.normalized())\n"],
+    ["Vector4 cross rejected", "var v := Vector4()\nprint(v.cross(v))\n"],
+    ["Vector2 cross wrong type", "var v := Vector2()\nprint(v.cross(Vector3()))\n"],
+    ["Vector2 normalized with arg", "var v := Vector2()\nprint(v.normalized(1))\n"],
+    ["Vector2 is_equal_approx wrong type", "var v := Vector2()\nprint(v.is_equal_approx(Vector3()))\n"],
+    ["Vector2 lerp non-numeric weight", "var v := Vector2()\nprint(v.lerp(v, \"x\"))\n"],
+    ["Vector2 clampf non-numeric", "var v := Vector2()\nprint(v.clampf(0.0, \"x\"))\n"],
+    ["Vector2 maxf non-numeric", "var v := Vector2()\nprint(v.maxf(\"x\"))\n"],
+    ["Vector2i clampf rejected", "var v := Vector2i()\nprint(v.clampf(0, 1))\n"],
+    ["Vector2 unknown constant", "print(Vector2.NOPE)\n"],
+    ["Vector3 unknown axis constant", "print(Vector3.AXIS_W)\n"],
+    ["Vector2i unknown constant", "print(Vector2i.INF)\n"],
     ["Vector2 mixed with Vector2i", "var v := Vector2(1.0, 2.0)\nvar i := Vector2i(1, 2)\nprint(v + i)\n"],
     ["Vector2 scalar addition", "var v := Vector2(1.0, 2.0)\nprint(v + 1.0)\n"],
     ["scalar divided by Vector2", "var v := Vector2(1.0, 2.0)\nprint(1.0 / v)\n"],
@@ -781,6 +794,34 @@ describe("P21 String encoding slices", () => {
     expect(source).toContain("gdStringBinToInt(");
     expect(source).toContain('gdStringIsValidHexNumber("ff", false)');
     expect(source).toContain('gdStringIsValidHexNumber("0xff", true)');
+  });
+});
+
+describe("P22 vector methods and constants slices", () => {
+  it("compiles vector constants and higher methods", () => {
+    const source = compileGd(
+      'print(Vector2.ZERO, Vector2.INF, Vector2i.MIN, Vector3.FORWARD, Vector3i.MAX, Vector4.ONE, Vector4i.ZERO, Vector2.AXIS_Y, Vector3i.AXIS_Z, Vector4.AXIS_W)\nvar v := Vector3(1.0, 2.0, 3.0)\nprint(v.dot(v), v.cross(v), v.normalized(), v.is_normalized(), v.is_equal_approx(v), v.is_finite(), v.is_zero_approx(), v.lerp(v, 0.5), v.clampf(0.0, 2.0), v.maxf(2.0), v.minf(2.0), v.snappedf(0.5))\nprint(Vector2(1.0, 2.0).cross(Vector2(3.0, 4.0)))\n',
+    );
+    expect(source).toContain("new GdVector2(0.0, 0.0)");
+    expect(source).toContain("new GdVector2(Infinity, Infinity)");
+    expect(source).toContain("new GdVector2i(-2147483648, -2147483648)");
+    expect(source).toContain("new GdVector3(0.0, 0.0, -1.0)");
+    expect(source).toContain("new GdVector3i(2147483647, 2147483647, 2147483647)");
+    expect(source).toContain("new GdVector4(1.0, 1.0, 1.0, 1.0)");
+    expect(source).toContain("new GdVector4i(0, 0, 0, 0)");
+    expect(source).toContain("v.dot(v)");
+    expect(source).toContain("v.cross(v)");
+    expect(source).toContain("v.normalized()");
+    expect(source).toContain("v.isNormalized()");
+    expect(source).toContain("v.isEqualApprox(v)");
+    expect(source).toContain("v.isFinite()");
+    expect(source).toContain("v.isZeroApprox()");
+    expect(source).toContain("v.lerp(v, 0.5)");
+    expect(source).toContain("v.clampf(0.0, 2.0)");
+    expect(source).toContain("v.maxf(2.0)");
+    expect(source).toContain("v.minf(2.0)");
+    expect(source).toContain("v.snappedf(0.5)");
+    expect(source).toContain("new GdVector2(1.0, 2.0).cross(new GdVector2(3.0, 4.0))");
   });
 });
 

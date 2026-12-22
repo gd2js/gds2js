@@ -36,6 +36,7 @@
 | P19 | 哈希 | String MD5/SHA1/SHA256 与 FileAccess 哈希 | 已知向量与宿主文件字节 golden；三形态一致 |
 | P20 | 字符串格式化 | `String.format` | 占位符矩阵 golden；类型化容器；越界 `UnsupportedError` |
 | P21 | String 编码与转换补充 | `hash` / 编码缓冲 / 整数解析 / 十六进制校验 | 已知向量与字节 golden；越界 `UnsupportedError` |
+| P22 | 向量高阶方法与常量 | `dot`/`cross`/`normalized`/近似判断/`lerp`/标量变体与常量 | 浮点精度与常量表 golden；越界 `UnsupportedError` |
 
 ## 2. 各阶段任务
 
@@ -168,10 +169,11 @@ P0–P6 全部完成并逐阶段过门：
 | P19 | `1223691`（主仓）/ `ead5198`（标准库） | `docs/P19-REPORT.md` |
 | P20 | `6b9d761`（主仓）/ `c4b63ab`（标准库） | `docs/P20-REPORT.md` |
 | P21 | `a32c0d5`（主仓）/ `de0895b`（标准库） | `docs/P21-REPORT.md` |
+| P22 | `PENDING`（主仓）/ `PENDING`（标准库） | `docs/P22-REPORT.md` |
 
 P0–P6 完成时读数：35/35 golden 逐字节通过，47/47 测试通过，Node / web bundle / native 三形态逐字节一致 35/35，`tsc --strict` 与 `scriptc coverage --fail-on=blockers` 均为 exit 0。
 
-当前读数（P0–P21 全部完成）：85/85 golden 逐字节通过，307/307 主仓测试通过，80/80 标准库测试通过，三形态一致 85/85，`pnpm verify` 报阶段 P21，dynamic ledger 85 行 / dynamic tier 441 / blocker 0。白名单证据见 `docs/SUPPORTED.md`，dynamic layer / dynamic slots 逐项台账见 `docs/DYNAMIC-LEDGER.md`。
+当前读数（P0–P22 全部完成）：86/86 golden 逐字节通过，321/321 主仓测试通过，81/81 标准库测试通过，三形态一致 86/86，`pnpm verify` 报阶段 P22，dynamic ledger 86 行 / dynamic tier 449 / blocker 0。白名单证据见 `docs/SUPPORTED.md`，dynamic layer / dynamic slots 逐项台账见 `docs/DYNAMIC-LEDGER.md`。
 
 ## 8. P7 扩展：确定性数值内建函数
 
@@ -360,6 +362,16 @@ P20 报告见 `docs/P20-REPORT.md`。**P0–P20 全部阶段完成**；后续候
 
 P21 报告见 `docs/P21-REPORT.md`。**P0–P21 全部阶段完成**；后续候选（Variant 序列化、`rand_from_seed`、数学高阶方法与常量、`JSON.get_error_*`、`to_wchar_buffer` / `to_multibyte_char_buffer`、字符串大小写转换等）仍登记在 `docs/STDLIB-SCOPE.md`。
 
-## 23. 后续标准库范围
+## 23. P22 向量高阶方法与常量（完成）
 
-Godot 标准库候选面、Tier 分层、准入检查单与 P10–P21 清单见 `docs/STDLIB-SCOPE.md`；其中 P10–P21 已全部完成。原则是先纯函数/纯值，再字符串与容器扩展，再宿主 API 扩展；引擎相关 API 继续永久拒绝。
+按 `docs/STDLIB-SCOPE.md` 第 10 节的 P22 清单推进，全部完成：
+
+| 批次 | 内容 | 状态 | golden |
+| --- | --- | --- | --- |
+| P22a | 六类向量常量与浮点向量 `dot` / `cross` / `normalized` / 近似判断 / `lerp` / `clampf` / `maxf` / `minf` / `snappedf` | 完成 | `p22_vector_methods` |
+
+P22 报告见 `docs/P22-REPORT.md`。**P0–P22 全部阶段完成**；后续候选（Variant 序列化、`rand_from_seed`、`JSON.get_error_*`、字符串大小写转换与 `to_wchar_buffer`、其余向量旋转/插值方法、`Plane`/`Quaternion` 剩余方法等）仍登记在 `docs/STDLIB-SCOPE.md`。
+
+## 24. 后续标准库范围
+
+Godot 标准库候选面、Tier 分层、准入检查单与 P10–P22 清单见 `docs/STDLIB-SCOPE.md`；其中 P10–P22 已全部完成。原则是先纯函数/纯值，再字符串与容器扩展，再宿主 API 扩展；引擎相关 API 继续永久拒绝。

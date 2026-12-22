@@ -1,0 +1,22 @@
+{
+  "id": "p22_vector_methods",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "Vector2/3/4 and Vector2i/3i/4i constants",
+    "dot",
+    "cross",
+    "normalized",
+    "is_normalized",
+    "is_equal_approx",
+    "is_finite",
+    "is_zero_approx",
+    "lerp",
+    "clampf",
+    "maxf",
+    "minf",
+    "snappedf"
+  ]
+}

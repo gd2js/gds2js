@@ -30,7 +30,7 @@ gd2js 不是 Godot 引擎的替代运行时。只纳入满足下列条件的能�
 
 ## 3. 当前已支持面
 
-当前白名单见 `docs/SUPPORTED.md`，共 85 条 golden。已经覆盖：
+当前白名单见 `docs/SUPPORTED.md`，共 86 条 golden。已经覆盖：
 
 - 基础语法、类型、容器、类、enum、lambda、跨文件静态依赖
 - 全局函数：`print` / `assert` / `range` / `str` / `int` / `float` / `typeof`
@@ -47,6 +47,7 @@ gd2js 不是 Godot 引擎的替代运行时。只纳入满足下列条件的能�
 - P19a–P19b（P19 完成）：`String` 的 MD5 / SHA1 / SHA256 文本与缓冲方法；`FileAccess.get_md5` / `get_sha256`
 - P20a（P20 完成）：`String.format`（类型化 Array / Dictionary 的占位符模板替换）
 - P21a（P21 完成）：`String.hash()`、`to_ascii_buffer` / `to_utf16_buffer` / `to_utf32_buffer`、`hex_to_int` / `bin_to_int`、`is_valid_hex_number`
+- P22a（P22 完成）：六类向量常量（`ZERO`/`ONE`/`INF`/`MIN`/`MAX`/方向/`AXIS_*`）与浮点向量高阶方法（`dot`/`cross`/`normalized`/`is_*`/`lerp`/`clampf`/`maxf`/`minf`/`snappedf`）
 
 ## 4. Tier 0：优先候选
 
@@ -160,7 +161,7 @@ Godot 4.6.3 `String.xml` 有 116 个方法。优先纳入不依赖区域设置�
 | 类别 | 候选 | 主要风险 |
 | --- | --- | --- |
 | Packed 数组 | `PackedStringArray`、`PackedInt32Array`、`PackedFloat32Array`、`PackedByteArray`、`PackedInt64Array`、`PackedFloat64Array`、`PackedVector2Array`、`PackedVector3Array`、`PackedVector4Array`、`PackedColorArray` | 固定类型语义、二进制编码、与 `Array` 的互操作；**P13 纳入四类、P15 纳入 64 位两类、P18 纳入向量/颜色四类**，Godot 全部 10 个 Packed 数组类型已纳入 |
-| 数学值类型 | `Vector2` / `Vector3` / `Vector4`、`Vector2i` / `Vector3i`、`Rect2` / `Rect2i`、`Color`、`Plane` / `Quaternion` | 方法面大；但不属于场景/Node，可在容器稳定后分期纳入；**P13 已纳入 `Vector2`/`Vector2i`/`Vector3`/`Vector3i`/`Rect2`/`Rect2i`/`Color` 核心；P16 已纳入 `Vector4`/`Vector4i` 核心；P17 已纳入 `Plane`/`Quaternion` 核心**；高阶方法（`dot`/`normalized`/`cross`/`rotated`/`lerp`/`cubic_interpolate` 等）与 `Basis`/`Transform3D`/`Projection`/`AABB` 未纳入 |
+| 数学值类型 | `Vector2` / `Vector3` / `Vector4`、`Vector2i` / `Vector3i`、`Rect2` / `Rect2i`、`Color`、`Plane` / `Quaternion` | 方法面大；但不属于场景/Node，可在容器稳定后分期纳入；**P13 已纳入 `Vector2`/`Vector2i`/`Vector3`/`Vector3i`/`Rect2`/`Rect2i`/`Color` 核心；P16 已纳入 `Vector4`/`Vector4i` 核心；P17 已纳入 `Plane`/`Quaternion` 核心；P22 已纳入六类向量常量与 `dot`/`cross`/`normalized`/`is_*`/`lerp`/`clampf`/`maxf`/`minf`/`snappedf`**；其余高阶方法（`angle`/`rotated`/`slerp`/`reflect`/`bezier_*`/`cubic_*` 等）与 `Basis`/`Transform3D`/`Projection`/`AABB` 未纳入 |
 | Variant 序列化 | `var_to_str` / `str_to_var`、`var_to_bytes` / `bytes_to_var` | Godot 版本敏感、对象引用风险 |
 | 字符串编码 | `uri_encode` / `uri_decode`、`hex_encode` / `hex_decode`、UTF 转换 | 编码细节与错误路径需逐项 golden；String 的 `uri_*`、`hex_decode`、`to_utf8_buffer` 在 P15，`PackedByteArray.hex_encode` 在 P13，`to_ascii_buffer` / `to_utf16_buffer` / `to_utf32_buffer` 与 `String.hash()` 在 P21；`to_wchar_buffer` / `to_multibyte_char_buffer`、`is_valid_float` / `is_valid_int` 等仍未纳入 |
 | 哈希 | `hash`、`md5_*`、`sha_*` | 实现细节与输入编码必须钉死；**P19 已纳入 String 的 MD5/SHA1/SHA256 与 `FileAccess.get_md5` / `get_sha256`**；`String.hash()` 等未纳入 |
@@ -194,6 +195,7 @@ Godot 4.6.3 `String.xml` 有 116 个方法。优先纳入不依赖区域设置�
 | P19 | 哈希：String MD5/SHA1/SHA256 与 FileAccess 哈希 | 已知向量 golden；空串/多块/Unicode；宿主文件字节一致 |
 | P20 | 字符串格式化：`String.format` | 占位符矩阵 golden；类型化容器；越界参数 `UnsupportedError` |
 | P21 | String 编码与转换补充：`hash` / 编码缓冲区 / 整数解析 / 十六进制校验 | 已知向量与字节 golden；越界参数 `UnsupportedError` |
+| P22 | 向量高阶方法与常量：`dot`/`cross`/`normalized`/近似判断/`lerp`/标量变体与常量 | 浮点精度与常量表 golden；越界 `UnsupportedError` |
 
 P10–P19 已全部完成（报告见 `docs/P10-REPORT.md` 至 `docs/P19-REPORT.md`）。每阶段都必须同步更新 `docs/SUPPORTED.md`、`docs/DYNAMIC-LEDGER.md` 与阶段报告；`docs/ROADMAP.md` 记录各提交与完成状态。
 
@@ -211,9 +213,9 @@ P10–P19 已全部完成（报告见 `docs/P10-REPORT.md` 至 `docs/P19-REPORT.
 
 任一项不满足，就不纳入；先抛 `UnsupportedError`。
 
-## 10. P10–P21 具体 API 清单
+## 10. P10–P22 具体 API 清单
 
-以下清单**不包含** `docs/SUPPORTED.md` 已列入的 API；签名以 Godot 4.6.3 内置类参考为准。每组都要先落 golden，再实现。P10–P21 均已全部完成，实际支持面、越界拒绝与差异台账以 `docs/SUPPORTED.md` 及各阶段报告为准。
+以下清单**不包含** `docs/SUPPORTED.md` 已列入的 API；签名以 Godot 4.6.3 内置类参考为准。每组都要先落 golden，再实现。P10–P22 均已全部完成，实际支持面、越界拒绝与差异台账以 `docs/SUPPORTED.md` 及各阶段报告为准。
 
 ### P10：标量数学、常量与随机补充
 
@@ -349,3 +351,11 @@ P20 退出：占位符与值格式矩阵逐字节 golden；三适配器一致；
 | P21a（已完成） | `String.hash`、`to_ascii_buffer`、`to_utf16_buffer`、`to_utf32_buffer`、`hex_to_int`、`bin_to_int`、`is_valid_hex_number` | `p21_string_encoding` | hash 为按码点 djb2；UTF-16 / UTF-32 小端字节；非 ASCII 的 ASCII 转换替换为空格且不打印 Godot 错误日志（差异见 P21 报告） |
 
 P21 退出：已知向量与字节序列逐字节 golden；三适配器一致；参数越界与非法输入边界有覆盖。P21 报告见 `docs/P21-REPORT.md`。
+
+### P22：向量高阶方法与常量
+
+| 批次 | API | Golden 用例 | 依赖 / 备注 |
+| --- | --- | --- | --- |
+| P22a（已完成） | 向量常量 `ZERO` / `ONE` / `INF` / `MIN` / `MAX` / `LEFT` / `RIGHT` / `UP` / `DOWN` / `FORWARD` / `BACK` / `MODEL_*` / `AXIS_*`；浮点向量 `dot`、`cross`、`normalized`、`is_normalized`、`is_equal_approx`、`is_finite`、`is_zero_approx`、`lerp`、`clampf`、`maxf`、`minf`、`snappedf` | `p22_vector_methods` | `Vector2.cross` 返回 float、`Vector3.cross` 返回 Vector3；整数向量不提供高阶方法；其余向量方法留后续 |
+
+P22 退出：常量与高阶方法逐字节 golden；浮点舍入与近似判断一致；越界调用全部 `UnsupportedError`。P22 报告见 `docs/P22-REPORT.md`。

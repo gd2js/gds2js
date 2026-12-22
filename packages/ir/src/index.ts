@@ -511,6 +511,75 @@ export const MATH_TYPE_NAMES: Readonly<Record<string, IrMathKind>> = {
 };
 
 export const FILE_MODE_VALUES: Readonly<Record<string, number>> = { READ: 1, WRITE: 2, READ_WRITE: 3 };
+export const VECTOR_AXIS_VALUES: Readonly<Record<string, Readonly<Record<string, number>>>> = {
+  Vector2: { AXIS_X: 0, AXIS_Y: 1 },
+  Vector2i: { AXIS_X: 0, AXIS_Y: 1 },
+  Vector3: { AXIS_X: 0, AXIS_Y: 1, AXIS_Z: 2 },
+  Vector3i: { AXIS_X: 0, AXIS_Y: 1, AXIS_Z: 2 },
+  Vector4: { AXIS_X: 0, AXIS_Y: 1, AXIS_Z: 2, AXIS_W: 3 },
+  Vector4i: { AXIS_X: 0, AXIS_Y: 1, AXIS_Z: 2, AXIS_W: 3 },
+};
+export const VECTOR_CONSTANT_VALUES: Readonly<Record<string, Readonly<Record<string, readonly number[]>>>> = {
+  Vector2: {
+    ZERO: [0, 0],
+    ONE: [1, 1],
+    INF: [Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY],
+    LEFT: [-1, 0],
+    RIGHT: [1, 0],
+    UP: [0, -1],
+    DOWN: [0, 1],
+  },
+  Vector2i: {
+    ZERO: [0, 0],
+    ONE: [1, 1],
+    MIN: [-2147483648, -2147483648],
+    MAX: [2147483647, 2147483647],
+    LEFT: [-1, 0],
+    RIGHT: [1, 0],
+    UP: [0, -1],
+    DOWN: [0, 1],
+  },
+  Vector3: {
+    ZERO: [0, 0, 0],
+    ONE: [1, 1, 1],
+    INF: [Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY],
+    LEFT: [-1, 0, 0],
+    RIGHT: [1, 0, 0],
+    UP: [0, 1, 0],
+    DOWN: [0, -1, 0],
+    FORWARD: [0, 0, -1],
+    BACK: [0, 0, 1],
+    MODEL_LEFT: [1, 0, 0],
+    MODEL_RIGHT: [-1, 0, 0],
+    MODEL_TOP: [0, 1, 0],
+    MODEL_BOTTOM: [0, -1, 0],
+    MODEL_FRONT: [0, 0, 1],
+    MODEL_REAR: [0, 0, -1],
+  },
+  Vector3i: {
+    ZERO: [0, 0, 0],
+    ONE: [1, 1, 1],
+    MIN: [-2147483648, -2147483648, -2147483648],
+    MAX: [2147483647, 2147483647, 2147483647],
+    LEFT: [-1, 0, 0],
+    RIGHT: [1, 0, 0],
+    UP: [0, 1, 0],
+    DOWN: [0, -1, 0],
+    FORWARD: [0, 0, -1],
+    BACK: [0, 0, 1],
+  },
+  Vector4: {
+    ZERO: [0, 0, 0, 0],
+    ONE: [1, 1, 1, 1],
+    INF: [Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY],
+  },
+  Vector4i: {
+    ZERO: [0, 0, 0, 0],
+    ONE: [1, 1, 1, 1],
+    MIN: [-2147483648, -2147483648, -2147483648, -2147483648],
+    MAX: [2147483647, 2147483647, 2147483647, 2147483647],
+  },
+};
 export const OS_SYSTEM_DIR_VALUES: Readonly<Record<string, number>> = {
   SYSTEM_DIR_DESKTOP: 0,
   SYSTEM_DIR_DCIM: 1,
@@ -2760,8 +2829,83 @@ class LowerContext {
           expectCount(1);
           expectInt(0);
           return returnsSelf;
+        case "dot":
+          if (isIntegerMathKind(kind)) {
+            throw new UnsupportedError("math value dot is only on float vectors", span);
+          }
+          expectCount(1);
+          expectSameKind(0);
+          return { type: "float", container: NO_CONTAINER };
+        case "cross":
+          if (kind === "vector2") {
+            expectCount(1);
+            expectSameKind(0);
+            return { type: "float", container: NO_CONTAINER };
+          }
+          if (kind === "vector3") {
+            expectCount(1);
+            expectSameKind(0);
+            return returnsSelf;
+          }
+          throw new UnsupportedError("cross is only supported on Vector2 and Vector3", span);
+        case "normalized":
+          if (isIntegerMathKind(kind)) {
+            throw new UnsupportedError("math value normalized is only on float vectors", span);
+          }
+          expectCount(0);
+          return returnsSelf;
+        case "is_normalized":
+          if (isIntegerMathKind(kind)) {
+            throw new UnsupportedError("math value is_normalized is only on float vectors", span);
+          }
+          expectCount(0);
+          return { type: "bool", container: NO_CONTAINER };
+        case "is_equal_approx":
+          if (isIntegerMathKind(kind)) {
+            throw new UnsupportedError("math value is_equal_approx is only on float vectors", span);
+          }
+          expectCount(1);
+          expectSameKind(0);
+          return { type: "bool", container: NO_CONTAINER };
+        case "is_finite":
+        case "is_zero_approx":
+          if (isIntegerMathKind(kind)) {
+            throw new UnsupportedError(`math value ${method} is only on float vectors`, span);
+          }
+          expectCount(0);
+          return { type: "bool", container: NO_CONTAINER };
+        case "lerp":
+          if (isIntegerMathKind(kind)) {
+            throw new UnsupportedError("math value lerp is only on float vectors", span);
+          }
+          expectCount(2);
+          expectSameKind(0);
+          if (args[1] === undefined || !isNumeric(args[1].type)) {
+            throw new UnsupportedError("math value lerp expects a numeric weight", span);
+          }
+          return returnsSelf;
+        case "clampf":
+          if (isIntegerMathKind(kind)) {
+            throw new UnsupportedError("math value clampf is only on float vectors", span);
+          }
+          expectCount(2);
+          if (args[0] === undefined || !isNumeric(args[0].type) || args[1] === undefined || !isNumeric(args[1].type)) {
+            throw new UnsupportedError("math value clampf expects two numeric bounds", span);
+          }
+          return returnsSelf;
+        case "maxf":
+        case "minf":
+        case "snappedf":
+          if (isIntegerMathKind(kind)) {
+            throw new UnsupportedError(`math value ${method} is only on float vectors`, span);
+          }
+          expectCount(1);
+          if (args[0] === undefined || !isNumeric(args[0].type)) {
+            throw new UnsupportedError(`math value ${method} expects a numeric argument`, span);
+          }
+          return returnsSelf;
         default:
-          throw new UnsupportedError(`math value method '${method}' is outside P13`, span);
+          throw new UnsupportedError(`math value method '${method}' is outside P13/P22`, span);
       }
     }
     if (object.type === "packed") {
@@ -3340,6 +3484,39 @@ class LowerContext {
               member: entry.name,
               type: "int",
               container: NO_CONTAINER,
+              span: expression.span,
+            };
+          }
+          const vectorKind = MATH_TYPE_NAMES[expression.object.name];
+          if (
+            vectorKind === "vector2" ||
+            vectorKind === "vector2i" ||
+            vectorKind === "vector3" ||
+            vectorKind === "vector3i" ||
+            vectorKind === "vector4" ||
+            vectorKind === "vector4i"
+          ) {
+            const axis = VECTOR_AXIS_VALUES[expression.object.name]?.[expression.member];
+            if (axis !== undefined) {
+              return { kind: "intLiteral", value: axis, type: "int", container: NO_CONTAINER, span: expression.span };
+            }
+            const constant = VECTOR_CONSTANT_VALUES[expression.object.name]?.[expression.member];
+            if (constant === undefined) {
+              throw new UnsupportedError(`${expression.object.name}.${expression.member} is outside P22`, expression.span);
+            }
+            const integer = vectorKind === "vector2i" || vectorKind === "vector3i" || vectorKind === "vector4i";
+            const literals: IrExpression[] = constant.map((component) =>
+              integer
+                ? { kind: "intLiteral", value: component, type: "int", container: NO_CONTAINER, span: expression.span }
+                : { kind: "floatLiteral", value: component, type: "float", container: NO_CONTAINER, span: expression.span },
+            );
+            return {
+              kind: "call",
+              callee: expression.object.name,
+              args: literals,
+              builtin: true,
+              type: "math",
+              container: mathContainer(vectorKind),
               span: expression.span,
             };
           }
