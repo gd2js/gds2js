@@ -262,7 +262,6 @@ describe("unsupported inputs", () => {
     ["String.md5_buffer with arg", "print(\"abc\".md5_buffer(1))\n"],
     ["String.sha1_text with arg", "print(\"abc\".sha1_text(1))\n"],
     ["String.sha256_buffer with arg", "print(\"abc\".sha256_buffer(1))\n"],
-    ["String.hash rejected", "print(\"abc\".hash())\n"],
     ["FileAccess.get_md5 missing arg", "print(FileAccess.get_md5())\n"],
     ["FileAccess.get_md5 non-String", "print(FileAccess.get_md5(1))\n"],
     ["FileAccess.get_sha256 missing arg", "print(FileAccess.get_sha256())\n"],
@@ -272,6 +271,13 @@ describe("unsupported inputs", () => {
     ["String.format string values", "print(\"x\".format(\"a\"))\n"],
     ["String.format non-String placeholder", "var a: Array[String] = [\"x\"]\nprint(\"x\".format(a, 1))\n"],
     ["String.format too many args", "var a: Array[String] = [\"x\"]\nprint(\"x\".format(a, \"{}\", \"\"))\n"],
+    ["String.hash with arg", "print(\"abc\".hash(1))\n"],
+    ["String.to_ascii_buffer with arg", "print(\"abc\".to_ascii_buffer(1))\n"],
+    ["String.to_utf16_buffer with arg", "print(\"abc\".to_utf16_buffer(1))\n"],
+    ["String.hex_to_int with arg", "print(\"ff\".hex_to_int(1))\n"],
+    ["String.bin_to_int with arg", "print(\"1\".bin_to_int(1))\n"],
+    ["String.is_valid_hex_number non-bool", "print(\"ff\".is_valid_hex_number(1))\n"],
+    ["String.is_valid_hex_number too many args", "print(\"ff\".is_valid_hex_number(true, false))\n"],
     ["Vector2 mixed with Vector2i", "var v := Vector2(1.0, 2.0)\nvar i := Vector2i(1, 2)\nprint(v + i)\n"],
     ["Vector2 scalar addition", "var v := Vector2(1.0, 2.0)\nprint(v + 1.0)\n"],
     ["scalar divided by Vector2", "var v := Vector2(1.0, 2.0)\nprint(1.0 / v)\n"],
@@ -759,6 +765,22 @@ describe("P20 String.format slices", () => {
     expect(source).toContain('gdStringFormat("{}", a, "{}")');
     expect(source).toContain('gdStringFormat("{k}", d, "{_}")');
     expect(source).toContain('gdStringFormat("{k}", d, "[{_}]")');
+  });
+});
+
+describe("P21 String encoding slices", () => {
+  it("compiles hash, buffer encodings and integer parsers", () => {
+    const source = compileGd(
+      'print("abc".hash(), "abc".to_ascii_buffer(), "abc".to_utf16_buffer(), "abc".to_utf32_buffer())\nprint("ff".hex_to_int(), "101".bin_to_int(), "ff".is_valid_hex_number(), "0xff".is_valid_hex_number(true))\n',
+    );
+    expect(source).toContain("gdStringHash(");
+    expect(source).toContain("new GdPackedByteArray(gdStringToAsciiBuffer(");
+    expect(source).toContain("new GdPackedByteArray(gdStringToUtf16Buffer(");
+    expect(source).toContain("new GdPackedByteArray(gdStringToUtf32Buffer(");
+    expect(source).toContain("gdStringHexToInt(");
+    expect(source).toContain("gdStringBinToInt(");
+    expect(source).toContain('gdStringIsValidHexNumber("ff", false)');
+    expect(source).toContain('gdStringIsValidHexNumber("0xff", true)');
   });
 });
 

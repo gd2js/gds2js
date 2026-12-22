@@ -1,0 +1,16 @@
+{
+  "id": "p21_string_encoding",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "String.hash",
+    "String.to_ascii_buffer",
+    "String.to_utf16_buffer",
+    "String.to_utf32_buffer",
+    "String.hex_to_int",
+    "String.bin_to_int",
+    "String.is_valid_hex_number"
+  ]
+}

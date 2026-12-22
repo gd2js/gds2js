@@ -2099,11 +2099,24 @@ class LowerContext {
           return { type: "packed", container: packedContainer("float64") };
         case "hex_decode":
         case "to_utf8_buffer":
+        case "to_ascii_buffer":
+        case "to_utf16_buffer":
+        case "to_utf32_buffer":
         case "md5_buffer":
         case "sha1_buffer":
         case "sha256_buffer":
           if (args.length !== 0) throw new UnsupportedError(`String.${method} takes no arguments`, span);
           return { type: "packed", container: packedContainer("byte") };
+        case "hash":
+        case "hex_to_int":
+        case "bin_to_int":
+          if (args.length !== 0) throw new UnsupportedError(`String.${method} takes no arguments`, span);
+          return { type: "int", container: NO_CONTAINER };
+        case "is_valid_hex_number":
+          if (args.length > 1 || (args[0] !== undefined && args[0].type !== "bool")) {
+            throw new UnsupportedError("String.is_valid_hex_number takes an optional bool", span);
+          }
+          return { type: "bool", container: NO_CONTAINER };
         case "md5_text":
         case "sha1_text":
         case "sha256_text":

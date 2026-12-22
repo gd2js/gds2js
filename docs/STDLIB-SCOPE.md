@@ -30,7 +30,7 @@ gd2js 不是 Godot 引擎的替代运行时。只纳入满足下列条件的能�
 
 ## 3. 当前已支持面
 
-当前白名单见 `docs/SUPPORTED.md`，共 84 条 golden。已经覆盖：
+当前白名单见 `docs/SUPPORTED.md`，共 85 条 golden。已经覆盖：
 
 - 基础语法、类型、容器、类、enum、lambda、跨文件静态依赖
 - 全局函数：`print` / `assert` / `range` / `str` / `int` / `float` / `typeof`
@@ -46,6 +46,7 @@ gd2js 不是 Godot 引擎的替代运行时。只纳入满足下列条件的能�
 - P18a–P18b（P18 完成）：`PackedVector2Array` / `PackedVector3Array` / `PackedVector4Array` / `PackedColorArray` 全方法面（Godot 全部 Packed 数组类型至此纳入）
 - P19a–P19b（P19 完成）：`String` 的 MD5 / SHA1 / SHA256 文本与缓冲方法；`FileAccess.get_md5` / `get_sha256`
 - P20a（P20 完成）：`String.format`（类型化 Array / Dictionary 的占位符模板替换）
+- P21a（P21 完成）：`String.hash()`、`to_ascii_buffer` / `to_utf16_buffer` / `to_utf32_buffer`、`hex_to_int` / `bin_to_int`、`is_valid_hex_number`
 
 ## 4. Tier 0：优先候选
 
@@ -103,14 +104,14 @@ Godot 4.6.3 `String.xml` 有 116 个方法。优先纳入不依赖区域设置�
 | 转换 | `to_int`、`to_float` |
 | 结构 | `is_empty`、`reverse` |
 
-**状态**：上表候选已在 P11 全部纳入；`split_floats`（返回 `PackedFloat64Array`）与 `join`（接受 `PackedStringArray`）在 P15 纳入；同类已纳入的还有 `hex_decode`、`to_utf8_buffer`、`uri_encode`、`uri_decode`（P15）与 `md5_*` / `sha1_*` / `sha256_*`（P19）。未纳入：`String.hash()`、`to_utf16_buffer` / `to_utf32_buffer` / `to_ascii_buffer` / `to_wchar_buffer`、`path_*` / `get_file` / `get_base_dir`、区域敏感比较与 `is_valid_*`。`format` 已在 P20 纳入（见 P20 报告差异）。
+**状态**：上表候选已在 P11 全部纳入；`split_floats`（返回 `PackedFloat64Array`）与 `join`（接受 `PackedStringArray`）在 P15 纳入；同类已纳入的还有 `hex_decode`、`to_utf8_buffer`、`uri_encode`、`uri_decode`（P15）与 `md5_*` / `sha1_*` / `sha256_*`（P19）。未纳入：`to_wchar_buffer`、`to_multibyte_char_buffer`、`to_camel_case` / `to_snake_case` / `to_pascal_case` / `to_kebab_case`、`path_*` / `get_file` / `get_base_dir`、区域敏感比较与 `is_valid_float` / `is_valid_int` / `is_valid_identifier` 等。`format` 在 P20 纳入，`String.hash()`、`to_ascii_buffer` / `to_utf16_buffer` / `to_utf32_buffer`、`hex_to_int` / `bin_to_int` / `is_valid_hex_number` 在 P21 纳入（差异见 P21 报告）。
 
 延后评估：
 
 - `format`：占位符规则复杂，需单独 golden 矩阵；**P20 已纳入**（类型化 Array / Dictionary；嵌套键值对数组与标量/Object 值不支持）。
 - `md5_*` / `sha1_*` / `sha256_*`：纯计算但引入哈希实现与字节编码面；String 的 `md5_*` / `sha1_*` / `sha256_*` 与 `FileAccess.get_md5` / `get_sha256` 已在 P19 纳入，`String.hash()` 仍未纳入。
 - `is_valid_*` / `casecmp_to` / `naturalcasecmp_to`：区域设置与 Unicode 规则敏感。
-- `to_utf8_buffer` / `to_utf32_buffer` / UTF-16 相关：Godot UTF-32 与 JS UTF-16 差异必须逐项 golden。
+- `to_utf8_buffer` / `to_utf32_buffer` / UTF-16 相关：Godot UTF-32 与 JS UTF-16 差异必须逐项 golden。`to_utf8_buffer` 已在 P15 纳入，`to_ascii_buffer` / `to_utf16_buffer` / `to_utf32_buffer` 已在 P21 纳入；`to_wchar_buffer` 等仍未纳入。
 - `get_file` / `get_base_dir` / `path_join`：跨平台路径语义敏感。
 
 ### 5.3 Array / Dictionary 扩展
@@ -161,7 +162,7 @@ Godot 4.6.3 `String.xml` 有 116 个方法。优先纳入不依赖区域设置�
 | Packed 数组 | `PackedStringArray`、`PackedInt32Array`、`PackedFloat32Array`、`PackedByteArray`、`PackedInt64Array`、`PackedFloat64Array`、`PackedVector2Array`、`PackedVector3Array`、`PackedVector4Array`、`PackedColorArray` | 固定类型语义、二进制编码、与 `Array` 的互操作；**P13 纳入四类、P15 纳入 64 位两类、P18 纳入向量/颜色四类**，Godot 全部 10 个 Packed 数组类型已纳入 |
 | 数学值类型 | `Vector2` / `Vector3` / `Vector4`、`Vector2i` / `Vector3i`、`Rect2` / `Rect2i`、`Color`、`Plane` / `Quaternion` | 方法面大；但不属于场景/Node，可在容器稳定后分期纳入；**P13 已纳入 `Vector2`/`Vector2i`/`Vector3`/`Vector3i`/`Rect2`/`Rect2i`/`Color` 核心；P16 已纳入 `Vector4`/`Vector4i` 核心；P17 已纳入 `Plane`/`Quaternion` 核心**；高阶方法（`dot`/`normalized`/`cross`/`rotated`/`lerp`/`cubic_interpolate` 等）与 `Basis`/`Transform3D`/`Projection`/`AABB` 未纳入 |
 | Variant 序列化 | `var_to_str` / `str_to_var`、`var_to_bytes` / `bytes_to_var` | Godot 版本敏感、对象引用风险 |
-| 字符串编码 | `uri_encode` / `uri_decode`、`hex_encode` / `hex_decode`、UTF 转换 | 编码细节与错误路径需逐项 golden；String 的 `uri_*`、`hex_decode`、`to_utf8_buffer` 已在 P15 纳入；`PackedByteArray.hex_encode` 在 P13；`to_utf16_buffer` / `to_utf32_buffer` 与 `String.hash()` 等仍未纳入 |
+| 字符串编码 | `uri_encode` / `uri_decode`、`hex_encode` / `hex_decode`、UTF 转换 | 编码细节与错误路径需逐项 golden；String 的 `uri_*`、`hex_decode`、`to_utf8_buffer` 在 P15，`PackedByteArray.hex_encode` 在 P13，`to_ascii_buffer` / `to_utf16_buffer` / `to_utf32_buffer` 与 `String.hash()` 在 P21；`to_wchar_buffer` / `to_multibyte_char_buffer`、`is_valid_float` / `is_valid_int` 等仍未纳入 |
 | 哈希 | `hash`、`md5_*`、`sha_*` | 实现细节与输入编码必须钉死；**P19 已纳入 String 的 MD5/SHA1/SHA256 与 `FileAccess.get_md5` / `get_sha256`**；`String.hash()` 等未纳入 |
 
 ## 7. 永久拒绝面
@@ -192,6 +193,7 @@ Godot 4.6.3 `String.xml` 有 116 个方法。优先纳入不依赖区域设置�
 | P18 | Packed 数组补齐：`PackedVector2Array` / `PackedVector3Array` / `PackedVector4Array` / `PackedColorArray` | 逐字节 golden；元素值语义；白名单外 `UnsupportedError` |
 | P19 | 哈希：String MD5/SHA1/SHA256 与 FileAccess 哈希 | 已知向量 golden；空串/多块/Unicode；宿主文件字节一致 |
 | P20 | 字符串格式化：`String.format` | 占位符矩阵 golden；类型化容器；越界参数 `UnsupportedError` |
+| P21 | String 编码与转换补充：`hash` / 编码缓冲区 / 整数解析 / 十六进制校验 | 已知向量与字节 golden；越界参数 `UnsupportedError` |
 
 P10–P19 已全部完成（报告见 `docs/P10-REPORT.md` 至 `docs/P19-REPORT.md`）。每阶段都必须同步更新 `docs/SUPPORTED.md`、`docs/DYNAMIC-LEDGER.md` 与阶段报告；`docs/ROADMAP.md` 记录各提交与完成状态。
 
@@ -209,9 +211,9 @@ P10–P19 已全部完成（报告见 `docs/P10-REPORT.md` 至 `docs/P19-REPORT.
 
 任一项不满足，就不纳入；先抛 `UnsupportedError`。
 
-## 10. P10–P20 具体 API 清单
+## 10. P10–P21 具体 API 清单
 
-以下清单**不包含** `docs/SUPPORTED.md` 已列入的 API；签名以 Godot 4.6.3 内置类参考为准。每组都要先落 golden，再实现。P10–P20 均已全部完成，实际支持面、越界拒绝与差异台账以 `docs/SUPPORTED.md` 及各阶段报告为准。
+以下清单**不包含** `docs/SUPPORTED.md` 已列入的 API；签名以 Godot 4.6.3 内置类参考为准。每组都要先落 golden，再实现。P10–P21 均已全部完成，实际支持面、越界拒绝与差异台账以 `docs/SUPPORTED.md` 及各阶段报告为准。
 
 ### P10：标量数学、常量与随机补充
 
@@ -339,3 +341,11 @@ P19 退出：已知向量（空串、单块、多块、Unicode）与宿主文件
 | P20a（已完成） | `String.format(values, placeholder = "{_}")`：`Array` 按索引/顺序替换，`Dictionary` 按键替换 | `p20_string_format` | 第一个参数要求类型化 `Array` 或 `Dictionary`；无 `Variant` 容器装箱；嵌套键值对数组形式与标量值不支持（见 P20 报告） |
 
 P20 退出：占位符与值格式矩阵逐字节 golden；三适配器一致；参数越界 `UnsupportedError`。P20 报告见 `docs/P20-REPORT.md`。
+
+### P21：String 编码与转换补充
+
+| 批次 | API | Golden 用例 | 依赖 / 备注 |
+| --- | --- | --- | --- |
+| P21a（已完成） | `String.hash`、`to_ascii_buffer`、`to_utf16_buffer`、`to_utf32_buffer`、`hex_to_int`、`bin_to_int`、`is_valid_hex_number` | `p21_string_encoding` | hash 为按码点 djb2；UTF-16 / UTF-32 小端字节；非 ASCII 的 ASCII 转换替换为空格且不打印 Godot 错误日志（差异见 P21 报告） |
+
+P21 退出：已知向量与字节序列逐字节 golden；三适配器一致；参数越界与非法输入边界有覆盖。P21 报告见 `docs/P21-REPORT.md`。

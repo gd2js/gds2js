@@ -1023,6 +1023,20 @@ function emitMemberCall(expression: Extract<IrExpression, { kind: "memberCall" }
         return `gdStringSha256Text(${object})`;
       case "format":
         return `gdStringFormat(${object}, ${first}, ${args[1] ?? '"{_}"'})`;
+      case "hash":
+        return `gdStringHash(${object})`;
+      case "hex_to_int":
+        return `gdStringHexToInt(${object})`;
+      case "bin_to_int":
+        return `gdStringBinToInt(${object})`;
+      case "is_valid_hex_number":
+        return `gdStringIsValidHexNumber(${object}, ${args[0] ?? "false"})`;
+      case "to_ascii_buffer":
+        return `new GdPackedByteArray(gdStringToAsciiBuffer(${object}))`;
+      case "to_utf16_buffer":
+        return `new GdPackedByteArray(gdStringToUtf16Buffer(${object}))`;
+      case "to_utf32_buffer":
+        return `new GdPackedByteArray(gdStringToUtf32Buffer(${object}))`;
     }
   }
   if (expression.object.type === "array") {
@@ -1879,6 +1893,13 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
           sha1_text: "gdStringSha1Text",
           sha256_buffer: "gdStringSha256Bytes",
           sha256_text: "gdStringSha256Text",
+          hash: "gdStringHash",
+          hex_to_int: "gdStringHexToInt",
+          bin_to_int: "gdStringBinToInt",
+          is_valid_hex_number: "gdStringIsValidHexNumber",
+          to_ascii_buffer: "gdStringToAsciiBuffer",
+          to_utf16_buffer: "gdStringToUtf16Buffer",
+          to_utf32_buffer: "gdStringToUtf32Buffer",
         };
         const helper = helpers[expression.method];
         if (helper !== undefined) sets.runtimeValues.add(helper);
@@ -1888,6 +1909,9 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
         if (
           expression.method === "hex_decode" ||
           expression.method === "to_utf8_buffer" ||
+          expression.method === "to_ascii_buffer" ||
+          expression.method === "to_utf16_buffer" ||
+          expression.method === "to_utf32_buffer" ||
           expression.method === "md5_buffer" ||
           expression.method === "sha1_buffer" ||
           expression.method === "sha256_buffer"

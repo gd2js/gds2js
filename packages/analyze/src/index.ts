@@ -98,6 +98,13 @@ function checkExpression(expression: IrExpression, program: IrProgram): void {
               "sha256_buffer",
               "sha256_text",
               "format",
+              "hash",
+              "hex_to_int",
+              "bin_to_int",
+              "is_valid_hex_number",
+              "to_ascii_buffer",
+              "to_utf16_buffer",
+              "to_utf32_buffer",
             ]
           : expression.object.type === "array"
             ? [
