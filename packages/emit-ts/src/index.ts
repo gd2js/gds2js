@@ -979,6 +979,7 @@ function emitMemberCall(expression: Extract<IrExpression, { kind: "memberCall" }
       expand: "expand",
       get_angle: "getAngle",
       get_area: "getArea",
+      get_euler: "getEuler",
       get_axis: "getAxis",
       get_center: "getCenter",
       get_luminance: "getLuminance",

@@ -227,6 +227,7 @@ function checkExpression(expression: IrExpression, program: IrProgram): void {
                       "is_finite",
                       "get_angle",
                       "get_axis",
+                      "get_euler",
                       "log",
                       "exp",
                       "slerp",

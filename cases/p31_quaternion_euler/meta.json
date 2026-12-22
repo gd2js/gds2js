@@ -1,0 +1,12 @@
+{
+  "id": "p31_quaternion_euler",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "EULER_ORDER_* global constants",
+    "Quaternion.get_euler default and all 6 orders",
+    "pure axis and gimbal-lock branches"
+  ]
+}

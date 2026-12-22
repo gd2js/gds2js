@@ -362,6 +362,10 @@ describe("unsupported inputs", () => {
     ["hash missing arg", "print(hash())\n"],
     ["hash too many args", "print(hash(1, 2))\n"],
     ["hash variant arg rejected", "print(hash(JSON.parse_string(\"1\")))\n"],
+    ["Quaternion.get_euler non-int", "var q := Quaternion()\nprint(q.get_euler(\"x\"))\n"],
+    ["Quaternion.get_euler float", "var q := Quaternion()\nprint(q.get_euler(1.5))\n"],
+    ["Quaternion.get_euler too many args", "var q := Quaternion()\nprint(q.get_euler(1, 2))\n"],
+    ["unknown Euler order constant", "print(EULER_ORDER_NOPE)\n"],
     ["Vector2 unknown static method", "print(Vector2.from_angle(0.5), Vector2.from_other(0.5))\n"],
     ["Vector2 mixed with Vector2i", "var v := Vector2(1.0, 2.0)\nvar i := Vector2i(1, 2)\nprint(v + i)\n"],
     ["Vector2 scalar addition", "var v := Vector2(1.0, 2.0)\nprint(v + 1.0)\n"],
@@ -1047,6 +1051,18 @@ describe("P30 hash builtin slices", () => {
     expect(source).toContain('gdHashValue(d, "dict:String:int")');
     expect(source).toContain('gdHashValue(new GdPackedByteArray(gdArrayValues(new GdArray([1, 2], "int"))), "packed:byte")');
     expect(source).toContain('gdHashValue(new GdPackedStringArray(gdArrayValues(new GdArray(["a"], "String"))), "packed:string")');
+  });
+});
+
+describe("P31 quaternion euler slices", () => {
+  it("compiles EULER_ORDER constants and get_euler", () => {
+    const source = compileGd(
+      'print(EULER_ORDER_XYZ, EULER_ORDER_XZY, EULER_ORDER_YXZ, EULER_ORDER_YZX, EULER_ORDER_ZXY, EULER_ORDER_ZYX)\nvar q := Quaternion.from_euler(Vector3(0.3, 0.5, 0.7))\nprint(q.get_euler(), q.get_euler(EULER_ORDER_XYZ), q.get_euler(5))\n',
+    );
+    expect(source).toContain("gdPrint(host, [gdFormatInt(0), gdFormatInt(1), gdFormatInt(2), gdFormatInt(3), gdFormatInt(4), gdFormatInt(5)]");
+    expect(source).toContain("q.getEuler()");
+    expect(source).toContain("q.getEuler(0)");
+    expect(source).toContain("q.getEuler(5)");
   });
 });
 

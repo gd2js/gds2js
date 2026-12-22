@@ -486,6 +486,14 @@ export const GLOBAL_BUILTINS: readonly string[] = [
   "Color",
 ];
 export const GLOBAL_CONSTANTS: readonly string[] = ["PI", "TAU", "INF", "NAN"];
+export const GLOBAL_INT_CONSTANTS: Readonly<Record<string, number>> = {
+  EULER_ORDER_XYZ: 0,
+  EULER_ORDER_XZY: 1,
+  EULER_ORDER_YXZ: 2,
+  EULER_ORDER_YZX: 3,
+  EULER_ORDER_ZXY: 4,
+  EULER_ORDER_ZYX: 5,
+};
 export const HOST_NAMESPACES: readonly string[] = ["FileAccess", "DirAccess", "OS", "Time", "JSON"];
 
 export const PACKED_TYPE_NAMES: Readonly<Record<string, IrPackedKind>> = {
@@ -2776,6 +2784,11 @@ class LowerContext {
           case "get_axis":
             expectCount(0);
             return { type: "math", container: mathContainer("vector3") };
+          case "get_euler":
+            if (args.length > 1 || (args[0] !== undefined && args[0].type !== "int")) {
+              throw new UnsupportedError("Quaternion.get_euler expects an optional int Euler order", span);
+            }
+            return { type: "math", container: mathContainer("vector3") };
           case "slerp":
             if (args.length !== 2) {
               throw new UnsupportedError("Quaternion.slerp expects a Quaternion and a float weight", span);
@@ -3528,6 +3541,10 @@ class LowerContext {
       case "nullLiteral":
         return { kind: "nullLiteral", type: "null", container: NO_CONTAINER, span: expression.span };
       case "identifier": {
+        const intConstant = GLOBAL_INT_CONSTANTS[expression.name];
+        if (intConstant !== undefined) {
+          return { kind: "intLiteral", value: intConstant, type: "int", container: NO_CONTAINER, span: expression.span };
+        }
         if (GLOBAL_CONSTANTS.includes(expression.name)) {
           return {
             kind: "call",
