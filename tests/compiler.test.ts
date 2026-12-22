@@ -114,7 +114,7 @@ describe("unsupported inputs", () => {
     ["packed array ordering comparison", "var p := PackedInt32Array([1])\nprint(p < p)\n"],
     ["mixed packed array comparison", "var a := PackedInt32Array([1])\nvar b := PackedFloat32Array([1.0])\nprint(a == b)\n"],
     ["packed array parameter mismatch", "func f(p: PackedInt32Array) -> void:\n\tpass\nvar q := PackedFloat32Array([1.0])\nf(q)\n"],
-    ["unknown Vector2 method", "var v := Vector2(1.0, 2.0)\nprint(v.angle())\n"],
+    ["unknown Vector2 method", "var v := Vector2(1.0, 2.0)\nprint(v.is_same(v))\n"],
     ["unknown Vector2 member", "var v := Vector2(1.0, 2.0)\nprint(v.z)\n"],
     ["Vector2 field type mismatch", "var v := Vector2(1.0, 2.0)\nv.x = 3\n"],
     ["Vector2i field type mismatch", "var i := Vector2i(1, 2)\ni.x = 1.0\n"],
@@ -221,7 +221,7 @@ describe("unsupported inputs", () => {
     ["Vector4 mixed add", "var a := Vector4()\nvar b := Vector4i()\nprint(a + b)\n"],
     ["Vector4 mixed mul", "var a := Vector4()\nvar b := Vector4i()\nprint(a * b)\n"],
     ["Vector4i clampi float", "var b := Vector4i()\nprint(b.clampi(0.0, 2.0))\n"],
-    ["Vector4 unknown method", "var a := Vector4()\nprint(a.ceil())\n"],
+    ["Vector4 unknown method", "var a := Vector4()\nprint(a.is_same(a))\n"],
     ["Vector4i unknown method", "var b := Vector4i()\nprint(b.distance_to(\"x\"))\n"],
     ["Vector4 field wrong type", "var a := Vector4()\na.x = \"x\"\n"],
     ["Plane single numeric argument", "print(Plane(1.0))\n"],
@@ -299,6 +299,21 @@ describe("unsupported inputs", () => {
     ["String.is_valid_int with arg", "print(\"1\".is_valid_int(1))\n"],
     ["String.is_valid_float with arg", "print(\"1\".is_valid_float(1))\n"],
     ["String.to_wchar_buffer with arg", "print(\"a\".to_wchar_buffer(1))\n"],
+    ["Vector2i floor rejected", "var v := Vector2i()\nprint(v.floor())\n"],
+    ["Vector3i direction_to rejected", "var v := Vector3i()\nprint(v.direction_to(v))\n"],
+    ["Vector4i posmod rejected", "var v := Vector4i()\nprint(v.posmod(v))\n"],
+    ["Vector2 inverse rejected", "var v := Vector2()\nprint(v.inverse())\n"],
+    ["Vector2 angle_to wrong type", "var v := Vector2()\nprint(v.angle_to(Vector3()))\n"],
+    ["Vector4 angle_to rejected", "var v := Vector4()\nprint(v.angle_to(v))\n"],
+    ["Vector2 rotated non-numeric", "var v := Vector2()\nprint(v.rotated(\"x\"))\n"],
+    ["Vector3 rotated rejected", "var v := Vector3()\nprint(v.rotated(1.0))\n"],
+    ["Vector2 signed_angle_to rejected", "var v := Vector2()\nprint(v.signed_angle_to(v, v))\n"],
+    ["Vector4 reflect rejected", "var v := Vector4()\nprint(v.reflect(v))\n"],
+    ["Vector2 project wrong type", "var v := Vector2()\nprint(v.project(Vector3()))\n"],
+    ["Vector2 limit_length non-numeric", "var v := Vector2()\nprint(v.limit_length(\"x\"))\n"],
+    ["Vector3 move_toward non-numeric delta", "var v := Vector3()\nprint(v.move_toward(v, \"x\"))\n"],
+    ["Vector2 posmod non-numeric", "var v := Vector2()\nprint(v.posmod(\"x\"))\n"],
+    ["Vector2 posmodv wrong type", "var v := Vector2()\nprint(v.posmodv(Vector3()))\n"],
     ["Vector2 mixed with Vector2i", "var v := Vector2(1.0, 2.0)\nvar i := Vector2i(1, 2)\nprint(v + i)\n"],
     ["Vector2 scalar addition", "var v := Vector2(1.0, 2.0)\nprint(v + 1.0)\n"],
     ["scalar divided by Vector2", "var v := Vector2(1.0, 2.0)\nprint(1.0 / v)\n"],
@@ -846,6 +861,36 @@ describe("P23 String case slices", () => {
     expect(source).toContain("gdStringIsValidInt(s)");
     expect(source).toContain("gdStringIsValidFloat(s)");
     expect(source).toContain("new GdPackedByteArray(gdStringToWcharBuffer(s))");
+  });
+});
+
+describe("P24 vector geometry slices", () => {
+  it("compiles vector geometry methods", () => {
+    const source = compileGd(
+      'var a := Vector2(1.0, 2.0)\nvar b := Vector3(1.0, 2.0, 3.0)\nvar c := Vector4(1.0, 2.0, 3.0, 4.0)\nprint(a.floor(), a.ceil(), a.round(), a.direction_to(Vector2(3.0, 4.0)), a.angle(), a.angle_to(a), a.angle_to_point(a), a.aspect(), a.orthogonal(), a.rotated(0.5))\nprint(a.reflect(a), a.project(a), a.slide(a), a.bounce(a), a.limit_length(), a.limit_length(2.0), a.move_toward(a, 0.5), a.posmod(1.0), a.posmodv(a))\nprint(b.floor(), b.ceil(), b.round(), b.direction_to(b), b.angle_to(b), b.signed_angle_to(b, b), b.inverse(), b.reflect(b), b.project(b), b.slide(b), b.bounce(b), b.limit_length(), b.limit_length(2.0), b.move_toward(b, 0.5), b.posmod(1.0), b.posmodv(b))\nprint(c.floor(), c.ceil(), c.round(), c.direction_to(c), c.inverse(), c.posmod(1.0), c.posmodv(c))\n',
+    );
+    expect(source).toContain("a.floor()");
+    expect(source).toContain("a.ceil()");
+    expect(source).toContain("a.round()");
+    expect(source).toContain("a.directionTo(");
+    expect(source).toContain("a.angle()");
+    expect(source).toContain("a.angleTo(a)");
+    expect(source).toContain("a.angleToPoint(a)");
+    expect(source).toContain("a.aspect()");
+    expect(source).toContain("a.orthogonal()");
+    expect(source).toContain("a.rotated(0.5)");
+    expect(source).toContain("a.reflect(a)");
+    expect(source).toContain("a.project(a)");
+    expect(source).toContain("a.slide(a)");
+    expect(source).toContain("a.bounce(a)");
+    expect(source).toContain("a.limitLength()");
+    expect(source).toContain("a.limitLength(2.0)");
+    expect(source).toContain("a.moveToward(a, 0.5)");
+    expect(source).toContain("a.posmod(1.0)");
+    expect(source).toContain("a.posmodv(a)");
+    expect(source).toContain("b.signedAngleTo(b, b)");
+    expect(source).toContain("b.inverse()");
+    expect(source).toContain("c.inverse()");
   });
 });
 

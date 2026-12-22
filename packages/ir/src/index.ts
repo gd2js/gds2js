@@ -2918,8 +2918,128 @@ class LowerContext {
             throw new UnsupportedError(`math value ${method} expects a numeric argument`, span);
           }
           return returnsSelf;
+        case "floor":
+        case "ceil":
+        case "round":
+          if (isIntegerMathKind(kind)) {
+            throw new UnsupportedError(`math value ${method} is only on float vectors`, span);
+          }
+          expectCount(0);
+          return returnsSelf;
+        case "direction_to":
+          if (isIntegerMathKind(kind)) {
+            throw new UnsupportedError("math value direction_to is only on float vectors", span);
+          }
+          expectCount(1);
+          expectSameKind(0);
+          return returnsSelf;
+        case "angle":
+          if (kind !== "vector2") {
+            throw new UnsupportedError("angle is only supported on Vector2", span);
+          }
+          expectCount(0);
+          return { type: "float", container: NO_CONTAINER };
+        case "angle_to":
+          if (kind !== "vector2" && kind !== "vector3") {
+            throw new UnsupportedError("angle_to is only supported on Vector2 and Vector3", span);
+          }
+          expectCount(1);
+          expectSameKind(0);
+          return { type: "float", container: NO_CONTAINER };
+        case "angle_to_point":
+          if (kind !== "vector2") {
+            throw new UnsupportedError("angle_to_point is only supported on Vector2", span);
+          }
+          expectCount(1);
+          expectSameKind(0);
+          return { type: "float", container: NO_CONTAINER };
+        case "aspect":
+          if (kind !== "vector2") {
+            throw new UnsupportedError("aspect is only supported on Vector2", span);
+          }
+          expectCount(0);
+          return { type: "float", container: NO_CONTAINER };
+        case "orthogonal":
+          if (kind !== "vector2") {
+            throw new UnsupportedError("orthogonal is only supported on Vector2", span);
+          }
+          expectCount(0);
+          return returnsSelf;
+        case "rotated":
+          if (kind !== "vector2") {
+            throw new UnsupportedError("rotated is only supported on Vector2 in P24", span);
+          }
+          expectCount(1);
+          if (args[0] === undefined || !isNumeric(args[0].type)) {
+            throw new UnsupportedError("Vector2.rotated expects a numeric angle", span);
+          }
+          return returnsSelf;
+        case "reflect":
+        case "slide":
+        case "bounce":
+          if (kind !== "vector2" && kind !== "vector3") {
+            throw new UnsupportedError(`${method} is only supported on Vector2 and Vector3`, span);
+          }
+          expectCount(1);
+          expectSameKind(0);
+          return returnsSelf;
+        case "project":
+          if (kind !== "vector2" && kind !== "vector3") {
+            throw new UnsupportedError("project is only supported on Vector2 and Vector3", span);
+          }
+          expectCount(1);
+          expectSameKind(0);
+          return returnsSelf;
+        case "limit_length":
+          if (kind !== "vector2" && kind !== "vector3") {
+            throw new UnsupportedError("limit_length is only supported on Vector2 and Vector3", span);
+          }
+          if (args.length > 1 || (args[0] !== undefined && !isNumeric(args[0].type))) {
+            throw new UnsupportedError("math value limit_length expects an optional numeric length", span);
+          }
+          return returnsSelf;
+        case "move_toward":
+          if (kind !== "vector2" && kind !== "vector3") {
+            throw new UnsupportedError("move_toward is only supported on Vector2 and Vector3", span);
+          }
+          expectCount(2);
+          expectSameKind(0);
+          if (args[1] === undefined || !isNumeric(args[1].type)) {
+            throw new UnsupportedError("math value move_toward expects a numeric delta", span);
+          }
+          return returnsSelf;
+        case "posmod":
+          if (isIntegerMathKind(kind)) {
+            throw new UnsupportedError("math value posmod is only on float vectors", span);
+          }
+          expectCount(1);
+          if (args[0] === undefined || !isNumeric(args[0].type)) {
+            throw new UnsupportedError("math value posmod expects a numeric modulus", span);
+          }
+          return returnsSelf;
+        case "posmodv":
+          if (isIntegerMathKind(kind)) {
+            throw new UnsupportedError("math value posmodv is only on float vectors", span);
+          }
+          expectCount(1);
+          expectSameKind(0);
+          return returnsSelf;
+        case "inverse":
+          if (kind !== "vector3" && kind !== "vector4") {
+            throw new UnsupportedError("inverse is only supported on Vector3 and Vector4", span);
+          }
+          expectCount(0);
+          return returnsSelf;
+        case "signed_angle_to":
+          if (kind !== "vector3") {
+            throw new UnsupportedError("signed_angle_to is only supported on Vector3", span);
+          }
+          expectCount(2);
+          expectSameKind(0);
+          expectSameKind(1);
+          return { type: "float", container: NO_CONTAINER };
         default:
-          throw new UnsupportedError(`math value method '${method}' is outside P13/P22`, span);
+          throw new UnsupportedError(`math value method '${method}' is outside P13/P22/P24`, span);
       }
     }
     if (object.type === "packed") {

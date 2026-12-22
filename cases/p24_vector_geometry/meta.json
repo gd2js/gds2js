@@ -1,0 +1,18 @@
+{
+  "id": "p24_vector_geometry",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "floor / ceil / round",
+    "direction_to",
+    "angle / angle_to / angle_to_point",
+    "aspect / orthogonal / rotated",
+    "reflect / project / slide / bounce",
+    "limit_length / move_toward",
+    "posmod / posmodv",
+    "inverse",
+    "signed_angle_to"
+  ]
+}

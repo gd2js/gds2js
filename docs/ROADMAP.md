@@ -38,6 +38,7 @@
 | P21 | String 编码与转换补充 | `hash` / 编码缓冲 / 整数解析 / 十六进制校验 | 已知向量与字节 golden；越界 `UnsupportedError` |
 | P22 | 向量高阶方法与常量 | `dot`/`cross`/`normalized`/近似判断/`lerp`/标量变体与常量 | 浮点精度与常量表 golden；越界 `UnsupportedError` |
 | P23 | String 大小写转换与校验 | `to_*_case` / `capitalize` / `is_valid_*` / `to_wchar_buffer` | 大小写边界 golden；越界 `UnsupportedError` |
+| P24 | 向量几何与方向方法 | 取整/角度/方向/投影反射/`limit_length`/`move_toward`/`posmod`/`inverse` | 浮点精度 golden；越界 `UnsupportedError` |
 
 ## 2. 各阶段任务
 
@@ -172,10 +173,11 @@ P0–P6 全部完成并逐阶段过门：
 | P21 | `a32c0d5`（主仓）/ `de0895b`（标准库） | `docs/P21-REPORT.md` |
 | P22 | `eff82b6`（主仓）/ `fd546f8`（标准库） | `docs/P22-REPORT.md` |
 | P23 | `1123bb8`（主仓）/ `ac659a6`（标准库） | `docs/P23-REPORT.md` |
+| P24 | `PENDING`（主仓）/ `PENDING`（标准库） | `docs/P24-REPORT.md` |
 
 P0–P6 完成时读数：35/35 golden 逐字节通过，47/47 测试通过，Node / web bundle / native 三形态逐字节一致 35/35，`tsc --strict` 与 `scriptc coverage --fail-on=blockers` 均为 exit 0。
 
-当前读数（P0–P23 全部完成）：87/87 golden 逐字节通过，330/330 主仓测试通过，83/83 标准库测试通过，三形态一致 87/87，`pnpm verify` 报阶段 P23，dynamic ledger 87 行 / dynamic tier 453 / blocker 0。白名单证据见 `docs/SUPPORTED.md`，dynamic layer / dynamic slots 逐项台账见 `docs/DYNAMIC-LEDGER.md`。
+当前读数（P0–P24 全部完成）：88/88 golden 逐字节通过，346/346 主仓测试通过，84/84 标准库测试通过，三形态一致 88/88，`pnpm verify` 报阶段 P24，dynamic ledger 88 行 / dynamic tier 459 / blocker 0。白名单证据见 `docs/SUPPORTED.md`，dynamic layer / dynamic slots 逐项台账见 `docs/DYNAMIC-LEDGER.md`。
 
 ## 8. P7 扩展：确定性数值内建函数
 
@@ -384,6 +386,16 @@ P22 报告见 `docs/P22-REPORT.md`。**P0–P22 全部阶段完成**；后续候
 
 P23 报告见 `docs/P23-REPORT.md`。**P0–P23 全部阶段完成**；后续候选（Variant 序列化、`rand_from_seed`、`JSON.get_error_*`、其余向量旋转/插值方法、`Plane`/`Quaternion` 剩余方法等）仍登记在 `docs/STDLIB-SCOPE.md`。
 
-## 25. 后续标准库范围
+## 25. P24 向量几何与方向方法（完成）
 
-Godot 标准库候选面、Tier 分层、准入检查单与 P10–P23 清单见 `docs/STDLIB-SCOPE.md`；其中 P10–P23 已全部完成。原则是先纯函数/纯值，再字符串与容器扩展，再宿主 API 扩展；引擎相关 API 继续永久拒绝。
+按 `docs/STDLIB-SCOPE.md` 第 10 节的 P24 清单推进，全部完成：
+
+| 批次 | 内容 | 状态 | golden |
+| --- | --- | --- | --- |
+| P24a | 浮点向量 `floor`/`ceil`/`round`/`direction_to`/角度族/`aspect`/`orthogonal`/`rotated`/`reflect`/`project`/`slide`/`bounce`/`limit_length`/`move_toward`/`posmod`/`posmodv`/`inverse` | 完成 | `p24_vector_geometry` |
+
+P24 报告见 `docs/P24-REPORT.md`。**P0–P24 全部阶段完成**；后续候选（Variant 序列化、`rand_from_seed`、`JSON.get_error_*`、向量插值族与 `Vector3.rotated`、`Plane`/`Quaternion` 剩余方法与常量等）仍登记在 `docs/STDLIB-SCOPE.md`。
+
+## 26. 后续标准库范围
+
+Godot 标准库候选面、Tier 分层、准入检查单与 P10–P24 清单见 `docs/STDLIB-SCOPE.md`；其中 P10–P24 已全部完成。原则是先纯函数/纯值，再字符串与容器扩展，再宿主 API 扩展；引擎相关 API 继续永久拒绝。

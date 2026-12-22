@@ -4,7 +4,7 @@
 
 GDScript 4.x → TypeScript 的 AOT 编译器，附带宿主无关的运行时；产物可在浏览器中运行，也可交给 Scriptc 编译为原生二进制或 WebAssembly。
 
-当前阶段：**P23 String 大小写转换与校验完成**。P0–P23 的能力均已过门。87 条 golden 在 Node / web / native 三形态下逐字节一致。引擎 API 继续排除。
+当前阶段：**P24 向量几何与方向方法完成**。P0–P24 的能力均已过门。88 条 golden 在 Node / web / native 三形态下逐字节一致。引擎 API 继续排除。
 
 - [gds2js-stdlib](https://github.com/gd2js/gds2js-stdlib) —— 独立标准库仓库：runtime、containers、host-node/web/scriptc。
 - [技术设计](docs/DESIGN.md) —— 范围、架构、类型映射、运行时与宿主边界、工具链、语义验证。
@@ -36,6 +36,7 @@ GDScript 4.x → TypeScript 的 AOT 编译器，附带宿主无关的运行时�
 - [P21 报告](docs/P21-REPORT.md) —— `String.hash`、ASCII/UTF-16/UTF-32 缓冲与整数解析。
 - [P22 报告](docs/P22-REPORT.md) —— 向量常量与 `dot`/`cross`/`normalized` 等高阶方法。
 - [P23 报告](docs/P23-REPORT.md) —— String 大小写转换、整数/浮点校验与 wchar 缓冲。
+- [P24 报告](docs/P24-REPORT.md) —— 向量取整、方向、角度、投影/反射与长度限制等方法。
 - [Playground](docs/PLAYGROUND.md) —— Vite 8 驱动的浏览器实验台：GDScript 编辑、AST JSON 与调试日志。
 - [支持面白名单](docs/SUPPORTED.md) —— 逐项列出语言特性、内建函数、API 与证据用例。
 - [标准库范围设计](docs/STDLIB-SCOPE.md) —— Godot 标准库候选面、Tier 分层、准入检查单与 P10–P14 清单。

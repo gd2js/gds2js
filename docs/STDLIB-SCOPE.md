@@ -30,7 +30,7 @@ gd2js 不是 Godot 引擎的替代运行时。只纳入满足下列条件的能�
 
 ## 3. 当前已支持面
 
-当前白名单见 `docs/SUPPORTED.md`，共 87 条 golden。已经覆盖：
+当前白名单见 `docs/SUPPORTED.md`，共 88 条 golden。已经覆盖：
 
 - 基础语法、类型、容器、类、enum、lambda、跨文件静态依赖
 - 全局函数：`print` / `assert` / `range` / `str` / `int` / `float` / `typeof`
@@ -49,6 +49,7 @@ gd2js 不是 Godot 引擎的替代运行时。只纳入满足下列条件的能�
 - P21a（P21 完成）：`String.hash()`、`to_ascii_buffer` / `to_utf16_buffer` / `to_utf32_buffer`、`hex_to_int` / `bin_to_int`、`is_valid_hex_number`
 - P22a（P22 完成）：六类向量常量（`ZERO`/`ONE`/`INF`/`MIN`/`MAX`/方向/`AXIS_*`）与浮点向量高阶方法（`dot`/`cross`/`normalized`/`is_*`/`lerp`/`clampf`/`maxf`/`minf`/`snappedf`）
 - P23a（P23 完成）：String 大小写转换（`to_camel_case`/`to_pascal_case`/`to_snake_case`/`to_kebab_case`/`capitalize`）、`is_valid_int`/`is_valid_float`、`to_wchar_buffer`
+- P24a（P24 完成）：浮点向量几何与方向方法（取整、`direction_to`、角度/投影/反射/滑动/弹跳、`limit_length`、`move_toward`、`posmod`/`posmodv`、`inverse` 等）
 
 ## 4. Tier 0：优先候选
 
@@ -162,7 +163,7 @@ Godot 4.6.3 `String.xml` 有 116 个方法。优先纳入不依赖区域设置�
 | 类别 | 候选 | 主要风险 |
 | --- | --- | --- |
 | Packed 数组 | `PackedStringArray`、`PackedInt32Array`、`PackedFloat32Array`、`PackedByteArray`、`PackedInt64Array`、`PackedFloat64Array`、`PackedVector2Array`、`PackedVector3Array`、`PackedVector4Array`、`PackedColorArray` | 固定类型语义、二进制编码、与 `Array` 的互操作；**P13 纳入四类、P15 纳入 64 位两类、P18 纳入向量/颜色四类**，Godot 全部 10 个 Packed 数组类型已纳入 |
-| 数学值类型 | `Vector2` / `Vector3` / `Vector4`、`Vector2i` / `Vector3i`、`Rect2` / `Rect2i`、`Color`、`Plane` / `Quaternion` | 方法面大；但不属于场景/Node，可在容器稳定后分期纳入；**P13 已纳入 `Vector2`/`Vector2i`/`Vector3`/`Vector3i`/`Rect2`/`Rect2i`/`Color` 核心；P16 已纳入 `Vector4`/`Vector4i` 核心；P17 已纳入 `Plane`/`Quaternion` 核心；P22 已纳入六类向量常量与 `dot`/`cross`/`normalized`/`is_*`/`lerp`/`clampf`/`maxf`/`minf`/`snappedf`**；其余高阶方法（`angle`/`rotated`/`slerp`/`reflect`/`bezier_*`/`cubic_*` 等）与 `Basis`/`Transform3D`/`Projection`/`AABB` 未纳入 |
+| 数学值类型 | `Vector2` / `Vector3` / `Vector4`、`Vector2i` / `Vector3i`、`Rect2` / `Rect2i`、`Color`、`Plane` / `Quaternion` | 方法面大；但不属于场景/Node，可在容器稳定后分期纳入；**P13 已纳入 `Vector2`/`Vector2i`/`Vector3`/`Vector3i`/`Rect2`/`Rect2i`/`Color` 核心；P16 已纳入 `Vector4`/`Vector4i` 核心；P17 已纳入 `Plane`/`Quaternion` 核心；P22 已纳入六类向量常量与 `dot`/`cross`/`normalized`/`is_*`/`lerp`/`clampf`/`maxf`/`minf`/`snappedf`；P24 已纳入取整/方向/角度/投影反射/`limit_length`/`move_toward`/`posmod`/`inverse` 等几何方法**；其余高阶方法（`angle_to` 以外的插值族 `slerp`/`bezier_*`/`cubic_*`、`Vector3.rotated`、`octahedron_*`、`outer` 等）与 `Basis`/`Transform3D`/`Projection`/`AABB` 未纳入 |
 | Variant 序列化 | `var_to_str` / `str_to_var`、`var_to_bytes` / `bytes_to_var` | Godot 版本敏感、对象引用风险 |
 | 字符串编码 | `uri_encode` / `uri_decode`、`hex_encode` / `hex_decode`、UTF 转换 | 编码细节与错误路径需逐项 golden；String 的 `uri_*`、`hex_decode`、`to_utf8_buffer` 在 P15，`PackedByteArray.hex_encode` 在 P13，`to_ascii_buffer` / `to_utf16_buffer` / `to_utf32_buffer` 与 `String.hash()` 在 P21；`to_wchar_buffer` / `to_multibyte_char_buffer`、`is_valid_float` / `is_valid_int` 等仍未纳入 |
 | 哈希 | `hash`、`md5_*`、`sha_*` | 实现细节与输入编码必须钉死；**P19 已纳入 String 的 MD5/SHA1/SHA256 与 `FileAccess.get_md5` / `get_sha256`**；`String.hash()` 等未纳入 |
@@ -198,6 +199,7 @@ Godot 4.6.3 `String.xml` 有 116 个方法。优先纳入不依赖区域设置�
 | P21 | String 编码与转换补充：`hash` / 编码缓冲区 / 整数解析 / 十六进制校验 | 已知向量与字节 golden；越界参数 `UnsupportedError` |
 | P22 | 向量高阶方法与常量：`dot`/`cross`/`normalized`/近似判断/`lerp`/标量变体与常量 | 浮点精度与常量表 golden；越界 `UnsupportedError` |
 | P23 | String 大小写转换与校验：`to_*_case` / `capitalize` / `is_valid_*` / `to_wchar_buffer` | 大小写边界 golden；越界 `UnsupportedError` |
+| P24 | 向量几何与方向方法（浮点向量） | 浮点精度与角度/取整 golden；越界 `UnsupportedError` |
 
 P10–P19 已全部完成（报告见 `docs/P10-REPORT.md` 至 `docs/P19-REPORT.md`）。每阶段都必须同步更新 `docs/SUPPORTED.md`、`docs/DYNAMIC-LEDGER.md` 与阶段报告；`docs/ROADMAP.md` 记录各提交与完成状态。
 
@@ -215,9 +217,9 @@ P10–P19 已全部完成（报告见 `docs/P10-REPORT.md` 至 `docs/P19-REPORT.
 
 任一项不满足，就不纳入；先抛 `UnsupportedError`。
 
-## 10. P10–P23 具体 API 清单
+## 10. P10–P24 具体 API 清单
 
-以下清单**不包含** `docs/SUPPORTED.md` 已列入的 API；签名以 Godot 4.6.3 内置类参考为准。每组都要先落 golden，再实现。P10–P23 均已全部完成，实际支持面、越界拒绝与差异台账以 `docs/SUPPORTED.md` 及各阶段报告为准。
+以下清单**不包含** `docs/SUPPORTED.md` 已列入的 API；签名以 Godot 4.6.3 内置类参考为准。每组都要先落 golden，再实现。P10–P24 均已全部完成，实际支持面、越界拒绝与差异台账以 `docs/SUPPORTED.md` 及各阶段报告为准。
 
 ### P10：标量数学、常量与随机补充
 
@@ -369,3 +371,11 @@ P22 退出：常量与高阶方法逐字节 golden；浮点舍入与近似判断
 | P23a（已完成） | `String.to_camel_case`、`to_pascal_case`、`to_snake_case`、`to_kebab_case`、`capitalize`、`is_valid_int`、`is_valid_float`、`to_wchar_buffer` | `p23_string_case` | 复合词拆分按 Godot 源码规则；`to_wchar_buffer` 固定 UTF-16 小端；非 ASCII 特殊大小写映射与 `to_multibyte_char_buffer` 未纳入（见 P23 报告） |
 
 P23 退出：大小写转换与校验边界逐字节 golden；三适配器一致；参数越界 `UnsupportedError`。P23 报告见 `docs/P23-REPORT.md`。
+
+### P24：向量几何与方向方法
+
+| 批次 | API | Golden 用例 | 依赖 / 备注 |
+| --- | --- | --- | --- |
+| P24a（已完成） | Vector2：`floor`/`ceil`/`round`/`direction_to`/`angle`/`angle_to`/`angle_to_point`/`aspect`/`orthogonal`/`rotated`/`reflect`/`project`/`slide`/`bounce`/`limit_length`/`move_toward`/`posmod`/`posmodv`；Vector3：`floor`/`ceil`/`round`/`direction_to`/`angle_to`/`signed_angle_to`/`inverse`/`reflect`/`project`/`slide`/`bounce`/`limit_length`/`move_toward`/`posmod`/`posmodv`；Vector4：`floor`/`ceil`/`round`/`direction_to`/`inverse`/`posmod`/`posmodv` | `p24_vector_geometry` | 整数向量无这些方法；`Vector3.rotated` 与插值族（`slerp`/`bezier_*`/`cubic_*`）留后续；`reflect`/`slide`/`bounce` 的单位法线检查不打印 Godot 日志（见 P24 报告） |
+
+P24 退出：几何/方向/取整/正模逐字节 golden；三适配器一致；越界调用全部 `UnsupportedError`。P24 报告见 `docs/P24-REPORT.md`。
