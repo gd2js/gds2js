@@ -259,6 +259,15 @@ describe("unsupported inputs", () => {
     ["PackedVector3Array byte method", "print(PackedVector3Array().hex_encode())\n"],
     ["PackedVector2Array int method", "print(PackedVector2Array().to_int32_array())\n"],
     ["PackedColorArray sort allowed but bsearch wrong element", "var c := PackedColorArray()\nprint(c.bsearch(Vector2()))\n"],
+    ["String.md5_text with arg", "print(\"abc\".md5_text(1))\n"],
+    ["String.md5_buffer with arg", "print(\"abc\".md5_buffer(1))\n"],
+    ["String.sha1_text with arg", "print(\"abc\".sha1_text(1))\n"],
+    ["String.sha256_buffer with arg", "print(\"abc\".sha256_buffer(1))\n"],
+    ["String.hash rejected", "print(\"abc\".hash())\n"],
+    ["FileAccess.get_md5 missing arg", "print(FileAccess.get_md5())\n"],
+    ["FileAccess.get_md5 non-String", "print(FileAccess.get_md5(1))\n"],
+    ["FileAccess.get_sha256 missing arg", "print(FileAccess.get_sha256())\n"],
+    ["FileAccess.get_sha256 non-String", "print(FileAccess.get_sha256(1))\n"],
     ["Vector2 mixed with Vector2i", "var v := Vector2(1.0, 2.0)\nvar i := Vector2i(1, 2)\nprint(v + i)\n"],
     ["Vector2 scalar addition", "var v := Vector2(1.0, 2.0)\nprint(v + 1.0)\n"],
     ["scalar divided by Vector2", "var v := Vector2(1.0, 2.0)\nprint(1.0 / v)\n"],
@@ -718,6 +727,22 @@ describe("P18 packed math array slices", () => {
     expect(source).toContain("c.fill(");
     expect(source).toContain("v4.toByteArray()");
     expect(source).toContain("c.bsearch(");
+  });
+});
+
+describe("P19 hash slices", () => {
+  it("compiles String hash methods and FileAccess hash statics", () => {
+    const source = compileGd(
+      'var s := "abc"\nprint(s.md5_text(), s.md5_buffer(), s.sha1_text(), s.sha1_buffer(), s.sha256_text(), s.sha256_buffer())\nprint(FileAccess.get_md5("res://a.txt"), FileAccess.get_sha256("res://a.txt"))\n',
+    );
+    expect(source).toContain("gdStringMd5Text(s)");
+    expect(source).toContain("new GdPackedByteArray(gdStringMd5Bytes(s))");
+    expect(source).toContain("gdStringSha1Text(s)");
+    expect(source).toContain("new GdPackedByteArray(gdStringSha1Bytes(s))");
+    expect(source).toContain("gdStringSha256Text(s)");
+    expect(source).toContain("new GdPackedByteArray(gdStringSha256Bytes(s))");
+    expect(source).toContain("gdFileMd5Text(host, ");
+    expect(source).toContain("gdFileSha256Text(host, ");
   });
 });
 

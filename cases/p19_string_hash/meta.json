@@ -1,0 +1,15 @@
+{
+  "id": "p19_string_hash",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "String.md5_buffer",
+    "String.md5_text",
+    "String.sha1_buffer",
+    "String.sha1_text",
+    "String.sha256_buffer",
+    "String.sha256_text"
+  ]
+}

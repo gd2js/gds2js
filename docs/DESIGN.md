@@ -49,7 +49,7 @@ adapters：host-node | host-web | host-scriptc
 | `packages/ir` | IR 类型定义、lower（CST → IR） |
 | `packages/analyze` | 作用域、类型推断、支持面白名单校验 |
 | `packages/emit-ts` | IR → TypeScript 源码 |
-| `gds2js-stdlib/packages/runtime` | 值表示、`Variant`、双轨运算、内建函数、`Host` 接口与端口 |
+| `gds2js-stdlib/packages/runtime` | 值表示、`Variant`、双轨运算、内建函数、字符串 / 哈希 / 随机辅助、`Host` 接口与端口 |
 | `gds2js-stdlib/packages/containers` | `GdArray` / `GdDict`、Packed 数组、`Vector` / `Rect` / `Color`、JSON 与 Time 辅助函数、Godot 格式化 |
 | `gds2js-stdlib/packages/host-node` | Node 适配器（fs / os / process 白名单子集） |
 | `gds2js-stdlib/packages/host-web` | 浏览器适配器（内存 FS 或嵌入方注入的 OPFS） |

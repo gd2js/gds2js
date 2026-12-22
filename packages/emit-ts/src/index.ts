@@ -682,6 +682,13 @@ function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call" }>): s
       if (path === undefined) throw new UnsupportedError("FileAccess.get_size is missing its path", expression.span);
       return `host.fs.getSize(${emitExpression(path)})`;
     }
+    case "FileAccess.get_md5":
+    case "FileAccess.get_sha256": {
+      const path = args[0];
+      if (path === undefined) throw new UnsupportedError(`${expression.callee} is missing its path`, expression.span);
+      const helper = expression.callee === "FileAccess.get_md5" ? "gdFileMd5Text" : "gdFileSha256Text";
+      return `${helper}(host, ${emitExpression(path)})`;
+    }
     case "DirAccess.get_files_at": {
       const path = args[0];
       if (path === undefined) throw new UnsupportedError("DirAccess.get_files_at is missing its path", expression.span);
@@ -1002,6 +1009,18 @@ function emitMemberCall(expression: Extract<IrExpression, { kind: "memberCall" }
         return `gdStringUriEncode(${object})`;
       case "uri_decode":
         return `gdStringUriDecode(${object})`;
+      case "md5_buffer":
+        return `new GdPackedByteArray(gdStringMd5Bytes(${object}))`;
+      case "md5_text":
+        return `gdStringMd5Text(${object})`;
+      case "sha1_buffer":
+        return `new GdPackedByteArray(gdStringSha1Bytes(${object}))`;
+      case "sha1_text":
+        return `gdStringSha1Text(${object})`;
+      case "sha256_buffer":
+        return `new GdPackedByteArray(gdStringSha256Bytes(${object}))`;
+      case "sha256_text":
+        return `gdStringSha256Text(${object})`;
     }
   }
   if (expression.object.type === "array") {
@@ -1697,6 +1716,12 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
           case "FileAccess.open":
             sets.runtimeValues.add("gdFileMode");
             break;
+          case "FileAccess.get_md5":
+            sets.runtimeValues.add("gdFileMd5Text");
+            break;
+          case "FileAccess.get_sha256":
+            sets.runtimeValues.add("gdFileSha256Text");
+            break;
           case "DirAccess.get_files_at":
             sets.containerValues.add("GdArray");
             break;
@@ -1846,12 +1871,24 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
           to_utf8_buffer: "gdStringToUtf8Buffer",
           uri_encode: "gdStringUriEncode",
           uri_decode: "gdStringUriDecode",
+          md5_buffer: "gdStringMd5Bytes",
+          md5_text: "gdStringMd5Text",
+          sha1_buffer: "gdStringSha1Bytes",
+          sha1_text: "gdStringSha1Text",
+          sha256_buffer: "gdStringSha256Bytes",
+          sha256_text: "gdStringSha256Text",
         };
         const helper = helpers[expression.method];
         if (helper !== undefined) sets.runtimeValues.add(helper);
         if (expression.method === "split") sets.containerValues.add("GdArray");
         if (expression.method === "split_floats") sets.containerValues.add("GdPackedFloat64Array");
-        if (expression.method === "hex_decode" || expression.method === "to_utf8_buffer") {
+        if (
+          expression.method === "hex_decode" ||
+          expression.method === "to_utf8_buffer" ||
+          expression.method === "md5_buffer" ||
+          expression.method === "sha1_buffer" ||
+          expression.method === "sha256_buffer"
+        ) {
           sets.containerValues.add("GdPackedByteArray");
         }
       }

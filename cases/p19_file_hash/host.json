@@ -1,0 +1,8 @@
+{
+  "files": {
+    "res://tmp/p19-res/p19_file_hash/a.txt": "hello world",
+    "res://tmp/p19-res/p19_file_hash/b.txt": "abc",
+    "res://tmp/p19-res/p19_file_hash/empty.txt": "",
+    "res://tmp/p19-res/p19_file_hash/utf.txt": "héllo 中文\n"
+  }
+}

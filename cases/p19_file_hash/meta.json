@@ -1,0 +1,11 @@
+{
+  "id": "p19_file_hash",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "FileAccess.get_md5",
+    "FileAccess.get_sha256"
+  ]
+}

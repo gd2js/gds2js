@@ -30,7 +30,7 @@ gd2js 不是 Godot 引擎的替代运行时。只纳入满足下列条件的能�
 
 ## 3. 当前已支持面
 
-当前白名单见 `docs/SUPPORTED.md`，共 81 条 golden。已经覆盖：
+当前白名单见 `docs/SUPPORTED.md`，共 83 条 golden。已经覆盖：
 
 - 基础语法、类型、容器、类、enum、lambda、跨文件静态依赖
 - 全局函数：`print` / `assert` / `range` / `str` / `int` / `float` / `typeof`
@@ -44,6 +44,7 @@ gd2js 不是 Godot 引擎的替代运行时。只纳入满足下列条件的能�
 - P16a–P16b（P16 完成）：`Vector4` / `Vector4i` 核心（构造、字段、算术、比较、`abs`/`clamp`/`clampi`/`max`/`maxi`/`min`/`mini`/`sign`/`snapped`/`snappedi`/长度/距离/轴索引）
 - P17a–P17b（P17 完成）：`Plane` 核心（构造、字段、距离/投影/包含/归一化/有限性）与 `Quaternion` 核心（构造、字段、四元数运算、轴角/角度/长度、归一化、slerp 与向量旋转）
 - P18a–P18b（P18 完成）：`PackedVector2Array` / `PackedVector3Array` / `PackedVector4Array` / `PackedColorArray` 全方法面（Godot 全部 Packed 数组类型至此纳入）
+- P19a–P19b（P19 完成）：`String` 的 MD5 / SHA1 / SHA256 文本与缓冲方法；`FileAccess.get_md5` / `get_sha256`
 
 ## 4. Tier 0：优先候选
 
@@ -62,6 +63,8 @@ Godot 4.6.3 `@GlobalScope.xml` 中共有 114 个全局方法。下列候选不�
 | 离散辅助 | `nearest_po2`、`step_decimals` |
 | 常量 | `PI`、`TAU`、`INF`、`NAN` |
 
+**状态（已全部完成）**：上表除 `log2`（Godot 4.6.3 GDScript 不可用，永久拒绝）外，均已在 P7/P10 纳入并通过 golden（见 `docs/P7-REPORT.md`、`docs/P10-REPORT.md`）。
+
 注意：JS 与 Godot 的浮点库实现可能不同。每条函数都要用 Godot golden 校准；不能把「JS 算出来差不多」当通过。若无法逐字节一致，要么实现 Godot 兼容算法，要么拒绝该函数。
 
 ### 4.2 确定性随机补充
@@ -71,8 +74,8 @@ P8 已纳入 PCG32 主路径。可继续评估：
 | 函数 | 条件 |
 | --- | --- |
 | `rand_from_seed` | 不依赖全局 RNG 状态；返回值与 seed 推进值都可 golden。P15 已纳入 `PackedInt64Array`，但 64 位 RNG 状态可能超出本项目安全整数范围，仍暂缓 |
-| `randfn` | 依赖 Box-Muller 与全局 RNG 消耗；必须先固定 seed  golden 其完整消耗序列 |
-| `randi` / `randf` 的 `*f` / `*i` 变体 | 只在类型语义与本编译器映射一致时纳入，不自动批量开放 |
+| `randfn` | 依赖 Box-Muller 与全局 RNG 消耗；必须先固定 seed golden 其完整消耗序列。**已在 P10 纳入并经 seed 固定序列 golden** |
+| `randi` / `randf` 的 `*f` / `*i` 变体 | 只在类型语义与本编译器映射一致时纳入，不自动批量开放。`randi_range` / `randf_range` 已在 P8 纳入；其余变体未纳入 |
 
 ## 5. Tier 1：有条件候选
 
@@ -86,6 +89,8 @@ P8 已纳入 PCG32 主路径。可继续评估：
 | `print_verbose` | 受引擎 verbose 设置影响；若无稳定注入条件则拒绝 |
 | `print_rich` | BBCode / 富文本语义属于引擎表现层，拒绝 |
 
+**状态**：`printerr`、`printraw`、`prints`、`printt` 已在 P11 纳入（stdout / stderr 分别 golden）；`print_verbose`、`print_rich` 拒绝。
+
 ### 5.2 String 纯字符串方法
 
 Godot 4.6.3 `String.xml` 有 116 个方法。优先纳入不依赖区域设置、编码转换或路径语义的候选：
@@ -97,12 +102,12 @@ Godot 4.6.3 `String.xml` 有 116 个方法。优先纳入不依赖区域设置�
 | 转换 | `to_int`、`to_float` |
 | 结构 | `is_empty`、`reverse` |
 
-`split_floats`（返回 `PackedFloat64Array`）与 `join`（接受 `PackedStringArray`）依赖 Packed 数组；P15 已纳入（随 `PackedFloat64Array`）；同类已纳入的还有 `hex_decode`、`to_utf8_buffer`、`uri_encode`、`uri_decode`。
+**状态**：上表候选已在 P11 全部纳入；`split_floats`（返回 `PackedFloat64Array`）与 `join`（接受 `PackedStringArray`）在 P15 纳入；同类已纳入的还有 `hex_decode`、`to_utf8_buffer`、`uri_encode`、`uri_decode`（P15）与 `md5_*` / `sha1_*` / `sha256_*`（P19）。未纳入：`format`、`String.hash()`、`to_utf16_buffer` / `to_utf32_buffer` / `to_ascii_buffer` / `to_wchar_buffer`、`path_*` / `get_file` / `get_base_dir`、区域敏感比较与 `is_valid_*`。
 
 延后评估：
 
 - `format`：占位符规则复杂，需单独 golden 矩阵。
-- `md5_*` / `sha1_*` / `sha256_*`：纯计算但引入哈希实现与字节编码面。
+- `md5_*` / `sha1_*` / `sha256_*`：纯计算但引入哈希实现与字节编码面；String 的 `md5_*` / `sha1_*` / `sha256_*` 与 `FileAccess.get_md5` / `get_sha256` 已在 P19 纳入，`String.hash()` 仍未纳入。
 - `is_valid_*` / `casecmp_to` / `naturalcasecmp_to`：区域设置与 Unicode 规则敏感。
 - `to_utf8_buffer` / `to_utf32_buffer` / UTF-16 相关：Godot UTF-32 与 JS UTF-16 差异必须逐项 golden。
 - `get_file` / `get_base_dir` / `path_join`：跨平台路径语义敏感。
@@ -118,7 +123,9 @@ Godot 4.6.3 `String.xml` 有 116 个方法。优先纳入不依赖区域设置�
 | Dictionary | `clear`、`duplicate`、`find_key`、`get_or_add`、`merge`、`merged`、`recursive_equal`、`has_all` | 键类型与迭代顺序需 golden；其中 `clear` / `duplicate` / `find_key` / `merge` / `has_all` 在 P12，`get_or_add` / `merged` / `recursive_equal` 在 P15 |
 | Dictionary | `duplicate_deep`（深拷贝变体） | P15 已纳入（参数接受但当前 typed 字典值类型为原始类型，等价深拷贝） |
 
-拒绝或延后：只读/类型反射方法（`make_read_only`、`is_read_only`、`get_typed_*`）、`hash`、自定义排序与 lambda 容器高阶函数未过门前的批量开放。
+**状态**：上表 P12 批次（基础扩展、Callable 高阶方法、Dictionary 基础扩展）与 P15 批次（`bsearch` / `bsearch_custom` / `sort_custom` / `pick_random` / `shuffle` / `get_or_add` / `merged` / `recursive_equal` / `duplicate_deep`）均已纳入。
+
+拒绝或延后：只读/类型反射方法（`make_read_only`、`is_read_only`、`get_typed_*`）、容器 `hash`、`bsearch_custom` 以外的排序变体。
 
 ### 5.4 JSON
 
@@ -130,17 +137,19 @@ Godot 4.6.3 `String.xml` 有 116 个方法。优先纳入不依赖区域设置�
 | `JSON.parse_string` | 返回值类型与错误返回 `null` 需 golden |
 | `JSON.get_error_message` / `get_error_line` | 依赖解析状态，先评估错误文本是否稳定；当前无 JSON 实例对象模型，P15 未纳入，仍延后 |
 
-`from_native` / `to_native` 涉及引擎对象引用，拒绝。
+**状态**：`JSON.stringify` / `JSON.parse_string` 已在 P12 纳入；`JSON.get_error_message` / `JSON.get_error_line` 因无 JSON 实例对象模型仍延后；`from_native` / `to_native` 涉及引擎对象引用，拒绝。
 
 ### 5.5 宿主 API 扩展
 
 | 类别 | 候选 | 条件 |
 | --- | --- | --- |
-| FileAccess | `get_size`、`get_length`、`eof_reached`、`seek`、`seek_end`、`get_position`、`flush`、`file_exists` | 走 Host 文件系统端口；用内存 FS golden 夹具 |
+| FileAccess | `get_size`、`get_length`、`eof_reached`、`seek`、`seek_end`、`get_position`、`flush`、`file_exists`、`get_md5` / `get_sha256`（P19） | 走 Host 文件系统端口；用内存 FS golden 夹具 |
 | DirAccess | `dir_exists`、`make_dir`、`remove`、`rename`、`get_files`、`get_directories` | 宿主能力位控制；不可静默降级 |
 | OS | `get_version`、`is_debug_build`、`get_processor_count`、`get_locale`、`get_temp_dir`、`get_user_data_dir` | 由 HostConfig 注入确定值；真实主机值不进 golden |
 | Time | `get_unix_time_from_datetime_dict`、`get_datetime_dict_from_unix_time`、`get_time_string_from_unix_time` | 纯转换，可 golden |
 | Time | `get_unix_time_from_system`、`get_ticks_msec` / `usec` | 只能通过注入固定时钟 golden |
+
+**状态**：上表候选已在 P4、P14（FileAccess / DirAccess / OS / Time 扩展）与 P19（`FileAccess.get_md5` / `get_sha256`）全部纳入；宿主相关 golden 均使用 `HostConfig` 注入值。
 
 拒绝：压缩/加密文件、文件属性与权限、`store_var` / `get_var`、扩展属性、进程创建/执行/杀进程、shell 打开、MIDI、崩溃、权限请求、线程、熵源。
 
@@ -149,10 +158,10 @@ Godot 4.6.3 `String.xml` 有 116 个方法。优先纳入不依赖区域设置�
 | 类别 | 候选 | 主要风险 |
 | --- | --- | --- |
 | Packed 数组 | `PackedStringArray`、`PackedInt32Array`、`PackedFloat32Array`、`PackedByteArray`、`PackedInt64Array`、`PackedFloat64Array`、`PackedVector2Array`、`PackedVector3Array`、`PackedVector4Array`、`PackedColorArray` | 固定类型语义、二进制编码、与 `Array` 的互操作；**P13 纳入四类、P15 纳入 64 位两类、P18 纳入向量/颜色四类**，Godot 全部 10 个 Packed 数组类型已纳入 |
-| 数学值类型 | `Vector2` / `Vector3` / `Vector4`、`Vector2i` / `Vector3i`、`Rect2` / `Rect2i`、`Color` | 方法面大；但不属于场景/Node，可在容器稳定后分期纳入；**P13 已纳入 `Vector2`/`Vector2i`/`Vector3`/`Vector3i`/`Rect2`/`Rect2i`/`Color` 核心；P16 已纳入 `Vector4`/`Vector4i` 核心；P17 已纳入 `Plane`/`Quaternion` 核心**；其余数学类型（`Basis`/`Transform3D`/`Projection`/`AABB` 等）未纳入 |
+| 数学值类型 | `Vector2` / `Vector3` / `Vector4`、`Vector2i` / `Vector3i`、`Rect2` / `Rect2i`、`Color`、`Plane` / `Quaternion` | 方法面大；但不属于场景/Node，可在容器稳定后分期纳入；**P13 已纳入 `Vector2`/`Vector2i`/`Vector3`/`Vector3i`/`Rect2`/`Rect2i`/`Color` 核心；P16 已纳入 `Vector4`/`Vector4i` 核心；P17 已纳入 `Plane`/`Quaternion` 核心**；高阶方法（`dot`/`normalized`/`cross`/`rotated`/`lerp`/`cubic_interpolate` 等）与 `Basis`/`Transform3D`/`Projection`/`AABB` 未纳入 |
 | Variant 序列化 | `var_to_str` / `str_to_var`、`var_to_bytes` / `bytes_to_var` | Godot 版本敏感、对象引用风险 |
-| 字符串编码 | `uri_encode` / `uri_decode`、`hex_encode` / `hex_decode`、UTF 转换 | 编码细节与错误路径需逐项 golden；String 的 `uri_*`、`hex_decode`、`to_utf8_buffer` 已在 P15 纳入；`md5_*` / `sha_*` / `format` 等仍未纳入 |
-| 哈希 | `hash`、`md5_*`、`sha_*` | 实现细节与输入编码必须钉死 |
+| 字符串编码 | `uri_encode` / `uri_decode`、`hex_encode` / `hex_decode`、UTF 转换 | 编码细节与错误路径需逐项 golden；String 的 `uri_*`、`hex_decode`、`to_utf8_buffer` 已在 P15 纳入；`PackedByteArray.hex_encode` 在 P13；`to_utf16_buffer` / `to_utf32_buffer` 与 `String.hash()` 等仍未纳入 |
+| 哈希 | `hash`、`md5_*`、`sha_*` | 实现细节与输入编码必须钉死；**P19 已纳入 String 的 MD5/SHA1/SHA256 与 `FileAccess.get_md5` / `get_sha256`**；`String.hash()` 等未纳入 |
 
 ## 7. 永久拒绝面
 
@@ -180,8 +189,9 @@ Godot 4.6.3 `String.xml` 有 116 个方法。优先纳入不依赖区域设置�
 | P16 | 数学值类型补齐：`Vector4` / `Vector4i` 核心 | 逐字节 golden；值拷贝语义；白名单外 `UnsupportedError` |
 | P17 | 数学值类型补齐：`Plane` / `Quaternion` 核心 | 逐字节 golden；float32 精度；白名单外 `UnsupportedError` |
 | P18 | Packed 数组补齐：`PackedVector2Array` / `PackedVector3Array` / `PackedVector4Array` / `PackedColorArray` | 逐字节 golden；元素值语义；白名单外 `UnsupportedError` |
+| P19 | 哈希：String MD5/SHA1/SHA256 与 FileAccess 哈希 | 已知向量 golden；空串/多块/Unicode；宿主文件字节一致 |
 
-P10–P14 已全部完成（报告见 `docs/P10-REPORT.md` 至 `docs/P14-REPORT.md`）；P15 完成后新增 `docs/P15-REPORT.md`。每阶段都必须同步更新 `docs/SUPPORTED.md`、`docs/DYNAMIC-LEDGER.md` 与阶段报告。
+P10–P19 已全部完成（报告见 `docs/P10-REPORT.md` 至 `docs/P19-REPORT.md`）。每阶段都必须同步更新 `docs/SUPPORTED.md`、`docs/DYNAMIC-LEDGER.md` 与阶段报告；`docs/ROADMAP.md` 记录各提交与完成状态。
 
 ## 9. 准入检查单
 
@@ -197,9 +207,9 @@ P10–P14 已全部完成（报告见 `docs/P10-REPORT.md` 至 `docs/P14-REPORT.
 
 任一项不满足，就不纳入；先抛 `UnsupportedError`。
 
-## 10. P10–P18 具体 API 清单
+## 10. P10–P19 具体 API 清单
 
-以下清单**不包含** `docs/SUPPORTED.md` 已列入的 API；签名以 Godot 4.6.3 内置类参考为准。每组都要先落 golden，再实现。P10–P18 均已全部完成，实际支持面、越界拒绝与差异台账以 `docs/SUPPORTED.md` 及各阶段报告为准。
+以下清单**不包含** `docs/SUPPORTED.md` 已列入的 API；签名以 Godot 4.6.3 内置类参考为准。每组都要先落 golden，再实现。P10–P19 均已全部完成，实际支持面、越界拒绝与差异台账以 `docs/SUPPORTED.md` 及各阶段报告为准。
 
 ### P10：标量数学、常量与随机补充
 
@@ -310,3 +320,12 @@ P17 退出：`Plane` / `Quaternion` 核心逐字节 golden；float32 精度与�
 | P18b（已完成） | `PackedVector4Array`、`PackedColorArray`：同方法面 | `p18_packed_vec4_color` | `typeof` 38 / 37；Color 默认填充 `(0,0,0,1)`；Color 四分量字典序排序 |
 
 P18 退出：四类数组全方法面逐字节 golden；元素值语义与数组引用语义一致；三适配器一致；白名单外输入全部 `UnsupportedError`。P18 报告见 `docs/P18-REPORT.md`。
+
+### P19：String / FileAccess 哈希
+
+| 批次 | API | Golden 用例 | 依赖 / 备注 |
+| --- | --- | --- | --- |
+| P19a（已完成） | String `md5_buffer`、`md5_text`、`sha1_buffer`、`sha1_text`、`sha256_buffer`、`sha256_text` | `p19_string_hash` | 输入按 UTF-8 字节；纯数组手写实现，不依赖 `node:crypto` |
+| P19b（已完成） | `FileAccess.get_md5(path)`、`FileAccess.get_sha256(path)` | `p19_file_hash` | 静态方法；经宿主文件系统端口读取；缺失文件返回空串（差异见 P19 报告） |
+
+P19 退出：已知向量（空串、单块、多块、Unicode）与宿主文件哈希逐字节 golden；三适配器一致；白名单外输入全部 `UnsupportedError`。P19 报告见 `docs/P19-REPORT.md`。

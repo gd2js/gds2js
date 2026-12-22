@@ -1782,6 +1782,11 @@ class LowerContext {
         requireCount(1);
         requireString();
         return { type: "int", container: NO_CONTAINER };
+      case "FileAccess.get_md5":
+      case "FileAccess.get_sha256":
+        requireCount(1);
+        requireString();
+        return { type: "string", container: NO_CONTAINER };
       case "DirAccess.get_files_at":
         requireCount(1);
         requireString();
@@ -2094,8 +2099,16 @@ class LowerContext {
           return { type: "packed", container: packedContainer("float64") };
         case "hex_decode":
         case "to_utf8_buffer":
+        case "md5_buffer":
+        case "sha1_buffer":
+        case "sha256_buffer":
           if (args.length !== 0) throw new UnsupportedError(`String.${method} takes no arguments`, span);
           return { type: "packed", container: packedContainer("byte") };
+        case "md5_text":
+        case "sha1_text":
+        case "sha256_text":
+          if (args.length !== 0) throw new UnsupportedError(`String.${method} takes no arguments`, span);
+          return { type: "string", container: NO_CONTAINER };
         case "uri_encode":
         case "uri_decode":
           if (args.length !== 0) throw new UnsupportedError(`String.${method} takes no arguments`, span);

@@ -91,6 +91,12 @@ function checkExpression(expression: IrExpression, program: IrProgram): void {
               "to_utf8_buffer",
               "uri_encode",
               "uri_decode",
+              "md5_buffer",
+              "md5_text",
+              "sha1_buffer",
+              "sha1_text",
+              "sha256_buffer",
+              "sha256_text",
             ]
           : expression.object.type === "array"
             ? [
@@ -788,8 +794,10 @@ function checkExpression(expression: IrExpression, program: IrProgram): void {
             }
             break;
           case "FileAccess.get_size":
+          case "FileAccess.get_md5":
+          case "FileAccess.get_sha256":
             if (expression.args.length !== 1 || expression.args[0]?.type !== "string") {
-              throw new UnsupportedError("FileAccess.get_size expects one String argument", expression.span);
+              throw new UnsupportedError(`${expression.callee} expects one String argument`, expression.span);
             }
             break;
           case "FileAccess.file_exists":

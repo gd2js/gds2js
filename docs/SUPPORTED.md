@@ -69,6 +69,7 @@
 | String | `left`、`right`、`lpad`、`rpad`、`strip_edges`、`lstrip`、`rstrip`、`repeat`、`reverse`、`trim_prefix`、`trim_suffix` | 支持 | `p11_string_transform` |
 | String | `to_int`、`to_float`、`is_empty`、`pad_decimals`、`pad_zeros` | 支持 | `p11_string_convert` |
 | String | `join`、`split_floats`、`hex_decode`、`to_utf8_buffer`、`uri_encode`、`uri_decode` | 支持 | `p15_string_ext` |
+| String | `md5_buffer`、`md5_text`、`sha1_buffer`、`sha1_text`、`sha256_buffer`、`sha256_text` | 支持 | `p19_string_hash` |
 | Array | `append`、`size`、`clear`、`has`、`front`、`back`、`erase`、`sort`、`pop_back` | 支持 | `p3_array_methods` |
 | Array | `push_front`、`pop_front`、`insert`、`remove_at`、`fill`、`resize`、`count`、`rfind`、`slice`、`duplicate`、`append_array`、`is_empty`、`min`、`max` | 支持 | `p12_array_basic` |
 | Array | `all`、`any`、`filter`、`map`、`reduce` | 支持 | `p12_array_callable` |
@@ -130,6 +131,7 @@
 | `Time.get_ticks_msec` / `get_unix_time_from_system` | 支持 | `p4_time_clock`、`p14_time_system` |
 | `JSON.stringify` / `parse_string` | 支持 | `p12_json` |
 | `FileAccess.get_size`（静态）、`get_length` / `eof_reached` / `seek` / `seek_end` / `get_position` / `flush` / `get_error` / `is_open` / `get_path` / `get_path_absolute` / `store_line` / `get_csv_line` / `store_csv_line` | 支持 | `p14_file_ext` |
+| `FileAccess.get_md5` / `get_sha256`（静态） | 支持 | `p19_file_hash` |
 | `DirAccess.open` / `get_open_error`；实例 `dir_exists` / `file_exists` / `make_dir` / `make_dir_recursive` / `remove` / `rename` / `get_files` / `get_directories` / `get_current_dir` / `current_is_dir` | 支持 | `p14_dir_ext` |
 | `OS.get_version` / `get_version_alias` / `is_debug_build` / `get_processor_count` / `get_locale` / `get_locale_language` / `get_temp_dir` / `get_user_data_dir` / `get_cache_dir` / `get_config_dir` / `get_system_dir` / `has_feature` / `SYSTEM_DIR_*` | 支持 | `p14_os_info` |
 | `Time.get_unix_time_from_datetime_dict` / `get_datetime_dict_from_unix_time` / `get_date_dict_from_unix_time` / `get_time_dict_from_unix_time` / `get_date_string_from_unix_time` / `get_time_string_from_unix_time` / `get_datetime_string_from_unix_time` | 支持 | `p14_time_convert` |
@@ -192,6 +194,8 @@
 | `Dictionary.get_or_add` 缺少默认值或类型不匹配、`merged` / `recursive_equal` / `duplicate_deep` 参数错误 | `UnsupportedError` | vitest P15 用例 |
 | `String.split_floats` 空分隔符、`PackedInt64Array` 超出安全整数、空数组 `Array.pick_random` | 运行时 `RangeError` | 标准库契约测试 |
 | `String.hex_decode` 非法字符或奇数长度 | 返回 `[]`，不打印 Godot `ERROR` 日志 | `docs/P15-REPORT.md` 第 6 节 |
+| `String` 哈希方法带参数、未纳入的 `String.hash()`、`FileAccess.get_md5` / `get_sha256` 参数错误 | `UnsupportedError` | vitest P19 用例 |
+| `FileAccess.get_md5` / `get_sha256` 缺失文件 | 返回空串且不打印日志 | `docs/P19-REPORT.md` 第 6 节 |
 | `Vector4` / `Vector4i` 未纳入方法（`clampf`/`maxf`/`minf`/`snappedf`、`normalized`/`dot`、`ceil` 等）与构造/混合运算/字段类型错误 | `UnsupportedError` | vitest P16 用例、`docs/P16-REPORT.md` 第 6 节 |
 | `Vector4i` 平方和超出安全整数、除零 | 运行时 `RangeError` | 标准库契约测试 |
 | `Plane` / `Quaternion` 未纳入成员（`intersect_3`/`intersects_ray`/`intersects_segment`、`exp`/`log`/`get_euler`、常量等）与构造/运算/字段类型错误 | `UnsupportedError` | vitest P17 用例、`docs/P17-REPORT.md` 第 6 节 |
@@ -213,5 +217,5 @@
 | Node | `pnpm gds2js run <input.gd> --host node` | `tools/forms-check.ts` node 列 |
 | Web bundle | `pnpm gds2js export <input.gd> --format web` | `tools/forms-check.ts` web 列、导出目录 `index.html` |
 | Native scriptc | `pnpm gds2js export <input.gd> --format native` | `tools/forms-check.ts` native 列、`coverage.txt` / `build.txt` |
-| 三形态逐字节一致 | `pnpm forms:check` | 81/81 |
-| dynamic layer / dynamic slots | `pnpm ledger:generate` | `docs/DYNAMIC-LEDGER.md`：81 条用例，dynamic tier 426，blocker 0 |
+| 三形态逐字节一致 | `pnpm forms:check` | 83/83 |
+| dynamic layer / dynamic slots | `pnpm ledger:generate` | `docs/DYNAMIC-LEDGER.md`：83 条用例，dynamic tier 433，blocker 0 |
