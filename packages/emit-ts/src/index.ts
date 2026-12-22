@@ -241,6 +241,46 @@ const TYPE_CODES: Record<IrType, number> = {
   math: 0,
 };
 
+function gdVarKindName(type: IrType | undefined, span: IrExpression["span"]): string {
+  switch (type) {
+    case "int":
+      return "int";
+    case "float":
+      return "float";
+    case "string":
+      return "String";
+    case "bool":
+      return "bool";
+    case "null":
+      return "null";
+    case "variant":
+      return "Variant";
+    default:
+      throw new UnsupportedError(`unsupported var_to_str element type '${String(type)}'`, span);
+  }
+}
+
+function varToStrKind(expression: IrExpression, span: IrExpression["span"]): string {
+  switch (expression.type) {
+    case "int":
+      return "int";
+    case "float":
+      return "float";
+    case "string":
+      return "String";
+    case "bool":
+      return "bool";
+    case "null":
+      return "null";
+    case "array":
+      return `array:${gdVarKindName(expression.container.elementType, span)}`;
+    case "dict":
+      return `dict:${gdVarKindName(expression.container.keyType, span)}:${gdVarKindName(expression.container.valueType, span)}`;
+    default:
+      throw new UnsupportedError("var_to_str supports primitives, Arrays and Dictionaries", span);
+  }
+}
+
 function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call" }>): string {
   const args = expression.args;
   const classNew = /^([A-Za-z_][A-Za-z0-9_]*)\.new$/.exec(expression.callee);
@@ -321,6 +361,20 @@ function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call" }>): s
         default:
           throw new UnsupportedError(`float() cannot take ${argument.type}`, expression.span);
       }
+    }
+    case "var_to_str": {
+      const argument = args[0];
+      if (argument === undefined) {
+        throw new UnsupportedError("var_to_str is missing its argument", expression.span);
+      }
+      return `gdVarToStr(${emitExpression(argument)}, ${JSON.stringify(varToStrKind(argument, expression.span))})`;
+    }
+    case "str_to_var": {
+      const argument = args[0];
+      if (argument === undefined) {
+        throw new UnsupportedError("str_to_var is missing its argument", expression.span);
+      }
+      return `gdStrToVar(${emitExpression(argument)})`;
     }
     case "typeof": {
       const argument = args[0];
@@ -1734,6 +1788,12 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
           }
           case "typeof":
             if (expression.args[0]?.type === "variant") sets.containerValues.add("variantTypeCode");
+            break;
+          case "var_to_str":
+            sets.containerValues.add("gdVarToStr");
+            break;
+          case "str_to_var":
+            sets.containerValues.add("gdStrToVar");
             break;
           case "round":
           case "snapped":

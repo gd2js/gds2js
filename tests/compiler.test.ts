@@ -346,6 +346,12 @@ describe("unsupported inputs", () => {
     ["Vector4.octahedron_decode rejected", "print(Vector4.octahedron_decode(Vector2()))\n"],
     ["Vector3.octahedron_decode missing arg", "print(Vector3.octahedron_decode())\n"],
     ["Vector3.octahedron_decode wrong arg", "print(Vector3.octahedron_decode(Vector3()))\n"],
+    ["var_to_str missing arg", "print(var_to_str())\n"],
+    ["var_to_str too many args", "print(var_to_str(1, 2))\n"],
+    ["var_to_str math arg", "print(var_to_str(Vector2(1.0, 2.0)))\n"],
+    ["var_to_str packed arg", "print(var_to_str(PackedInt32Array([1])))\n"],
+    ["str_to_var missing arg", "print(str_to_var())\n"],
+    ["str_to_var non-String arg", "print(str_to_var(1))\n"],
     ["Vector2 unknown static method", "print(Vector2.from_angle(0.5), Vector2.from_other(0.5))\n"],
     ["Vector2 mixed with Vector2i", "var v := Vector2(1.0, 2.0)\nvar i := Vector2i(1, 2)\nprint(v + i)\n"],
     ["Vector2 scalar addition", "var v := Vector2(1.0, 2.0)\nprint(v + 1.0)\n"],
@@ -973,6 +979,24 @@ describe("P27 plane intersection and octahedron slices", () => {
     expect(source).toContain("variantTypeCode(");
     expect(source).toContain("octahedronEncode()");
     expect(source).toContain("gdVector3OctahedronDecode(new GdVector2(0.5, 0.5))");
+  });
+});
+
+describe("P28 variant text serialization slices", () => {
+  it("compiles var_to_str and str_to_var", () => {
+    const source = compileGd(
+      'var a: Array[int] = [1, 2]\nvar d: Dictionary[String, float] = {"a": 1.5}\nprint(var_to_str(42), var_to_str(1.5), var_to_str("x"), var_to_str(true), var_to_str(null))\nprint(var_to_str(a), var_to_str(d))\nprint(str_to_var("42"), typeof(str_to_var("[1, 2]")))\n',
+    );
+    expect(source).toContain('gdVarToStr(42, "int")');
+    expect(source).toContain('gdVarToStr(1.5, "float")');
+    expect(source).toContain('gdVarToStr("x", "String")');
+    expect(source).toContain('gdVarToStr(true, "bool")');
+    expect(source).toContain('gdVarToStr(null, "null")');
+    expect(source).toContain('gdVarToStr(a, "array:int")');
+    expect(source).toContain('gdVarToStr(d, "dict:String:float")');
+    expect(source).toContain('gdStrToVar("42")');
+    expect(source).toContain('variantToPrint(gdStrToVar("42"))');
+    expect(source).toContain('variantTypeCode(gdStrToVar("[1, 2]"))');
   });
 });
 

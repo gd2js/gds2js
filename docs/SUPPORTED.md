@@ -41,6 +41,7 @@
 | `str` | 支持 | `p3_format_strings`、`p3_format_numbers` |
 | `int` / `float` | 支持 | `p3_int`、`p3_float` |
 | `typeof` | 支持 | `p3_typeof` |
+| `var_to_str` / `str_to_var` | 支持（标量、类型化 Array / Dictionary；`str_to_var` 返回 Variant，array/dict 仅支持打印与 `typeof`） | `p28_variant_text` |
 | `abs` / `sign` | 支持 | `p7_numeric` |
 | `floor` / `ceil` / `round` | 支持 | `p7_numeric` |
 | `clamp` / `min` / `max` | 支持 | `p7_numeric` |
@@ -219,6 +220,9 @@
 | `Vector3.outer`（返回 Basis）、`Quaternion.get_euler` 与球面样条等未纳入成员与构造/运算/字段类型错误 | `UnsupportedError` | vitest P17/P25 用例、`docs/P25-REPORT.md` 第 6 节 |
 | Plane 交集方法参数错误、`Vector3.octahedron_encode`/`octahedron_decode` 种类或参数错误 | `UnsupportedError` | vitest P27 用例、`docs/P27-REPORT.md` 第 6 节 |
 | `JSON.stringify` 遇到 vector3 Variant | 运行时 `RangeError` | `docs/P27-REPORT.md` 第 6 节 |
+| `var_to_str` 数学值/Packed 参数、`str_to_var` 非 String 参数、`var_to_str` 参数个数错误 | `UnsupportedError` | vitest P28 用例 |
+| `str_to_var` 不支持的类型文本（`Vector2(...)` 等） | 解析结果返回 `null` | `docs/P28-REPORT.md` 第 6 节 |
+| `str_to_var` 超出安全整数范围 | 运行时 `RangeError` | 标准库契约 |
 | Plane/Quaternion 未知常量、`Quaternion.from_euler` 参数错误、`log`/`exp` 带参、`slerpni` 参数类型错误 | `UnsupportedError` | vitest P25 用例 |
 | 未归一化四元数触发 Godot `MATH_CHECKS` 错误路径（`inverse` / `slerp` / 旋转 / 零轴构造） | 本项目不打印日志，按公式计算 | golden 只覆盖合法路径；见 P17 报告台账 |
 | `PackedVector*Array` / `PackedColorArray` 元素错误（跨 math 种类、混合字面量、非数学数组来源）、不同 packed 种类 `+`、byte 专属方法误用 | `UnsupportedError` | vitest P18 用例 |
@@ -243,5 +247,5 @@
 | Node | `pnpm gds2js run <input.gd> --host node` | `tools/forms-check.ts` node 列 |
 | Web bundle | `pnpm gds2js export <input.gd> --format web` | `tools/forms-check.ts` web 列、导出目录 `index.html` |
 | Native scriptc | `pnpm gds2js export <input.gd> --format native` | `tools/forms-check.ts` native 列、`coverage.txt` / `build.txt` |
-| 三形态逐字节一致 | `pnpm forms:check` | 91/91 |
-| dynamic layer / dynamic slots | `pnpm ledger:generate` | `docs/DYNAMIC-LEDGER.md`：91 条用例，dynamic tier 475，blocker 0 |
+| 三形态逐字节一致 | `pnpm forms:check` | 92/92 |
+| dynamic layer / dynamic slots | `pnpm ledger:generate` | `docs/DYNAMIC-LEDGER.md`：92 条用例，dynamic tier 480，blocker 0 |

@@ -1,0 +1,28 @@
+null|true|false
+42|-7|1.5|2.0|0.1|0.3333333333333333
+100.0|1e+20|1e-07|0.0001|123456789012345.0|1.234567890123456e+15
+"hi"|"line1
+line2 \"q\" \\ sl"
+Array[int]([1, 2])|Array[float]([1.5, 2.0, 0.1])|Array[String](["x", "a\"b\\c"])|Array[bool]([true, false])
+Dictionary[String, int]({
+"a": 1,
+"b": 2
+})
+Dictionary[String, float]({
+"a": 1.5,
+"b": 2.0
+})
+Dictionary[int, String]({
+1: "one",
+2: "two",
+10: "ten"
+})
+Array[int]([])
+Dictionary[String, int]({})
+trueinfinf_negnan
+42|2|3|1|0
+[1, 2, 3]|28|["a", 2.5, false, <null>]
+{ "a": 1, "b": [true, <null>] }|27
+[1, 2]|{ "x": 5 }
+<null>|<null>|<null>|42
+hi|4

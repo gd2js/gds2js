@@ -375,6 +375,8 @@ export const GLOBAL_BUILTINS: readonly string[] = [
   "int",
   "float",
   "typeof",
+  "var_to_str",
+  "str_to_var",
   "abs",
   "sign",
   "floor",
@@ -1459,6 +1461,29 @@ class LowerContext {
         return { type: "float", container: NO_CONTAINER };
       case "typeof":
         return { type: "int", container: NO_CONTAINER };
+      case "var_to_str": {
+        if (args.length !== 1 || args[0] === undefined) {
+          throw new UnsupportedError("var_to_str expects one argument", span);
+        }
+        const argument = args[0];
+        const supported =
+          argument.type === "int" ||
+          argument.type === "float" ||
+          argument.type === "string" ||
+          argument.type === "bool" ||
+          argument.type === "null" ||
+          argument.type === "array" ||
+          argument.type === "dict";
+        if (!supported) {
+          throw new UnsupportedError("var_to_str supports int, float, String, bool, null, Array and Dictionary", span);
+        }
+        return { type: "string", container: NO_CONTAINER };
+      }
+      case "str_to_var":
+        if (args.length !== 1 || args[0]?.type !== "string") {
+          throw new UnsupportedError("str_to_var expects one String argument", span);
+        }
+        return { type: "variant", container: NO_CONTAINER };
       case "abs":
       case "sign":
       case "clamp":

@@ -1,0 +1,14 @@
+{
+  "id": "p28_variant_text",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "var_to_str primitives",
+    "var_to_str typed Array and Dictionary",
+    "grisu2 float formatting",
+    "str_to_var scalars, arrays, dictionaries, typed prefixes",
+    "Variant array/dict print and typeof"
+  ]
+}

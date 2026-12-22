@@ -30,7 +30,7 @@ gd2js 不是 Godot 引擎的替代运行时。只纳入满足下列条件的能�
 
 ## 3. 当前已支持面
 
-当前白名单见 `docs/SUPPORTED.md`，共 91 条 golden。已经覆盖：
+当前白名单见 `docs/SUPPORTED.md`，共 92 条 golden。已经覆盖：
 
 - 基础语法、类型、容器、类、enum、lambda、跨文件静态依赖
 - 全局函数：`print` / `assert` / `range` / `str` / `int` / `float` / `typeof`
@@ -53,6 +53,7 @@ gd2js 不是 Godot 引擎的替代运行时。只纳入满足下列条件的能�
 - P25a（P25 完成）：`Plane.PLANE_YZ`/`PLANE_XZ`/`PLANE_XY`、`Quaternion.IDENTITY`、`Quaternion.exp`/`log`/`slerpni` 与静态 `Quaternion.from_euler`
 - P26a（P26 完成）：向量插值族（`slerp`、`cubic_interpolate`、`cubic_interpolate_in_time`、`bezier_interpolate`、`bezier_derivative`）、`Vector3.rotated(axis, angle)` 与静态 `Vector2.from_angle`
 - P27a（P27 完成）：`Plane.intersect_3` / `intersects_ray` / `intersects_segment`（返回 Vector3/null 的 Variant 及打印/`typeof`）、`Vector3.octahedron_encode` / 静态 `Vector3.octahedron_decode`
+- P28a（P28 完成）：`var_to_str` / `str_to_var`（标量与类型化 Array/Dictionary 文本序列化；Variant array/dict 打印与 `typeof`）
 
 ## 4. Tier 0：优先候选
 
@@ -167,9 +168,9 @@ Godot 4.6.3 `String.xml` 有 116 个方法。优先纳入不依赖区域设置�
 | --- | --- | --- |
 | Packed 数组 | `PackedStringArray`、`PackedInt32Array`、`PackedFloat32Array`、`PackedByteArray`、`PackedInt64Array`、`PackedFloat64Array`、`PackedVector2Array`、`PackedVector3Array`、`PackedVector4Array`、`PackedColorArray` | 固定类型语义、二进制编码、与 `Array` 的互操作；**P13 纳入四类、P15 纳入 64 位两类、P18 纳入向量/颜色四类**，Godot 全部 10 个 Packed 数组类型已纳入 |
 | 数学值类型 | `Vector2` / `Vector3` / `Vector4`、`Vector2i` / `Vector3i`、`Rect2` / `Rect2i`、`Color`、`Plane` / `Quaternion` | 方法面大；但不属于场景/Node，可在容器稳定后分期纳入；**P13 已纳入 `Vector2`/`Vector2i`/`Vector3`/`Vector3i`/`Rect2`/`Rect2i`/`Color` 核心；P16 已纳入 `Vector4`/`Vector4i` 核心；P17 已纳入 `Plane`/`Quaternion` 核心；P22 已纳入六类向量常量与 `dot`/`cross`/`normalized`/`is_*`/`lerp`/`clampf`/`maxf`/`minf`/`snappedf`；P24 已纳入取整/方向/角度/投影反射/`limit_length`/`move_toward`/`posmod`/`inverse` 等几何方法；P25 已纳入 `Plane` 常量与 `Quaternion` 常量/`exp`/`log`/`slerpni`/`from_euler`；P26 已纳入向量插值族与 `Vector3.rotated`/`Vector2.from_angle`；P27 已纳入 `Plane` 交集方法（Variant 结果）与 `Vector3.octahedron_encode`/`octahedron_decode`**；其余高阶方法（`Vector3.outer`、`Quaternion.get_euler` 与球面样条）与 `Basis`/`Transform3D`/`Projection`/`AABB` 未纳入 |
-| Variant 序列化 | `var_to_str` / `str_to_var`、`var_to_bytes` / `bytes_to_var` | Godot 版本敏感、对象引用风险 |
-| 字符串编码 | `uri_encode` / `uri_decode`、`hex_encode` / `hex_decode`、UTF 转换 | 编码细节与错误路径需逐项 golden；String 的 `uri_*`、`hex_decode`、`to_utf8_buffer` 在 P15，`PackedByteArray.hex_encode` 在 P13，`to_ascii_buffer` / `to_utf16_buffer` / `to_utf32_buffer` 与 `String.hash()` 在 P21；`to_wchar_buffer` / `to_multibyte_char_buffer`、`is_valid_float` / `is_valid_int` 等仍未纳入 |
-| 哈希 | `hash`、`md5_*`、`sha_*` | 实现细节与输入编码必须钉死；**P19 已纳入 String 的 MD5/SHA1/SHA256 与 `FileAccess.get_md5` / `get_sha256`**；`String.hash()` 等未纳入 |
+| Variant 序列化 | `var_to_str` / `str_to_var`、`var_to_bytes` / `bytes_to_var` | Godot 版本敏感、对象引用风险；**P28 已纳入文本对 `var_to_str` / `str_to_var`（标量 + 类型化 Array/Dictionary）**；`var_to_bytes` / `bytes_to_var` 与数学值/Packed 文本形式未纳入 |
+| 字符串编码 | `uri_encode` / `uri_decode`、`hex_encode` / `hex_decode`、UTF 转换 | 编码细节与错误路径需逐项 golden；String 的 `uri_*`、`hex_decode`、`to_utf8_buffer` 在 P15，`PackedByteArray.hex_encode` 在 P13，`to_ascii_buffer` / `to_utf16_buffer` / `to_utf32_buffer` 与 `String.hash()` 在 P21，大小写转换与 `is_valid_int` / `is_valid_float` / `to_wchar_buffer` 在 P23；`to_multibyte_char_buffer`、`is_valid_identifier` 等仍未纳入 |
+| 哈希 | `hash`、`md5_*`、`sha_*` | 实现细节与输入编码必须钉死；**P19 已纳入 String 的 MD5/SHA1/SHA256 与 `FileAccess.get_md5` / `get_sha256`；P21 已纳入 `String.hash()`**；全局 `hash(...)` 未纳入 |
 
 ## 7. 永久拒绝面
 
@@ -206,6 +207,7 @@ Godot 4.6.3 `String.xml` 有 116 个方法。优先纳入不依赖区域设置�
 | P25 | Plane 常量与 Quaternion 补充：`exp`/`log`/`slerpni`/`from_euler` | float32 精度与四元数公式 golden；越界 `UnsupportedError` |
 | P26 | 向量插值族与 Vector3.rotated | slerp/cubic/bezier/旋转/from_angle golden；越界 `UnsupportedError` |
 | P27 | Plane 交集方法（Variant）与 Vector3 八面体编码 | 成功/失败 Variant 打印与 typeof golden；编码解码 golden；越界 `UnsupportedError` |
+| P28 | Variant 文本序列化：`var_to_str` / `str_to_var` | 标量与类型化容器 golden；浮点格式边界；越界 `UnsupportedError` |
 
 P10–P19 已全部完成（报告见 `docs/P10-REPORT.md` 至 `docs/P19-REPORT.md`）。每阶段都必须同步更新 `docs/SUPPORTED.md`、`docs/DYNAMIC-LEDGER.md` 与阶段报告；`docs/ROADMAP.md` 记录各提交与完成状态。
 
@@ -223,9 +225,9 @@ P10–P19 已全部完成（报告见 `docs/P10-REPORT.md` 至 `docs/P19-REPORT.
 
 任一项不满足，就不纳入；先抛 `UnsupportedError`。
 
-## 10. P10–P27 具体 API 清单
+## 10. P10–P28 具体 API 清单
 
-以下清单**不包含** `docs/SUPPORTED.md` 已列入的 API；签名以 Godot 4.6.3 内置类参考为准。每组都要先落 golden，再实现。P10–P27 均已全部完成，实际支持面、越界拒绝与差异台账以 `docs/SUPPORTED.md` 及各阶段报告为准。
+以下清单**不包含** `docs/SUPPORTED.md` 已列入的 API；签名以 Godot 4.6.3 内置类参考为准。每组都要先落 golden，再实现。P10–P28 均已全部完成，实际支持面、越界拒绝与差异台账以 `docs/SUPPORTED.md` 及各阶段报告为准。
 
 ### P10：标量数学、常量与随机补充
 
@@ -409,3 +411,11 @@ P26 退出：插值/曲线/旋转逐字节 golden；三适配器一致；越界�
 | P27a（已完成） | `Plane.intersect_3`、`Plane.intersects_ray`、`Plane.intersects_segment`（返回 `Vector3` / `null` 的 Variant）；Variant 数学值（Vector3）打印与 `typeof`（9 / 0）；`Vector3.octahedron_encode`、静态 `Vector3.octahedron_decode` | `p27_plane_intersect` | Variant 数学值只支持打印与 `typeof`；`JSON.stringify` 对 vector3 Variant 抛 `RangeError`；`Vector3.outer` 等留后续（见 P27 报告） |
 
 P27 退出：交集成功/失败、Variant 打印/typeof、八面体编码解码逐字节 golden；三适配器一致；越界参数 `UnsupportedError`。P27 报告见 `docs/P27-REPORT.md`。
+
+### P28：Variant 文本序列化（`var_to_str` / `str_to_var`）
+
+| 批次 | API | Golden 用例 | 依赖 / 备注 |
+| --- | --- | --- | --- |
+| P28a（已完成） | `var_to_str(value)`（int / float / String / bool / null / 类型化 Array / 类型化 Dictionary）、`str_to_var(text)`（标量、数组、字典、类型化前缀）；Variant `array` / `dict` 种类（打印与 `typeof` 28 / 27） | `p28_variant_text` | 浮点用 grisu2 最短表示；String 仅转义 `\` 与 `"`；类型化容器输出 `Array[T](...)` / `Dictionary[K, V](...)`；`var_to_bytes` / `bytes_to_var` 与数学值/Packed 文本形式留后续（见 P28 报告） |
+
+P28 退出：标量、转义、浮点格式、类型化容器、解析与 Variant 打印/typeof 逐字节 golden；三适配器一致；越界参数 `UnsupportedError`。P28 报告见 `docs/P28-REPORT.md`。

@@ -42,6 +42,7 @@
 | P25 | Plane 常量与 Quaternion 补充 | `exp`/`log`/`slerpni`/`from_euler` 与常量 | float32 精度 golden；越界 `UnsupportedError` |
 | P26 | 向量插值族与 Vector3.rotated | slerp/cubic/bezier/旋转/from_angle | float32 精度 golden；越界 `UnsupportedError` |
 | P27 | Plane 交集与 Vector3 八面体编码 | Variant 结果、Variant 打印/typeof、octahedron 编码解码 | golden；越界 `UnsupportedError` |
+| P28 | Variant 文本序列化 | `var_to_str` / `str_to_var`（标量 + 类型化容器） | 格式与解析 golden；越界 `UnsupportedError` |
 
 ## 2. 各阶段任务
 
@@ -180,10 +181,11 @@ P0–P6 全部完成并逐阶段过门：
 | P25 | `e2b87fe`（主仓）/ `3661e64`（标准库） | `docs/P25-REPORT.md` |
 | P26 | `aeaedb6`（主仓）/ `683c17e`（标准库） | `docs/P26-REPORT.md` |
 | P27 | `2dc7d8e`（主仓）/ `d96d7c8`（标准库） | `docs/P27-REPORT.md` |
+| P28 | `PENDING`（主仓）/ `PENDING`（标准库） | `docs/P28-REPORT.md` |
 
 P0–P6 完成时读数：35/35 golden 逐字节通过，47/47 测试通过，Node / web bundle / native 三形态逐字节一致 35/35，`tsc --strict` 与 `scriptc coverage --fail-on=blockers` 均为 exit 0。
 
-当前读数（P0–P27 全部完成）：91/91 golden 逐字节通过，382/382 主仓测试通过，87/87 标准库测试通过，三形态一致 91/91，`pnpm verify` 报阶段 P27，dynamic ledger 91 行 / dynamic tier 475 / blocker 0。白名单证据见 `docs/SUPPORTED.md`，dynamic layer / dynamic slots 逐项台账见 `docs/DYNAMIC-LEDGER.md`。
+当前读数（P0–P28 全部完成）：92/92 golden 逐字节通过，389/389 主仓测试通过，89/89 标准库测试通过，三形态一致 92/92，`pnpm verify` 报阶段 P28，dynamic ledger 92 行 / dynamic tier 480 / blocker 0。白名单证据见 `docs/SUPPORTED.md`，dynamic layer / dynamic slots 逐项台账见 `docs/DYNAMIC-LEDGER.md`。
 
 ## 8. P7 扩展：确定性数值内建函数
 
@@ -432,6 +434,16 @@ P26 报告见 `docs/P26-REPORT.md`。**P0–P26 全部阶段完成**；后续候
 
 P27 报告见 `docs/P27-REPORT.md`。**P0–P27 全部阶段完成**；后续候选（Variant 序列化、`rand_from_seed`、`JSON.get_error_*`、`Vector3.outer`、`Quaternion.get_euler` 与球面样条等）仍登记在 `docs/STDLIB-SCOPE.md`。
 
-## 29. 后续标准库范围
+## 29. P28 Variant 文本序列化（完成）
 
-Godot 标准库候选面、Tier 分层、准入检查单与 P10–P27 清单见 `docs/STDLIB-SCOPE.md`；其中 P10–P27 已全部完成。原则是先纯函数/纯值，再字符串与容器扩展，再宿主 API 扩展；引擎相关 API 继续永久拒绝。
+按 `docs/STDLIB-SCOPE.md` 第 10 节的 P28 清单推进，全部完成：
+
+| 批次 | 内容 | 状态 | golden |
+| --- | --- | --- | --- |
+| P28a | `var_to_str` / `str_to_var`（标量、类型化 Array/Dictionary、Variant array/dict 打印与 `typeof`） | 完成 | `p28_variant_text` |
+
+P28 报告见 `docs/P28-REPORT.md`。**P0–P28 全部阶段完成**；后续候选（`var_to_bytes` / `bytes_to_var`、`rand_from_seed`、`JSON.get_error_*`、`Vector3.outer`、`Quaternion.get_euler` 与球面样条、`to_multibyte_char_buffer` 等）仍登记在 `docs/STDLIB-SCOPE.md`。
+
+## 30. 后续标准库范围
+
+Godot 标准库候选面、Tier 分层、准入检查单与 P10–P28 清单见 `docs/STDLIB-SCOPE.md`；其中 P10–P28 已全部完成。原则是先纯函数/纯值，再字符串与容器扩展，再宿主 API 扩展；引擎相关 API 继续永久拒绝。

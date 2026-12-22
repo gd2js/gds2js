@@ -485,6 +485,31 @@ function checkExpression(expression: IrExpression, program: IrProgram): void {
             }
             break;
           }
+          case "var_to_str": {
+            const argument = expression.args[0];
+            const supported =
+              argument !== undefined &&
+              (argument.type === "int" ||
+                argument.type === "float" ||
+                argument.type === "string" ||
+                argument.type === "bool" ||
+                argument.type === "null" ||
+                argument.type === "array" ||
+                argument.type === "dict");
+            if (expression.args.length !== 1 || !supported) {
+              throw new UnsupportedError(
+                "var_to_str supports one int, float, String, bool, null, Array or Dictionary argument",
+                expression.span,
+              );
+            }
+            break;
+          }
+          case "str_to_var": {
+            if (expression.args.length !== 1 || expression.args[0]?.type !== "string") {
+              throw new UnsupportedError("str_to_var expects one String argument", expression.span);
+            }
+            break;
+          }
           case "abs":
           case "sign": {
             const argument = expression.args[0];
