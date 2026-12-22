@@ -233,7 +233,7 @@ describe("unsupported inputs", () => {
     ["Plane scale rejected", "var p := Plane()\nprint(p * 2)\n"],
     ["Plane divide rejected", "var p := Plane()\nprint(p / 2)\n"],
     ["Plane ordering rejected", "var p := Plane()\nprint(p < p)\n"],
-    ["Plane unknown method", "var p := Plane()\nprint(p.intersect_3(p, p))\n"],
+    ["Plane unknown method", "var p := Plane()\nprint(p.is_same(p))\n"],
     ["Plane field wrong type", "var p := Plane()\np.normal = 1.0\n"],
     ["Plane component wrong type", "var p := Plane()\np.x = \"x\"\n"],
     ["Quaternion single numeric argument", "print(Quaternion(1.0))\n"],
@@ -337,6 +337,15 @@ describe("unsupported inputs", () => {
     ["Vector2 bezier non-numeric", "var v := Vector2()\nprint(v.bezier_interpolate(v, v, v, \"x\"))\n"],
     ["Vector2.from_angle missing arg", "print(Vector2.from_angle())\n"],
     ["Vector2.from_angle non-numeric", "print(Vector2.from_angle(\"x\"))\n"],
+    ["Plane.intersect_3 missing args", "var p := Plane()\nprint(p.intersect_3(p))\n"],
+    ["Plane.intersect_3 wrong type", "var p := Plane()\nprint(p.intersect_3(p, Vector3()))\n"],
+    ["Plane.intersects_ray non-Vector3", "var p := Plane()\nprint(p.intersects_ray(Vector3(), Vector2()))\n"],
+    ["Plane.intersects_segment missing arg", "var p := Plane()\nprint(p.intersects_segment(Vector3()))\n"],
+    ["Vector3.octahedron_encode with arg", "var v := Vector3()\nprint(v.octahedron_encode(1))\n"],
+    ["Vector2.octahedron_encode rejected", "var v := Vector2()\nprint(v.octahedron_encode())\n"],
+    ["Vector4.octahedron_decode rejected", "print(Vector4.octahedron_decode(Vector2()))\n"],
+    ["Vector3.octahedron_decode missing arg", "print(Vector3.octahedron_decode())\n"],
+    ["Vector3.octahedron_decode wrong arg", "print(Vector3.octahedron_decode(Vector3()))\n"],
     ["Vector2 unknown static method", "print(Vector2.from_angle(0.5), Vector2.from_other(0.5))\n"],
     ["Vector2 mixed with Vector2i", "var v := Vector2(1.0, 2.0)\nvar i := Vector2i(1, 2)\nprint(v + i)\n"],
     ["Vector2 scalar addition", "var v := Vector2(1.0, 2.0)\nprint(v + 1.0)\n"],
@@ -949,6 +958,21 @@ describe("P26 vector interpolation slices", () => {
     expect(source).toContain("b.slerp(b, 0.5)");
     expect(source).toContain("c.cubicInterpolate(c, c, c, 0.5)");
     expect(source).toContain("c.cubicInterpolateInTime(c, c, c, 0.5, 1.0, 0.0, 2.0)");
+  });
+});
+
+describe("P27 plane intersection and octahedron slices", () => {
+  it("compiles plane intersections, variant results and octahedron helpers", () => {
+    const source = compileGd(
+      'var p := Plane(1.0, 2.0, 3.0, 4.0)\nprint(p.intersect_3(p, p), typeof(p.intersect_3(p, p)))\nprint(p.intersects_ray(Vector3.ZERO, Vector3.ONE), p.intersects_segment(Vector3.ZERO, Vector3.ONE))\nprint(Vector3(1.0, 2.0, 3.0).octahedron_encode(), Vector3.octahedron_decode(Vector2(0.5, 0.5)))\n',
+    );
+    expect(source).toContain("p.intersect3(p, p)");
+    expect(source).toContain("p.intersectsRay(new GdVector3(0.0, 0.0, 0.0), new GdVector3(1.0, 1.0, 1.0))");
+    expect(source).toContain("p.intersectsSegment(new GdVector3(0.0, 0.0, 0.0), new GdVector3(1.0, 1.0, 1.0))");
+    expect(source).toContain("variantToPrint(");
+    expect(source).toContain("variantTypeCode(");
+    expect(source).toContain("octahedronEncode()");
+    expect(source).toContain("gdVector3OctahedronDecode(new GdVector2(0.5, 0.5))");
   });
 });
 

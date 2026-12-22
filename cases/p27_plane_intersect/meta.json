@@ -1,0 +1,15 @@
+{
+  "id": "p27_plane_intersect",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "Plane.intersect_3",
+    "Plane.intersects_ray",
+    "Plane.intersects_segment",
+    "Variant vector3/null printing and typeof",
+    "Vector3.octahedron_encode",
+    "Vector3.octahedron_decode"
+  ]
+}

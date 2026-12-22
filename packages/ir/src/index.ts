@@ -2654,8 +2654,19 @@ class LowerContext {
             expectCount(1);
             expectPoint(0);
             return { type: "math", container: mathContainer("vector3") };
+          case "intersect_3":
+            expectCount(2);
+            expectSameKind(0);
+            expectSameKind(1);
+            return { type: "variant", container: NO_CONTAINER };
+          case "intersects_ray":
+          case "intersects_segment":
+            expectCount(2);
+            expectPoint(0);
+            expectPoint(1);
+            return { type: "variant", container: NO_CONTAINER };
           default:
-            throw new UnsupportedError(`Plane method '${method}' is outside P17`, span);
+            throw new UnsupportedError(`Plane method '${method}' is outside P17/P27`, span);
         }
       }
       if (kind === "quaternion") {
@@ -3045,6 +3056,12 @@ class LowerContext {
             throw new UnsupportedError(`math value ${method} expects a numeric t`, span);
           }
           return returnsSelf;
+        case "octahedron_encode":
+          if (kind !== "vector3") {
+            throw new UnsupportedError("octahedron_encode is only supported on Vector3", span);
+          }
+          expectCount(0);
+          return { type: "math", container: mathContainer("vector2") };
         case "reflect":
         case "slide":
         case "bounce":
@@ -3615,6 +3632,28 @@ class LowerContext {
             builtin: true,
             type: result.type,
             container: result.container,
+            span: expression.span,
+          };
+        }
+        if (expression.object.kind === "identifier" && expression.object.name === "Vector3") {
+          if (expression.method !== "octahedron_decode") {
+            throw new UnsupportedError(`Vector3.${expression.method} is outside P27`, expression.span);
+          }
+          if (
+            args.length !== 1 ||
+            args[0] === undefined ||
+            args[0].type !== "math" ||
+            args[0].container.mathKind !== "vector2"
+          ) {
+            throw new UnsupportedError("Vector3.octahedron_decode expects one Vector2", expression.span);
+          }
+          return {
+            kind: "call",
+            callee: "Vector3.octahedron_decode",
+            args,
+            builtin: true,
+            type: "math",
+            container: mathContainer("vector3"),
             span: expression.span,
           };
         }

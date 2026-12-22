@@ -41,6 +41,7 @@
 | P24 | 向量几何与方向方法 | 取整/角度/方向/投影反射/`limit_length`/`move_toward`/`posmod`/`inverse` | 浮点精度 golden；越界 `UnsupportedError` |
 | P25 | Plane 常量与 Quaternion 补充 | `exp`/`log`/`slerpni`/`from_euler` 与常量 | float32 精度 golden；越界 `UnsupportedError` |
 | P26 | 向量插值族与 Vector3.rotated | slerp/cubic/bezier/旋转/from_angle | float32 精度 golden；越界 `UnsupportedError` |
+| P27 | Plane 交集与 Vector3 八面体编码 | Variant 结果、Variant 打印/typeof、octahedron 编码解码 | golden；越界 `UnsupportedError` |
 
 ## 2. 各阶段任务
 
@@ -178,10 +179,11 @@ P0–P6 全部完成并逐阶段过门：
 | P24 | `ebf29e2`（主仓）/ `d86c598`（标准库） | `docs/P24-REPORT.md` |
 | P25 | `e2b87fe`（主仓）/ `3661e64`（标准库） | `docs/P25-REPORT.md` |
 | P26 | `aeaedb6`（主仓）/ `683c17e`（标准库） | `docs/P26-REPORT.md` |
+| P27 | `PENDING`（主仓）/ `PENDING`（标准库） | `docs/P27-REPORT.md` |
 
 P0–P6 完成时读数：35/35 golden 逐字节通过，47/47 测试通过，Node / web bundle / native 三形态逐字节一致 35/35，`tsc --strict` 与 `scriptc coverage --fail-on=blockers` 均为 exit 0。
 
-当前读数（P0–P26 全部完成）：90/90 golden 逐字节通过，372/372 主仓测试通过，86/86 标准库测试通过，三形态一致 90/90，`pnpm verify` 报阶段 P26，dynamic ledger 90 行 / dynamic tier 469 / blocker 0。白名单证据见 `docs/SUPPORTED.md`，dynamic layer / dynamic slots 逐项台账见 `docs/DYNAMIC-LEDGER.md`。
+当前读数（P0–P27 全部完成）：91/91 golden 逐字节通过，382/382 主仓测试通过，87/87 标准库测试通过，三形态一致 91/91，`pnpm verify` 报阶段 P27，dynamic ledger 91 行 / dynamic tier 475 / blocker 0。白名单证据见 `docs/SUPPORTED.md`，dynamic layer / dynamic slots 逐项台账见 `docs/DYNAMIC-LEDGER.md`。
 
 ## 8. P7 扩展：确定性数值内建函数
 
@@ -420,6 +422,16 @@ P25 报告见 `docs/P25-REPORT.md`。**P0–P25 全部阶段完成**；后续候
 
 P26 报告见 `docs/P26-REPORT.md`。**P0–P26 全部阶段完成**；后续候选（Variant 序列化、`rand_from_seed`、`JSON.get_error_*`、`Vector3.outer`/`octahedron_*`/`get_any_perpendicular`、`Plane` 交集方法、`Quaternion.get_euler` 与球面样条等）仍登记在 `docs/STDLIB-SCOPE.md`。
 
-## 28. 后续标准库范围
+## 28. P27 Plane 交集与 Vector3 八面体编码（完成）
 
-Godot 标准库候选面、Tier 分层、准入检查单与 P10–P26 清单见 `docs/STDLIB-SCOPE.md`；其中 P10–P26 已全部完成。原则是先纯函数/纯值，再字符串与容器扩展，再宿主 API 扩展；引擎相关 API 继续永久拒绝。
+按 `docs/STDLIB-SCOPE.md` 第 10 节的 P27 清单推进，全部完成：
+
+| 批次 | 内容 | 状态 | golden |
+| --- | --- | --- | --- |
+| P27a | `Plane.intersect_3` / `intersects_ray` / `intersects_segment`（Variant Vector3/null）、Variant 数学值打印/typeof、`Vector3.octahedron_encode`/`octahedron_decode` | 完成 | `p27_plane_intersect` |
+
+P27 报告见 `docs/P27-REPORT.md`。**P0–P27 全部阶段完成**；后续候选（Variant 序列化、`rand_from_seed`、`JSON.get_error_*`、`Vector3.outer`、`Quaternion.get_euler` 与球面样条等）仍登记在 `docs/STDLIB-SCOPE.md`。
+
+## 29. 后续标准库范围
+
+Godot 标准库候选面、Tier 分层、准入检查单与 P10–P27 清单见 `docs/STDLIB-SCOPE.md`；其中 P10–P27 已全部完成。原则是先纯函数/纯值，再字符串与容器扩展，再宿主 API 扩展；引擎相关 API 继续永久拒绝。

@@ -664,6 +664,13 @@ function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call" }>): s
     case "Color.from_rgba8": {
       return `GdColor.fromRgba8(${args.map(emitExpression).join(", ")})`;
     }
+    case "Vector3.octahedron_decode": {
+      const oct = args[0];
+      if (oct === undefined) {
+        throw new UnsupportedError("Vector3.octahedron_decode is missing its argument", expression.span);
+      }
+      return `gdVector3OctahedronDecode(${emitExpression(oct)})`;
+    }
     case "Vector2.from_angle": {
       const angle = args[0];
       if (angle === undefined) {
@@ -877,6 +884,9 @@ function emitMemberCall(expression: Extract<IrExpression, { kind: "memberCall" }
       has_point: "hasPoint",
       intersection: "intersection",
       intersects: "intersects",
+      intersect_3: "intersect3",
+      intersects_ray: "intersectsRay",
+      intersects_segment: "intersectsSegment",
       inverse: "inverse",
       inverted: "inverted",
       is_equal_approx: "isEqualApprox",
@@ -902,6 +912,7 @@ function emitMemberCall(expression: Extract<IrExpression, { kind: "memberCall" }
       min_axis_index: "minAxisIndex",
       move_toward: "moveToward",
       normalized: "normalized",
+      octahedron_encode: "octahedronEncode",
       orthogonal: "orthogonal",
       posmod: "posmod",
       posmodv: "posmodv",
@@ -1855,6 +1866,9 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
           case "Rect2i":
           case "Color":
             sets.containerValues.add(mathClass(expression.container.mathKind));
+            break;
+          case "Vector3.octahedron_decode":
+            sets.containerValues.add("gdVector3OctahedronDecode");
             break;
           case "Vector2.from_angle":
             sets.containerValues.add("gdVector2FromAngle");

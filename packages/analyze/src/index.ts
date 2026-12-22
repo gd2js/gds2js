@@ -208,6 +208,9 @@ function checkExpression(expression: IrExpression, program: IrProgram): void {
                       "is_equal_approx",
                       "is_finite",
                       "is_point_over",
+                      "intersect_3",
+                      "intersects_ray",
+                      "intersects_segment",
                       "normalized",
                       "project",
                     ]
@@ -287,6 +290,7 @@ function checkExpression(expression: IrExpression, program: IrProgram): void {
                       "minf",
                       "move_toward",
                       "normalized",
+                      "octahedron_encode",
                       "orthogonal",
                       "posmod",
                       "posmodv",
@@ -714,6 +718,16 @@ function checkExpression(expression: IrExpression, program: IrProgram): void {
               expression.args.some((argument) => argument.type !== "int")
             ) {
               throw new UnsupportedError("Color.from_rgba8 expects three or four int arguments", expression.span);
+            }
+            break;
+          case "Vector3.octahedron_decode":
+            if (
+              expression.args.length !== 1 ||
+              expression.args[0] === undefined ||
+              expression.args[0].type !== "math" ||
+              expression.args[0].container.mathKind !== "vector2"
+            ) {
+              throw new UnsupportedError("Vector3.octahedron_decode expects one Vector2 argument", expression.span);
             }
             break;
           case "Vector2.from_angle":
