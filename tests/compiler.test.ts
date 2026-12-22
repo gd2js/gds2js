@@ -366,6 +366,11 @@ describe("unsupported inputs", () => {
     ["Quaternion.get_euler float", "var q := Quaternion()\nprint(q.get_euler(1.5))\n"],
     ["Quaternion.get_euler too many args", "var q := Quaternion()\nprint(q.get_euler(1, 2))\n"],
     ["unknown Euler order constant", "print(EULER_ORDER_NOPE)\n"],
+    ["Quaternion.spherical_cubic_interpolate wrong arity", "var q := Quaternion()\nprint(q.spherical_cubic_interpolate(q, q, 1.0))\n"],
+    ["Quaternion.spherical_cubic_interpolate non-numeric weight", "var q := Quaternion()\nprint(q.spherical_cubic_interpolate(q, q, q, \"x\"))\n"],
+    ["Quaternion.spherical_cubic_interpolate wrong type", "var q := Quaternion()\nprint(q.spherical_cubic_interpolate(q, q, Vector3(), 0.5))\n"],
+    ["Quaternion.spherical_cubic_interpolate_in_time wrong arity", "var q := Quaternion()\nprint(q.spherical_cubic_interpolate_in_time(q, q, q, 0.5, 1.0, 0.0))\n"],
+    ["Quaternion.spherical_cubic_interpolate_in_time non-numeric time", "var q := Quaternion()\nprint(q.spherical_cubic_interpolate_in_time(q, q, q, 0.5, \"x\", 0.0, 1.0))\n"],
     ["Vector2 unknown static method", "print(Vector2.from_angle(0.5), Vector2.from_other(0.5))\n"],
     ["Vector2 mixed with Vector2i", "var v := Vector2(1.0, 2.0)\nvar i := Vector2i(1, 2)\nprint(v + i)\n"],
     ["Vector2 scalar addition", "var v := Vector2(1.0, 2.0)\nprint(v + 1.0)\n"],
@@ -1063,6 +1068,16 @@ describe("P31 quaternion euler slices", () => {
     expect(source).toContain("q.getEuler()");
     expect(source).toContain("q.getEuler(0)");
     expect(source).toContain("q.getEuler(5)");
+  });
+});
+
+describe("P32 quaternion spline slices", () => {
+  it("compiles spherical cubic interpolation methods", () => {
+    const source = compileGd(
+      'var a := Quaternion(Vector3(1.0, 0.0, 0.0), 0.3)\nvar b := Quaternion(Vector3(0.0, 1.0, 0.0), 0.9)\nvar c := Quaternion(Vector3(0.0, 0.0, 1.0), 0.2)\nvar d := Quaternion(Vector3(1.0, 1.0, 0.0).normalized(), 0.5)\nprint(a.spherical_cubic_interpolate(b, c, d, 0.5))\nprint(a.spherical_cubic_interpolate_in_time(b, c, d, 0.3, 1.0, -0.5, 1.5))\n',
+    );
+    expect(source).toContain("a.sphericalCubicInterpolate(b, c, d, 0.5)");
+    expect(source).toContain("a.sphericalCubicInterpolateInTime(b, c, d, 0.3, 1.0, (-0.5), 1.5)");
   });
 });
 

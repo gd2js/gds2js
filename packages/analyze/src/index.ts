@@ -232,6 +232,8 @@ function checkExpression(expression: IrExpression, program: IrProgram): void {
                       "exp",
                       "slerp",
                       "slerpni",
+                      "spherical_cubic_interpolate",
+                      "spherical_cubic_interpolate_in_time",
                     ]
                   : expression.object.container.mathKind === "vector2i" ||
                       expression.object.container.mathKind === "vector3i" ||

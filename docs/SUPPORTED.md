@@ -131,6 +131,7 @@
 | Quaternion | `angle_to`、`dot`、`inverse`、`length`、`length_squared`、`normalized`、`is_normalized`、`is_equal_approx`、`is_finite`、`get_angle`、`get_axis`、`slerp` | 支持 | `p17_quaternion_core` |
 | Quaternion | `IDENTITY` 常量、`log`、`exp`、`slerpni`、静态 `from_euler` | 支持 | `p25_quaternion_misc` |
 | Quaternion | `get_euler(order = 2)`（6 种欧拉序）与全局 `EULER_ORDER_*` 常量 | 支持 | `p31_quaternion_euler` |
+| Quaternion | `spherical_cubic_interpolate`、`spherical_cubic_interpolate_in_time` | 支持 | `p32_quaternion_spline` |
 | Plane | `PLANE_YZ`、`PLANE_XZ`、`PLANE_XY` 常量 | 支持 | `p25_quaternion_misc` |
 | Quaternion | `Quaternion()` / `Quaternion(x, y, z, w)` / `Quaternion(Quaternion)` / `Quaternion(Vector3, float)` / `Quaternion(Vector3, Vector3)`、`x`/`y`/`z`/`w` 读写、`+` / `-` / `*` / `/`（四元数、四元数*四元数、双向 Quaternion–Vector3、标量）、一元 `-`、`==` / `!=`、`typeof`（15）、`str` / `print` | 支持 | `p17_quaternion_core` |
 
@@ -233,6 +234,8 @@
 | Plane/Quaternion 未知常量、`Quaternion.from_euler` 参数错误、`log`/`exp` 带参、`slerpni` 参数类型错误 | `UnsupportedError` | vitest P25 用例 |
 | `Quaternion.get_euler` 非 int/参数过多、未知 `EULER_ORDER_*` 常量 | `UnsupportedError` | vitest P31 用例 |
 | 非归一化四元数/非法 order 的 `get_euler` | 按矩阵公式计算并返回 `(0,0,0)`（不打印 Godot `MATH_CHECKS` 日志） | `docs/P31-REPORT.md` 第 6 节 |
+| Quaternion 球面样条参数个数/类型错误 | `UnsupportedError` | vitest P32 用例 |
+| 非归一化四元数传入 `spherical_cubic_interpolate*` | 按公式计算且不打印 Godot `MATH_CHECKS` 日志 | `docs/P32-REPORT.md` 第 6 节 |
 | 未归一化四元数触发 Godot `MATH_CHECKS` 错误路径（`inverse` / `slerp` / 旋转 / 零轴构造） | 本项目不打印日志，按公式计算 | golden 只覆盖合法路径；见 P17 报告台账 |
 | `PackedVector*Array` / `PackedColorArray` 元素错误（跨 math 种类、混合字面量、非数学数组来源）、不同 packed 种类 `+`、byte 专属方法误用 | `UnsupportedError` | vitest P18 用例 |
 | Packed 数学数组越界 / 负索引 `get` | 运行时 `RangeError`（Godot 记录 `ERROR` 并返回默认元素） | 与既有 packed 数组策略一致 |
@@ -256,5 +259,5 @@
 | Node | `pnpm gds2js run <input.gd> --host node` | `tools/forms-check.ts` node 列 |
 | Web bundle | `pnpm gds2js export <input.gd> --format web` | `tools/forms-check.ts` web 列、导出目录 `index.html` |
 | Native scriptc | `pnpm gds2js export <input.gd> --format native` | `tools/forms-check.ts` native 列、`coverage.txt` / `build.txt` |
-| 三形态逐字节一致 | `pnpm forms:check` | 95/95 |
-| dynamic layer / dynamic slots | `pnpm ledger:generate` | `docs/DYNAMIC-LEDGER.md`：95 条用例，dynamic tier 518，blocker 0 |
+| 三形态逐字节一致 | `pnpm forms:check` | 96/96 |
+| dynamic layer / dynamic slots | `pnpm ledger:generate` | `docs/DYNAMIC-LEDGER.md`：96 条用例，dynamic tier 522，blocker 0 |

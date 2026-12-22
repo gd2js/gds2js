@@ -1031,6 +1031,8 @@ function emitMemberCall(expression: Extract<IrExpression, { kind: "memberCall" }
       slide: "slide",
       slerp: "slerp",
       slerpni: "slerpni",
+      spherical_cubic_interpolate: "sphericalCubicInterpolate",
+      spherical_cubic_interpolate_in_time: "sphericalCubicInterpolateInTime",
       snapped: "snapped",
       snappedf: "snappedf",
       snappedi: "snappedi",

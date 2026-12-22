@@ -2811,6 +2811,37 @@ class LowerContext {
               throw new UnsupportedError("Quaternion.slerpni expects a numeric weight", span);
             }
             return returnsSelf;
+          case "spherical_cubic_interpolate":
+            if (args.length !== 4) {
+              throw new UnsupportedError("Quaternion.spherical_cubic_interpolate expects three Quaternions and a float weight", span);
+            }
+            expectQuat(0);
+            expectQuat(1);
+            expectQuat(2);
+            if (args[3] === undefined || !isNumeric(args[3].type)) {
+              throw new UnsupportedError("Quaternion.spherical_cubic_interpolate expects a numeric weight", span);
+            }
+            return returnsSelf;
+          case "spherical_cubic_interpolate_in_time":
+            if (args.length !== 7) {
+              throw new UnsupportedError(
+                "Quaternion.spherical_cubic_interpolate_in_time expects three Quaternions and four numeric arguments",
+                span,
+              );
+            }
+            expectQuat(0);
+            expectQuat(1);
+            expectQuat(2);
+            for (let index = 3; index < 7; index += 1) {
+              const argument = args[index];
+              if (argument === undefined || !isNumeric(argument.type)) {
+                throw new UnsupportedError(
+                  "Quaternion.spherical_cubic_interpolate_in_time expects numeric weights and times",
+                  span,
+                );
+              }
+            }
+            return returnsSelf;
           default:
             throw new UnsupportedError(`Quaternion method '${method}' is outside P17/P25`, span);
         }

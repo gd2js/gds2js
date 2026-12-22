@@ -1,0 +1,13 @@
+{
+  "id": "p32_quaternion_spline",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "Quaternion.spherical_cubic_interpolate",
+    "Quaternion.spherical_cubic_interpolate_in_time",
+    "flip phase alignment",
+    "Basis orthonormalized rotation quaternion"
+  ]
+}
