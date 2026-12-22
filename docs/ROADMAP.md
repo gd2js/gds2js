@@ -44,6 +44,7 @@
 | P27 | Plane 交集与 Vector3 八面体编码 | Variant 结果、Variant 打印/typeof、octahedron 编码解码 | golden；越界 `UnsupportedError` |
 | P28 | Variant 文本序列化 | `var_to_str` / `str_to_var`（标量 + 类型化容器） | 格式与解析 golden；越界 `UnsupportedError` |
 | P29 | Variant 二进制序列化 | `var_to_bytes` / `bytes_to_var`（标量 + 类型化容器） | 逐字节编码/解码 golden；越界 `UnsupportedError` |
+| P30 | 全局 `hash()` | 基础值/数学值/Array/Dictionary/Packed 哈希 | 各类型哈希 golden；越界 `UnsupportedError` |
 
 ## 2. 各阶段任务
 
@@ -184,10 +185,11 @@ P0–P6 全部完成并逐阶段过门：
 | P27 | `2dc7d8e`（主仓）/ `d96d7c8`（标准库） | `docs/P27-REPORT.md` |
 | P28 | `ff48209`（主仓）/ `373e8d7`（标准库） | `docs/P28-REPORT.md` |
 | P29 | `709540c`（主仓）/ `269cd9f`（标准库） | `docs/P29-REPORT.md` |
+| P30 | `PENDING`（主仓）/ `PENDING`（标准库） | `docs/P30-REPORT.md` |
 
 P0–P6 完成时读数：35/35 golden 逐字节通过，47/47 测试通过，Node / web bundle / native 三形态逐字节一致 35/35，`tsc --strict` 与 `scriptc coverage --fail-on=blockers` 均为 exit 0。
 
-当前读数（P0–P29 全部完成）：93/93 golden 逐字节通过，397/397 主仓测试通过，91/91 标准库测试通过，三形态一致 93/93，`pnpm verify` 报阶段 P29，dynamic ledger 93 行 / dynamic tier 485 / blocker 0。白名单证据见 `docs/SUPPORTED.md`，dynamic layer / dynamic slots 逐项台账见 `docs/DYNAMIC-LEDGER.md`。
+当前读数（P0–P30 全部完成）：94/94 golden 逐字节通过，401/401 主仓测试通过，92/92 标准库测试通过，三形态一致 94/94，`pnpm verify` 报阶段 P30，dynamic ledger 94 行 / dynamic tier 514 / blocker 0。白名单证据见 `docs/SUPPORTED.md`，dynamic layer / dynamic slots 逐项台账见 `docs/DYNAMIC-LEDGER.md`。
 
 ## 8. P7 扩展：确定性数值内建函数
 
@@ -456,6 +458,16 @@ P28 报告见 `docs/P28-REPORT.md`。**P0–P28 全部阶段完成**；后续候
 
 P29 报告见 `docs/P29-REPORT.md`。**P0–P29 全部阶段完成**；后续候选（`rand_from_seed`、`JSON.get_error_*`、`Vector3.outer`、`Quaternion.get_euler` 与球面样条、`to_multibyte_char_buffer`、全局 `hash()`、数学值/Packed 的 Variant 形式等）仍登记在 `docs/STDLIB-SCOPE.md`。
 
-## 31. 后续标准库范围
+## 31. P30 全局 hash()（完成）
 
-Godot 标准库候选面、Tier 分层、准入检查单与 P10–P29 清单见 `docs/STDLIB-SCOPE.md`；其中 P10–P29 已全部完成。原则是先纯函数/纯值，再字符串与容器扩展，再宿主 API 扩展；引擎相关 API 继续永久拒绝。
+按 `docs/STDLIB-SCOPE.md` 第 10 节的 P30 清单推进，全部完成：
+
+| 批次 | 内容 | 状态 | golden |
+| --- | --- | --- | --- |
+| P30a | 全局 `hash(variable)`（基础值、全部数学值、类型化 Array/Dictionary、10 类 Packed 数组） | 完成 | `p30_hash` |
+
+P30 报告见 `docs/P30-REPORT.md`。**P0–P30 全部阶段完成**；后续候选（`rand_from_seed`、`JSON.get_error_*`、`Vector3.outer`、`Quaternion.get_euler` 与球面样条、`to_multibyte_char_buffer`（平台相关）、数学值/Packed 的 Variant 文本与二进制形式等）仍登记在 `docs/STDLIB-SCOPE.md`。
+
+## 32. 后续标准库范围
+
+Godot 标准库候选面、Tier 分层、准入检查单与 P10–P30 清单见 `docs/STDLIB-SCOPE.md`；其中 P10–P30 已全部完成。原则是先纯函数/纯值，再字符串与容器扩展，再宿主 API 扩展；引擎相关 API 继续永久拒绝。

@@ -281,6 +281,36 @@ function varToStrKind(expression: IrExpression, span: IrExpression["span"]): str
   }
 }
 
+function hashKindSpec(expression: IrExpression, span: IrExpression["span"]): string {
+  switch (expression.type) {
+    case "int":
+      return "int";
+    case "float":
+      return "float";
+    case "string":
+      return "String";
+    case "bool":
+      return "bool";
+    case "null":
+      return "null";
+    case "math": {
+      const kind = expression.container.mathKind;
+      if (kind === undefined) {
+        throw new UnsupportedError("hash math type is missing its kind", span);
+      }
+      return kind;
+    }
+    case "packed":
+      return `packed:${expression.container.packedKind ?? ""}`;
+    case "array":
+      return `array:${gdVarKindName(expression.container.elementType, span)}`;
+    case "dict":
+      return `dict:${gdVarKindName(expression.container.keyType, span)}:${gdVarKindName(expression.container.valueType, span)}`;
+    default:
+      throw new UnsupportedError("hash supports primitives, math values, Arrays, Dictionaries and Packed arrays", span);
+  }
+}
+
 function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call" }>): string {
   const args = expression.args;
   const classNew = /^([A-Za-z_][A-Za-z0-9_]*)\.new$/.exec(expression.callee);
@@ -389,6 +419,13 @@ function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call" }>): s
         throw new UnsupportedError("bytes_to_var is missing its argument", expression.span);
       }
       return `gdBytesToVar(${emitExpression(argument)})`;
+    }
+    case "hash": {
+      const argument = args[0];
+      if (argument === undefined) {
+        throw new UnsupportedError("hash is missing its argument", expression.span);
+      }
+      return `gdHashValue(${emitExpression(argument)}, ${JSON.stringify(hashKindSpec(argument, expression.span))})`;
     }
     case "typeof": {
       const argument = args[0];
@@ -1815,6 +1852,9 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
             break;
           case "bytes_to_var":
             sets.containerValues.add("gdBytesToVar");
+            break;
+          case "hash":
+            sets.containerValues.add("gdHashValue");
             break;
           case "round":
           case "snapped":

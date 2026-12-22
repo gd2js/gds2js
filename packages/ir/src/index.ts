@@ -379,6 +379,7 @@ export const GLOBAL_BUILTINS: readonly string[] = [
   "str_to_var",
   "var_to_bytes",
   "bytes_to_var",
+  "hash",
   "abs",
   "sign",
   "floor",
@@ -1509,6 +1510,26 @@ class LowerContext {
           throw new UnsupportedError("bytes_to_var expects one PackedByteArray argument", span);
         }
         return { type: "variant", container: NO_CONTAINER };
+      case "hash": {
+        if (args.length !== 1 || args[0] === undefined) {
+          throw new UnsupportedError("hash expects one argument", span);
+        }
+        const argument = args[0];
+        const supported =
+          argument.type === "int" ||
+          argument.type === "float" ||
+          argument.type === "string" ||
+          argument.type === "bool" ||
+          argument.type === "null" ||
+          argument.type === "math" ||
+          argument.type === "array" ||
+          argument.type === "dict" ||
+          argument.type === "packed";
+        if (!supported) {
+          throw new UnsupportedError("hash supports primitives, math values, Arrays, Dictionaries and Packed arrays", span);
+        }
+        return { type: "int", container: NO_CONTAINER };
+      }
       case "abs":
       case "sign":
       case "clamp":

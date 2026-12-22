@@ -359,6 +359,9 @@ describe("unsupported inputs", () => {
     ["bytes_to_var missing arg", "print(bytes_to_var())\n"],
     ["bytes_to_var non-packed arg", "print(bytes_to_var(1))\n"],
     ["bytes_to_var wrong packed arg", "print(bytes_to_var(PackedInt32Array([1])))\n"],
+    ["hash missing arg", "print(hash())\n"],
+    ["hash too many args", "print(hash(1, 2))\n"],
+    ["hash variant arg rejected", "print(hash(JSON.parse_string(\"1\")))\n"],
     ["Vector2 unknown static method", "print(Vector2.from_angle(0.5), Vector2.from_other(0.5))\n"],
     ["Vector2 mixed with Vector2i", "var v := Vector2(1.0, 2.0)\nvar i := Vector2i(1, 2)\nprint(v + i)\n"],
     ["Vector2 scalar addition", "var v := Vector2(1.0, 2.0)\nprint(v + 1.0)\n"],
@@ -1022,6 +1025,28 @@ describe("P29 variant binary serialization slices", () => {
     expect(source).toContain("gdBytesToVar(");
     expect(source).toContain("variantToPrint(gdBytesToVar(");
     expect(source).toContain("variantTypeCode(gdBytesToVar(");
+  });
+});
+
+describe("P30 hash builtin slices", () => {
+  it("compiles hash for primitives, math, containers and packed arrays", () => {
+    const source = compileGd(
+      'var ai: Array[int] = [1, 2]\nvar d: Dictionary[String, int] = {"a": 1}\nprint(hash(42), hash(1.5), hash("x"), hash(true), hash(null))\nprint(hash(Vector2(1.0, 2.0)), hash(Vector2i(1, 2)), hash(Color(1.0, 0.0, 0.0, 1.0)), hash(Plane(1.0, 2.0, 3.0, 4.0)), hash(Quaternion(0.0, 0.0, 0.0, 1.0)))\nprint(hash(ai), hash(d), hash(PackedByteArray([1, 2])), hash(PackedStringArray(["a"])))\n',
+    );
+    expect(source).toContain('gdHashValue(42, "int")');
+    expect(source).toContain('gdHashValue(1.5, "float")');
+    expect(source).toContain('gdHashValue("x", "String")');
+    expect(source).toContain('gdHashValue(true, "bool")');
+    expect(source).toContain('gdHashValue(null, "null")');
+    expect(source).toContain('gdHashValue(new GdVector2(1.0, 2.0), "vector2")');
+    expect(source).toContain('gdHashValue(new GdVector2i(1, 2), "vector2i")');
+    expect(source).toContain('gdHashValue(new GdColor(1.0, 0.0, 0.0, 1.0), "color")');
+    expect(source).toContain('gdHashValue(new GdPlane(1.0, 2.0, 3.0, 4.0), "plane")');
+    expect(source).toContain('gdHashValue(new GdQuaternion(0.0, 0.0, 0.0, 1.0), "quaternion")');
+    expect(source).toContain('gdHashValue(ai, "array:int")');
+    expect(source).toContain('gdHashValue(d, "dict:String:int")');
+    expect(source).toContain('gdHashValue(new GdPackedByteArray(gdArrayValues(new GdArray([1, 2], "int"))), "packed:byte")');
+    expect(source).toContain('gdHashValue(new GdPackedStringArray(gdArrayValues(new GdArray(["a"], "String"))), "packed:string")');
   });
 });
 

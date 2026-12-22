@@ -1,0 +1,13 @@
+{
+  "id": "p30_hash",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "hash() primitives and String",
+    "hash() math values including Color quirk",
+    "hash() Arrays and Dictionaries",
+    "hash() Packed arrays"
+  ]
+}

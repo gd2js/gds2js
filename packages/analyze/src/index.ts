@@ -539,6 +539,27 @@ function checkExpression(expression: IrExpression, program: IrProgram): void {
             }
             break;
           }
+          case "hash": {
+            const argument = expression.args[0];
+            const supported =
+              argument !== undefined &&
+              (argument.type === "int" ||
+                argument.type === "float" ||
+                argument.type === "string" ||
+                argument.type === "bool" ||
+                argument.type === "null" ||
+                argument.type === "math" ||
+                argument.type === "array" ||
+                argument.type === "dict" ||
+                argument.type === "packed");
+            if (expression.args.length !== 1 || !supported) {
+              throw new UnsupportedError(
+                "hash supports one int, float, String, bool, null, math, Array, Dictionary or Packed argument",
+                expression.span,
+              );
+            }
+            break;
+          }
           case "abs":
           case "sign": {
             const argument = expression.args[0];
