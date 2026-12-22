@@ -291,6 +291,14 @@ describe("unsupported inputs", () => {
     ["Vector2 unknown constant", "print(Vector2.NOPE)\n"],
     ["Vector3 unknown axis constant", "print(Vector3.AXIS_W)\n"],
     ["Vector2i unknown constant", "print(Vector2i.INF)\n"],
+    ["String.to_camel_case with arg", "print(\"a\".to_camel_case(1))\n"],
+    ["String.to_pascal_case with arg", "print(\"a\".to_pascal_case(1))\n"],
+    ["String.to_snake_case with arg", "print(\"a\".to_snake_case(1))\n"],
+    ["String.to_kebab_case with arg", "print(\"a\".to_kebab_case(1))\n"],
+    ["String.capitalize with arg", "print(\"a\".capitalize(1))\n"],
+    ["String.is_valid_int with arg", "print(\"1\".is_valid_int(1))\n"],
+    ["String.is_valid_float with arg", "print(\"1\".is_valid_float(1))\n"],
+    ["String.to_wchar_buffer with arg", "print(\"a\".to_wchar_buffer(1))\n"],
     ["Vector2 mixed with Vector2i", "var v := Vector2(1.0, 2.0)\nvar i := Vector2i(1, 2)\nprint(v + i)\n"],
     ["Vector2 scalar addition", "var v := Vector2(1.0, 2.0)\nprint(v + 1.0)\n"],
     ["scalar divided by Vector2", "var v := Vector2(1.0, 2.0)\nprint(1.0 / v)\n"],
@@ -822,6 +830,22 @@ describe("P22 vector methods and constants slices", () => {
     expect(source).toContain("v.minf(2.0)");
     expect(source).toContain("v.snappedf(0.5)");
     expect(source).toContain("new GdVector2(1.0, 2.0).cross(new GdVector2(3.0, 4.0))");
+  });
+});
+
+describe("P23 String case slices", () => {
+  it("compiles case conversions, validators and wchar buffer", () => {
+    const source = compileGd(
+      'var s := "helloWorld"\nprint(s.to_camel_case(), s.to_pascal_case(), s.to_snake_case(), s.to_kebab_case(), s.capitalize())\nprint(s.is_valid_int(), s.is_valid_float(), s.to_wchar_buffer())\n',
+    );
+    expect(source).toContain("gdStringToCamelCase(s)");
+    expect(source).toContain("gdStringToPascalCase(s)");
+    expect(source).toContain("gdStringToSnakeCase(s)");
+    expect(source).toContain("gdStringToKebabCase(s)");
+    expect(source).toContain("gdStringCapitalize(s)");
+    expect(source).toContain("gdStringIsValidInt(s)");
+    expect(source).toContain("gdStringIsValidFloat(s)");
+    expect(source).toContain("new GdPackedByteArray(gdStringToWcharBuffer(s))");
   });
 });
 

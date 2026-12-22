@@ -2186,6 +2186,20 @@ class LowerContext {
             throw new UnsupportedError("String.is_valid_hex_number takes an optional bool", span);
           }
           return { type: "bool", container: NO_CONTAINER };
+        case "is_valid_int":
+        case "is_valid_float":
+          if (args.length !== 0) throw new UnsupportedError(`String.${method} takes no arguments`, span);
+          return { type: "bool", container: NO_CONTAINER };
+        case "to_camel_case":
+        case "to_pascal_case":
+        case "to_snake_case":
+        case "to_kebab_case":
+        case "capitalize":
+          if (args.length !== 0) throw new UnsupportedError(`String.${method} takes no arguments`, span);
+          return { type: "string", container: NO_CONTAINER };
+        case "to_wchar_buffer":
+          if (args.length !== 0) throw new UnsupportedError("String.to_wchar_buffer takes no arguments", span);
+          return { type: "packed", container: packedContainer("byte") };
         case "md5_text":
         case "sha1_text":
         case "sha256_text":

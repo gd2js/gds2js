@@ -1,0 +1,15 @@
+hello_world|hello-world|helloWorld|HelloWorld|Hello World
+hello_world|hello-world|helloWorld|HelloWorld|Hello World
+hello_world_test|hello-world-test|helloWorldTest|HelloWorldTest|Hello World Test
+http_server_2_test|http-server-2-test|httpServer2Test|HttpServer2Test|Http Server 2 Test
+xml_http_request|xml-http-request|xmlHttpRequest|XmlHttpRequest|Xml Http Request
+foo_bar_baz|foo-bar-baz|fooBarBaz|FooBarBaz|Foo Bar Baz
+__spaced__out__|--spaced--out--|spacedOut|SpacedOut|Spaced Out
+a_2b|a-2b|a2b|A2b|A 2b
+version_1.2.3|version-1.2.3|version1.2.3|Version1.2.3|Version 1.2.3
+abc|abc|abc|Abc|Abc
+abc|abc|abc|Abc|Abc
+||||
+valid_int:truetruetruefalsefalsefalsefalsefalsefalse
+valid_float:truetruetruetruetruetruefalsefalsetruefalsefalsetruefalse
+wchar:[97, 0, 98, 0, 99, 0]|[104, 0, 233, 0, 108, 0, 108, 0, 111, 0]|[61, 216, 0, 222]|[]

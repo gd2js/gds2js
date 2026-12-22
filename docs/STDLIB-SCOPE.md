@@ -30,7 +30,7 @@ gd2js 不是 Godot 引擎的替代运行时。只纳入满足下列条件的能�
 
 ## 3. 当前已支持面
 
-当前白名单见 `docs/SUPPORTED.md`，共 86 条 golden。已经覆盖：
+当前白名单见 `docs/SUPPORTED.md`，共 87 条 golden。已经覆盖：
 
 - 基础语法、类型、容器、类、enum、lambda、跨文件静态依赖
 - 全局函数：`print` / `assert` / `range` / `str` / `int` / `float` / `typeof`
@@ -48,6 +48,7 @@ gd2js 不是 Godot 引擎的替代运行时。只纳入满足下列条件的能�
 - P20a（P20 完成）：`String.format`（类型化 Array / Dictionary 的占位符模板替换）
 - P21a（P21 完成）：`String.hash()`、`to_ascii_buffer` / `to_utf16_buffer` / `to_utf32_buffer`、`hex_to_int` / `bin_to_int`、`is_valid_hex_number`
 - P22a（P22 完成）：六类向量常量（`ZERO`/`ONE`/`INF`/`MIN`/`MAX`/方向/`AXIS_*`）与浮点向量高阶方法（`dot`/`cross`/`normalized`/`is_*`/`lerp`/`clampf`/`maxf`/`minf`/`snappedf`）
+- P23a（P23 完成）：String 大小写转换（`to_camel_case`/`to_pascal_case`/`to_snake_case`/`to_kebab_case`/`capitalize`）、`is_valid_int`/`is_valid_float`、`to_wchar_buffer`
 
 ## 4. Tier 0：优先候选
 
@@ -105,7 +106,7 @@ Godot 4.6.3 `String.xml` 有 116 个方法。优先纳入不依赖区域设置�
 | 转换 | `to_int`、`to_float` |
 | 结构 | `is_empty`、`reverse` |
 
-**状态**：上表候选已在 P11 全部纳入；`split_floats`（返回 `PackedFloat64Array`）与 `join`（接受 `PackedStringArray`）在 P15 纳入；同类已纳入的还有 `hex_decode`、`to_utf8_buffer`、`uri_encode`、`uri_decode`（P15）与 `md5_*` / `sha1_*` / `sha256_*`（P19）。未纳入：`to_wchar_buffer`、`to_multibyte_char_buffer`、`to_camel_case` / `to_snake_case` / `to_pascal_case` / `to_kebab_case`、`path_*` / `get_file` / `get_base_dir`、区域敏感比较与 `is_valid_float` / `is_valid_int` / `is_valid_identifier` 等。`format` 在 P20 纳入，`String.hash()`、`to_ascii_buffer` / `to_utf16_buffer` / `to_utf32_buffer`、`hex_to_int` / `bin_to_int` / `is_valid_hex_number` 在 P21 纳入（差异见 P21 报告）。
+**状态**：上表候选已在 P11 全部纳入；`split_floats`（返回 `PackedFloat64Array`）与 `join`（接受 `PackedStringArray`）在 P15 纳入；同类已纳入的还有 `hex_decode`、`to_utf8_buffer`、`uri_encode`、`uri_decode`（P15）与 `md5_*` / `sha1_*` / `sha256_*`（P19）。未纳入：`to_multibyte_char_buffer`、`path_*` / `get_file` / `get_base_dir`、区域敏感比较与 `is_valid_identifier` / `is_valid_unicode_identifier` 等。`format` 在 P20 纳入；`String.hash()`、`to_ascii_buffer` / `to_utf16_buffer` / `to_utf32_buffer`、`hex_to_int` / `bin_to_int` / `is_valid_hex_number` 在 P21 纳入；大小写转换、`is_valid_int` / `is_valid_float`、`to_wchar_buffer` 在 P23 纳入（差异见 P21/P23 报告）。
 
 延后评估：
 
@@ -196,6 +197,7 @@ Godot 4.6.3 `String.xml` 有 116 个方法。优先纳入不依赖区域设置�
 | P20 | 字符串格式化：`String.format` | 占位符矩阵 golden；类型化容器；越界参数 `UnsupportedError` |
 | P21 | String 编码与转换补充：`hash` / 编码缓冲区 / 整数解析 / 十六进制校验 | 已知向量与字节 golden；越界参数 `UnsupportedError` |
 | P22 | 向量高阶方法与常量：`dot`/`cross`/`normalized`/近似判断/`lerp`/标量变体与常量 | 浮点精度与常量表 golden；越界 `UnsupportedError` |
+| P23 | String 大小写转换与校验：`to_*_case` / `capitalize` / `is_valid_*` / `to_wchar_buffer` | 大小写边界 golden；越界 `UnsupportedError` |
 
 P10–P19 已全部完成（报告见 `docs/P10-REPORT.md` 至 `docs/P19-REPORT.md`）。每阶段都必须同步更新 `docs/SUPPORTED.md`、`docs/DYNAMIC-LEDGER.md` 与阶段报告；`docs/ROADMAP.md` 记录各提交与完成状态。
 
@@ -213,9 +215,9 @@ P10–P19 已全部完成（报告见 `docs/P10-REPORT.md` 至 `docs/P19-REPORT.
 
 任一项不满足，就不纳入；先抛 `UnsupportedError`。
 
-## 10. P10–P22 具体 API 清单
+## 10. P10–P23 具体 API 清单
 
-以下清单**不包含** `docs/SUPPORTED.md` 已列入的 API；签名以 Godot 4.6.3 内置类参考为准。每组都要先落 golden，再实现。P10–P22 均已全部完成，实际支持面、越界拒绝与差异台账以 `docs/SUPPORTED.md` 及各阶段报告为准。
+以下清单**不包含** `docs/SUPPORTED.md` 已列入的 API；签名以 Godot 4.6.3 内置类参考为准。每组都要先落 golden，再实现。P10–P23 均已全部完成，实际支持面、越界拒绝与差异台账以 `docs/SUPPORTED.md` 及各阶段报告为准。
 
 ### P10：标量数学、常量与随机补充
 
@@ -359,3 +361,11 @@ P21 退出：已知向量与字节序列逐字节 golden；三适配器一致；
 | P22a（已完成） | 向量常量 `ZERO` / `ONE` / `INF` / `MIN` / `MAX` / `LEFT` / `RIGHT` / `UP` / `DOWN` / `FORWARD` / `BACK` / `MODEL_*` / `AXIS_*`；浮点向量 `dot`、`cross`、`normalized`、`is_normalized`、`is_equal_approx`、`is_finite`、`is_zero_approx`、`lerp`、`clampf`、`maxf`、`minf`、`snappedf` | `p22_vector_methods` | `Vector2.cross` 返回 float、`Vector3.cross` 返回 Vector3；整数向量不提供高阶方法；其余向量方法留后续 |
 
 P22 退出：常量与高阶方法逐字节 golden；浮点舍入与近似判断一致；越界调用全部 `UnsupportedError`。P22 报告见 `docs/P22-REPORT.md`。
+
+### P23：String 大小写转换与校验
+
+| 批次 | API | Golden 用例 | 依赖 / 备注 |
+| --- | --- | --- | --- |
+| P23a（已完成） | `String.to_camel_case`、`to_pascal_case`、`to_snake_case`、`to_kebab_case`、`capitalize`、`is_valid_int`、`is_valid_float`、`to_wchar_buffer` | `p23_string_case` | 复合词拆分按 Godot 源码规则；`to_wchar_buffer` 固定 UTF-16 小端；非 ASCII 特殊大小写映射与 `to_multibyte_char_buffer` 未纳入（见 P23 报告） |
+
+P23 退出：大小写转换与校验边界逐字节 golden；三适配器一致；参数越界 `UnsupportedError`。P23 报告见 `docs/P23-REPORT.md`。

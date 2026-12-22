@@ -105,6 +105,14 @@ function checkExpression(expression: IrExpression, program: IrProgram): void {
               "to_ascii_buffer",
               "to_utf16_buffer",
               "to_utf32_buffer",
+              "to_wchar_buffer",
+              "to_camel_case",
+              "to_pascal_case",
+              "to_snake_case",
+              "to_kebab_case",
+              "capitalize",
+              "is_valid_int",
+              "is_valid_float",
             ]
           : expression.object.type === "array"
             ? [

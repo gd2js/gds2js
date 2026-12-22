@@ -1,0 +1,17 @@
+{
+  "id": "p23_string_case",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "String.to_camel_case",
+    "String.to_pascal_case",
+    "String.to_snake_case",
+    "String.to_kebab_case",
+    "String.capitalize",
+    "String.is_valid_int",
+    "String.is_valid_float",
+    "String.to_wchar_buffer"
+  ]
+}

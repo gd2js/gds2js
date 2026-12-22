@@ -1043,6 +1043,22 @@ function emitMemberCall(expression: Extract<IrExpression, { kind: "memberCall" }
         return `new GdPackedByteArray(gdStringToUtf16Buffer(${object}))`;
       case "to_utf32_buffer":
         return `new GdPackedByteArray(gdStringToUtf32Buffer(${object}))`;
+      case "to_wchar_buffer":
+        return `new GdPackedByteArray(gdStringToWcharBuffer(${object}))`;
+      case "to_camel_case":
+        return `gdStringToCamelCase(${object})`;
+      case "to_pascal_case":
+        return `gdStringToPascalCase(${object})`;
+      case "to_snake_case":
+        return `gdStringToSnakeCase(${object})`;
+      case "to_kebab_case":
+        return `gdStringToKebabCase(${object})`;
+      case "capitalize":
+        return `gdStringCapitalize(${object})`;
+      case "is_valid_int":
+        return `gdStringIsValidInt(${object})`;
+      case "is_valid_float":
+        return `gdStringIsValidFloat(${object})`;
     }
   }
   if (expression.object.type === "array") {
@@ -1906,6 +1922,14 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
           to_ascii_buffer: "gdStringToAsciiBuffer",
           to_utf16_buffer: "gdStringToUtf16Buffer",
           to_utf32_buffer: "gdStringToUtf32Buffer",
+          to_wchar_buffer: "gdStringToWcharBuffer",
+          to_camel_case: "gdStringToCamelCase",
+          to_pascal_case: "gdStringToPascalCase",
+          to_snake_case: "gdStringToSnakeCase",
+          to_kebab_case: "gdStringToKebabCase",
+          capitalize: "gdStringCapitalize",
+          is_valid_int: "gdStringIsValidInt",
+          is_valid_float: "gdStringIsValidFloat",
         };
         const helper = helpers[expression.method];
         if (helper !== undefined) sets.runtimeValues.add(helper);
@@ -1918,6 +1942,7 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
           expression.method === "to_ascii_buffer" ||
           expression.method === "to_utf16_buffer" ||
           expression.method === "to_utf32_buffer" ||
+          expression.method === "to_wchar_buffer" ||
           expression.method === "md5_buffer" ||
           expression.method === "sha1_buffer" ||
           expression.method === "sha256_buffer"
