@@ -376,6 +376,20 @@ function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call" }>): s
       }
       return `gdStrToVar(${emitExpression(argument)})`;
     }
+    case "var_to_bytes": {
+      const argument = args[0];
+      if (argument === undefined) {
+        throw new UnsupportedError("var_to_bytes is missing its argument", expression.span);
+      }
+      return `new GdPackedByteArray(gdVarToBytes(${emitExpression(argument)}, ${JSON.stringify(varToStrKind(argument, expression.span))}))`;
+    }
+    case "bytes_to_var": {
+      const argument = args[0];
+      if (argument === undefined) {
+        throw new UnsupportedError("bytes_to_var is missing its argument", expression.span);
+      }
+      return `gdBytesToVar(${emitExpression(argument)})`;
+    }
     case "typeof": {
       const argument = args[0];
       if (argument === undefined) {
@@ -1794,6 +1808,13 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
             break;
           case "str_to_var":
             sets.containerValues.add("gdStrToVar");
+            break;
+          case "var_to_bytes":
+            sets.containerValues.add("GdPackedByteArray");
+            sets.containerValues.add("gdVarToBytes");
+            break;
+          case "bytes_to_var":
+            sets.containerValues.add("gdBytesToVar");
             break;
           case "round":
           case "snapped":

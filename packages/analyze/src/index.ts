@@ -510,6 +510,35 @@ function checkExpression(expression: IrExpression, program: IrProgram): void {
             }
             break;
           }
+          case "var_to_bytes": {
+            const argument = expression.args[0];
+            const supported =
+              argument !== undefined &&
+              (argument.type === "int" ||
+                argument.type === "float" ||
+                argument.type === "string" ||
+                argument.type === "bool" ||
+                argument.type === "null" ||
+                argument.type === "array" ||
+                argument.type === "dict");
+            if (expression.args.length !== 1 || !supported) {
+              throw new UnsupportedError(
+                "var_to_bytes supports one int, float, String, bool, null, Array or Dictionary argument",
+                expression.span,
+              );
+            }
+            break;
+          }
+          case "bytes_to_var": {
+            if (
+              expression.args.length !== 1 ||
+              expression.args[0]?.type !== "packed" ||
+              expression.args[0]?.container.packedKind !== "byte"
+            ) {
+              throw new UnsupportedError("bytes_to_var expects one PackedByteArray argument", expression.span);
+            }
+            break;
+          }
           case "abs":
           case "sign": {
             const argument = expression.args[0];

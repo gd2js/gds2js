@@ -1,0 +1,15 @@
+{
+  "id": "p29_variant_bytes",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "var_to_bytes primitives and typed containers",
+    "bytes_to_var scalars, arrays, dictionaries",
+    "binary typed container headers",
+    "float32/float64 and int32/int64 encodings",
+    "string utf8 padding",
+    "invalid byte input returns null"
+  ]
+}

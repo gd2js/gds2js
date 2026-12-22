@@ -352,6 +352,13 @@ describe("unsupported inputs", () => {
     ["var_to_str packed arg", "print(var_to_str(PackedInt32Array([1])))\n"],
     ["str_to_var missing arg", "print(str_to_var())\n"],
     ["str_to_var non-String arg", "print(str_to_var(1))\n"],
+    ["var_to_bytes missing arg", "print(var_to_bytes())\n"],
+    ["var_to_bytes too many args", "print(var_to_bytes(1, 2))\n"],
+    ["var_to_bytes math arg", "print(var_to_bytes(Vector2(1.0, 2.0)))\n"],
+    ["var_to_bytes packed arg", "print(var_to_bytes(PackedInt32Array([1])))\n"],
+    ["bytes_to_var missing arg", "print(bytes_to_var())\n"],
+    ["bytes_to_var non-packed arg", "print(bytes_to_var(1))\n"],
+    ["bytes_to_var wrong packed arg", "print(bytes_to_var(PackedInt32Array([1])))\n"],
     ["Vector2 unknown static method", "print(Vector2.from_angle(0.5), Vector2.from_other(0.5))\n"],
     ["Vector2 mixed with Vector2i", "var v := Vector2(1.0, 2.0)\nvar i := Vector2i(1, 2)\nprint(v + i)\n"],
     ["Vector2 scalar addition", "var v := Vector2(1.0, 2.0)\nprint(v + 1.0)\n"],
@@ -997,6 +1004,24 @@ describe("P28 variant text serialization slices", () => {
     expect(source).toContain('gdStrToVar("42")');
     expect(source).toContain('variantToPrint(gdStrToVar("42"))');
     expect(source).toContain('variantTypeCode(gdStrToVar("[1, 2]"))');
+  });
+});
+
+describe("P29 variant binary serialization slices", () => {
+  it("compiles var_to_bytes and bytes_to_var", () => {
+    const source = compileGd(
+      'var a: Array[int] = [1, 2]\nvar d: Dictionary[String, float] = {"a": 1.5}\nprint(var_to_bytes(42), var_to_bytes(1.5), var_to_bytes("x"), var_to_bytes(true), var_to_bytes(null))\nprint(var_to_bytes(a), var_to_bytes(d))\nprint(bytes_to_var(var_to_bytes(42)), typeof(bytes_to_var(var_to_bytes(42))))\n',
+    );
+    expect(source).toContain('new GdPackedByteArray(gdVarToBytes(42, "int"))');
+    expect(source).toContain('new GdPackedByteArray(gdVarToBytes(1.5, "float"))');
+    expect(source).toContain('new GdPackedByteArray(gdVarToBytes("x", "String"))');
+    expect(source).toContain('new GdPackedByteArray(gdVarToBytes(true, "bool"))');
+    expect(source).toContain('new GdPackedByteArray(gdVarToBytes(null, "null"))');
+    expect(source).toContain('new GdPackedByteArray(gdVarToBytes(a, "array:int"))');
+    expect(source).toContain('new GdPackedByteArray(gdVarToBytes(d, "dict:String:float"))');
+    expect(source).toContain("gdBytesToVar(");
+    expect(source).toContain("variantToPrint(gdBytesToVar(");
+    expect(source).toContain("variantTypeCode(gdBytesToVar(");
   });
 });
 
