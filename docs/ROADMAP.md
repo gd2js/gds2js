@@ -34,6 +34,7 @@
 | P17 | 数学值类型补齐 | `Plane` / `Quaternion` 核心 | 逐字节 golden；float32 精度；白名单外 `UnsupportedError` |
 | P18 | Packed 数组补齐 | `PackedVector2Array` / `PackedVector3Array` / `PackedVector4Array` / `PackedColorArray` | 逐字节 golden；元素值语义；白名单外 `UnsupportedError` |
 | P19 | 哈希 | String MD5/SHA1/SHA256 与 FileAccess 哈希 | 已知向量与宿主文件字节 golden；三形态一致 |
+| P20 | 字符串格式化 | `String.format` | 占位符矩阵 golden；类型化容器；越界 `UnsupportedError` |
 
 ## 2. 各阶段任务
 
@@ -164,10 +165,11 @@ P0–P6 全部完成并逐阶段过门：
 | P17 | `07ad1f7`（主仓）/ `a59ff7b`（标准库） | `docs/P17-REPORT.md` |
 | P18 | `df0b5c6`（主仓）/ `5b4650b`（标准库） | `docs/P18-REPORT.md` |
 | P19 | `1223691`（主仓）/ `ead5198`（标准库） | `docs/P19-REPORT.md` |
+| P20 | `PENDING`（主仓）/ `PENDING`（标准库） | `docs/P20-REPORT.md` |
 
 P0–P6 完成时读数：35/35 golden 逐字节通过，47/47 测试通过，Node / web bundle / native 三形态逐字节一致 35/35，`tsc --strict` 与 `scriptc coverage --fail-on=blockers` 均为 exit 0。
 
-当前读数（P0–P19 全部完成）：83/83 golden 逐字节通过，295/295 主仓测试通过，78/78 标准库测试通过，三形态一致 83/83，`pnpm verify` 报阶段 P19，dynamic ledger 83 行 / dynamic tier 433 / blocker 0。白名单证据见 `docs/SUPPORTED.md`，dynamic layer / dynamic slots 逐项台账见 `docs/DYNAMIC-LEDGER.md`。
+当前读数（P0–P20 全部完成）：84/84 golden 逐字节通过，300/300 主仓测试通过，79/79 标准库测试通过，三形态一致 84/84，`pnpm verify` 报阶段 P20，dynamic ledger 84 行 / dynamic tier 437 / blocker 0。白名单证据见 `docs/SUPPORTED.md`，dynamic layer / dynamic slots 逐项台账见 `docs/DYNAMIC-LEDGER.md`。
 
 ## 8. P7 扩展：确定性数值内建函数
 
@@ -336,6 +338,16 @@ P18 报告见 `docs/P18-REPORT.md`。**P0–P18 全部阶段完成**；Godot 的
 
 P19 报告见 `docs/P19-REPORT.md`。**P0–P19 全部阶段完成**；后续候选（Variant 序列化、`String.format`、`rand_from_seed`、`String.hash()`、`Vector4`/`Plane`/`Quaternion` 剩余方法、`JSON.get_error_*` 等）仍登记在 `docs/STDLIB-SCOPE.md`。
 
-## 21. 后续标准库范围
+## 21. P20 String.format（完成）
 
-Godot 标准库候选面、Tier 分层、准入检查单与 P10–P19 清单见 `docs/STDLIB-SCOPE.md`；其中 P10–P19 已全部完成。原则是先纯函数/纯值，再字符串与容器扩展，再宿主 API 扩展；引擎相关 API 继续永久拒绝。
+按 `docs/STDLIB-SCOPE.md` 第 10 节的 P20 清单推进，全部完成：
+
+| 批次 | 内容 | 状态 | golden |
+| --- | --- | --- | --- |
+| P20a | `String.format(values, placeholder)`：Array / Dictionary 占位符替换与值格式化 | 完成 | `p20_string_format` |
+
+P20 报告见 `docs/P20-REPORT.md`。**P0–P20 全部阶段完成**；后续候选（Variant 序列化、`rand_from_seed`、`String.hash()`、`to_utf16_buffer` / `to_utf32_buffer`、数学高阶方法、`JSON.get_error_*` 等）仍登记在 `docs/STDLIB-SCOPE.md`。
+
+## 22. 后续标准库范围
+
+Godot 标准库候选面、Tier 分层、准入检查单与 P10–P20 清单见 `docs/STDLIB-SCOPE.md`；其中 P10–P20 已全部完成。原则是先纯函数/纯值，再字符串与容器扩展，再宿主 API 扩展；引擎相关 API 继续永久拒绝。

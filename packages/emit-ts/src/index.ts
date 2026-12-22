@@ -1021,6 +1021,8 @@ function emitMemberCall(expression: Extract<IrExpression, { kind: "memberCall" }
         return `new GdPackedByteArray(gdStringSha256Bytes(${object}))`;
       case "sha256_text":
         return `gdStringSha256Text(${object})`;
+      case "format":
+        return `gdStringFormat(${object}, ${first}, ${args[1] ?? '"{_}"'})`;
     }
   }
   if (expression.object.type === "array") {
@@ -1880,6 +1882,7 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
         };
         const helper = helpers[expression.method];
         if (helper !== undefined) sets.runtimeValues.add(helper);
+        if (expression.method === "format") sets.containerValues.add("gdStringFormat");
         if (expression.method === "split") sets.containerValues.add("GdArray");
         if (expression.method === "split_floats") sets.containerValues.add("GdPackedFloat64Array");
         if (

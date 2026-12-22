@@ -30,7 +30,7 @@ gd2js 不是 Godot 引擎的替代运行时。只纳入满足下列条件的能�
 
 ## 3. 当前已支持面
 
-当前白名单见 `docs/SUPPORTED.md`，共 83 条 golden。已经覆盖：
+当前白名单见 `docs/SUPPORTED.md`，共 84 条 golden。已经覆盖：
 
 - 基础语法、类型、容器、类、enum、lambda、跨文件静态依赖
 - 全局函数：`print` / `assert` / `range` / `str` / `int` / `float` / `typeof`
@@ -45,6 +45,7 @@ gd2js 不是 Godot 引擎的替代运行时。只纳入满足下列条件的能�
 - P17a–P17b（P17 完成）：`Plane` 核心（构造、字段、距离/投影/包含/归一化/有限性）与 `Quaternion` 核心（构造、字段、四元数运算、轴角/角度/长度、归一化、slerp 与向量旋转）
 - P18a–P18b（P18 完成）：`PackedVector2Array` / `PackedVector3Array` / `PackedVector4Array` / `PackedColorArray` 全方法面（Godot 全部 Packed 数组类型至此纳入）
 - P19a–P19b（P19 完成）：`String` 的 MD5 / SHA1 / SHA256 文本与缓冲方法；`FileAccess.get_md5` / `get_sha256`
+- P20a（P20 完成）：`String.format`（类型化 Array / Dictionary 的占位符模板替换）
 
 ## 4. Tier 0：优先候选
 
@@ -102,11 +103,11 @@ Godot 4.6.3 `String.xml` 有 116 个方法。优先纳入不依赖区域设置�
 | 转换 | `to_int`、`to_float` |
 | 结构 | `is_empty`、`reverse` |
 
-**状态**：上表候选已在 P11 全部纳入；`split_floats`（返回 `PackedFloat64Array`）与 `join`（接受 `PackedStringArray`）在 P15 纳入；同类已纳入的还有 `hex_decode`、`to_utf8_buffer`、`uri_encode`、`uri_decode`（P15）与 `md5_*` / `sha1_*` / `sha256_*`（P19）。未纳入：`format`、`String.hash()`、`to_utf16_buffer` / `to_utf32_buffer` / `to_ascii_buffer` / `to_wchar_buffer`、`path_*` / `get_file` / `get_base_dir`、区域敏感比较与 `is_valid_*`。
+**状态**：上表候选已在 P11 全部纳入；`split_floats`（返回 `PackedFloat64Array`）与 `join`（接受 `PackedStringArray`）在 P15 纳入；同类已纳入的还有 `hex_decode`、`to_utf8_buffer`、`uri_encode`、`uri_decode`（P15）与 `md5_*` / `sha1_*` / `sha256_*`（P19）。未纳入：`String.hash()`、`to_utf16_buffer` / `to_utf32_buffer` / `to_ascii_buffer` / `to_wchar_buffer`、`path_*` / `get_file` / `get_base_dir`、区域敏感比较与 `is_valid_*`。`format` 已在 P20 纳入（见 P20 报告差异）。
 
 延后评估：
 
-- `format`：占位符规则复杂，需单独 golden 矩阵。
+- `format`：占位符规则复杂，需单独 golden 矩阵；**P20 已纳入**（类型化 Array / Dictionary；嵌套键值对数组与标量/Object 值不支持）。
 - `md5_*` / `sha1_*` / `sha256_*`：纯计算但引入哈希实现与字节编码面；String 的 `md5_*` / `sha1_*` / `sha256_*` 与 `FileAccess.get_md5` / `get_sha256` 已在 P19 纳入，`String.hash()` 仍未纳入。
 - `is_valid_*` / `casecmp_to` / `naturalcasecmp_to`：区域设置与 Unicode 规则敏感。
 - `to_utf8_buffer` / `to_utf32_buffer` / UTF-16 相关：Godot UTF-32 与 JS UTF-16 差异必须逐项 golden。
@@ -190,6 +191,7 @@ Godot 4.6.3 `String.xml` 有 116 个方法。优先纳入不依赖区域设置�
 | P17 | 数学值类型补齐：`Plane` / `Quaternion` 核心 | 逐字节 golden；float32 精度；白名单外 `UnsupportedError` |
 | P18 | Packed 数组补齐：`PackedVector2Array` / `PackedVector3Array` / `PackedVector4Array` / `PackedColorArray` | 逐字节 golden；元素值语义；白名单外 `UnsupportedError` |
 | P19 | 哈希：String MD5/SHA1/SHA256 与 FileAccess 哈希 | 已知向量 golden；空串/多块/Unicode；宿主文件字节一致 |
+| P20 | 字符串格式化：`String.format` | 占位符矩阵 golden；类型化容器；越界参数 `UnsupportedError` |
 
 P10–P19 已全部完成（报告见 `docs/P10-REPORT.md` 至 `docs/P19-REPORT.md`）。每阶段都必须同步更新 `docs/SUPPORTED.md`、`docs/DYNAMIC-LEDGER.md` 与阶段报告；`docs/ROADMAP.md` 记录各提交与完成状态。
 
@@ -207,9 +209,9 @@ P10–P19 已全部完成（报告见 `docs/P10-REPORT.md` 至 `docs/P19-REPORT.
 
 任一项不满足，就不纳入；先抛 `UnsupportedError`。
 
-## 10. P10–P19 具体 API 清单
+## 10. P10–P20 具体 API 清单
 
-以下清单**不包含** `docs/SUPPORTED.md` 已列入的 API；签名以 Godot 4.6.3 内置类参考为准。每组都要先落 golden，再实现。P10–P19 均已全部完成，实际支持面、越界拒绝与差异台账以 `docs/SUPPORTED.md` 及各阶段报告为准。
+以下清单**不包含** `docs/SUPPORTED.md` 已列入的 API；签名以 Godot 4.6.3 内置类参考为准。每组都要先落 golden，再实现。P10–P20 均已全部完成，实际支持面、越界拒绝与差异台账以 `docs/SUPPORTED.md` 及各阶段报告为准。
 
 ### P10：标量数学、常量与随机补充
 
@@ -234,7 +236,7 @@ P10 退出：上述 API 全部有 golden；浮点逐字节一致或明确拒绝�
 | P11c | `left`、`right`、`lpad`、`rpad`、`strip_edges`、`lstrip`、`rstrip`、`pad_decimals`、`pad_zeros`、`repeat`、`reverse` | `p11_string_transform` | 空串、负长度、Unicode 边界值 |
 | P11d | `to_int`、`to_float`、`is_empty`、`pad_decimals`、`pad_zeros` | `p11_string_convert` | 与前导空白、非法数字、pad 边界组合 |
 
-P11 明确不做：`format`、`md5_*` / `sha*`、路径方法 `get_file` / `get_base_dir` / `path_join`、UTF 编解码、`is_valid_*`、区域敏感比较。
+P11 当时明确不做（后续状态）：`format`（P20 已纳入，类型化容器限制见 P20 报告）、`md5_*` / `sha*`（String 哈希在 P19 纳入；`String.hash()` 仍未纳入）、路径方法 `get_file` / `get_base_dir` / `path_join`、UTF 编解码（仅 `to_utf8_buffer` 在 P15 纳入）、`is_valid_*`、区域敏感比较。
 
 P11 退出：stdout / stderr 分开比对；字符串方法不引入编码歧义；所有方法都有空串与边界用例。
 
@@ -329,3 +331,11 @@ P18 退出：四类数组全方法面逐字节 golden；元素值语义与数组
 | P19b（已完成） | `FileAccess.get_md5(path)`、`FileAccess.get_sha256(path)` | `p19_file_hash` | 静态方法；经宿主文件系统端口读取；缺失文件返回空串（差异见 P19 报告） |
 
 P19 退出：已知向量（空串、单块、多块、Unicode）与宿主文件哈希逐字节 golden；三适配器一致；白名单外输入全部 `UnsupportedError`。P19 报告见 `docs/P19-REPORT.md`。
+
+### P20：String.format
+
+| 批次 | API | Golden 用例 | 依赖 / 备注 |
+| --- | --- | --- | --- |
+| P20a（已完成） | `String.format(values, placeholder = "{_}")`：`Array` 按索引/顺序替换，`Dictionary` 按键替换 | `p20_string_format` | 第一个参数要求类型化 `Array` 或 `Dictionary`；无 `Variant` 容器装箱；嵌套键值对数组形式与标量值不支持（见 P20 报告） |
+
+P20 退出：占位符与值格式矩阵逐字节 golden；三适配器一致；参数越界 `UnsupportedError`。P20 报告见 `docs/P20-REPORT.md`。

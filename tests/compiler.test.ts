@@ -199,7 +199,6 @@ describe("unsupported inputs", () => {
     ["String.split_floats non-bool flag", "print(\"1,2\".split_floats(\",\", 1))\n"],
     ["String.hex_decode with arg", "print(\"41\".hex_decode(1))\n"],
     ["String.uri_encode with arg", "print(\"a\".uri_encode(1))\n"],
-    ["String.format rejected", "print(\"{}\".format([1]))\n"],
     ["Array.bsearch wrong element type", "var a: Array[int] = [1]\nprint(a.bsearch(\"x\"))\n"],
     ["Array.bsearch non-bool flag", "var a: Array[int] = [1]\nprint(a.bsearch(1, 1))\n"],
     ["Array.sort_custom non-callable", "var a: Array[int] = [1]\na.sort_custom(1)\n"],
@@ -268,6 +267,11 @@ describe("unsupported inputs", () => {
     ["FileAccess.get_md5 non-String", "print(FileAccess.get_md5(1))\n"],
     ["FileAccess.get_sha256 missing arg", "print(FileAccess.get_sha256())\n"],
     ["FileAccess.get_sha256 non-String", "print(FileAccess.get_sha256(1))\n"],
+    ["String.format no args", "print(\"x\".format())\n"],
+    ["String.format scalar values", "print(\"x\".format(1))\n"],
+    ["String.format string values", "print(\"x\".format(\"a\"))\n"],
+    ["String.format non-String placeholder", "var a: Array[String] = [\"x\"]\nprint(\"x\".format(a, 1))\n"],
+    ["String.format too many args", "var a: Array[String] = [\"x\"]\nprint(\"x\".format(a, \"{}\", \"\"))\n"],
     ["Vector2 mixed with Vector2i", "var v := Vector2(1.0, 2.0)\nvar i := Vector2i(1, 2)\nprint(v + i)\n"],
     ["Vector2 scalar addition", "var v := Vector2(1.0, 2.0)\nprint(v + 1.0)\n"],
     ["scalar divided by Vector2", "var v := Vector2(1.0, 2.0)\nprint(1.0 / v)\n"],
@@ -743,6 +747,18 @@ describe("P19 hash slices", () => {
     expect(source).toContain("new GdPackedByteArray(gdStringSha256Bytes(s))");
     expect(source).toContain("gdFileMd5Text(host, ");
     expect(source).toContain("gdFileSha256Text(host, ");
+  });
+});
+
+describe("P20 String.format slices", () => {
+  it("compiles String.format with array and dictionary values", () => {
+    const source = compileGd(
+      'var a: Array[String] = ["x", "y"]\nprint("{} {}".format(a), "{}".format(a, "{}"), "{0}".format(a))\nvar d: Dictionary[String, int] = {"k": 3}\nprint("{k}".format(d), "{k}".format(d, "[{_}]"))\n',
+    );
+    expect(source).toContain('gdStringFormat("{} {}", a, "{_}")');
+    expect(source).toContain('gdStringFormat("{}", a, "{}")');
+    expect(source).toContain('gdStringFormat("{k}", d, "{_}")');
+    expect(source).toContain('gdStringFormat("{k}", d, "[{_}]")');
   });
 });
 

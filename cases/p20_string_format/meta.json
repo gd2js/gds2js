@@ -1,0 +1,15 @@
+{
+  "id": "p20_string_format",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "String.format",
+    "Array values",
+    "Dictionary values",
+    "custom placeholder",
+    "index placeholders",
+    "key placeholders"
+  ]
+}

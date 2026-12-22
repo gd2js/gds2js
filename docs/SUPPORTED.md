@@ -70,6 +70,7 @@
 | String | `to_int`、`to_float`、`is_empty`、`pad_decimals`、`pad_zeros` | 支持 | `p11_string_convert` |
 | String | `join`、`split_floats`、`hex_decode`、`to_utf8_buffer`、`uri_encode`、`uri_decode` | 支持 | `p15_string_ext` |
 | String | `md5_buffer`、`md5_text`、`sha1_buffer`、`sha1_text`、`sha256_buffer`、`sha256_text` | 支持 | `p19_string_hash` |
+| String | `format`（类型化 `Array[T]` / `Dictionary[K, V]`，可选自定义 placeholder；值按 Godot str 规则格式化） | 支持 | `p20_string_format` |
 | Array | `append`、`size`、`clear`、`has`、`front`、`back`、`erase`、`sort`、`pop_back` | 支持 | `p3_array_methods` |
 | Array | `push_front`、`pop_front`、`insert`、`remove_at`、`fill`、`resize`、`count`、`rfind`、`slice`、`duplicate`、`append_array`、`is_empty`、`min`、`max` | 支持 | `p12_array_basic` |
 | Array | `all`、`any`、`filter`、`map`、`reduce` | 支持 | `p12_array_callable` |
@@ -196,6 +197,7 @@
 | `String.hex_decode` 非法字符或奇数长度 | 返回 `[]`，不打印 Godot `ERROR` 日志 | `docs/P15-REPORT.md` 第 6 节 |
 | `String` 哈希方法带参数、未纳入的 `String.hash()`、`FileAccess.get_md5` / `get_sha256` 参数错误 | `UnsupportedError` | vitest P19 用例 |
 | `FileAccess.get_md5` / `get_sha256` 缺失文件 | 返回空串且不打印日志 | `docs/P19-REPORT.md` 第 6 节 |
+| `String.format` 标量 / Object 值、嵌套键值对数组形式、`Variant` 容器、参数个数/占位符类型错误 | 编译期 `UnsupportedError`（标量值 Godot 侧打印 `ERROR` 返回原串） | vitest P20 用例、`docs/P20-REPORT.md` 第 6 节 |
 | `Vector4` / `Vector4i` 未纳入方法（`clampf`/`maxf`/`minf`/`snappedf`、`normalized`/`dot`、`ceil` 等）与构造/混合运算/字段类型错误 | `UnsupportedError` | vitest P16 用例、`docs/P16-REPORT.md` 第 6 节 |
 | `Vector4i` 平方和超出安全整数、除零 | 运行时 `RangeError` | 标准库契约测试 |
 | `Plane` / `Quaternion` 未纳入成员（`intersect_3`/`intersects_ray`/`intersects_segment`、`exp`/`log`/`get_euler`、常量等）与构造/运算/字段类型错误 | `UnsupportedError` | vitest P17 用例、`docs/P17-REPORT.md` 第 6 节 |
@@ -217,5 +219,5 @@
 | Node | `pnpm gds2js run <input.gd> --host node` | `tools/forms-check.ts` node 列 |
 | Web bundle | `pnpm gds2js export <input.gd> --format web` | `tools/forms-check.ts` web 列、导出目录 `index.html` |
 | Native scriptc | `pnpm gds2js export <input.gd> --format native` | `tools/forms-check.ts` native 列、`coverage.txt` / `build.txt` |
-| 三形态逐字节一致 | `pnpm forms:check` | 83/83 |
-| dynamic layer / dynamic slots | `pnpm ledger:generate` | `docs/DYNAMIC-LEDGER.md`：83 条用例，dynamic tier 433，blocker 0 |
+| 三形态逐字节一致 | `pnpm forms:check` | 84/84 |
+| dynamic layer / dynamic slots | `pnpm ledger:generate` | `docs/DYNAMIC-LEDGER.md`：84 条用例，dynamic tier 437，blocker 0 |

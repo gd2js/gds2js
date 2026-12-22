@@ -1,0 +1,13 @@
+a b c
+a b c
+[{_}]
+int 2 -7
+0.1 2.0 -1.5 1000000.0
+true false
+hi Bob in Tokyo / Bob
+7/30 no {z}
+2.5|2.0
+zero-one
+custom {a}
+z|{0}
+no placeholder

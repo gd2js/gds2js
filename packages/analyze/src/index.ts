@@ -97,6 +97,7 @@ function checkExpression(expression: IrExpression, program: IrProgram): void {
               "sha1_text",
               "sha256_buffer",
               "sha256_text",
+              "format",
             ]
           : expression.object.type === "array"
             ? [

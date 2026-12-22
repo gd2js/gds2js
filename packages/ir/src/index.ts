@@ -2113,6 +2113,19 @@ class LowerContext {
         case "uri_decode":
           if (args.length !== 0) throw new UnsupportedError(`String.${method} takes no arguments`, span);
           return { type: "string", container: NO_CONTAINER };
+        case "format": {
+          if (args.length < 1 || args.length > 2) {
+            throw new UnsupportedError("String.format expects an Array or Dictionary and an optional String placeholder", span);
+          }
+          const target = args[0];
+          if (target === undefined || (target.type !== "array" && target.type !== "dict")) {
+            throw new UnsupportedError("String.format expects an Array or Dictionary argument", span);
+          }
+          if (args[1] !== undefined && args[1].type !== "string") {
+            throw new UnsupportedError("String.format placeholder must be a String", span);
+          }
+          return { type: "string", container: NO_CONTAINER };
+        }
         default:
           throw new UnsupportedError(`String method '${method}' is outside P3/P11/P15`, span);
       }
