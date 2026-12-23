@@ -131,6 +131,14 @@ function checkExpression(expression: IrExpression, program: IrProgram): void {
               "replace_char",
               "replace_chars",
               "unicode_at",
+              "match",
+              "matchn",
+              "bigrams",
+              "dedent",
+              "indent",
+              "is_subsequence_of",
+              "is_subsequence_ofn",
+              "similarity",
             ]
           : expression.object.type === "array"
             ? [
@@ -821,6 +829,49 @@ function checkExpression(expression: IrExpression, program: IrProgram): void {
               throw new UnsupportedError("String.chr expects one int argument", expression.span);
             }
             break;
+          case "String.num": {
+            const first = expression.args[0];
+            if (
+              expression.args.length < 1 ||
+              expression.args.length > 2 ||
+              first === undefined ||
+              (first.type !== "int" && first.type !== "float") ||
+              (expression.args[1] !== undefined && expression.args[1].type !== "int")
+            ) {
+              throw new UnsupportedError("String.num expects a number and an optional int decimals", expression.span);
+            }
+            break;
+          }
+          case "String.num_int64":
+          case "String.num_uint64": {
+            const first = expression.args[0];
+            if (
+              expression.args.length < 1 ||
+              expression.args.length > 3 ||
+              first?.type !== "int" ||
+              (expression.args[1] !== undefined && expression.args[1].type !== "int") ||
+              (expression.args[2] !== undefined && expression.args[2].type !== "bool")
+            ) {
+              throw new UnsupportedError(
+                `${expression.callee} expects an int, an optional int base and an optional bool`,
+                expression.span,
+              );
+            }
+            break;
+          }
+          case "String.num_scientific": {
+            const first = expression.args[0];
+            if (expression.args.length !== 1 || first === undefined || (first.type !== "int" && first.type !== "float")) {
+              throw new UnsupportedError("String.num_scientific expects one number", expression.span);
+            }
+            break;
+          }
+          case "String.humanize_size": {
+            if (expression.args.length !== 1 || expression.args[0]?.type !== "int") {
+              throw new UnsupportedError("String.humanize_size expects one int argument", expression.span);
+            }
+            break;
+          }
           case "Vector3.octahedron_decode":
             if (
               expression.args.length !== 1 ||

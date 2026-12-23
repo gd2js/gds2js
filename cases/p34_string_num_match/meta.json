@@ -1,0 +1,18 @@
+{
+  "id": "p34_string_num_match",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "String.num",
+    "String.num_int64 and num_uint64",
+    "String.num_scientific",
+    "String.match and matchn",
+    "String.bigrams",
+    "String.dedent and indent",
+    "String.humanize_size",
+    "String.is_subsequence_of(n)",
+    "String.similarity"
+  ]
+}

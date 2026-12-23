@@ -77,6 +77,7 @@
 | String | `hash`、`to_ascii_buffer`、`to_utf16_buffer`、`to_utf32_buffer`、`hex_to_int`、`bin_to_int`、`is_valid_hex_number` | 支持 | `p21_string_encoding` |
 | String | `to_camel_case`、`to_pascal_case`、`to_snake_case`、`to_kebab_case`、`capitalize`、`is_valid_int`、`is_valid_float`、`to_wchar_buffer` | 支持 | `p23_string_case` |
 | String | `c_escape`、`c_unescape`、`json_escape`、`xml_escape`、`xml_unescape`、`strip_escapes`、`containsn`、`findn`、`replacen`、`rsplit`（返回 `PackedStringArray`）、`get_slicec`、`erase`、`insert`、`remove_char`、`remove_chars`、`replace_char`、`replace_chars`、`unicode_at`、静态 `String.chr` | 支持 | `p33_string_extra` |
+| String | 静态 `String.num`、`String.num_int64`、`String.num_uint64`、`String.num_scientific`、`String.humanize_size`；实例 `match`、`matchn`、`bigrams`、`dedent`、`indent`、`is_subsequence_of`、`is_subsequence_ofn`、`similarity` | 支持 | `p34_string_num_match` |
 | Array | `append`、`size`、`clear`、`has`、`front`、`back`、`erase`、`sort`、`pop_back` | 支持 | `p3_array_methods` |
 | Array | `push_front`、`pop_front`、`insert`、`remove_at`、`fill`、`resize`、`count`、`rfind`、`slice`、`duplicate`、`append_array`、`is_empty`、`min`、`max` | 支持 | `p12_array_basic` |
 | Array | `all`、`any`、`filter`、`map`、`reduce` | 支持 | `p12_array_callable` |
@@ -220,6 +221,8 @@
 | `hex_to_int` / `bin_to_int` 超出安全整数 | 运行时 `RangeError` | 标准库契约测试 |
 | String 大小写/校验/宽字符方法带参数 | `UnsupportedError` | vitest P23 用例 |
 | String 转义/查找/编辑方法参数错误、`String.chr` 参数错误/未知静态方法 | `UnsupportedError` | vitest P33 用例 |
+| String 数字/匹配/缩进/相似度方法参数错误、`String.num*`/`humanize_size` 参数错误 | `UnsupportedError` | vitest P34 用例 |
+| `num_int64`/`num_uint64` 非法 base | 运行时 `RangeError`（Godot 记录错误返回空串） | 标准库契约 |
 | `String.chr(0)`、`replace_char(s)` NUL 目标 | 返回 `U+FFFD` / 原串且不打印 Godot 错误日志 | `docs/P33-REPORT.md` 第 6 节 |
 | `unicode_at` 越界、`erase` 负参数 | 运行时 `RangeError`（Godot 记录 `ERROR`） | 标准库契约 |
 | 非 ASCII 大小写映射与 `to_wchar_buffer` 平台差异 | JS Unicode 大小写映射；宽字符固定 UTF-16 小端（Windows 与 Godot 一致） | `docs/P23-REPORT.md` 第 6 节 |
@@ -263,5 +266,5 @@
 | Node | `pnpm gds2js run <input.gd> --host node` | `tools/forms-check.ts` node 列 |
 | Web bundle | `pnpm gds2js export <input.gd> --format web` | `tools/forms-check.ts` web 列、导出目录 `index.html` |
 | Native scriptc | `pnpm gds2js export <input.gd> --format native` | `tools/forms-check.ts` native 列、`coverage.txt` / `build.txt` |
-| 三形态逐字节一致 | `pnpm forms:check` | 97/97 |
-| dynamic layer / dynamic slots | `pnpm ledger:generate` | `docs/DYNAMIC-LEDGER.md`：97 条用例，dynamic tier 526，blocker 0 |
+| 三形态逐字节一致 | `pnpm forms:check` | 98/98 |
+| dynamic layer / dynamic slots | `pnpm ledger:generate` | `docs/DYNAMIC-LEDGER.md`：98 条用例，dynamic tier 530，blocker 0 |

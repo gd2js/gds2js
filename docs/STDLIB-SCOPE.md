@@ -30,7 +30,7 @@ gd2js 不是 Godot 引擎的替代运行时。只纳入满足下列条件的能�
 
 ## 3. 当前已支持面
 
-当前白名单见 `docs/SUPPORTED.md`，共 97 条 golden。已经覆盖：
+当前白名单见 `docs/SUPPORTED.md`，共 98 条 golden。已经覆盖：
 
 - 基础语法、类型、容器、类、enum、lambda、跨文件静态依赖
 - 全局函数：`print` / `assert` / `range` / `str` / `int` / `float` / `typeof`
@@ -59,6 +59,7 @@ gd2js 不是 Godot 引擎的替代运行时。只纳入满足下列条件的能�
 - P31a（P31 完成）：`Quaternion.get_euler(order)`（6 种欧拉序）与全局 `EULER_ORDER_*` 常量
 - P32a（P32 完成）：`Quaternion.spherical_cubic_interpolate` / `spherical_cubic_interpolate_in_time`
 - P33a（P33 完成）：String 转义（`c_escape`/`c_unescape`/`json_escape`/`xml_escape`/`xml_unescape`/`strip_escapes`）、大小写无关查找替换（`containsn`/`findn`/`replacen`）、`rsplit`/`get_slicec`、字符编辑（`erase`/`insert`/`remove_char(s)`/`replace_char(s)`）、`String.chr` 与 `unicode_at`
+- P34a（P34 完成）：`String.num`/`num_int64`/`num_uint64`/`num_scientific`/`humanize_size`、`match`/`matchn`、`bigrams`/`dedent`/`indent`、`is_subsequence_of(n)`、`similarity`
 
 ## 4. Tier 0：优先候选
 
@@ -116,7 +117,7 @@ Godot 4.6.3 `String.xml` 有 116 个方法。优先纳入不依赖区域设置�
 | 转换 | `to_int`、`to_float` |
 | 结构 | `is_empty`、`reverse` |
 
-**状态**：上表候选已在 P11 全部纳入；`split_floats`（返回 `PackedFloat64Array`）与 `join`（接受 `PackedStringArray`）在 P15 纳入；同类已纳入的还有 `hex_decode`、`to_utf8_buffer`、`uri_encode`、`uri_decode`（P15）与 `md5_*` / `sha1_*` / `sha256_*`（P19）。未纳入：`to_multibyte_char_buffer`、`path_*` / `get_file` / `get_base_dir`、区域敏感比较与 `is_valid_identifier` / `is_valid_unicode_identifier` 等。`format` 在 P20 纳入；`String.hash()`、`to_ascii_buffer` / `to_utf16_buffer` / `to_utf32_buffer`、`hex_to_int` / `bin_to_int` / `is_valid_hex_number` 在 P21 纳入；大小写转换、`is_valid_int` / `is_valid_float`、`to_wchar_buffer` 在 P23 纳入（差异见 P21/P23 报告）；转义族、`containsn`/`findn`/`replacen`、`rsplit`/`get_slicec`、`erase`/`insert`/`remove_*`/`replace_*`、`String.chr` 与 `unicode_at` 在 P33 纳入（差异见 P33 报告）。
+**状态**：上表候选已在 P11 全部纳入；`split_floats`（返回 `PackedFloat64Array`）与 `join`（接受 `PackedStringArray`）在 P15 纳入；同类已纳入的还有 `hex_decode`、`to_utf8_buffer`、`uri_encode`、`uri_decode`（P15）与 `md5_*` / `sha1_*` / `sha256_*`（P19）。未纳入：`to_multibyte_char_buffer`、`path_*` / `get_file` / `get_base_dir`、区域敏感比较与 `is_valid_identifier` / `is_valid_unicode_identifier` 等。`format` 在 P20 纳入；`String.hash()`、`to_ascii_buffer` / `to_utf16_buffer` / `to_utf32_buffer`、`hex_to_int` / `bin_to_int` / `is_valid_hex_number` 在 P21 纳入；大小写转换、`is_valid_int` / `is_valid_float`、`to_wchar_buffer` 在 P23 纳入（差异见 P21/P23 报告）；转义族、`containsn`/`findn`/`replacen`、`rsplit`/`get_slicec`、`erase`/`insert`/`remove_*`/`replace_*`、`String.chr` 与 `unicode_at` 在 P33 纳入（差异见 P33 报告）；数字格式化、通配匹配、`bigrams`/`dedent`/`indent`、`humanize_size`、子序列与相似度在 P34 纳入（差异见 P34 报告）。
 
 延后评估：
 
@@ -218,6 +219,7 @@ Godot 4.6.3 `String.xml` 有 116 个方法。优先纳入不依赖区域设置�
 | P31 | `Quaternion.get_euler` 与 `EULER_ORDER_*` 常量 | 6 种欧拉序与奇异分支 golden；越界 `UnsupportedError` |
 | P32 | `Quaternion` 球面三次插值（`spherical_cubic_interpolate*`） | 相位对齐/Expmap/时间参数 golden；越界 `UnsupportedError` |
 | P33 | String 转义、查找替换与字符编辑补充 | 转义/实体/大小写无关查找/编辑 golden；越界 `UnsupportedError` |
+| P34 | String 数字格式化、通配匹配与文本辅助 | 数字格式/匹配/缩进/相似度 golden；越界 `UnsupportedError` |
 
 P10–P19 已全部完成（报告见 `docs/P10-REPORT.md` 至 `docs/P19-REPORT.md`）。每阶段都必须同步更新 `docs/SUPPORTED.md`、`docs/DYNAMIC-LEDGER.md` 与阶段报告；`docs/ROADMAP.md` 记录各提交与完成状态。
 
@@ -235,9 +237,9 @@ P10–P19 已全部完成（报告见 `docs/P10-REPORT.md` 至 `docs/P19-REPORT.
 
 任一项不满足，就不纳入；先抛 `UnsupportedError`。
 
-## 10. P10–P33 具体 API 清单
+## 10. P10–P34 具体 API 清单
 
-以下清单**不包含** `docs/SUPPORTED.md` 已列入的 API；签名以 Godot 4.6.3 内置类参考为准。每组都要先落 golden，再实现。P10–P33 均已全部完成，实际支持面、越界拒绝与差异台账以 `docs/SUPPORTED.md` 及各阶段报告为准。
+以下清单**不包含** `docs/SUPPORTED.md` 已列入的 API；签名以 Godot 4.6.3 内置类参考为准。每组都要先落 golden，再实现。P10–P34 均已全部完成，实际支持面、越界拒绝与差异台账以 `docs/SUPPORTED.md` 及各阶段报告为准。
 
 ### P10：标量数学、常量与随机补充
 
@@ -469,3 +471,11 @@ P32 退出：样条权重与时间参数版本、翻转分支逐字节 golden；
 | P33a（已完成） | `c_escape`、`c_unescape`、`json_escape`、`xml_escape`、`xml_unescape`、`strip_escapes`、`containsn`、`findn`、`replacen`、`rsplit`、`get_slicec`、`erase`、`insert`、`remove_char`、`remove_chars`、`replace_char`、`replace_chars`、`unicode_at`、静态 `String.chr` | `p33_string_extra` | `rsplit` 返回 `PackedStringArray`；XML 数值/命名实体解析与 Godot 一致；`String.chr(0)` 返回 `U+FFFD` 不打印日志、范围/负参数抛 `RangeError`（见 P33 报告） |
 
 P33 退出：转义/实体/查找替换/编辑/字符码点逐字节 golden；三适配器一致；越界参数 `UnsupportedError`。P33 报告见 `docs/P33-REPORT.md`。
+
+### P34：String 数字格式化、通配匹配与文本辅助
+
+| 批次 | API | Golden 用例 | 依赖 / 备注 |
+| --- | --- | --- | --- |
+| P34a（已完成） | 静态 `String.num`、`String.num_int64`、`String.num_uint64`、`String.num_scientific`、`String.humanize_size`；实例 `match`、`matchn`、`bigrams`、`dedent`、`indent`、`is_subsequence_of`、`is_subsequence_ofn`、`similarity` | `p34_string_num_match` | `num` 用 JS `toFixed` 模拟 `%.*lf`（decimals 夹 32）；`num_scientific` 用 grisu2 最短表示；`match` 的 `?` 不匹配 `.`、空 pattern/串返回 false；`bigrams` 返回 `PackedStringArray`；`humanize_size` 1024 进制 + 小数位数规则（见 P34 报告） |
+
+P34 退出：数字格式、匹配、缩进、大小单位、子序列/相似度逐字节 golden；三适配器一致；越界参数 `UnsupportedError`。P34 报告见 `docs/P34-REPORT.md`。

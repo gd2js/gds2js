@@ -2392,6 +2392,34 @@ class LowerContext {
             throw new UnsupportedError("String.unicode_at expects one int index", span);
           }
           return { type: "int", container: NO_CONTAINER };
+        case "match":
+        case "matchn":
+          if (args.length !== 1 || args[0]?.type !== "string") {
+            throw new UnsupportedError(`String.${method} expects one String pattern`, span);
+          }
+          return { type: "bool", container: NO_CONTAINER };
+        case "bigrams":
+          if (args.length !== 0) throw new UnsupportedError("String.bigrams takes no arguments", span);
+          return { type: "packed", container: packedContainer("string") };
+        case "dedent":
+          if (args.length !== 0) throw new UnsupportedError("String.dedent takes no arguments", span);
+          return { type: "string", container: NO_CONTAINER };
+        case "indent":
+          if (args.length !== 1 || args[0]?.type !== "string") {
+            throw new UnsupportedError("String.indent expects one String prefix", span);
+          }
+          return { type: "string", container: NO_CONTAINER };
+        case "is_subsequence_of":
+        case "is_subsequence_ofn":
+          if (args.length !== 1 || args[0]?.type !== "string") {
+            throw new UnsupportedError(`String.${method} expects one String argument`, span);
+          }
+          return { type: "bool", container: NO_CONTAINER };
+        case "similarity":
+          if (args.length !== 1 || args[0]?.type !== "string") {
+            throw new UnsupportedError("String.similarity expects one String argument", span);
+          }
+          return { type: "float", container: NO_CONTAINER };
         default:
           throw new UnsupportedError(`String method '${method}' is outside P3/P11/P15`, span);
       }
@@ -3846,15 +3874,48 @@ class LowerContext {
           };
         }
         if (expression.object.kind === "identifier" && expression.object.name === "String") {
-          if (expression.method !== "chr") {
-            throw new UnsupportedError(`String.${expression.method} is outside P33`, expression.span);
-          }
-          if (args.length !== 1 || args[0]?.type !== "int") {
-            throw new UnsupportedError("String.chr expects one int code point", expression.span);
+          const staticMethod = expression.method;
+          if (staticMethod === "chr") {
+            if (args.length !== 1 || args[0]?.type !== "int") {
+              throw new UnsupportedError("String.chr expects one int code point", expression.span);
+            }
+          } else if (staticMethod === "num") {
+            if (
+              args.length < 1 ||
+              args.length > 2 ||
+              args[0] === undefined ||
+              !isNumeric(args[0].type) ||
+              (args[1] !== undefined && args[1].type !== "int")
+            ) {
+              throw new UnsupportedError("String.num expects a number and an optional int decimals", expression.span);
+            }
+          } else if (staticMethod === "num_int64" || staticMethod === "num_uint64") {
+            if (
+              args.length < 1 ||
+              args.length > 3 ||
+              args[0]?.type !== "int" ||
+              (args[1] !== undefined && args[1].type !== "int") ||
+              (args[2] !== undefined && args[2].type !== "bool")
+            ) {
+              throw new UnsupportedError(
+                `String.${staticMethod} expects an int, an optional int base and an optional bool`,
+                expression.span,
+              );
+            }
+          } else if (staticMethod === "num_scientific") {
+            if (args.length !== 1 || args[0] === undefined || !isNumeric(args[0].type)) {
+              throw new UnsupportedError("String.num_scientific expects one number", expression.span);
+            }
+          } else if (staticMethod === "humanize_size") {
+            if (args.length !== 1 || args[0]?.type !== "int") {
+              throw new UnsupportedError("String.humanize_size expects one int", expression.span);
+            }
+          } else {
+            throw new UnsupportedError(`String.${staticMethod} is outside P33/P34`, expression.span);
           }
           return {
             kind: "call",
-            callee: "String.chr",
+            callee: `String.${staticMethod}`,
             args,
             builtin: true,
             type: "string",

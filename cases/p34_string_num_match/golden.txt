@@ -1,0 +1,12 @@
+num:3.14|2.0|0.3333|123|12.987654321|0.000123456789|3|4
+num2:100.0|-2.5|1|1.0|1.0
+numi:255|ff|FF|-11111111|0|21i3v9
+numu:ff|0|42
+numsci:2|0.1|1e+20|1e-07|0|-2.5|0.3333333333333333|inf|-inf|nan
+match:true|true|false|false|true|false|false|false
+bigrams:["ab", "bc", "cd"]|[]|[]
+dedent:a\n  b\nc\n|a\nb
+indent:> a\n\n> b\n
+human:0 B|1023 B|1024 B|1.00 KiB|1024 KiB|1.50 KiB
+subseq:true|true|false|true
+similarity:0.25|1.0|1.0|0.0

@@ -394,6 +394,30 @@ describe("unsupported inputs", () => {
     ["String.chr missing arg", "print(String.chr())\n"],
     ["String.chr non-int", "print(String.chr(\"a\"))\n"],
     ["String unknown static method", "print(String.chr(65), String.from_nope())\n"],
+    ["String.num missing arg", "print(String.num())\n"],
+    ["String.num non-numeric", "print(String.num(\"x\"))\n"],
+    ["String.num non-int decimals", "print(String.num(1.0, \"x\"))\n"],
+    ["String.num too many args", "print(String.num(1.0, 2, 3))\n"],
+    ["String.num_int64 missing arg", "print(String.num_int64())\n"],
+    ["String.num_int64 non-int", "print(String.num_int64(1.0))\n"],
+    ["String.num_int64 non-int base", "print(String.num_int64(1, \"x\"))\n"],
+    ["String.num_int64 non-bool capitalize", "print(String.num_int64(1, 10, 1))\n"],
+    ["String.num_uint64 non-int", "print(String.num_uint64(\"x\"))\n"],
+    ["String.num_scientific missing arg", "print(String.num_scientific())\n"],
+    ["String.num_scientific non-numeric", "print(String.num_scientific(\"x\"))\n"],
+    ["String.humanize_size missing arg", "print(String.humanize_size())\n"],
+    ["String.humanize_size non-int", "print(String.humanize_size(1.0))\n"],
+    ["String.match missing arg", "print(\"a\".match())\n"],
+    ["String.match non-string", "print(\"a\".match(1))\n"],
+    ["String.matchn non-string", "print(\"a\".matchn(1))\n"],
+    ["String.bigrams with arg", "print(\"a\".bigrams(1))\n"],
+    ["String.dedent with arg", "print(\"a\".dedent(1))\n"],
+    ["String.indent missing arg", "print(\"a\".indent())\n"],
+    ["String.indent non-string", "print(\"a\".indent(1))\n"],
+    ["String.is_subsequence_of missing arg", "print(\"a\".is_subsequence_of())\n"],
+    ["String.is_subsequence_of non-string", "print(\"a\".is_subsequence_of(1))\n"],
+    ["String.similarity missing arg", "print(\"a\".similarity())\n"],
+    ["String.similarity non-string", "print(\"a\".similarity(1))\n"],
     ["Vector2 unknown static method", "print(Vector2.from_angle(0.5), Vector2.from_other(0.5))\n"],
     ["Vector2 mixed with Vector2i", "var v := Vector2(1.0, 2.0)\nvar i := Vector2i(1, 2)\nprint(v + i)\n"],
     ["Vector2 scalar addition", "var v := Vector2(1.0, 2.0)\nprint(v + 1.0)\n"],
@@ -1131,6 +1155,28 @@ describe("P33 string extra slices", () => {
     expect(source).toContain('gdStringReplaceChars(s, "ab", 99)');
     expect(source).toContain("gdStringUnicodeAt(s, 0)");
     expect(source).toContain("gdStringChr(65)");
+  });
+});
+
+describe("P34 string numeric and match slices", () => {
+  it("compiles String static numeric helpers and match helpers", () => {
+    const source = compileGd(
+      'var s := "abc"\nprint(String.num(3.14, 2), String.num(2.0), String.num_int64(255, 16, false), String.num_uint64(42, 10, true), String.num_scientific(0.1), String.humanize_size(1025))\nprint(s.match("a*"), s.matchn("A*"), s.bigrams(), s.dedent(), s.indent("> "), s.is_subsequence_of("abc"), s.is_subsequence_ofn("ABC"), s.similarity("abd"))\n',
+    );
+    expect(source).toContain("gdStringNum(3.14, 2)");
+    expect(source).toContain("gdStringNum(2.0, -1)");
+    expect(source).toContain("gdStringNumInt64(255, 16, false)");
+    expect(source).toContain("gdStringNumUint64(42, 10, true)");
+    expect(source).toContain("gdStringNumScientific(0.1)");
+    expect(source).toContain("gdStringHumanizeSize(1025)");
+    expect(source).toContain('gdStringMatch(s, "a*", true)');
+    expect(source).toContain('gdStringMatch(s, "A*", false)');
+    expect(source).toContain("new GdPackedStringArray(gdStringBigrams(s))");
+    expect(source).toContain("gdStringDedent(s)");
+    expect(source).toContain('gdStringIndent(s, "> ")');
+    expect(source).toContain('gdStringIsSubsequenceOf(s, "abc", false)');
+    expect(source).toContain('gdStringIsSubsequenceOf(s, "ABC", true)');
+    expect(source).toContain('gdStringSimilarity(s, "abd")');
   });
 });
 

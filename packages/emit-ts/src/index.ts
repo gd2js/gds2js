@@ -783,6 +783,39 @@ function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call" }>): s
       }
       return `gdStringChr(${emitExpression(code)})`;
     }
+    case "String.num": {
+      const numberValue = args[0];
+      if (numberValue === undefined) {
+        throw new UnsupportedError("String.num is missing its number", expression.span);
+      }
+      const decimals = args[1];
+      return `gdStringNum(${emitExpression(numberValue)}, ${decimals === undefined ? "-1" : emitExpression(decimals)})`;
+    }
+    case "String.num_int64":
+    case "String.num_uint64": {
+      const numberValue = args[0];
+      if (numberValue === undefined) {
+        throw new UnsupportedError(`${expression.callee} is missing its number`, expression.span);
+      }
+      const base = args[1];
+      const capitalize = args[2];
+      const helper = expression.callee === "String.num_int64" ? "gdStringNumInt64" : "gdStringNumUint64";
+      return `${helper}(${emitExpression(numberValue)}, ${base === undefined ? "10" : emitExpression(base)}, ${capitalize === undefined ? "false" : emitExpression(capitalize)})`;
+    }
+    case "String.num_scientific": {
+      const numberValue = args[0];
+      if (numberValue === undefined) {
+        throw new UnsupportedError("String.num_scientific is missing its number", expression.span);
+      }
+      return `gdStringNumScientific(${emitExpression(numberValue)})`;
+    }
+    case "String.humanize_size": {
+      const size = args[0];
+      if (size === undefined) {
+        throw new UnsupportedError("String.humanize_size is missing its size", expression.span);
+      }
+      return `gdStringHumanizeSize(${emitExpression(size)})`;
+    }
     case "Vector2.from_angle": {
       const angle = args[0];
       if (angle === undefined) {
@@ -1245,6 +1278,22 @@ function emitMemberCall(expression: Extract<IrExpression, { kind: "memberCall" }
         return `gdStringReplaceChars(${object}, ${first}, ${args[1]})`;
       case "unicode_at":
         return `gdStringUnicodeAt(${object}, ${first})`;
+      case "match":
+        return `gdStringMatch(${object}, ${first}, true)`;
+      case "matchn":
+        return `gdStringMatch(${object}, ${first}, false)`;
+      case "bigrams":
+        return `new GdPackedStringArray(gdStringBigrams(${object}))`;
+      case "dedent":
+        return `gdStringDedent(${object})`;
+      case "indent":
+        return `gdStringIndent(${object}, ${first})`;
+      case "is_subsequence_of":
+        return `gdStringIsSubsequenceOf(${object}, ${first}, false)`;
+      case "is_subsequence_ofn":
+        return `gdStringIsSubsequenceOf(${object}, ${first}, true)`;
+      case "similarity":
+        return `gdStringSimilarity(${object}, ${first})`;
       case "to_camel_case":
         return `gdStringToCamelCase(${object})`;
       case "to_pascal_case":
@@ -2040,6 +2089,21 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
           case "String.chr":
             sets.runtimeValues.add("gdStringChr");
             break;
+          case "String.num":
+            sets.runtimeValues.add("gdStringNum");
+            break;
+          case "String.num_int64":
+            sets.runtimeValues.add("gdStringNumInt64");
+            break;
+          case "String.num_uint64":
+            sets.runtimeValues.add("gdStringNumUint64");
+            break;
+          case "String.num_scientific":
+            sets.runtimeValues.add("gdStringNumScientific");
+            break;
+          case "String.humanize_size":
+            sets.runtimeValues.add("gdStringHumanizeSize");
+            break;
           case "Vector2.from_angle":
             sets.containerValues.add("gdVector2FromAngle");
             break;
@@ -2177,11 +2241,19 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
           replace_char: "gdStringReplaceChar",
           replace_chars: "gdStringReplaceChars",
           unicode_at: "gdStringUnicodeAt",
+          match: "gdStringMatch",
+          matchn: "gdStringMatch",
+          bigrams: "gdStringBigrams",
+          dedent: "gdStringDedent",
+          indent: "gdStringIndent",
+          is_subsequence_of: "gdStringIsSubsequenceOf",
+          is_subsequence_ofn: "gdStringIsSubsequenceOf",
+          similarity: "gdStringSimilarity",
         };
         const helper = helpers[expression.method];
         if (helper !== undefined) sets.runtimeValues.add(helper);
         if (expression.method === "format") sets.containerValues.add("gdStringFormat");
-        if (expression.method === "rsplit") sets.containerValues.add("GdPackedStringArray");
+        if (expression.method === "rsplit" || expression.method === "bigrams") sets.containerValues.add("GdPackedStringArray");
         if (expression.method === "split") sets.containerValues.add("GdArray");
         if (expression.method === "split_floats") sets.containerValues.add("GdPackedFloat64Array");
         if (

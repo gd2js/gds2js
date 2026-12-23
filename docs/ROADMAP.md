@@ -48,6 +48,7 @@
 | P31 | `Quaternion.get_euler` 与 `EULER_ORDER_*` 常量 | 6 种欧拉序与奇异分支 | 欧拉角 golden；越界 `UnsupportedError` |
 | P32 | `Quaternion` 球面三次插值 | `spherical_cubic_interpolate` / `_in_time` | 样条与时间参数 golden；越界 `UnsupportedError` |
 | P33 | String 转义、查找替换与字符编辑补充 | 转义/实体/大小写无关查找/`rsplit`/编辑/`String.chr` | 逐字节 golden；越界 `UnsupportedError` |
+| P34 | String 数字格式化、通配匹配与文本辅助 | `num*`/`match(n)`/`bigrams`/`dedent`/`indent`/`humanize_size`/`similarity` | 逐字节 golden；越界 `UnsupportedError` |
 
 ## 2. 各阶段任务
 
@@ -192,10 +193,11 @@ P0–P6 全部完成并逐阶段过门：
 | P31 | `9e48b94`（主仓）/ `abf4fdf`（标准库） | `docs/P31-REPORT.md` |
 | P32 | `77a4bb0`（主仓）/ `2f72643`（标准库） | `docs/P32-REPORT.md` |
 | P33 | `06db4d1`（主仓）/ `14d9ea1`（标准库） | `docs/P33-REPORT.md` |
+| P34 | `PENDING`（主仓）/ `PENDING`（标准库） | `docs/P34-REPORT.md` |
 
 P0–P6 完成时读数：35/35 golden 逐字节通过，47/47 测试通过，Node / web bundle / native 三形态逐字节一致 35/35，`tsc --strict` 与 `scriptc coverage --fail-on=blockers` 均为 exit 0。
 
-当前读数（P0–P33 全部完成）：97/97 golden 逐字节通过，436/436 主仓测试通过，95/95 标准库测试通过，三形态一致 97/97，`pnpm verify` 报阶段 P33，dynamic ledger 97 行 / dynamic tier 526 / blocker 0。白名单证据见 `docs/SUPPORTED.md`，dynamic layer / dynamic slots 逐项台账见 `docs/DYNAMIC-LEDGER.md`。
+当前读数（P0–P34 全部完成）：98/98 golden 逐字节通过，461/461 主仓测试通过，96/96 标准库测试通过，三形态一致 98/98，`pnpm verify` 报阶段 P34，dynamic ledger 98 行 / dynamic tier 530 / blocker 0。白名单证据见 `docs/SUPPORTED.md`，dynamic layer / dynamic slots 逐项台账见 `docs/DYNAMIC-LEDGER.md`。
 
 ## 8. P7 扩展：确定性数值内建函数
 
@@ -504,6 +506,16 @@ P32 报告见 `docs/P32-REPORT.md`。**P0–P32 全部阶段完成**；`Quaterni
 
 P33 报告见 `docs/P33-REPORT.md`。**P0–P33 全部阶段完成**；后续候选（`Vector3.outer`、`rand_from_seed`、`JSON.get_error_*`、`to_multibyte_char_buffer`（平台相关）、数学值/Packed 的 Variant 文本与二进制形式、`hash(Variant)`、String `is_valid_identifier`/`num*`/`match`/路径方法等）仍登记在 `docs/STDLIB-SCOPE.md`。
 
-## 35. 后续标准库范围
+## 35. P34 String 数字格式化、通配匹配与文本辅助（完成）
 
-Godot 标准库候选面、Tier 分层、准入检查单与 P10–P33 清单见 `docs/STDLIB-SCOPE.md`；其中 P10–P33 已全部完成。原则是先纯函数/纯值，再字符串与容器扩展，再宿主 API 扩展；引擎相关 API 继续永久拒绝。
+按 `docs/STDLIB-SCOPE.md` 第 10 节的 P34 清单推进，全部完成：
+
+| 批次 | 内容 | 状态 | golden |
+| --- | --- | --- | --- |
+| P34a | `String.num`/`num_int64`/`num_uint64`/`num_scientific`/`humanize_size`、`match`/`matchn`、`bigrams`/`dedent`/`indent`、`is_subsequence_of(n)`、`similarity` | 完成 | `p34_string_num_match` |
+
+P34 报告见 `docs/P34-REPORT.md`。**P0–P34 全部阶段完成**；后续候选（`Vector3.outer`、`rand_from_seed`、`JSON.get_error_*`、`to_multibyte_char_buffer`（平台相关）、数学值/Packed 的 Variant 文本与二进制形式、`hash(Variant)`、String `is_valid_identifier`/路径方法等）仍登记在 `docs/STDLIB-SCOPE.md`。
+
+## 36. 后续标准库范围
+
+Godot 标准库候选面、Tier 分层、准入检查单与 P10–P34 清单见 `docs/STDLIB-SCOPE.md`；其中 P10–P34 已全部完成。原则是先纯函数/纯值，再字符串与容器扩展，再宿主 API 扩展；引擎相关 API 继续永久拒绝。
