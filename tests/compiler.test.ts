@@ -361,7 +361,8 @@ describe("unsupported inputs", () => {
     ["bytes_to_var wrong packed arg", "print(bytes_to_var(PackedInt32Array([1])))\n"],
     ["hash missing arg", "print(hash())\n"],
     ["hash too many args", "print(hash(1, 2))\n"],
-    ["hash variant arg rejected", "print(hash(JSON.parse_string(\"1\")))\n"],
+    ["hash missing arg", "print(hash())\n"],
+    ["hash too many args", "print(hash(1, 2))\n"],
     ["Quaternion.get_euler non-int", "var q := Quaternion()\nprint(q.get_euler(\"x\"))\n"],
     ["Quaternion.get_euler float", "var q := Quaternion()\nprint(q.get_euler(1.5))\n"],
     ["Quaternion.get_euler too many args", "var q := Quaternion()\nprint(q.get_euler(1, 2))\n"],
@@ -1272,6 +1273,18 @@ describe("P37 color slices", () => {
     expect(source).toContain("c.toArgb64()");
     expect(source).toContain("c.toAbgr64()");
     expect(source).toContain("c.isEqualApprox(c)");
+  });
+});
+
+describe("P38 hash variant slices", () => {
+  it("compiles hash on Variant values", () => {
+    const source = compileGd(
+      'print(hash(JSON.parse_string("[1]")), hash(bytes_to_var(PackedByteArray([1, 2]))), hash(str_to_var("1")))\n',
+    );
+    expect(source).toContain('gdHashValue(gdJsonParse("[1]"), "Variant")');
+    expect(source).toContain("gdHashValue(gdBytesToVar(");
+    expect(source).toContain(', "Variant")');
+    expect(source).toContain('gdHashValue(gdStrToVar("1"), "Variant")');
   });
 });
 

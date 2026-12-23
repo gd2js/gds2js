@@ -246,7 +246,9 @@
 | `var_to_bytes` 数学值/Packed 参数、参数个数错误、`bytes_to_var` 非 byte Packed 参数 | `UnsupportedError` | vitest P29 用例 |
 | `bytes_to_var` 非法/过短字节输入、非支持类型 | 返回 `null`（Godot 记录 `ERROR` 日志） | `docs/P29-REPORT.md` 第 6 节 |
 | `bytes_to_var` 超出安全整数范围 | 运行时 `RangeError` | 标准库契约 |
-| `hash` 参数个数错误、`Variant` 参数（如 `hash(JSON.parse_string(...))`） | `UnsupportedError` | vitest P30 用例、`docs/P30-REPORT.md` 第 6 节 |
+| `hash` 参数个数错误 | `UnsupportedError` | vitest P30/P38 用例 |
+| `hash(Variant)`（JSON/bytes/str 返回的 Variant，含嵌套 Array/Dictionary） | 支持 | `p38_hash_variant` |
+| Variant 裸数字兜底哈希（整数→int、非整数→float） | 正常解析路径均保留 Variant 包装；兜底仅限混合容器 | `docs/P38-REPORT.md` 第 6 节 |
 | Plane/Quaternion 未知常量、`Quaternion.from_euler` 参数错误、`log`/`exp` 带参、`slerpni` 参数类型错误 | `UnsupportedError` | vitest P25 用例 |
 | `Quaternion.get_euler` 非 int/参数过多、未知 `EULER_ORDER_*` 常量 | `UnsupportedError` | vitest P31 用例 |
 | 非归一化四元数/非法 order 的 `get_euler` | 按矩阵公式计算并返回 `(0,0,0)`（不打印 Godot `MATH_CHECKS` 日志） | `docs/P31-REPORT.md` 第 6 节 |
@@ -275,5 +277,5 @@
 | Node | `pnpm gds2js run <input.gd> --host node` | `tools/forms-check.ts` node 列 |
 | Web bundle | `pnpm gds2js export <input.gd> --format web` | `tools/forms-check.ts` web 列、导出目录 `index.html` |
 | Native scriptc | `pnpm gds2js export <input.gd> --format native` | `tools/forms-check.ts` native 列、`coverage.txt` / `build.txt` |
-| 三形态逐字节一致 | `pnpm forms:check` | 101/101 |
-| dynamic layer / dynamic slots | `pnpm ledger:generate` | `docs/DYNAMIC-LEDGER.md`：101 条用例，dynamic tier 542，blocker 0 |
+| 三形态逐字节一致 | `pnpm forms:check` | 102/102 |
+| dynamic layer / dynamic slots | `pnpm ledger:generate` | `docs/DYNAMIC-LEDGER.md`：102 条用例，dynamic tier 557，blocker 0 |

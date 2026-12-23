@@ -1,0 +1,8 @@
+print(hash(JSON.parse_string("null")), "|", hash(JSON.parse_string("true")), "|", hash(JSON.parse_string("12")), "|", hash(JSON.parse_string("1.5")), "|", hash(JSON.parse_string("\"hi\"")))
+print(hash(JSON.parse_string("[1,2,3]")), "|", hash(JSON.parse_string("{\"a\":1,\"b\":[true,null]}")), "|", hash(JSON.parse_string("{\"x\":1.25}")), "|", hash(JSON.parse_string("[]")), "|", hash(JSON.parse_string("{}")))
+print(hash(bytes_to_var(var_to_bytes(42))), "|", hash(bytes_to_var(var_to_bytes(2.5))), "|", hash(bytes_to_var(var_to_bytes("hello"))), "|", hash(bytes_to_var(var_to_bytes([1, 2]))), "|", hash(bytes_to_var(var_to_bytes({"a": 1}))))
+print(hash(str_to_var("[1, true, \"x\"]")), "|", hash(str_to_var("{\"a\": 1, \"b\": 2.5}")))
+var v: Variant = JSON.parse_string("{\"k\": [1, 2]}")
+print(hash(v))
+var w: Variant = bytes_to_var(var_to_bytes([3, 4, 5]))
+print(hash(w))

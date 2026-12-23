@@ -610,10 +610,11 @@ function checkExpression(expression: IrExpression, program: IrProgram): void {
                 argument.type === "math" ||
                 argument.type === "array" ||
                 argument.type === "dict" ||
-                argument.type === "packed");
+                argument.type === "packed" ||
+                argument.type === "variant");
             if (expression.args.length !== 1 || !supported) {
               throw new UnsupportedError(
-                "hash supports one int, float, String, bool, null, math, Array, Dictionary or Packed argument",
+                "hash supports one int, float, String, bool, null, math, Array, Dictionary, Packed or Variant argument",
                 expression.span,
               );
             }

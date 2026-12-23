@@ -306,8 +306,10 @@ function hashKindSpec(expression: IrExpression, span: IrExpression["span"]): str
       return `array:${gdVarKindName(expression.container.elementType, span)}`;
     case "dict":
       return `dict:${gdVarKindName(expression.container.keyType, span)}:${gdVarKindName(expression.container.valueType, span)}`;
+    case "variant":
+      return "Variant";
     default:
-      throw new UnsupportedError("hash supports primitives, math values, Arrays, Dictionaries and Packed arrays", span);
+      throw new UnsupportedError("hash supports primitives, math values, Arrays, Dictionaries, Packed arrays and Variants", span);
   }
 }
 

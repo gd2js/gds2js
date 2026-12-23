@@ -1532,9 +1532,10 @@ class LowerContext {
           argument.type === "math" ||
           argument.type === "array" ||
           argument.type === "dict" ||
-          argument.type === "packed";
+          argument.type === "packed" ||
+          argument.type === "variant";
         if (!supported) {
-          throw new UnsupportedError("hash supports primitives, math values, Arrays, Dictionaries and Packed arrays", span);
+          throw new UnsupportedError("hash supports primitives, math values, Arrays, Dictionaries, Packed arrays and Variants", span);
         }
         return { type: "int", container: NO_CONTAINER };
       }

@@ -52,6 +52,7 @@
 | P35 | String 路径、文件名与校验方法 | 路径族/`validate_*`/`is_valid_*`/URI 解码 | 逐字节 golden；越界 `UnsupportedError` |
 | P36 | String 比较与 Unicode/IP 校验 | `casecmp_to`/`natural*`/`file*`/标识符/IP 校验 | 逐字节 golden；越界 `UnsupportedError` |
 | P37 | Color HSV/rgbe 与 32-64 位打包 | `from_hsv`/`from_rgbe9995`/`to_*32`/`to_*64`/`html_is_valid`/`is_equal_approx` | 逐字节 golden；越界 `UnsupportedError` |
+| P38 | `hash(Variant)` | JSON/bytes/str Variant 递归哈希 | 逐字节 golden；越界 `UnsupportedError` |
 
 ## 2. 各阶段任务
 
@@ -200,10 +201,11 @@ P0–P6 全部完成并逐阶段过门：
 | P35 | `87063f1`（主仓）/ `b85eaa6`（标准库） | `docs/P35-REPORT.md` |
 | P36 | `ac384e1`（主仓）/ `7bdf969`（标准库） | `docs/P36-REPORT.md` |
 | P37 | `ea3cda4`（主仓）/ `b8846ca`（标准库） | `docs/P37-REPORT.md` |
+| P38 | `PENDING`（主仓）/ `PENDING`（标准库） | `docs/P38-REPORT.md` |
 
 P0–P6 完成时读数：35/35 golden 逐字节通过，47/47 测试通过，Node / web bundle / native 三形态逐字节一致 35/35，`tsc --strict` 与 `scriptc coverage --fail-on=blockers` 均为 exit 0。
 
-当前读数（P0–P37 全部完成）：101/101 golden 逐字节通过，503/503 主仓测试通过，99/99 标准库测试通过，三形态一致 101/101，`pnpm verify` 报阶段 P37，dynamic ledger 101 行 / dynamic tier 542 / blocker 0。白名单证据见 `docs/SUPPORTED.md`，dynamic layer / dynamic slots 逐项台账见 `docs/DYNAMIC-LEDGER.md`。
+当前读数（P0–P38 全部完成）：102/102 golden 逐字节通过，505/505 主仓测试通过，100/100 标准库测试通过，三形态一致 102/102，`pnpm verify` 报阶段 P38，dynamic ledger 102 行 / dynamic tier 557 / blocker 0。白名单证据见 `docs/SUPPORTED.md`，dynamic layer / dynamic slots 逐项台账见 `docs/DYNAMIC-LEDGER.md`。
 
 ## 8. P7 扩展：确定性数值内建函数
 
@@ -552,6 +554,16 @@ P36 报告见 `docs/P36-REPORT.md`。**P0–P36 全部阶段完成**；String �
 
 P37 报告见 `docs/P37-REPORT.md`。**P0–P37 全部阶段完成**；`Color` 仅剩 `from_ok_hsl` 未纳入。后续候选（`Vector3.outer`、`rand_from_seed`、`JSON.get_error_*`、`to_multibyte_char_buffer`（平台相关）、数学值/Packed 的 Variant 文本与二进制形式、`hash(Variant)` 等）仍登记在 `docs/STDLIB-SCOPE.md`。
 
-## 39. 后续标准库范围
+## 39. P38 hash(Variant)（完成）
 
-Godot 标准库候选面、Tier 分层、准入检查单与 P10–P37 清单见 `docs/STDLIB-SCOPE.md`；其中 P10–P37 已全部完成。原则是先纯函数/纯值，再字符串与容器扩展，再宿主 API 扩展；引擎相关 API 继续永久拒绝。
+按 `docs/STDLIB-SCOPE.md` 第 10 节的 P38 清单推进，全部完成：
+
+| 批次 | 内容 | 状态 | golden |
+| --- | --- | --- | --- |
+| P38a | `hash(Variant)`：JSON/bytes/str 变体及其嵌套 Array/Dictionary 的递归哈希 | 完成 | `p38_hash_variant` |
+
+P38 报告见 `docs/P38-REPORT.md`。**P0–P38 全部阶段完成**；后续候选（`Vector3.outer`、`rand_from_seed`、`JSON.get_error_*`、`to_multibyte_char_buffer`（平台相关）、数学值/Packed 的 Variant 文本与二进制形式、`Color.from_ok_hsl` 等）仍登记在 `docs/STDLIB-SCOPE.md`。
+
+## 40. 后续标准库范围
+
+Godot 标准库候选面、Tier 分层、准入检查单与 P10–P38 清单见 `docs/STDLIB-SCOPE.md`；其中 P10–P38 已全部完成。原则是先纯函数/纯值，再字符串与容器扩展，再宿主 API 扩展；引擎相关 API 继续永久拒绝。

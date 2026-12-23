@@ -1,0 +1,13 @@
+{
+  "id": "p38_hash_variant",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "hash(Variant) for JSON.parse_string results",
+    "hash(Variant) for bytes_to_var results",
+    "hash(Variant) for str_to_var results",
+    "Variant array/dict/json recursive hashing"
+  ]
+}
