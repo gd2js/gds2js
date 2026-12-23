@@ -195,7 +195,7 @@ P0–P6 全部完成并逐阶段过门：
 | P32 | `77a4bb0`（主仓）/ `2f72643`（标准库） | `docs/P32-REPORT.md` |
 | P33 | `06db4d1`（主仓）/ `14d9ea1`（标准库） | `docs/P33-REPORT.md` |
 | P34 | `912206d`（主仓）/ `9b7e1bb`（标准库） | `docs/P34-REPORT.md` |
-| P35 | `PENDING`（主仓）/ `PENDING`（标准库） | `docs/P35-REPORT.md` |
+| P35 | `87063f1`（主仓）/ `b85eaa6`（标准库） | `docs/P35-REPORT.md` |
 
 P0–P6 完成时读数：35/35 golden 逐字节通过，47/47 测试通过，Node / web bundle / native 三形态逐字节一致 35/35，`tsc --strict` 与 `scriptc coverage --fail-on=blockers` 均为 exit 0。
 
