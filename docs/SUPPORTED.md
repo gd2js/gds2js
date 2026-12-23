@@ -127,6 +127,7 @@
 | Rect2i | 同 Rect2 方法集合（`intersects` 仅单参数）；`Rect2i(x, y, w, h)` 接受数值截断、`get_area` 为 int32 回绕 | 支持 | `p13_rect2i_core` |
 | Rect2i | `Rect2i()` / `Rect2i(Rect2)` / `Rect2i(Rect2i)` / `Rect2i(position, size)`、`==` / `!=`、`position`/`size`/`end` 读写与链式分量读写、`typeof`（8）、`str` / `print` | 支持 | `p13_rect2i_core` |
 | Color | `blend`、`clamp`（0/1/2 参数）、`darkened`、`get_luminance`、`inverted`、`lerp`、`lightened`、`linear_to_srgb`、`srgb_to_linear`、`to_html` | 支持 | `p13_color_core` |
+| Color | `html_is_valid`、`from_hsv`、`from_rgbe9995`、`to_rgba32`/`to_argb32`/`to_abgr32`、`to_rgba64`/`to_argb64`/`to_abgr64`、`is_equal_approx` | 支持 | `p37_color` |
 | Color（静态） | `Color.from_rgba8`、`Color.from_string`、`Color.hex`、`Color.hex64`、`Color.html` | 支持 | `p13_color_core` |
 | Color | `Color(...)` 0–4 参数（r,g,b[,a]；Color/String[, alpha]）、`r`/`g`/`b`/`a` 读写、`+` / `-` / `*` / `/`（Color 与标量）、一元 `-`、`==` / `!=`、`typeof`（20）、`str` / `print` | 支持 | `p13_color_core` |
 | Plane | `distance_to`、`get_center`、`has_point`（可选 tolerance）、`is_equal_approx`、`is_finite`、`is_point_over`、`normalized`、`project` | 支持 | `p17_plane_core` |
@@ -226,6 +227,9 @@
 | String 数字/匹配/缩进/相似度方法参数错误、`String.num*`/`humanize_size` 参数错误 | `UnsupportedError` | vitest P34 用例 |
 | String 路径/校验/URI 方法参数错误 | `UnsupportedError` | vitest P35 用例 |
 | String 比较/Unicode 标识符/IP 校验方法参数错误 | `UnsupportedError` | vitest P36 用例 |
+| Color HSV/rgbe/打包/近似相等参数错误 | `UnsupportedError` | vitest P37 用例 |
+| `Color.to_*64` 超出安全整数范围 | 运行时 `RangeError`（Godot 返回 64 位二补码） | 标准库契约 |
+| `Color.from_ok_hsl` | 未纳入（`UnsupportedError`） | 见 `docs/P37-REPORT.md` 第 6 节 |
 | `to_multibyte_char_buffer` | 未纳入（平台相关，`UnsupportedError`） | 见 `docs/P36-REPORT.md` 第 6 节 |
 | `num_int64`/`num_uint64` 非法 base | 运行时 `RangeError`（Godot 记录错误返回空串） | 标准库契约 |
 | `String.chr(0)`、`replace_char(s)` NUL 目标 | 返回 `U+FFFD` / 原串且不打印 Godot 错误日志 | `docs/P33-REPORT.md` 第 6 节 |
@@ -271,5 +275,5 @@
 | Node | `pnpm gds2js run <input.gd> --host node` | `tools/forms-check.ts` node 列 |
 | Web bundle | `pnpm gds2js export <input.gd> --format web` | `tools/forms-check.ts` web 列、导出目录 `index.html` |
 | Native scriptc | `pnpm gds2js export <input.gd> --format native` | `tools/forms-check.ts` native 列、`coverage.txt` / `build.txt` |
-| 三形态逐字节一致 | `pnpm forms:check` | 100/100 |
-| dynamic layer / dynamic slots | `pnpm ledger:generate` | `docs/DYNAMIC-LEDGER.md`：100 条用例，dynamic tier 538，blocker 0 |
+| 三形态逐字节一致 | `pnpm forms:check` | 101/101 |
+| dynamic layer / dynamic slots | `pnpm ledger:generate` | `docs/DYNAMIC-LEDGER.md`：101 条用例，dynamic tier 542，blocker 0 |

@@ -27,7 +27,9 @@ const silentErrors = check.cases.flatMap((item) => item.errors);
 
 const stage =
   process.env.VERIFY_STAGE ??
-  (check.cases.some((item) => item.id.startsWith("p36_"))
+  (check.cases.some((item) => item.id.startsWith("p37_"))
+    ? "P37"
+    : check.cases.some((item) => item.id.startsWith("p36_"))
     ? "P36"
     : check.cases.some((item) => item.id.startsWith("p35_"))
     ? "P35"

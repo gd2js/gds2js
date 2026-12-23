@@ -231,6 +231,13 @@ function checkExpression(expression: IrExpression, program: IrProgram): void {
                       "linear_to_srgb",
                       "srgb_to_linear",
                       "to_html",
+                      "is_equal_approx",
+                      "to_rgba32",
+                      "to_argb32",
+                      "to_abgr32",
+                      "to_rgba64",
+                      "to_argb64",
+                      "to_abgr64",
                     ]
                   : expression.object.container.mathKind === "rect2" ||
                       expression.object.container.mathKind === "rect2i"
@@ -845,6 +852,25 @@ function checkExpression(expression: IrExpression, program: IrProgram): void {
               expression.args.some((argument) => argument.type !== "int")
             ) {
               throw new UnsupportedError("Color.from_rgba8 expects three or four int arguments", expression.span);
+            }
+            break;
+          case "Color.html_is_valid":
+            if (expression.args.length !== 1 || expression.args[0]?.type !== "string") {
+              throw new UnsupportedError("Color.html_is_valid expects one String argument", expression.span);
+            }
+            break;
+          case "Color.from_hsv":
+            if (
+              expression.args.length < 3 ||
+              expression.args.length > 4 ||
+              expression.args.some((argument) => argument.type !== "int" && argument.type !== "float")
+            ) {
+              throw new UnsupportedError("Color.from_hsv expects three or four numeric arguments", expression.span);
+            }
+            break;
+          case "Color.from_rgbe9995":
+            if (expression.args.length !== 1 || expression.args[0]?.type !== "int") {
+              throw new UnsupportedError("Color.from_rgbe9995 expects one int argument", expression.span);
             }
             break;
           case "String.chr":

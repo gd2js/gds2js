@@ -769,6 +769,23 @@ function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call" }>): s
     case "Color.from_rgba8": {
       return `GdColor.fromRgba8(${args.map(emitExpression).join(", ")})`;
     }
+    case "Color.html_is_valid": {
+      const text = args[0];
+      if (text === undefined) {
+        throw new UnsupportedError("Color.html_is_valid is missing its argument", expression.span);
+      }
+      return `GdColor.htmlIsValid(${emitExpression(text)})`;
+    }
+    case "Color.from_hsv": {
+      return `GdColor.fromHsv(${args.map(emitExpression).join(", ")})`;
+    }
+    case "Color.from_rgbe9995": {
+      const value = args[0];
+      if (value === undefined) {
+        throw new UnsupportedError("Color.from_rgbe9995 is missing its argument", expression.span);
+      }
+      return `GdColor.fromRgbe9995(${emitExpression(value)})`;
+    }
     case "Vector3.octahedron_decode": {
       const oct = args[0];
       if (oct === undefined) {
@@ -1078,6 +1095,12 @@ function emitMemberCall(expression: Extract<IrExpression, { kind: "memberCall" }
       snappedi: "snappedi",
       srgb_to_linear: "srgbToLinear",
       to_html: "toHtml",
+      to_rgba32: "toRgba32",
+      to_argb32: "toArgb32",
+      to_abgr32: "toAbgr32",
+      to_rgba64: "toRgba64",
+      to_argb64: "toArgb64",
+      to_abgr64: "toAbgr64",
     };
     const emittedMethod = methodMap[method];
     if (emittedMethod === undefined) {
@@ -2161,6 +2184,9 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
           case "Color.html":
           case "Color.from_string":
           case "Color.from_rgba8":
+          case "Color.html_is_valid":
+          case "Color.from_hsv":
+          case "Color.from_rgbe9995":
             sets.containerValues.add("GdColor");
             break;
           case "PackedStringArray":

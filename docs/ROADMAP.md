@@ -51,6 +51,7 @@
 | P34 | String 数字格式化、通配匹配与文本辅助 | `num*`/`match(n)`/`bigrams`/`dedent`/`indent`/`humanize_size`/`similarity` | 逐字节 golden；越界 `UnsupportedError` |
 | P35 | String 路径、文件名与校验方法 | 路径族/`validate_*`/`is_valid_*`/URI 解码 | 逐字节 golden；越界 `UnsupportedError` |
 | P36 | String 比较与 Unicode/IP 校验 | `casecmp_to`/`natural*`/`file*`/标识符/IP 校验 | 逐字节 golden；越界 `UnsupportedError` |
+| P37 | Color HSV/rgbe 与 32-64 位打包 | `from_hsv`/`from_rgbe9995`/`to_*32`/`to_*64`/`html_is_valid`/`is_equal_approx` | 逐字节 golden；越界 `UnsupportedError` |
 
 ## 2. 各阶段任务
 
@@ -198,10 +199,11 @@ P0–P6 全部完成并逐阶段过门：
 | P34 | `912206d`（主仓）/ `9b7e1bb`（标准库） | `docs/P34-REPORT.md` |
 | P35 | `87063f1`（主仓）/ `b85eaa6`（标准库） | `docs/P35-REPORT.md` |
 | P36 | `ac384e1`（主仓）/ `7bdf969`（标准库） | `docs/P36-REPORT.md` |
+| P37 | `PENDING`（主仓）/ `PENDING`（标准库） | `docs/P37-REPORT.md` |
 
 P0–P6 完成时读数：35/35 golden 逐字节通过，47/47 测试通过，Node / web bundle / native 三形态逐字节一致 35/35，`tsc --strict` 与 `scriptc coverage --fail-on=blockers` 均为 exit 0。
 
-当前读数（P0–P36 全部完成）：100/100 golden 逐字节通过，487/487 主仓测试通过，98/98 标准库测试通过，三形态一致 100/100，`pnpm verify` 报阶段 P36，dynamic ledger 100 行 / dynamic tier 538 / blocker 0。白名单证据见 `docs/SUPPORTED.md`，dynamic layer / dynamic slots 逐项台账见 `docs/DYNAMIC-LEDGER.md`。
+当前读数（P0–P37 全部完成）：101/101 golden 逐字节通过，503/503 主仓测试通过，99/99 标准库测试通过，三形态一致 101/101，`pnpm verify` 报阶段 P37，dynamic ledger 101 行 / dynamic tier 542 / blocker 0。白名单证据见 `docs/SUPPORTED.md`，dynamic layer / dynamic slots 逐项台账见 `docs/DYNAMIC-LEDGER.md`。
 
 ## 8. P7 扩展：确定性数值内建函数
 
@@ -540,6 +542,16 @@ P35 报告见 `docs/P35-REPORT.md`。**P0–P35 全部阶段完成**；后续候
 
 P36 报告见 `docs/P36-REPORT.md`。**P0–P36 全部阶段完成**；String 除平台相关的 `to_multibyte_char_buffer` 外已覆盖 4.6 XML 全部方法。后续候选（`Vector3.outer`、`rand_from_seed`、`JSON.get_error_*`、数学值/Packed 的 Variant 文本与二进制形式、`hash(Variant)` 等）仍登记在 `docs/STDLIB-SCOPE.md`。
 
-## 38. 后续标准库范围
+## 38. P37 Color HSV/rgbe 与 32-64 位打包（完成）
 
-Godot 标准库候选面、Tier 分层、准入检查单与 P10–P36 清单见 `docs/STDLIB-SCOPE.md`；其中 P10–P36 已全部完成。原则是先纯函数/纯值，再字符串与容器扩展，再宿主 API 扩展；引擎相关 API 继续永久拒绝。
+按 `docs/STDLIB-SCOPE.md` 第 10 节的 P37 清单推进，全部完成：
+
+| 批次 | 内容 | 状态 | golden |
+| --- | --- | --- | --- |
+| P37a | `Color.html_is_valid`、`from_hsv`、`from_rgbe9995`、`to_*32`/`to_*64`、`is_equal_approx` | 完成 | `p37_color` |
+
+P37 报告见 `docs/P37-REPORT.md`。**P0–P37 全部阶段完成**；`Color` 仅剩 `from_ok_hsl` 未纳入。后续候选（`Vector3.outer`、`rand_from_seed`、`JSON.get_error_*`、`to_multibyte_char_buffer`（平台相关）、数学值/Packed 的 Variant 文本与二进制形式、`hash(Variant)` 等）仍登记在 `docs/STDLIB-SCOPE.md`。
+
+## 39. 后续标准库范围
+
+Godot 标准库候选面、Tier 分层、准入检查单与 P10–P37 清单见 `docs/STDLIB-SCOPE.md`；其中 P10–P37 已全部完成。原则是先纯函数/纯值，再字符串与容器扩展，再宿主 API 扩展；引擎相关 API 继续永久拒绝。

@@ -442,6 +442,21 @@ describe("unsupported inputs", () => {
     ["String.filenocasecmp_to non-string", "print(\"a\".filenocasecmp_to(1))\n"],
     ["String.is_valid_unicode_identifier with arg", "print(\"a\".is_valid_unicode_identifier(1))\n"],
     ["String.is_valid_ip_address with arg", "print(\"a\".is_valid_ip_address(1))\n"],
+    ["Color.html_is_valid missing arg", "print(Color.html_is_valid())\n"],
+    ["Color.html_is_valid non-string", "print(Color.html_is_valid(1))\n"],
+    ["Color.from_hsv too few args", "print(Color.from_hsv(0.1, 0.2))\n"],
+    ["Color.from_hsv too many args", "print(Color.from_hsv(0.1, 0.2, 0.3, 1.0, 2))\n"],
+    ["Color.from_hsv non-numeric", "print(Color.from_hsv(\"a\", 0.2, 0.3))\n"],
+    ["Color.from_rgbe9995 missing arg", "print(Color.from_rgbe9995())\n"],
+    ["Color.from_rgbe9995 non-int", "print(Color.from_rgbe9995(1.0))\n"],
+    ["Color.to_rgba32 with arg", "var c := Color(1.0, 1.0, 1.0, 1.0)\nprint(c.to_rgba32(1))\n"],
+    ["Color.to_argb32 with arg", "var c := Color(1.0, 1.0, 1.0, 1.0)\nprint(c.to_argb32(1))\n"],
+    ["Color.to_abgr32 with arg", "var c := Color(1.0, 1.0, 1.0, 1.0)\nprint(c.to_abgr32(1))\n"],
+    ["Color.to_rgba64 with arg", "var c := Color(1.0, 1.0, 1.0, 1.0)\nprint(c.to_rgba64(1))\n"],
+    ["Color.to_argb64 with arg", "var c := Color(1.0, 1.0, 1.0, 1.0)\nprint(c.to_argb64(1))\n"],
+    ["Color.to_abgr64 with arg", "var c := Color(1.0, 1.0, 1.0, 1.0)\nprint(c.to_abgr64(1))\n"],
+    ["Color.is_equal_approx missing arg", "var c := Color(1.0, 1.0, 1.0, 1.0)\nprint(c.is_equal_approx())\n"],
+    ["Color.is_equal_approx non-color", "var c := Color(1.0, 1.0, 1.0, 1.0)\nprint(c.is_equal_approx(1))\n"],
     ["Vector2 unknown static method", "print(Vector2.from_angle(0.5), Vector2.from_other(0.5))\n"],
     ["Vector2 mixed with Vector2i", "var v := Vector2(1.0, 2.0)\nvar i := Vector2i(1, 2)\nprint(v + i)\n"],
     ["Vector2 scalar addition", "var v := Vector2(1.0, 2.0)\nprint(v + 1.0)\n"],
@@ -1239,6 +1254,24 @@ describe("P36 string comparison and validator slices", () => {
     expect(source).toContain('gdStringNaturalCompare(s, "x", true, true)');
     expect(source).toContain("gdStringIsValidUnicodeIdentifier(s)");
     expect(source).toContain("gdStringIsValidIpAddress(s)");
+  });
+});
+
+describe("P37 color slices", () => {
+  it("compiles Color hsv/rgbe and 32/64-bit conversions", () => {
+    const source = compileGd(
+      'var c := Color(0.25, 0.5, 0.75, 1.0)\nprint(Color.html_is_valid("#fff"), Color.from_hsv(0.25, 1.0, 1.0), Color.from_rgbe9995(32768))\nprint(c.to_rgba32(), c.to_argb32(), c.to_abgr32(), c.to_rgba64(), c.to_argb64(), c.to_abgr64(), c.is_equal_approx(c))\n',
+    );
+    expect(source).toContain('GdColor.htmlIsValid("#fff")');
+    expect(source).toContain("GdColor.fromHsv(0.25, 1.0, 1.0)");
+    expect(source).toContain("GdColor.fromRgbe9995(32768)");
+    expect(source).toContain("c.toRgba32()");
+    expect(source).toContain("c.toArgb32()");
+    expect(source).toContain("c.toAbgr32()");
+    expect(source).toContain("c.toRgba64()");
+    expect(source).toContain("c.toArgb64()");
+    expect(source).toContain("c.toAbgr64()");
+    expect(source).toContain("c.isEqualApprox(c)");
   });
 });
 

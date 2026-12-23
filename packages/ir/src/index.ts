@@ -2107,6 +2107,25 @@ class LowerContext {
           throw new UnsupportedError("Color.from_rgba8 expects three or four int arguments", span);
         }
         return color;
+      case "html_is_valid":
+        if (args.length !== 1 || args[0]?.type !== "string") {
+          throw new UnsupportedError("Color.html_is_valid expects one String argument", span);
+        }
+        return { type: "bool", container: NO_CONTAINER };
+      case "from_hsv":
+        if (
+          args.length < 3 ||
+          args.length > 4 ||
+          args.some((argument) => argument.type !== "int" && argument.type !== "float")
+        ) {
+          throw new UnsupportedError("Color.from_hsv expects three or four numeric arguments", span);
+        }
+        return color;
+      case "from_rgbe9995":
+        if (args.length !== 1 || args[0]?.type !== "int") {
+          throw new UnsupportedError("Color.from_rgbe9995 expects one int argument", span);
+        }
+        return color;
       default:
         throw new UnsupportedError(`static method 'Color.${name}' is outside P13g`, span);
     }
@@ -2812,6 +2831,18 @@ class LowerContext {
           case "linear_to_srgb":
             expectCount(0);
             return returnsSelf;
+          case "is_equal_approx":
+            expectCount(1);
+            expectColor(0);
+            return { type: "bool", container: NO_CONTAINER };
+          case "to_rgba32":
+          case "to_argb32":
+          case "to_abgr32":
+          case "to_rgba64":
+          case "to_argb64":
+          case "to_abgr64":
+            expectCount(0);
+            return { type: "int", container: NO_CONTAINER };
           case "get_luminance":
             expectCount(0);
             return { type: "float", container: NO_CONTAINER };
