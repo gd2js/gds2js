@@ -1294,6 +1294,35 @@ function emitMemberCall(expression: Extract<IrExpression, { kind: "memberCall" }
         return `gdStringIsSubsequenceOf(${object}, ${first}, true)`;
       case "similarity":
         return `gdStringSimilarity(${object}, ${first})`;
+      case "get_base_dir":
+        return `gdStringGetBaseDir(${object})`;
+      case "get_basename":
+        return `gdStringGetBasename(${object})`;
+      case "get_extension":
+        return `gdStringGetExtension(${object})`;
+      case "get_file":
+        return `gdStringGetFile(${object})`;
+      case "path_join":
+        return `gdStringPathJoin(${object}, ${first})`;
+      case "simplify_path":
+        return `gdStringSimplifyPath(${object})`;
+      case "is_absolute_path":
+        return `gdStringIsAbsolutePath(${object})`;
+      case "is_relative_path":
+        return `gdStringIsRelativePath(${object})`;
+      case "validate_node_name":
+        return `gdStringValidateNodeName(${object})`;
+      case "validate_filename":
+        return `gdStringValidateFilename(${object})`;
+      case "is_valid_filename":
+        return `gdStringIsValidFilename(${object})`;
+      case "is_valid_ascii_identifier":
+      case "is_valid_identifier":
+        return `gdStringIsValidAsciiIdentifier(${object})`;
+      case "is_valid_html_color":
+        return `gdStringIsValidHtmlColor(${object})`;
+      case "uri_file_decode":
+        return `gdStringUriFileDecode(${object})`;
       case "to_camel_case":
         return `gdStringToCamelCase(${object})`;
       case "to_pascal_case":
@@ -2249,6 +2278,21 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
           is_subsequence_of: "gdStringIsSubsequenceOf",
           is_subsequence_ofn: "gdStringIsSubsequenceOf",
           similarity: "gdStringSimilarity",
+          get_base_dir: "gdStringGetBaseDir",
+          get_basename: "gdStringGetBasename",
+          get_extension: "gdStringGetExtension",
+          get_file: "gdStringGetFile",
+          path_join: "gdStringPathJoin",
+          simplify_path: "gdStringSimplifyPath",
+          is_absolute_path: "gdStringIsAbsolutePath",
+          is_relative_path: "gdStringIsRelativePath",
+          validate_node_name: "gdStringValidateNodeName",
+          validate_filename: "gdStringValidateFilename",
+          is_valid_filename: "gdStringIsValidFilename",
+          is_valid_ascii_identifier: "gdStringIsValidAsciiIdentifier",
+          is_valid_identifier: "gdStringIsValidAsciiIdentifier",
+          is_valid_html_color: "gdStringIsValidHtmlColor",
+          uri_file_decode: "gdStringUriFileDecode",
         };
         const helper = helpers[expression.method];
         if (helper !== undefined) sets.runtimeValues.add(helper);

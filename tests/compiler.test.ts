@@ -418,6 +418,22 @@ describe("unsupported inputs", () => {
     ["String.is_subsequence_of non-string", "print(\"a\".is_subsequence_of(1))\n"],
     ["String.similarity missing arg", "print(\"a\".similarity())\n"],
     ["String.similarity non-string", "print(\"a\".similarity(1))\n"],
+    ["String.path_join missing arg", "print(\"a\".path_join())\n"],
+    ["String.path_join non-string", "print(\"a\".path_join(1))\n"],
+    ["String.get_base_dir with arg", "print(\"a\".get_base_dir(1))\n"],
+    ["String.get_basename with arg", "print(\"a\".get_basename(1))\n"],
+    ["String.get_extension with arg", "print(\"a\".get_extension(1))\n"],
+    ["String.get_file with arg", "print(\"a\".get_file(1))\n"],
+    ["String.simplify_path with arg", "print(\"a\".simplify_path(1))\n"],
+    ["String.validate_node_name with arg", "print(\"a\".validate_node_name(1))\n"],
+    ["String.validate_filename with arg", "print(\"a\".validate_filename(1))\n"],
+    ["String.uri_file_decode with arg", "print(\"a\".uri_file_decode(1))\n"],
+    ["String.is_absolute_path with arg", "print(\"a\".is_absolute_path(1))\n"],
+    ["String.is_relative_path with arg", "print(\"a\".is_relative_path(1))\n"],
+    ["String.is_valid_filename with arg", "print(\"a\".is_valid_filename(1))\n"],
+    ["String.is_valid_ascii_identifier with arg", "print(\"a\".is_valid_ascii_identifier(1))\n"],
+    ["String.is_valid_identifier with arg", "print(\"a\".is_valid_identifier(1))\n"],
+    ["String.is_valid_html_color with arg", "print(\"a\".is_valid_html_color(1))\n"],
     ["Vector2 unknown static method", "print(Vector2.from_angle(0.5), Vector2.from_other(0.5))\n"],
     ["Vector2 mixed with Vector2i", "var v := Vector2(1.0, 2.0)\nvar i := Vector2i(1, 2)\nprint(v + i)\n"],
     ["Vector2 scalar addition", "var v := Vector2(1.0, 2.0)\nprint(v + 1.0)\n"],
@@ -1177,6 +1193,28 @@ describe("P34 string numeric and match slices", () => {
     expect(source).toContain('gdStringIsSubsequenceOf(s, "abc", false)');
     expect(source).toContain('gdStringIsSubsequenceOf(s, "ABC", true)');
     expect(source).toContain('gdStringSimilarity(s, "abd")');
+  });
+});
+
+describe("P35 string path and validator slices", () => {
+  it("compiles path, identifier and html color helpers", () => {
+    const source = compileGd(
+      'var p := "res://dir/file.txt"\nprint(p.get_base_dir(), p.get_basename(), p.get_extension(), p.get_file(), p.path_join("x"), p.simplify_path(), p.is_absolute_path(), p.is_relative_path())\nprint(p.validate_node_name(), p.validate_filename(), p.is_valid_filename(), p.is_valid_ascii_identifier(), p.is_valid_identifier(), p.is_valid_html_color(), p.uri_file_decode())\n',
+    );
+    expect(source).toContain("gdStringGetBaseDir(p)");
+    expect(source).toContain("gdStringGetBasename(p)");
+    expect(source).toContain("gdStringGetExtension(p)");
+    expect(source).toContain("gdStringGetFile(p)");
+    expect(source).toContain('gdStringPathJoin(p, "x")');
+    expect(source).toContain("gdStringSimplifyPath(p)");
+    expect(source).toContain("gdStringIsAbsolutePath(p)");
+    expect(source).toContain("gdStringIsRelativePath(p)");
+    expect(source).toContain("gdStringValidateNodeName(p)");
+    expect(source).toContain("gdStringValidateFilename(p)");
+    expect(source).toContain("gdStringIsValidFilename(p)");
+    expect(source).toContain("gdStringIsValidAsciiIdentifier(p)");
+    expect(source).toContain("gdStringIsValidHtmlColor(p)");
+    expect(source).toContain("gdStringUriFileDecode(p)");
   });
 });
 

@@ -139,6 +139,21 @@ function checkExpression(expression: IrExpression, program: IrProgram): void {
               "is_subsequence_of",
               "is_subsequence_ofn",
               "similarity",
+              "get_base_dir",
+              "get_basename",
+              "get_extension",
+              "get_file",
+              "path_join",
+              "simplify_path",
+              "is_absolute_path",
+              "is_relative_path",
+              "validate_node_name",
+              "validate_filename",
+              "is_valid_filename",
+              "is_valid_ascii_identifier",
+              "is_valid_identifier",
+              "is_valid_html_color",
+              "uri_file_decode",
             ]
           : expression.object.type === "array"
             ? [

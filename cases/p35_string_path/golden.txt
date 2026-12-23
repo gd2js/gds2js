@@ -1,0 +1,22 @@
+res://dir|res://dir/file|txt|file.txt|true|false|res://dir/file.txt
+dir/sub|dir/sub/file||file|false|true|dir/sub/file
+/abs|/abs/path.tar|gz|path.tar.gz|true|false|/abs/path.tar.gz
+C:/win|C:/win/file||file|true|false|C:/win/file
+user://a/b|user://a/b/|||true|false|user://a/b
+|plain||plain|false|true|plain
+||||false|true|
+a/b/../c/./d/|a/b/../c/./d//e||e|false|true|a/c/d/e
+../a|../a/b||b|false|true|../a/b
+res://a/..|res://a/../b||b|true|false|res://b
+http://host/x/..|http://host/x/../y||y|true|false|http://host/y
+//server/share/|//server/share/file||file|true|false|//server/share/file
+a\b|a\b\c|txt|c.txt|false|true|a/b/c.txt
+||hidden|.hidden|false|true|.hidden
+|noext||noext|false|true|noext
+join:res://a/b|res://a/b|res://a/b|b
+node:a_b_c_d_e_f_g|a_f|a b|a_f
+validfn:true|false|false|false|false|true
+ident:true|true|false|false|false
+ident2:true|true|false|false|false|false
+html:true|true|true|true|false|false
+uri:a b/c|a2fb|a+b|a%zzb

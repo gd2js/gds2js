@@ -2420,6 +2420,29 @@ class LowerContext {
             throw new UnsupportedError("String.similarity expects one String argument", span);
           }
           return { type: "float", container: NO_CONTAINER };
+        case "get_base_dir":
+        case "get_basename":
+        case "get_extension":
+        case "get_file":
+        case "simplify_path":
+        case "uri_file_decode":
+        case "validate_node_name":
+        case "validate_filename":
+          if (args.length !== 0) throw new UnsupportedError(`String.${method} takes no arguments`, span);
+          return { type: "string", container: NO_CONTAINER };
+        case "path_join":
+          if (args.length !== 1 || args[0]?.type !== "string") {
+            throw new UnsupportedError("String.path_join expects one String argument", span);
+          }
+          return { type: "string", container: NO_CONTAINER };
+        case "is_absolute_path":
+        case "is_relative_path":
+        case "is_valid_ascii_identifier":
+        case "is_valid_identifier":
+        case "is_valid_filename":
+        case "is_valid_html_color":
+          if (args.length !== 0) throw new UnsupportedError(`String.${method} takes no arguments`, span);
+          return { type: "bool", container: NO_CONTAINER };
         default:
           throw new UnsupportedError(`String method '${method}' is outside P3/P11/P15`, span);
       }

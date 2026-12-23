@@ -1,0 +1,14 @@
+{
+  "id": "p35_string_path",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "String path helpers: get_base_dir, get_basename, get_extension, get_file, path_join, simplify_path, is_absolute_path, is_relative_path",
+    "String.validate_node_name, validate_filename, is_valid_filename",
+    "String.is_valid_ascii_identifier, is_valid_identifier",
+    "String.is_valid_html_color",
+    "String.uri_file_decode"
+  ]
+}
