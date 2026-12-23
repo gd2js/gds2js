@@ -1483,10 +1483,11 @@ class LowerContext {
           argument.type === "string" ||
           argument.type === "bool" ||
           argument.type === "null" ||
+          argument.type === "math" ||
           argument.type === "array" ||
           argument.type === "dict";
         if (!supported) {
-          throw new UnsupportedError("var_to_str supports int, float, String, bool, null, Array and Dictionary", span);
+          throw new UnsupportedError("var_to_str supports int, float, String, bool, null, math values, Array and Dictionary", span);
         }
         return { type: "string", container: NO_CONTAINER };
       }
@@ -1506,10 +1507,11 @@ class LowerContext {
           argument.type === "string" ||
           argument.type === "bool" ||
           argument.type === "null" ||
+          argument.type === "math" ||
           argument.type === "array" ||
           argument.type === "dict";
         if (!supported) {
-          throw new UnsupportedError("var_to_bytes supports int, float, String, bool, null, Array and Dictionary", span);
+          throw new UnsupportedError("var_to_bytes supports int, float, String, bool, null, math values, Array and Dictionary", span);
         }
         return { type: "packed", container: packedContainer("byte") };
       }

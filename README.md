@@ -4,7 +4,7 @@
 
 GDScript 4.x → TypeScript 的 AOT 编译器，附带宿主无关的运行时；产物可在浏览器中运行，也可交给 Scriptc 编译为原生二进制或 WebAssembly。
 
-当前阶段：**P39 Color.from_ok_hsl 完成**。P0–P39 的能力均已过门，Color 方法全部纳入。103 条 golden 在 Node / web / native 三形态下逐字节一致。引擎 API 继续排除。
+当前阶段：**P40 数学值 Variant 文本/二进制形式完成**。P0–P40 的能力均已过门。104 条 golden 在 Node / web / native 三形态下逐字节一致。引擎 API 继续排除。
 
 - [gds2js-stdlib](https://github.com/gd2js/gds2js-stdlib) —— 独立标准库仓库：runtime、containers、host-node/web/scriptc。
 - [技术设计](docs/DESIGN.md) —— 范围、架构、类型映射、运行时与宿主边界、工具链、语义验证。
@@ -52,6 +52,7 @@ GDScript 4.x → TypeScript 的 AOT 编译器，附带宿主无关的运行时�
 - [P37 报告](docs/P37-REPORT.md) —— Color HSV/rgbe 转换、HTML 校验与 32/64 位打包。
 - [P38 报告](docs/P38-REPORT.md) —— `hash(Variant)`（JSON/bytes/str 变体递归哈希）。
 - [P39 报告](docs/P39-REPORT.md) —— `Color.from_ok_hsl`（Okhsl→sRGB gamut 映射）。
+- [P40 报告](docs/P40-REPORT.md) —— 数学值 Variant 文本与二进制形式（`var_to_str`/`var_to_bytes` 及解码）。
 - [Playground](docs/PLAYGROUND.md) —— Vite 8 驱动的浏览器实验台：GDScript 编辑、AST JSON 与调试日志。
 - [支持面白名单](docs/SUPPORTED.md) —— 逐项列出语言特性、内建函数、API 与证据用例。
 - [标准库范围设计](docs/STDLIB-SCOPE.md) —— Godot 标准库候选面、Tier 分层、准入检查单与 P10–P14 清单。

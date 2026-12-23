@@ -348,13 +348,13 @@ describe("unsupported inputs", () => {
     ["Vector3.octahedron_decode wrong arg", "print(Vector3.octahedron_decode(Vector3()))\n"],
     ["var_to_str missing arg", "print(var_to_str())\n"],
     ["var_to_str too many args", "print(var_to_str(1, 2))\n"],
-    ["var_to_str math arg", "print(var_to_str(Vector2(1.0, 2.0)))\n"],
+    ["var_to_str variant arg", "var v: Variant = JSON.parse_string(\"1\")\nprint(var_to_str(v))\n"],
     ["var_to_str packed arg", "print(var_to_str(PackedInt32Array([1])))\n"],
     ["str_to_var missing arg", "print(str_to_var())\n"],
     ["str_to_var non-String arg", "print(str_to_var(1))\n"],
     ["var_to_bytes missing arg", "print(var_to_bytes())\n"],
     ["var_to_bytes too many args", "print(var_to_bytes(1, 2))\n"],
-    ["var_to_bytes math arg", "print(var_to_bytes(Vector2(1.0, 2.0)))\n"],
+    ["var_to_bytes variant arg", "var v: Variant = JSON.parse_string(\"1\")\nprint(var_to_bytes(v))\n"],
     ["var_to_bytes packed arg", "print(var_to_bytes(PackedInt32Array([1])))\n"],
     ["bytes_to_var missing arg", "print(bytes_to_var())\n"],
     ["bytes_to_var non-packed arg", "print(bytes_to_var(1))\n"],
@@ -1299,6 +1299,18 @@ describe("P39 color okhsl slices", () => {
     );
     expect(source).toContain("GdColor.fromOkHsl(0.5, 0.5, 0.5, 0.25)");
     expect(source).toContain("GdColor.fromOkHsl(0.25, 0.8, 0.6)");
+  });
+});
+
+describe("P40 variant math slices", () => {
+  it("compiles var_to_str/bytes and Variant math decoding", () => {
+    const source = compileGd(
+      'var v := Vector2(1.5, -2.25)\nprint(var_to_str(v), var_to_bytes(v))\nprint(typeof(str_to_var("Vector2(1, 2)")), typeof(bytes_to_var(var_to_bytes(v))))\n',
+    );
+    expect(source).toContain('gdVarToStr(v, "vector2")');
+    expect(source).toContain('gdVarToBytes(v, "vector2")');
+    expect(source).toContain('gdStrToVar("Vector2(1, 2)")');
+    expect(source).toContain("gdBytesToVar(");
   });
 });
 

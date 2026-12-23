@@ -272,12 +272,19 @@ function varToStrKind(expression: IrExpression, span: IrExpression["span"]): str
       return "bool";
     case "null":
       return "null";
+    case "math": {
+      const kind = expression.container.mathKind;
+      if (kind === undefined) {
+        throw new UnsupportedError("var_to_str math type is missing its kind", span);
+      }
+      return kind;
+    }
     case "array":
       return `array:${gdVarKindName(expression.container.elementType, span)}`;
     case "dict":
       return `dict:${gdVarKindName(expression.container.keyType, span)}:${gdVarKindName(expression.container.valueType, span)}`;
     default:
-      throw new UnsupportedError("var_to_str supports primitives, Arrays and Dictionaries", span);
+      throw new UnsupportedError("var_to_str supports primitives, math values, Arrays and Dictionaries", span);
   }
 }
 

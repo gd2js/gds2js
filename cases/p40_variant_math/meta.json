@@ -1,0 +1,13 @@
+{
+  "id": "p40_variant_math",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "var_to_str/var_to_bytes for math values",
+    "str_to_var/bytes_to_var for math Variants",
+    "Variant typeof codes for math values",
+    "hash(Variant) for math values"
+  ]
+}
