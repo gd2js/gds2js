@@ -1,0 +1,5 @@
+print(Color.from_ok_hsl(0.0, 0.0, 0.0), "|", Color.from_ok_hsl(0.0, 0.0, 1.0), "|", Color.from_ok_hsl(0.0, 0.0, 0.5))
+print(Color.from_ok_hsl(0.0, 1.0, 0.5), "|", Color.from_ok_hsl(0.3333, 1.0, 0.5), "|", Color.from_ok_hsl(0.6667, 1.0, 0.5))
+print(Color.from_ok_hsl(0.5, 0.5, 0.5, 0.25), "|", Color.from_ok_hsl(0.1, 0.8, 0.7), "|", Color.from_ok_hsl(0.9, 0.3, 0.2, 0.5))
+print(Color.from_ok_hsl(-0.25, 0.6, 0.4), "|", Color.from_ok_hsl(1.3, 0.9, 0.8), "|", Color.from_ok_hsl(0.2, 1.5, 0.5), "|", Color.from_ok_hsl(0.2, 0.5, -0.5))
+print(Color.from_ok_hsl(0.25, 0.0, 0.5), "|", Color.from_ok_hsl(0.75, 1.0, 0.9), "|", Color.from_ok_hsl(0.4, 0.2, 0.6))

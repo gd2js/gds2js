@@ -1,0 +1,12 @@
+{
+  "id": "p39_color_okhsl",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "Color.from_ok_hsl",
+    "okhsl_to_srgb oklab gamut intersection",
+    "alpha and clamp behavior"
+  ]
+}

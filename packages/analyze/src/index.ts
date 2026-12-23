@@ -874,6 +874,15 @@ function checkExpression(expression: IrExpression, program: IrProgram): void {
               throw new UnsupportedError("Color.from_rgbe9995 expects one int argument", expression.span);
             }
             break;
+          case "Color.from_ok_hsl":
+            if (
+              expression.args.length < 3 ||
+              expression.args.length > 4 ||
+              expression.args.some((argument) => argument.type !== "int" && argument.type !== "float")
+            ) {
+              throw new UnsupportedError("Color.from_ok_hsl expects three or four numeric arguments", expression.span);
+            }
+            break;
           case "String.chr":
             if (expression.args.length !== 1 || expression.args[0]?.type !== "int") {
               throw new UnsupportedError("String.chr expects one int argument", expression.span);

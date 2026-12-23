@@ -450,6 +450,10 @@ describe("unsupported inputs", () => {
     ["Color.from_hsv non-numeric", "print(Color.from_hsv(\"a\", 0.2, 0.3))\n"],
     ["Color.from_rgbe9995 missing arg", "print(Color.from_rgbe9995())\n"],
     ["Color.from_rgbe9995 non-int", "print(Color.from_rgbe9995(1.0))\n"],
+    ["Color.from_ok_hsl missing args", "print(Color.from_ok_hsl())\n"],
+    ["Color.from_ok_hsl too few args", "print(Color.from_ok_hsl(0.1, 0.2))\n"],
+    ["Color.from_ok_hsl too many args", "print(Color.from_ok_hsl(0.1, 0.2, 0.3, 1.0, 2))\n"],
+    ["Color.from_ok_hsl non-numeric", "print(Color.from_ok_hsl(\"a\", 0.2, 0.3))\n"],
     ["Color.to_rgba32 with arg", "var c := Color(1.0, 1.0, 1.0, 1.0)\nprint(c.to_rgba32(1))\n"],
     ["Color.to_argb32 with arg", "var c := Color(1.0, 1.0, 1.0, 1.0)\nprint(c.to_argb32(1))\n"],
     ["Color.to_abgr32 with arg", "var c := Color(1.0, 1.0, 1.0, 1.0)\nprint(c.to_abgr32(1))\n"],
@@ -1285,6 +1289,16 @@ describe("P38 hash variant slices", () => {
     expect(source).toContain("gdHashValue(gdBytesToVar(");
     expect(source).toContain(', "Variant")');
     expect(source).toContain('gdHashValue(gdStrToVar("1"), "Variant")');
+  });
+});
+
+describe("P39 color okhsl slices", () => {
+  it("compiles Color.from_ok_hsl", () => {
+    const source = compileGd(
+      'print(Color.from_ok_hsl(0.5, 0.5, 0.5, 0.25), Color.from_ok_hsl(0.25, 0.8, 0.6))\n',
+    );
+    expect(source).toContain("GdColor.fromOkHsl(0.5, 0.5, 0.5, 0.25)");
+    expect(source).toContain("GdColor.fromOkHsl(0.25, 0.8, 0.6)");
   });
 });
 

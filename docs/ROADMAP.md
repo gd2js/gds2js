@@ -53,6 +53,7 @@
 | P36 | String 比较与 Unicode/IP 校验 | `casecmp_to`/`natural*`/`file*`/标识符/IP 校验 | 逐字节 golden；越界 `UnsupportedError` |
 | P37 | Color HSV/rgbe 与 32-64 位打包 | `from_hsv`/`from_rgbe9995`/`to_*32`/`to_*64`/`html_is_valid`/`is_equal_approx` | 逐字节 golden；越界 `UnsupportedError` |
 | P38 | `hash(Variant)` | JSON/bytes/str Variant 递归哈希 | 逐字节 golden；越界 `UnsupportedError` |
+| P39 | `Color.from_ok_hsl` | Okhsl→sRGB gamut 映射 | 逐字节 golden；越界 `UnsupportedError` |
 
 ## 2. 各阶段任务
 
@@ -202,10 +203,11 @@ P0–P6 全部完成并逐阶段过门：
 | P36 | `ac384e1`（主仓）/ `7bdf969`（标准库） | `docs/P36-REPORT.md` |
 | P37 | `ea3cda4`（主仓）/ `b8846ca`（标准库） | `docs/P37-REPORT.md` |
 | P38 | `0a88305`（主仓）/ `0005fa1`（标准库） | `docs/P38-REPORT.md` |
+| P39 | `PENDING`（主仓）/ `PENDING`（标准库） | `docs/P39-REPORT.md` |
 
 P0–P6 完成时读数：35/35 golden 逐字节通过，47/47 测试通过，Node / web bundle / native 三形态逐字节一致 35/35，`tsc --strict` 与 `scriptc coverage --fail-on=blockers` 均为 exit 0。
 
-当前读数（P0–P38 全部完成）：102/102 golden 逐字节通过，505/505 主仓测试通过，100/100 标准库测试通过，三形态一致 102/102，`pnpm verify` 报阶段 P38，dynamic ledger 102 行 / dynamic tier 557 / blocker 0。白名单证据见 `docs/SUPPORTED.md`，dynamic layer / dynamic slots 逐项台账见 `docs/DYNAMIC-LEDGER.md`。
+当前读数（P0–P39 全部完成）：103/103 golden 逐字节通过，510/510 主仓测试通过，101/101 标准库测试通过，三形态一致 103/103，`pnpm verify` 报阶段 P39，dynamic ledger 103 行 / dynamic tier 561 / blocker 0。白名单证据见 `docs/SUPPORTED.md`，dynamic layer / dynamic slots 逐项台账见 `docs/DYNAMIC-LEDGER.md`。
 
 ## 8. P7 扩展：确定性数值内建函数
 
@@ -564,6 +566,16 @@ P37 报告见 `docs/P37-REPORT.md`。**P0–P37 全部阶段完成**；`Color` �
 
 P38 报告见 `docs/P38-REPORT.md`。**P0–P38 全部阶段完成**；后续候选（`Vector3.outer`、`rand_from_seed`、`JSON.get_error_*`、`to_multibyte_char_buffer`（平台相关）、数学值/Packed 的 Variant 文本与二进制形式、`Color.from_ok_hsl` 等）仍登记在 `docs/STDLIB-SCOPE.md`。
 
-## 40. 后续标准库范围
+## 40. P39 Color.from_ok_hsl（完成）
 
-Godot 标准库候选面、Tier 分层、准入检查单与 P10–P38 清单见 `docs/STDLIB-SCOPE.md`；其中 P10–P38 已全部完成。原则是先纯函数/纯值，再字符串与容器扩展，再宿主 API 扩展；引擎相关 API 继续永久拒绝。
+按 `docs/STDLIB-SCOPE.md` 第 10 节的 P39 清单推进，全部完成：
+
+| 批次 | 内容 | 状态 | golden |
+| --- | --- | --- | --- |
+| P39a | `Color.from_ok_hsl`（ok_color Okhsl→sRGB gamut 映射 + clamp） | 完成 | `p39_color_okhsl` |
+
+P39 报告见 `docs/P39-REPORT.md`。**P0–P39 全部阶段完成**；`Color` 的 4.6 XML 方法已全部纳入。后续候选（`Vector3.outer`、`rand_from_seed`、`JSON.get_error_*`、`to_multibyte_char_buffer`（平台相关）、数学值/Packed 的 Variant 文本与二进制形式等）仍登记在 `docs/STDLIB-SCOPE.md`。
+
+## 41. 后续标准库范围
+
+Godot 标准库候选面、Tier 分层、准入检查单与 P10–P39 清单见 `docs/STDLIB-SCOPE.md`；其中 P10–P39 已全部完成。原则是先纯函数/纯值，再字符串与容器扩展，再宿主 API 扩展；引擎相关 API 继续永久拒绝。

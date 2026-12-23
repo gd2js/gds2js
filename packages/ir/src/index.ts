@@ -2127,6 +2127,15 @@ class LowerContext {
           throw new UnsupportedError("Color.from_rgbe9995 expects one int argument", span);
         }
         return color;
+      case "from_ok_hsl":
+        if (
+          args.length < 3 ||
+          args.length > 4 ||
+          args.some((argument) => argument.type !== "int" && argument.type !== "float")
+        ) {
+          throw new UnsupportedError("Color.from_ok_hsl expects three or four numeric arguments", span);
+        }
+        return color;
       default:
         throw new UnsupportedError(`static method 'Color.${name}' is outside P13g`, span);
     }

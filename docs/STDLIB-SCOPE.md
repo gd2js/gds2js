@@ -30,7 +30,7 @@ gd2js 不是 Godot 引擎的替代运行时。只纳入满足下列条件的能�
 
 ## 3. 当前已支持面
 
-当前白名单见 `docs/SUPPORTED.md`，共 102 条 golden。已经覆盖：
+当前白名单见 `docs/SUPPORTED.md`，共 103 条 golden。已经覆盖：
 
 - 基础语法、类型、容器、类、enum、lambda、跨文件静态依赖
 - 全局函数：`print` / `assert` / `range` / `str` / `int` / `float` / `typeof`
@@ -64,6 +64,7 @@ gd2js 不是 Godot 引擎的替代运行时。只纳入满足下列条件的能�
 - P36a（P36 完成）：`casecmp_to`/`nocasecmp_to`/`naturalcasecmp_to`/`naturalnocasecmp_to`/`filecasecmp_to`/`filenocasecmp_to`、`is_valid_unicode_identifier`、`is_valid_ip_address`
 - P37a（P37 完成）：`Color.html_is_valid`、`Color.from_hsv`、`Color.from_rgbe9995`、`to_rgba32`/`to_argb32`/`to_abgr32`/`to_rgba64`/`to_argb64`/`to_abgr64`、`Color.is_equal_approx`
 - P38a（P38 完成）：`hash(Variant)`（`JSON.parse_string` / `bytes_to_var` / `str_to_var` 返回的 Variant，含递归 Array/Dictionary）
+- P39a（P39 完成）：`Color.from_ok_hsl`（ok_color 的 Okhsl→sRGB gamut 映射链）
 
 ## 4. Tier 0：优先候选
 
@@ -177,7 +178,7 @@ Godot 4.6.3 `String.xml` 有 116 个方法。优先纳入不依赖区域设置�
 | 类别 | 候选 | 主要风险 |
 | --- | --- | --- |
 | Packed 数组 | `PackedStringArray`、`PackedInt32Array`、`PackedFloat32Array`、`PackedByteArray`、`PackedInt64Array`、`PackedFloat64Array`、`PackedVector2Array`、`PackedVector3Array`、`PackedVector4Array`、`PackedColorArray` | 固定类型语义、二进制编码、与 `Array` 的互操作；**P13 纳入四类、P15 纳入 64 位两类、P18 纳入向量/颜色四类**，Godot 全部 10 个 Packed 数组类型已纳入 |
-| 数学值类型 | `Vector2` / `Vector3` / `Vector4`、`Vector2i` / `Vector3i`、`Rect2` / `Rect2i`、`Color`、`Plane` / `Quaternion` | 方法面大；但不属于场景/Node，可在容器稳定后分期纳入；**P13 已纳入 `Vector2`/`Vector2i`/`Vector3`/`Vector3i`/`Rect2`/`Rect2i`/`Color` 核心；P16 已纳入 `Vector4`/`Vector4i` 核心；P17 已纳入 `Plane`/`Quaternion` 核心；P22 已纳入六类向量常量与 `dot`/`cross`/`normalized`/`is_*`/`lerp`/`clampf`/`maxf`/`minf`/`snappedf`；P24 已纳入取整/方向/角度/投影反射/`limit_length`/`move_toward`/`posmod`/`inverse` 等几何方法；P25 已纳入 `Plane` 常量与 `Quaternion` 常量/`exp`/`log`/`slerpni`/`from_euler`；P26 已纳入向量插值族与 `Vector3.rotated`/`Vector2.from_angle`；P27 已纳入 `Plane` 交集方法（Variant 结果）与 `Vector3.octahedron_encode`/`octahedron_decode`；P31 已纳入 `Quaternion.get_euler` 与 `EULER_ORDER_*` 常量；P32 已纳入 `Quaternion` 球面三次插值（`Quaternion` XML 方法至此全部纳入）；P37 已纳入 `Color` 的 HSV/rgbe/32-64 位打包/`html_is_valid`/`is_equal_approx`（仅剩 `from_ok_hsl`）**；其余高阶方法（`Vector3.outer` 需 Basis 类型）与 `Basis`/`Transform3D`/`Projection`/`AABB` 未纳入 |
+| 数学值类型 | `Vector2` / `Vector3` / `Vector4`、`Vector2i` / `Vector3i`、`Rect2` / `Rect2i`、`Color`、`Plane` / `Quaternion` | 方法面大；但不属于场景/Node，可在容器稳定后分期纳入；**P13 已纳入 `Vector2`/`Vector2i`/`Vector3`/`Vector3i`/`Rect2`/`Rect2i`/`Color` 核心；P16 已纳入 `Vector4`/`Vector4i` 核心；P17 已纳入 `Plane`/`Quaternion` 核心；P22 已纳入六类向量常量与 `dot`/`cross`/`normalized`/`is_*`/`lerp`/`clampf`/`maxf`/`minf`/`snappedf`；P24 已纳入取整/方向/角度/投影反射/`limit_length`/`move_toward`/`posmod`/`inverse` 等几何方法；P25 已纳入 `Plane` 常量与 `Quaternion` 常量/`exp`/`log`/`slerpni`/`from_euler`；P26 已纳入向量插值族与 `Vector3.rotated`/`Vector2.from_angle`；P27 已纳入 `Plane` 交集方法（Variant 结果）与 `Vector3.octahedron_encode`/`octahedron_decode`；P31 已纳入 `Quaternion.get_euler` 与 `EULER_ORDER_*` 常量；P32 已纳入 `Quaternion` 球面三次插值（`Quaternion` XML 方法至此全部纳入）；P37 已纳入 `Color` 的 HSV/rgbe/32-64 位打包/`html_is_valid`/`is_equal_approx`；P39 已纳入 `Color.from_ok_hsl`（`Color` XML 方法至此全部覆盖）**；其余高阶方法（`Vector3.outer` 需 Basis 类型）与 `Basis`/`Transform3D`/`Projection`/`AABB` 未纳入 |
 | Variant 序列化 | `var_to_str` / `str_to_var`、`var_to_bytes` / `bytes_to_var` | Godot 版本敏感、对象引用风险；**P28 已纳入文本对 `var_to_str` / `str_to_var`，P29 已纳入二进制对 `var_to_bytes` / `bytes_to_var`（均覆盖标量 + 类型化 Array/Dictionary）**；数学值/Packed 数组的文本与二进制形式、Variant 反射运算未纳入 |
 | 字符串编码 | `uri_encode` / `uri_decode`、`hex_encode` / `hex_decode`、UTF 转换 | 编码细节与错误路径需逐项 golden；String 的 `uri_*`、`hex_decode`、`to_utf8_buffer` 在 P15，`PackedByteArray.hex_encode` 在 P13，`to_ascii_buffer` / `to_utf16_buffer` / `to_utf32_buffer` 与 `String.hash()` 在 P21，大小写转换与 `is_valid_int` / `is_valid_float` / `to_wchar_buffer` 在 P23，转义/查找替换/编辑族在 P33，数字/匹配/文本辅助在 P34，路径/文件名校验与 `uri_file_decode` 在 P35，比较方法与 Unicode 标识符/IP 校验在 P36；`to_multibyte_char_buffer`（平台相关）仍未纳入 |
 | 哈希 | `hash`、`md5_*`、`sha_*` | 实现细节与输入编码必须钉死；**P19 已纳入 String 的 MD5/SHA1/SHA256 与 `FileAccess.get_md5` / `get_sha256`；P21 已纳入 `String.hash()`；P30 已纳入全局 `hash(variable)`（基础值、数学值、类型化容器与 Packed 数组）；P38 已纳入 `hash(Variant)`（JSON/bytes/str 变体递归哈希）** |
@@ -228,6 +229,7 @@ Godot 4.6.3 `String.xml` 有 116 个方法。优先纳入不依赖区域设置�
 | P36 | String 比较与 Unicode/IP 校验 | 自然/文件比较、标识符与 IP 校验 golden；越界 `UnsupportedError` |
 | P37 | Color HSV/rgbe 与 32-64 位打包 | HSV/rgbe/打包/近似相等 golden；越界 `UnsupportedError` |
 | P38 | `hash(Variant)` | JSON/bytes/str Variant 递归哈希 golden；越界 `UnsupportedError` |
+| P39 | `Color.from_ok_hsl` | Okhsl→sRGB gamut 映射 golden；越界 `UnsupportedError` |
 
 P10–P19 已全部完成（报告见 `docs/P10-REPORT.md` 至 `docs/P19-REPORT.md`）。每阶段都必须同步更新 `docs/SUPPORTED.md`、`docs/DYNAMIC-LEDGER.md` 与阶段报告；`docs/ROADMAP.md` 记录各提交与完成状态。
 
@@ -245,9 +247,9 @@ P10–P19 已全部完成（报告见 `docs/P10-REPORT.md` 至 `docs/P19-REPORT.
 
 任一项不满足，就不纳入；先抛 `UnsupportedError`。
 
-## 10. P10–P38 具体 API 清单
+## 10. P10–P39 具体 API 清单
 
-以下清单**不包含** `docs/SUPPORTED.md` 已列入的 API；签名以 Godot 4.6.3 内置类参考为准。每组都要先落 golden，再实现。P10–P38 均已全部完成，实际支持面、越界拒绝与差异台账以 `docs/SUPPORTED.md` 及各阶段报告为准。
+以下清单**不包含** `docs/SUPPORTED.md` 已列入的 API；签名以 Godot 4.6.3 内置类参考为准。每组都要先落 golden，再实现。P10–P39 均已全部完成，实际支持面、越界拒绝与差异台账以 `docs/SUPPORTED.md` 及各阶段报告为准。
 
 ### P10：标量数学、常量与随机补充
 
@@ -519,3 +521,11 @@ P37 退出：32/64 位打包、HSV/rgbe 转换、HTML 校验与近似相等逐�
 | P38a（已完成） | 全局 `hash(Variant)`（Variant 来自 `JSON.parse_string`、`bytes_to_var`、`str_to_var`，含嵌套 Array/Dictionary） | `p38_hash_variant` | JSON/bytes/str 变体按实际 Variant 类型分派；Array/Dictionary 按 seed 28/27 递归，键按 string→String、number→int；json 变体内部保留 `rawValue` 供递归哈希（见 P38 报告） |
 
 P38 退出：JSON 标量/数组/对象、bytes 解码标量与容器、str 解析容器逐字节 golden；三适配器一致；越界参数 `UnsupportedError`。P38 报告见 `docs/P38-REPORT.md`。
+
+### P39：Color.from_ok_hsl
+
+| 批次 | API | Golden 用例 | 依赖 / 备注 |
+| --- | --- | --- | --- |
+| P39a（已完成） | `Color.from_ok_hsl(h, s, l, alpha=1.0)` | `p39_color_okhsl` | 移植 `ok_color::okhsl_to_srgb`（cusp/gamut 求交、ST_mid、toe 曲线、sRGB transfer），结果与 alpha 逐通道 clamp 到 0–1；float32 逐步舍入（见 P39 报告） |
+
+P39 退出：黑/白/灰阶、三主色、中间饱和度、alpha 与越界输入 clamp 逐字节 golden；三适配器一致；越界参数 `UnsupportedError`。P39 报告见 `docs/P39-REPORT.md`。

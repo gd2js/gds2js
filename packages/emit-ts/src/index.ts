@@ -788,6 +788,9 @@ function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call" }>): s
       }
       return `GdColor.fromRgbe9995(${emitExpression(value)})`;
     }
+    case "Color.from_ok_hsl": {
+      return `GdColor.fromOkHsl(${args.map(emitExpression).join(", ")})`;
+    }
     case "Vector3.octahedron_decode": {
       const oct = args[0];
       if (oct === undefined) {
@@ -2189,6 +2192,7 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
           case "Color.html_is_valid":
           case "Color.from_hsv":
           case "Color.from_rgbe9995":
+          case "Color.from_ok_hsl":
             sets.containerValues.add("GdColor");
             break;
           case "PackedStringArray":
