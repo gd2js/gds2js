@@ -279,6 +279,13 @@ function varToStrKind(expression: IrExpression, span: IrExpression["span"]): str
       }
       return kind;
     }
+    case "packed": {
+      const kind = expression.container.packedKind;
+      if (kind === undefined) {
+        throw new UnsupportedError("var_to_str packed type is missing its kind", span);
+      }
+      return `packed:${kind}`;
+    }
     case "array":
       return `array:${gdVarKindName(expression.container.elementType, span)}`;
     case "dict":

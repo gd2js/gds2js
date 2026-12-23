@@ -349,13 +349,13 @@ describe("unsupported inputs", () => {
     ["var_to_str missing arg", "print(var_to_str())\n"],
     ["var_to_str too many args", "print(var_to_str(1, 2))\n"],
     ["var_to_str variant arg", "var v: Variant = JSON.parse_string(\"1\")\nprint(var_to_str(v))\n"],
-    ["var_to_str packed arg", "print(var_to_str(PackedInt32Array([1])))\n"],
+    ["var_to_str too many args", "print(var_to_str(1, 2))\n"],
     ["str_to_var missing arg", "print(str_to_var())\n"],
     ["str_to_var non-String arg", "print(str_to_var(1))\n"],
     ["var_to_bytes missing arg", "print(var_to_bytes())\n"],
     ["var_to_bytes too many args", "print(var_to_bytes(1, 2))\n"],
     ["var_to_bytes variant arg", "var v: Variant = JSON.parse_string(\"1\")\nprint(var_to_bytes(v))\n"],
-    ["var_to_bytes packed arg", "print(var_to_bytes(PackedInt32Array([1])))\n"],
+    ["var_to_bytes too many args", "print(var_to_bytes(1, 2))\n"],
     ["bytes_to_var missing arg", "print(bytes_to_var())\n"],
     ["bytes_to_var non-packed arg", "print(bytes_to_var(1))\n"],
     ["bytes_to_var wrong packed arg", "print(bytes_to_var(PackedInt32Array([1])))\n"],
@@ -1311,6 +1311,19 @@ describe("P40 variant math slices", () => {
     expect(source).toContain('gdVarToBytes(v, "vector2")');
     expect(source).toContain('gdStrToVar("Vector2(1, 2)")');
     expect(source).toContain("gdBytesToVar(");
+  });
+});
+
+describe("P41 variant packed slices", () => {
+  it("compiles var_to_str/bytes and decoding for packed arrays", () => {
+    const source = compileGd(
+      'var pb := PackedByteArray([1, 2])\nvar ps := PackedStringArray(["a"])\nprint(var_to_str(pb), var_to_bytes(pb), var_to_str(ps), var_to_bytes(ps))\n',
+    );
+    expect(source).toContain('"packed:byte"');
+    expect(source).toContain('"packed:string"');
+    expect(source).toContain("gdVarToStr(pb, \"packed:byte\")");
+    expect(source).toContain("gdVarToBytes(pb, \"packed:byte\")");
+    expect(source).toContain("gdVarToBytes(ps, \"packed:string\")");
   });
 });
 

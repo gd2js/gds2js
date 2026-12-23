@@ -43,6 +43,7 @@
 | `typeof` | 支持 | `p3_typeof` |
 | `var_to_str` / `str_to_var` | 支持（标量、类型化 Array / Dictionary；`str_to_var` 返回 Variant，array/dict 仅支持打印与 `typeof`） | `p28_variant_text` |
 | 数学值 Variant 形式 | `var_to_str`/`str_to_var` 与 `var_to_bytes`/`bytes_to_var` 支持 11 种数学值（构造器文本 / float32 最短格式；类型码 + float32/int32 小端负载）；数学 Variant `typeof`/`print`/`hash` | `p40_variant_math` |
+| Packed 数组 Variant 形式 | `var_to_str`/`str_to_var` 与 `var_to_bytes`/`bytes_to_var` 支持 10 类 Packed 数组（构造器文本 / float32·float64 最短格式 / 展平向量分量；类型码 29–38 + 计数 + 对齐负载）；Packed Variant `typeof`/`print`/`hash` | `p41_variant_packed` |
 | `var_to_bytes` / `bytes_to_var` | 支持（标量、类型化 Array / Dictionary；`bytes_to_var` 返回 Variant，支持打印、`typeof` 与二进制往返；数学值形式见下） | `p29_variant_bytes` |
 | `hash` | 支持（null / bool / int / float / String / 数学值 / 类型化 Array / Dictionary / 全部 Packed 数组；返回 uint32 正整数） | `p30_hash` |
 | `abs` / `sign` | 支持 | `p7_numeric` |
@@ -242,10 +243,10 @@
 | `Vector3.outer`（返回 Basis）、`Quaternion.get_euler` 与球面样条等未纳入成员与构造/运算/字段类型错误 | `UnsupportedError` | vitest P17/P25 用例、`docs/P25-REPORT.md` 第 6 节 |
 | Plane 交集方法参数错误、`Vector3.octahedron_encode`/`octahedron_decode` 种类或参数错误 | `UnsupportedError` | vitest P27 用例、`docs/P27-REPORT.md` 第 6 节 |
 | `JSON.stringify` 遇到 vector3 Variant | 运行时 `RangeError` | `docs/P27-REPORT.md` 第 6 节 |
-| `var_to_str` Packed/Variant 参数、`str_to_var` 非 String 参数、`var_to_str` 参数个数错误 | `UnsupportedError` | vitest P28/P40 用例 |
+| `var_to_str` Variant 参数、`str_to_var` 非 String 参数、`var_to_str` 参数个数错误 | `UnsupportedError` | vitest P28/P40/P41 用例 |
 | `str_to_var` 不支持的类型文本（`Vector2(...)` 等） | 解析结果返回 `null` | `docs/P28-REPORT.md` 第 6 节 |
 | `str_to_var` 超出安全整数范围 | 运行时 `RangeError` | 标准库契约 |
-| `var_to_bytes` Packed/Variant 参数、参数个数错误、`bytes_to_var` 非 byte Packed 参数 | `UnsupportedError` | vitest P29/P40 用例 |
+| `var_to_bytes` Variant 参数、参数个数错误、`bytes_to_var` 非 byte Packed 参数 | `UnsupportedError` | vitest P29/P40/P41 用例 |
 | `bytes_to_var` 非法/过短字节输入、非支持类型 | 返回 `null`（Godot 记录 `ERROR` 日志） | `docs/P29-REPORT.md` 第 6 节 |
 | `bytes_to_var` 超出安全整数范围 | 运行时 `RangeError` | 标准库契约 |
 | `hash` 参数个数错误 | `UnsupportedError` | vitest P30/P38 用例 |
@@ -279,5 +280,5 @@
 | Node | `pnpm gds2js run <input.gd> --host node` | `tools/forms-check.ts` node 列 |
 | Web bundle | `pnpm gds2js export <input.gd> --format web` | `tools/forms-check.ts` web 列、导出目录 `index.html` |
 | Native scriptc | `pnpm gds2js export <input.gd> --format native` | `tools/forms-check.ts` native 列、`coverage.txt` / `build.txt` |
-| 三形态逐字节一致 | `pnpm forms:check` | 104/104 |
-| dynamic layer / dynamic slots | `pnpm ledger:generate` | `docs/DYNAMIC-LEDGER.md`：104 条用例，dynamic tier 816，blocker 0 |
+| 三形态逐字节一致 | `pnpm forms:check` | 105/105 |
+| dynamic layer / dynamic slots | `pnpm ledger:generate` | `docs/DYNAMIC-LEDGER.md`：105 条用例，dynamic tier 973，blocker 0 |

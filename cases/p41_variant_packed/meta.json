@@ -1,0 +1,13 @@
+{
+  "id": "p41_variant_packed",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "var_to_str/var_to_bytes for all 10 Packed array types",
+    "str_to_var/bytes_to_var decoding to packed Variants",
+    "Variant typeof and print for packed arrays",
+    "hash(Variant) for packed arrays"
+  ]
+}
