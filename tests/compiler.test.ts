@@ -433,6 +433,17 @@ describe("unsupported inputs", () => {
     ["PackedByteArray.get_string_from_utf32 with arg", "var b := PackedByteArray()\nprint(b.get_string_from_utf32(1))\n"],
     ["PackedInt32Array.to_int64_array rejected", "var p := PackedInt32Array([1])\nprint(p.to_int64_array())\n"],
     ["PackedInt32Array.to_color_array rejected", "var p := PackedInt32Array([1])\nprint(p.to_color_array())\n"],
+    ["PackedByteArray.encode_var missing args", "var b := PackedByteArray()\nprint(b.encode_var(0))\n"],
+    ["PackedByteArray.encode_var non-int offset", "var b := PackedByteArray()\nprint(b.encode_var(\"x\", 1))\n"],
+    ["PackedByteArray.encode_var void value", "var b := PackedByteArray()\nprint(b.encode_var(0, print(1)))\n"],
+    ["PackedByteArray.encode_var non-bool allow_objects", "var b := PackedByteArray()\nprint(b.encode_var(0, 1, 1))\n"],
+    ["PackedInt32Array.encode_var rejected", "var p := PackedInt32Array([1])\nprint(p.encode_var(0, 1))\n"],
+    ["PackedByteArray.decode_var missing arg", "var b := PackedByteArray()\nprint(b.decode_var())\n"],
+    ["PackedByteArray.decode_var non-int", "var b := PackedByteArray()\nprint(b.decode_var(\"x\"))\n"],
+    ["PackedByteArray.decode_var non-bool allow_objects", "var b := PackedByteArray()\nprint(b.decode_var(0, 1))\n"],
+    ["PackedByteArray.decode_var_size non-int", "var b := PackedByteArray()\nprint(b.decode_var_size(\"x\"))\n"],
+    ["PackedByteArray.has_encoded_var missing arg", "var b := PackedByteArray()\nprint(b.has_encoded_var())\n"],
+    ["PackedInt32Array.decode_var rejected", "var p := PackedInt32Array([1])\nprint(p.decode_var(0))\n"],
     ["String.path_join missing arg", "print(\"a\".path_join())\n"],
     ["String.path_join non-string", "print(\"a\".path_join(1))\n"],
     ["String.get_base_dir with arg", "print(\"a\".get_base_dir(1))\n"],
@@ -1380,6 +1391,21 @@ describe("P43 packed byte slices", () => {
     expect(source).toContain("b.toVector3Array()");
     expect(source).toContain("b.toVector4Array()");
     expect(source).toContain("b.toColorArray()");
+  });
+});
+
+describe("P44 packed byte variant slices", () => {
+  it("compiles encode_var family", () => {
+    const source = compileGd(
+      'var b := PackedByteArray()\nb.resize(64)\nvar n := b.encode_var(0, Vector2(1.5, -2.25))\nvar m := b.encode_var(n, "hi")\nprint(b.decode_var(0), b.decode_var_size(0), b.has_encoded_var(0), b.decode_var(12, true))\n',
+    );
+    expect(source).toContain("b.encodeVar(0, ");
+    expect(source).toContain(', "vector2")');
+    expect(source).toContain(', "String")');
+    expect(source).toContain("b.decodeVar(0)");
+    expect(source).toContain("b.decodeVarSize(0)");
+    expect(source).toContain("b.hasEncodedVar(0)");
+    expect(source).toContain("b.decodeVar(12, true)");
   });
 });
 

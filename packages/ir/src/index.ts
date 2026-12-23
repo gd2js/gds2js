@@ -3686,6 +3686,50 @@ class LowerContext {
           }
           expectCount(0);
           return { type: "packed", container: packedContainer("color") };
+        case "encode_var": {
+          if (kind !== "byte") {
+            throw new UnsupportedError("encode_var is only on PackedByteArray", span);
+          }
+          if (args.length < 2 || args.length > 3 || args[0]?.type !== "int") {
+            throw new UnsupportedError("PackedByteArray.encode_var expects an int offset, a value and an optional bool", span);
+          }
+          const value = args[1];
+          const serializable =
+            value !== undefined &&
+            (value.type === "int" ||
+              value.type === "float" ||
+              value.type === "string" ||
+              value.type === "bool" ||
+              value.type === "null" ||
+              value.type === "math" ||
+              value.type === "packed" ||
+              value.type === "array" ||
+              value.type === "dict" ||
+              value.type === "variant");
+          if (!serializable) {
+            throw new UnsupportedError("PackedByteArray.encode_var got an unsupported value type", span);
+          }
+          if (args[2] !== undefined && args[2].type !== "bool") {
+            throw new UnsupportedError("PackedByteArray.encode_var allow_objects must be a bool", span);
+          }
+          return { type: "int", container: NO_CONTAINER };
+        }
+        case "decode_var":
+        case "decode_var_size":
+        case "has_encoded_var": {
+          if (kind !== "byte") {
+            throw new UnsupportedError(`${method} is only on PackedByteArray`, span);
+          }
+          if (args.length < 1 || args.length > 2 || args[0]?.type !== "int") {
+            throw new UnsupportedError(`PackedByteArray.${method} expects an int offset and an optional bool`, span);
+          }
+          if (args[1] !== undefined && args[1].type !== "bool") {
+            throw new UnsupportedError(`PackedByteArray.${method} allow_objects must be a bool`, span);
+          }
+          if (method === "decode_var") return { type: "variant", container: NO_CONTAINER };
+          if (method === "decode_var_size") return { type: "int", container: NO_CONTAINER };
+          return { type: "bool", container: NO_CONTAINER };
+        }
         default:
           throw new UnsupportedError(`packed array method '${method}' is outside P13`, span);
       }

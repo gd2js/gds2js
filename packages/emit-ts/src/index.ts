@@ -1130,6 +1130,16 @@ function emitMemberCall(expression: Extract<IrExpression, { kind: "memberCall" }
     return asType(`${object}.${emittedMethod}(${args.join(", ")})`, expression.type, expression.container);
   }
   if (expression.object.type === "packed") {
+    if (method === "encode_var") {
+      const offset = args[0];
+      const valueExpression = expression.args[1];
+      if (offset === undefined || valueExpression === undefined) {
+        throw new UnsupportedError("PackedByteArray.encode_var is missing its arguments", expression.span);
+      }
+      const kindSpec = varToStrKind(valueExpression, expression.span);
+      const allowObjects = args[2];
+      return `${object}.encodeVar(${offset}, ${args[1]}, ${JSON.stringify(kindSpec)}${allowObjects === undefined ? "" : `, ${allowObjects}`})`;
+    }
     const methodMap: Readonly<Record<string, string>> = {
       append: "append",
       append_array: "appendArray",
@@ -1193,6 +1203,9 @@ function emitMemberCall(expression: Extract<IrExpression, { kind: "memberCall" }
       to_vector3_array: "toVector3Array",
       to_vector4_array: "toVector4Array",
       to_color_array: "toColorArray",
+      decode_var: "decodeVar",
+      decode_var_size: "decodeVarSize",
+      has_encoded_var: "hasEncodedVar",
     };
     const emittedMethod = methodMap[method];
     if (emittedMethod === undefined) {

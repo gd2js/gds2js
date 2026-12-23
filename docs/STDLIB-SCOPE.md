@@ -30,7 +30,7 @@ gd2js 不是 Godot 引擎的替代运行时。只纳入满足下列条件的能�
 
 ## 3. 当前已支持面
 
-当前白名单见 `docs/SUPPORTED.md`，共 107 条 golden。已经覆盖：
+当前白名单见 `docs/SUPPORTED.md`，共 108 条 golden。已经覆盖：
 
 - 基础语法、类型、容器、类、enum、lambda、跨文件静态依赖
 - 全局函数：`print` / `assert` / `range` / `str` / `int` / `float` / `typeof`
@@ -69,6 +69,7 @@ gd2js 不是 Godot 引擎的替代运行时。只纳入满足下列条件的能�
 - P41a（P41 完成）：10 类 Packed 数组的 `var_to_str`/`str_to_var` 与 `var_to_bytes`/`bytes_to_var`、Packed Variant 的 `typeof`/`print`/`hash`
 - P42a（P42 完成）：顶层 `var_to_str(Variant)` / `var_to_bytes(Variant)`（JSON 结构、数组/字典、数学值、Packed 数组、标量）
 - P43a（P43 完成）：`PackedByteArray` 的 float/double/half/s64/u64 编解码、`bswap16/32/64`、`get_string_from_ascii/utf16/utf32/wchar`、`to_int64/float64/vector2/vector3/vector4/color_array`
+- P44a（P44 完成）：`PackedByteArray.encode_var`/`decode_var`/`decode_var_size`/`has_encoded_var`
 
 ## 4. Tier 0：优先候选
 
@@ -238,6 +239,7 @@ Godot 4.6.3 `String.xml` 有 116 个方法。优先纳入不依赖区域设置�
 | P41 | Packed 数组 Variant 文本与二进制形式 | Packed 文本/二进制与解码 golden；越界 `UnsupportedError` |
 | P42 | 顶层 Variant `var_to_str`/`var_to_bytes` | Variant 构造文本与二进制编码 golden；越界 `UnsupportedError` |
 | P43 | PackedByteArray 剩余编解码与转换 | 浮点/半精度/64 位/bswap/字符串/数组转换 golden；越界 `UnsupportedError` |
+| P44 | PackedByteArray Variant 嵌入方法 | `encode_var`/`decode_var`/`decode_var_size`/`has_encoded_var` golden；越界 `UnsupportedError` |
 
 P10–P19 已全部完成（报告见 `docs/P10-REPORT.md` 至 `docs/P19-REPORT.md`）。每阶段都必须同步更新 `docs/SUPPORTED.md`、`docs/DYNAMIC-LEDGER.md` 与阶段报告；`docs/ROADMAP.md` 记录各提交与完成状态。
 
@@ -255,9 +257,9 @@ P10–P19 已全部完成（报告见 `docs/P10-REPORT.md` 至 `docs/P19-REPORT.
 
 任一项不满足，就不纳入；先抛 `UnsupportedError`。
 
-## 10. P10–P43 具体 API 清单
+## 10. P10–P44 具体 API 清单
 
-以下清单**不包含** `docs/SUPPORTED.md` 已列入的 API；签名以 Godot 4.6.3 内置类参考为准。每组都要先落 golden，再实现。P10–P43 均已全部完成，实际支持面、越界拒绝与差异台账以 `docs/SUPPORTED.md` 及各阶段报告为准。
+以下清单**不包含** `docs/SUPPORTED.md` 已列入的 API；签名以 Godot 4.6.3 内置类参考为准。每组都要先落 golden，再实现。P10–P44 均已全部完成，实际支持面、越界拒绝与差异台账以 `docs/SUPPORTED.md` 及各阶段报告为准。
 
 ### P10：标量数学、常量与随机补充
 
@@ -305,7 +307,7 @@ P12 退出：容器按引用语义 golden；lambda 高阶函数不混入 P12a；
 | --- | --- | --- | --- |
 | P13a（已完成，见 `docs/P13-REPORT.md`） | `PackedStringArray`、`PackedInt32Array`、`PackedFloat32Array` 的 `append`、`append_array`、`bsearch`、`clear`、`count`、`duplicate`、`erase`、`fill`、`find`、`get`、`has`、`insert`、`is_empty`、`push_back`、`remove_at`、`resize`、`reverse`、`rfind`、`set`、`size`、`slice`、`sort`、`to_byte_array` | `p13_packed_string`、`p13_packed_int32`、`p13_packed_float32` | 每类最小闭环；与 `Array` 互操作明确 |
 | P13b（已完成） | `PackedByteArray` 基础操作：同 P13a 的公共方法，去掉 `to_byte_array` | `p13_packed_byte_basic` | 字节值按 0–255 输出，不套用 int 格式化 |
-| P13c（已完成） | `PackedByteArray` 编解码：`hex_encode`、`get_string_from_utf8`、`encode_u8` / `u16` / `u32`、`encode_s8` / `s16` / `s32`、`decode_u8` / `u16` / `u32`、`decode_s8` / `s16` / `s32`、`to_int32_array`、`to_float32_array` | `p13_packed_byte_codec` | 端序与错误读取必须 golden；64 位与 half float 在 P43 纳入（`encode/decode_float/double/half/s64/u64`、`bswap*`、`get_string_from_*`、`to_int64/float64/vector*/color_array`）；`encode_var` 族与压缩/平台编码仍未纳入 |
+| P13c（已完成） | `PackedByteArray` 编解码：`hex_encode`、`get_string_from_utf8`、`encode_u8` / `u16` / `u32`、`encode_s8` / `s16` / `s32`、`decode_u8` / `u16` / `u32`、`decode_s8` / `s16` / `s32`、`to_int32_array`、`to_float32_array` | `p13_packed_byte_codec` | 端序与错误读取必须 golden；64 位与 half float 在 P43 纳入（`encode/decode_float/double/half/s64/u64`、`bswap*`、`get_string_from_*`、`to_int64/float64/vector*/color_array`）；`encode_var` 族在 P44 纳入；压缩（`compress`/`decompress*`）与平台编码（`get_string_from_multibyte_char`）不纳入 |
 | P13d（已完成） | `Vector2` / `Vector2i` 核心：`abs`、`clamp` / `clampi`、`distance_squared_to`、`distance_to`、`length`、`length_squared`、`max` / `maxi`、`max_axis_index`、`min` / `mini`、`min_axis_index`、`sign`、`snapped` / `snappedi`，以及 `+` / `-` / `*` / `/` / `==` | `p13_vector2_core`、`p13_vector2i_core` | 先做构造、分量读写与核心运算 |
 | P13e（已完成） | `Vector3` / `Vector3i` 核心：同 P13d 的对应方法 | `p13_vector3_core`、`p13_vector3i_core` | `cross`、`dot` 等向量运算留在后续小批 |
 | P13f（已完成） | `Rect2` / `Rect2i`：`abs`、`encloses`、`expand`、`get_area`、`get_center`、`grow`、`grow_individual`、`grow_side`、`has_area`、`has_point`、`intersection`、`intersects`、`merge` | `p13_rect2_core`、`p13_rect2i_core` | 浮点 Rect2 与整数 Rect2i 分开 golden |
@@ -569,3 +571,11 @@ P42 退出：顶层 Variant 文本/二进制编码、解码回读与再序列化
 | P43a（已完成） | `encode_float`/`decode_float`、`encode_double`/`decode_double`、`encode_half`/`decode_half`、`encode_s64`/`decode_s64`、`encode_u64`/`decode_u64`、`bswap16`/`bswap32`/`bswap64`、`get_string_from_ascii`/`utf16`/`utf32`/`wchar`、`to_int64_array`/`to_float64_array`/`to_vector2_array`/`to_vector3_array`/`to_vector4_array`/`to_color_array` | `p43_packed_byte` | 半精度按 `make_half_float`（非规格化转 0、尾数截断）；64 位结果超安全整数抛 `RangeError`；字符串解码遇 NUL 停止；`wchar` 固定 UTF-16 LE（见 P43 报告） |
 
 P43 退出：编解码/字节序/字符串/数组转换逐字节 golden；三适配器一致；越界参数 `UnsupportedError`。P43 报告见 `docs/P43-REPORT.md`。
+
+### P44：PackedByteArray 的 Variant 嵌入方法
+
+| 批次 | API | Golden 用例 | 依赖 / 备注 |
+| --- | --- | --- | --- |
+| P44a（已完成） | `encode_var(byte_offset, value, allow_objects=false)`、`decode_var`、`decode_var_size`、`has_encoded_var` | `p44_packed_var` | 写入格式与 `var_to_bytes` 相同（含 Variant 顶层分派）；容量不足返回 -1；`decode_var` 忽略尾部字节、失败返回 `null`；`decode_var_size` 失败返回 0；`allow_objects` 接受但忽略（无对象模型）（见 P44 报告） |
+
+P44 退出：四方法编码/解码/尺寸/存在性逐字节 golden；三适配器一致；越界参数 `UnsupportedError`。P44 报告见 `docs/P44-REPORT.md`。

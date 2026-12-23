@@ -428,6 +428,10 @@ function checkExpression(expression: IrExpression, program: IrProgram): void {
                       "to_vector3_array",
                       "to_vector4_array",
                       "to_color_array",
+                      "encode_var",
+                      "decode_var",
+                      "decode_var_size",
+                      "has_encoded_var",
                     ]
                   : [
                       "append",

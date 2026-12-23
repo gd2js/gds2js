@@ -46,6 +46,7 @@
 | Packed 数组 Variant 形式 | `var_to_str`/`str_to_var` 与 `var_to_bytes`/`bytes_to_var` 支持 10 类 Packed 数组（构造器文本 / float32·float64 最短格式 / 展平向量分量；类型码 29–38 + 计数 + 对齐负载）；Packed Variant `typeof`/`print`/`hash` | `p41_variant_packed` |
 | 顶层 Variant 序列化 | `var_to_str(Variant)` / `var_to_bytes(Variant)`：按实际类型分派构造文本（JSON 对象多行/数组单行/浮点 `.0`；数学/Packed 构造器）与二进制编码（JSON 无类型结构、数组/字典、数学值、Packed、标量） | `p42_variant_top` |
 | PackedByteArray 扩展 | `encode_float`/`decode_float`、`encode_double`/`decode_double`、`encode_half`/`decode_half`、`encode_s64`/`decode_s64`、`encode_u64`/`decode_u64`、`bswap16`/`bswap32`/`bswap64`、`get_string_from_ascii`/`utf16`/`utf32`/`wchar`、`to_int64_array`/`to_float64_array`/`to_vector2_array`/`to_vector3_array`/`to_vector4_array`/`to_color_array` | `p43_packed_byte` |
+| PackedByteArray Variant 嵌入 | `encode_var`、`decode_var`、`decode_var_size`、`has_encoded_var`（写入 `var_to_bytes` 格式字节，容量不足 -1，失败返回 null/0/false，`allow_objects` 接受但忽略） | `p44_packed_var` |
 | `var_to_bytes` / `bytes_to_var` | 支持（标量、类型化 Array / Dictionary；`bytes_to_var` 返回 Variant，支持打印、`typeof` 与二进制往返；数学值形式见下） | `p29_variant_bytes` |
 | `hash` | 支持（null / bool / int / float / String / 数学值 / 类型化 Array / Dictionary / 全部 Packed 数组；返回 uint32 正整数） | `p30_hash` |
 | `abs` / `sign` | 支持 | `p7_numeric` |
@@ -282,5 +283,5 @@
 | Node | `pnpm gds2js run <input.gd> --host node` | `tools/forms-check.ts` node 列 |
 | Web bundle | `pnpm gds2js export <input.gd> --format web` | `tools/forms-check.ts` web 列、导出目录 `index.html` |
 | Native scriptc | `pnpm gds2js export <input.gd> --format native` | `tools/forms-check.ts` native 列、`coverage.txt` / `build.txt` |
-| 三形态逐字节一致 | `pnpm forms:check` | 107/107 |
-| dynamic layer / dynamic slots | `pnpm ledger:generate` | `docs/DYNAMIC-LEDGER.md`：107 条用例，dynamic tier 1135，blocker 0 |
+| 三形态逐字节一致 | `pnpm forms:check` | 108/108 |
+| dynamic layer / dynamic slots | `pnpm ledger:generate` | `docs/DYNAMIC-LEDGER.md`：108 条用例，dynamic tier 1201，blocker 0 |

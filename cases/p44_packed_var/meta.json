@@ -1,0 +1,13 @@
+{
+  "id": "p44_packed_var",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "PackedByteArray.encode_var",
+    "PackedByteArray.decode_var",
+    "PackedByteArray.decode_var_size",
+    "PackedByteArray.has_encoded_var"
+  ]
+}
