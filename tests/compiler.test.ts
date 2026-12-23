@@ -348,13 +348,13 @@ describe("unsupported inputs", () => {
     ["Vector3.octahedron_decode wrong arg", "print(Vector3.octahedron_decode(Vector3()))\n"],
     ["var_to_str missing arg", "print(var_to_str())\n"],
     ["var_to_str too many args", "print(var_to_str(1, 2))\n"],
-    ["var_to_str variant arg", "var v: Variant = JSON.parse_string(\"1\")\nprint(var_to_str(v))\n"],
+    ["var_to_str void arg", "print(var_to_str(print(1)))\n"],
     ["var_to_str too many args", "print(var_to_str(1, 2))\n"],
     ["str_to_var missing arg", "print(str_to_var())\n"],
     ["str_to_var non-String arg", "print(str_to_var(1))\n"],
     ["var_to_bytes missing arg", "print(var_to_bytes())\n"],
     ["var_to_bytes too many args", "print(var_to_bytes(1, 2))\n"],
-    ["var_to_bytes variant arg", "var v: Variant = JSON.parse_string(\"1\")\nprint(var_to_bytes(v))\n"],
+    ["var_to_bytes void arg", "print(var_to_bytes(print(1)))\n"],
     ["var_to_bytes too many args", "print(var_to_bytes(1, 2))\n"],
     ["bytes_to_var missing arg", "print(bytes_to_var())\n"],
     ["bytes_to_var non-packed arg", "print(bytes_to_var(1))\n"],
@@ -1324,6 +1324,17 @@ describe("P41 variant packed slices", () => {
     expect(source).toContain("gdVarToStr(pb, \"packed:byte\")");
     expect(source).toContain("gdVarToBytes(pb, \"packed:byte\")");
     expect(source).toContain("gdVarToBytes(ps, \"packed:string\")");
+  });
+});
+
+describe("P42 variant top slices", () => {
+  it("compiles var_to_str/bytes on top-level Variants", () => {
+    const source = compileGd(
+      'var j: Variant = JSON.parse_string("1")\nprint(var_to_str(j), var_to_bytes(j))\nprint(var_to_str(str_to_var("Vector2(1, 2)")))\n',
+    );
+    expect(source).toContain('gdVarToStr(j, "Variant")');
+    expect(source).toContain('gdVarToBytes(j, "Variant")');
+    expect(source).toContain('gdVarToStr(gdStrToVar("Vector2(1, 2)"), "Variant")');
   });
 });
 

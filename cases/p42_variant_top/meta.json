@@ -1,0 +1,13 @@
+{
+  "id": "p42_variant_top",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "var_to_str/var_to_bytes on top-level Variant values",
+    "Variant construct string formatting for JSON/array/dict/math/packed",
+    "Variant binary encoding for JSON raw structures",
+    "str_to_var/bytes_to_var roundtrips"
+  ]
+}

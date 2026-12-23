@@ -556,10 +556,11 @@ function checkExpression(expression: IrExpression, program: IrProgram): void {
                 argument.type === "math" ||
                 argument.type === "packed" ||
                 argument.type === "array" ||
-                argument.type === "dict");
+                argument.type === "dict" ||
+                argument.type === "variant");
             if (expression.args.length !== 1 || !supported) {
               throw new UnsupportedError(
-                "var_to_str supports one int, float, String, bool, null, math, Packed, Array or Dictionary argument",
+                "var_to_str supports one int, float, String, bool, null, math, Packed, Array, Dictionary or Variant argument",
                 expression.span,
               );
             }
@@ -583,10 +584,11 @@ function checkExpression(expression: IrExpression, program: IrProgram): void {
                 argument.type === "math" ||
                 argument.type === "packed" ||
                 argument.type === "array" ||
-                argument.type === "dict");
+                argument.type === "dict" ||
+                argument.type === "variant");
             if (expression.args.length !== 1 || !supported) {
               throw new UnsupportedError(
-                "var_to_bytes supports one int, float, String, bool, null, math, Packed, Array or Dictionary argument",
+                "var_to_bytes supports one int, float, String, bool, null, math, Packed, Array, Dictionary or Variant argument",
                 expression.span,
               );
             }

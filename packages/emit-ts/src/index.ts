@@ -272,6 +272,8 @@ function varToStrKind(expression: IrExpression, span: IrExpression["span"]): str
       return "bool";
     case "null":
       return "null";
+    case "variant":
+      return "Variant";
     case "math": {
       const kind = expression.container.mathKind;
       if (kind === undefined) {
