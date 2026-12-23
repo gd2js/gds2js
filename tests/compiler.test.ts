@@ -371,6 +371,29 @@ describe("unsupported inputs", () => {
     ["Quaternion.spherical_cubic_interpolate wrong type", "var q := Quaternion()\nprint(q.spherical_cubic_interpolate(q, q, Vector3(), 0.5))\n"],
     ["Quaternion.spherical_cubic_interpolate_in_time wrong arity", "var q := Quaternion()\nprint(q.spherical_cubic_interpolate_in_time(q, q, q, 0.5, 1.0, 0.0))\n"],
     ["Quaternion.spherical_cubic_interpolate_in_time non-numeric time", "var q := Quaternion()\nprint(q.spherical_cubic_interpolate_in_time(q, q, q, 0.5, \"x\", 0.0, 1.0))\n"],
+    ["String.c_escape with arg", "print(\"a\".c_escape(1))\n"],
+    ["String.xml_escape non-bool", "print(\"a\".xml_escape(1))\n"],
+    ["String.containsn non-string", "print(\"a\".containsn(1))\n"],
+    ["String.findn missing arg", "print(\"a\".findn())\n"],
+    ["String.findn non-int from", "print(\"a\".findn(\"a\", \"x\"))\n"],
+    ["String.replacen missing arg", "print(\"a\".replacen(\"a\"))\n"],
+    ["String.rsplit non-string delimiter", "print(\"a\".rsplit(1))\n"],
+    ["String.rsplit non-bool allow_empty", "print(\"a\".rsplit(\",\", 1))\n"],
+    ["String.rsplit non-int maxsplit", "print(\"a\".rsplit(\",\", true, \"x\"))\n"],
+    ["String.rsplit too many args", "print(\"a\".rsplit(\",\", true, 1, 2))\n"],
+    ["String.get_slicec missing arg", "print(\"a\".get_slicec(44))\n"],
+    ["String.get_slicec non-int", "print(\"a\".get_slicec(\"a\", 0))\n"],
+    ["String.erase missing arg", "print(\"a\".erase())\n"],
+    ["String.erase non-int", "print(\"a\".erase(\"a\"))\n"],
+    ["String.insert wrong types", "print(\"a\".insert(1, 2))\n"],
+    ["String.remove_char non-int", "print(\"a\".remove_char(\"a\"))\n"],
+    ["String.remove_chars non-string", "print(\"a\".remove_chars(1))\n"],
+    ["String.replace_char missing arg", "print(\"a\".replace_char(97))\n"],
+    ["String.replace_chars wrong types", "print(\"a\".replace_chars(\"a\", \"b\"))\n"],
+    ["String.unicode_at missing arg", "print(\"a\".unicode_at())\n"],
+    ["String.chr missing arg", "print(String.chr())\n"],
+    ["String.chr non-int", "print(String.chr(\"a\"))\n"],
+    ["String unknown static method", "print(String.chr(65), String.from_nope())\n"],
     ["Vector2 unknown static method", "print(Vector2.from_angle(0.5), Vector2.from_other(0.5))\n"],
     ["Vector2 mixed with Vector2i", "var v := Vector2(1.0, 2.0)\nvar i := Vector2i(1, 2)\nprint(v + i)\n"],
     ["Vector2 scalar addition", "var v := Vector2(1.0, 2.0)\nprint(v + 1.0)\n"],
@@ -1078,6 +1101,36 @@ describe("P32 quaternion spline slices", () => {
     );
     expect(source).toContain("a.sphericalCubicInterpolate(b, c, d, 0.5)");
     expect(source).toContain("a.sphericalCubicInterpolateInTime(b, c, d, 0.3, 1.0, (-0.5), 1.5)");
+  });
+});
+
+describe("P33 string extra slices", () => {
+  it("compiles escape, case-insensitive search and edit methods", () => {
+    const source = compileGd(
+      'var s := "a,b"\nprint(s.c_escape(), s.c_unescape(), s.json_escape(), s.xml_escape(), s.xml_escape(true), s.xml_unescape(), s.strip_escapes())\nprint(s.containsn("A"), s.findn("b"), s.findn("b", 1), s.replacen("a", "x"))\nprint(s.rsplit(","), s.rsplit(",", true, 2), s.get_slicec(44, 0))\nprint(s.erase(1), s.insert(1, "x"), s.remove_char(97), s.remove_chars("ab"), s.replace_char(97, 98), s.replace_chars("ab", 99), s.unicode_at(0), String.chr(65))\n',
+    );
+    expect(source).toContain("gdStringCEscape(s)");
+    expect(source).toContain("gdStringCUnescape(s)");
+    expect(source).toContain("gdStringJsonEscape(s)");
+    expect(source).toContain('gdStringXmlEscape(s, false)');
+    expect(source).toContain('gdStringXmlEscape(s, true)');
+    expect(source).toContain("gdStringXmlUnescape(s)");
+    expect(source).toContain("gdStringStripEscapes(s)");
+    expect(source).toContain('gdStringContainsN(s, "A")');
+    expect(source).toContain('gdStringFindN(s, "b", 0)');
+    expect(source).toContain('gdStringFindN(s, "b", 1)');
+    expect(source).toContain('gdStringReplaceN(s, "a", "x")');
+    expect(source).toContain('new GdPackedStringArray(gdStringRsplit(s, ",", true, 0))');
+    expect(source).toContain('new GdPackedStringArray(gdStringRsplit(s, ",", true, 2))');
+    expect(source).toContain("gdStringGetSliceC(s, 44, 0)");
+    expect(source).toContain("gdStringErase(s, 1, 1)");
+    expect(source).toContain('gdStringInsert(s, 1, "x")');
+    expect(source).toContain("gdStringRemoveChar(s, 97)");
+    expect(source).toContain('gdStringRemoveChars(s, "ab")');
+    expect(source).toContain("gdStringReplaceChar(s, 97, 98)");
+    expect(source).toContain('gdStringReplaceChars(s, "ab", 99)');
+    expect(source).toContain("gdStringUnicodeAt(s, 0)");
+    expect(source).toContain("gdStringChr(65)");
   });
 });
 

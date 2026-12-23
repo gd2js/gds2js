@@ -1,0 +1,17 @@
+{
+  "id": "p33_string_extra",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "String.c_escape and c_unescape",
+    "String.json_escape",
+    "String.xml_escape and xml_unescape",
+    "String.strip_escapes",
+    "containsn, findn, replacen",
+    "rsplit, get_slicec, erase, insert",
+    "remove_char(s), replace_char(s)",
+    "String.chr and unicode_at"
+  ]
+}

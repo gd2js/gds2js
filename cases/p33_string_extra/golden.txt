@@ -1,0 +1,15 @@
+a\nb\tc\\d\"e\'f
+a
+b	c\d"e'f
+line1\nline2\t\"q\" \\
+&lt;a &amp; b&gt; 'q' "x"|&lt;a &amp; b&gt; &apos;q&apos; &quot;x&quot;
+<a> & " A B 😀 &bogus; &#; &#x; &#0;
+abc
+true|false|2|9|9|7
+x x x
+["a", "b", "c", "d"]|["a,b", "c", "d"]|["a", "b"]|["a", "b", "c"]|["a", "b", "", "c"]|[""]|["abc"]
+b||||
+abef|abdef|abcdef|abXYcdef|abcdefXY|abcdef
+bnn|b|banana|banana
+bonono|b_____|banana
+Aé😀|233|65|128512

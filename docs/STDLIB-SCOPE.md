@@ -30,7 +30,7 @@ gd2js 不是 Godot 引擎的替代运行时。只纳入满足下列条件的能�
 
 ## 3. 当前已支持面
 
-当前白名单见 `docs/SUPPORTED.md`，共 96 条 golden。已经覆盖：
+当前白名单见 `docs/SUPPORTED.md`，共 97 条 golden。已经覆盖：
 
 - 基础语法、类型、容器、类、enum、lambda、跨文件静态依赖
 - 全局函数：`print` / `assert` / `range` / `str` / `int` / `float` / `typeof`
@@ -58,6 +58,7 @@ gd2js 不是 Godot 引擎的替代运行时。只纳入满足下列条件的能�
 - P30a（P30 完成）：全局 `hash(variable)`（基础值、全部数学值、类型化 Array/Dictionary、10 类 Packed 数组）
 - P31a（P31 完成）：`Quaternion.get_euler(order)`（6 种欧拉序）与全局 `EULER_ORDER_*` 常量
 - P32a（P32 完成）：`Quaternion.spherical_cubic_interpolate` / `spherical_cubic_interpolate_in_time`
+- P33a（P33 完成）：String 转义（`c_escape`/`c_unescape`/`json_escape`/`xml_escape`/`xml_unescape`/`strip_escapes`）、大小写无关查找替换（`containsn`/`findn`/`replacen`）、`rsplit`/`get_slicec`、字符编辑（`erase`/`insert`/`remove_char(s)`/`replace_char(s)`）、`String.chr` 与 `unicode_at`
 
 ## 4. Tier 0：优先候选
 
@@ -115,7 +116,7 @@ Godot 4.6.3 `String.xml` 有 116 个方法。优先纳入不依赖区域设置�
 | 转换 | `to_int`、`to_float` |
 | 结构 | `is_empty`、`reverse` |
 
-**状态**：上表候选已在 P11 全部纳入；`split_floats`（返回 `PackedFloat64Array`）与 `join`（接受 `PackedStringArray`）在 P15 纳入；同类已纳入的还有 `hex_decode`、`to_utf8_buffer`、`uri_encode`、`uri_decode`（P15）与 `md5_*` / `sha1_*` / `sha256_*`（P19）。未纳入：`to_multibyte_char_buffer`、`path_*` / `get_file` / `get_base_dir`、区域敏感比较与 `is_valid_identifier` / `is_valid_unicode_identifier` 等。`format` 在 P20 纳入；`String.hash()`、`to_ascii_buffer` / `to_utf16_buffer` / `to_utf32_buffer`、`hex_to_int` / `bin_to_int` / `is_valid_hex_number` 在 P21 纳入；大小写转换、`is_valid_int` / `is_valid_float`、`to_wchar_buffer` 在 P23 纳入（差异见 P21/P23 报告）。
+**状态**：上表候选已在 P11 全部纳入；`split_floats`（返回 `PackedFloat64Array`）与 `join`（接受 `PackedStringArray`）在 P15 纳入；同类已纳入的还有 `hex_decode`、`to_utf8_buffer`、`uri_encode`、`uri_decode`（P15）与 `md5_*` / `sha1_*` / `sha256_*`（P19）。未纳入：`to_multibyte_char_buffer`、`path_*` / `get_file` / `get_base_dir`、区域敏感比较与 `is_valid_identifier` / `is_valid_unicode_identifier` 等。`format` 在 P20 纳入；`String.hash()`、`to_ascii_buffer` / `to_utf16_buffer` / `to_utf32_buffer`、`hex_to_int` / `bin_to_int` / `is_valid_hex_number` 在 P21 纳入；大小写转换、`is_valid_int` / `is_valid_float`、`to_wchar_buffer` 在 P23 纳入（差异见 P21/P23 报告）；转义族、`containsn`/`findn`/`replacen`、`rsplit`/`get_slicec`、`erase`/`insert`/`remove_*`/`replace_*`、`String.chr` 与 `unicode_at` 在 P33 纳入（差异见 P33 报告）。
 
 延后评估：
 
@@ -173,7 +174,7 @@ Godot 4.6.3 `String.xml` 有 116 个方法。优先纳入不依赖区域设置�
 | Packed 数组 | `PackedStringArray`、`PackedInt32Array`、`PackedFloat32Array`、`PackedByteArray`、`PackedInt64Array`、`PackedFloat64Array`、`PackedVector2Array`、`PackedVector3Array`、`PackedVector4Array`、`PackedColorArray` | 固定类型语义、二进制编码、与 `Array` 的互操作；**P13 纳入四类、P15 纳入 64 位两类、P18 纳入向量/颜色四类**，Godot 全部 10 个 Packed 数组类型已纳入 |
 | 数学值类型 | `Vector2` / `Vector3` / `Vector4`、`Vector2i` / `Vector3i`、`Rect2` / `Rect2i`、`Color`、`Plane` / `Quaternion` | 方法面大；但不属于场景/Node，可在容器稳定后分期纳入；**P13 已纳入 `Vector2`/`Vector2i`/`Vector3`/`Vector3i`/`Rect2`/`Rect2i`/`Color` 核心；P16 已纳入 `Vector4`/`Vector4i` 核心；P17 已纳入 `Plane`/`Quaternion` 核心；P22 已纳入六类向量常量与 `dot`/`cross`/`normalized`/`is_*`/`lerp`/`clampf`/`maxf`/`minf`/`snappedf`；P24 已纳入取整/方向/角度/投影反射/`limit_length`/`move_toward`/`posmod`/`inverse` 等几何方法；P25 已纳入 `Plane` 常量与 `Quaternion` 常量/`exp`/`log`/`slerpni`/`from_euler`；P26 已纳入向量插值族与 `Vector3.rotated`/`Vector2.from_angle`；P27 已纳入 `Plane` 交集方法（Variant 结果）与 `Vector3.octahedron_encode`/`octahedron_decode`；P31 已纳入 `Quaternion.get_euler` 与 `EULER_ORDER_*` 常量；P32 已纳入 `Quaternion` 球面三次插值（`Quaternion` XML 方法至此全部纳入）**；其余高阶方法（`Vector3.outer` 需 Basis 类型）与 `Basis`/`Transform3D`/`Projection`/`AABB` 未纳入 |
 | Variant 序列化 | `var_to_str` / `str_to_var`、`var_to_bytes` / `bytes_to_var` | Godot 版本敏感、对象引用风险；**P28 已纳入文本对 `var_to_str` / `str_to_var`，P29 已纳入二进制对 `var_to_bytes` / `bytes_to_var`（均覆盖标量 + 类型化 Array/Dictionary）**；数学值/Packed 数组的文本与二进制形式、Variant 反射运算未纳入 |
-| 字符串编码 | `uri_encode` / `uri_decode`、`hex_encode` / `hex_decode`、UTF 转换 | 编码细节与错误路径需逐项 golden；String 的 `uri_*`、`hex_decode`、`to_utf8_buffer` 在 P15，`PackedByteArray.hex_encode` 在 P13，`to_ascii_buffer` / `to_utf16_buffer` / `to_utf32_buffer` 与 `String.hash()` 在 P21，大小写转换与 `is_valid_int` / `is_valid_float` / `to_wchar_buffer` 在 P23；`to_multibyte_char_buffer`、`is_valid_identifier` 等仍未纳入 |
+| 字符串编码 | `uri_encode` / `uri_decode`、`hex_encode` / `hex_decode`、UTF 转换 | 编码细节与错误路径需逐项 golden；String 的 `uri_*`、`hex_decode`、`to_utf8_buffer` 在 P15，`PackedByteArray.hex_encode` 在 P13，`to_ascii_buffer` / `to_utf16_buffer` / `to_utf32_buffer` 与 `String.hash()` 在 P21，大小写转换与 `is_valid_int` / `is_valid_float` / `to_wchar_buffer` 在 P23，转义/查找替换/编辑族在 P33；`to_multibyte_char_buffer`、`is_valid_identifier`、`num*`/`match`/路径方法等仍未纳入 |
 | 哈希 | `hash`、`md5_*`、`sha_*` | 实现细节与输入编码必须钉死；**P19 已纳入 String 的 MD5/SHA1/SHA256 与 `FileAccess.get_md5` / `get_sha256`；P21 已纳入 `String.hash()`；P30 已纳入全局 `hash(variable)`（基础值、数学值、类型化容器与 Packed 数组）**；`hash(Variant)` 未纳入 |
 
 ## 7. 永久拒绝面
@@ -216,6 +217,7 @@ Godot 4.6.3 `String.xml` 有 116 个方法。优先纳入不依赖区域设置�
 | P30 | 全局 `hash()`：murmur3 / WJ64 混合、数学值/容器/Packed 哈希 | 各类型哈希 golden；越界 `UnsupportedError` |
 | P31 | `Quaternion.get_euler` 与 `EULER_ORDER_*` 常量 | 6 种欧拉序与奇异分支 golden；越界 `UnsupportedError` |
 | P32 | `Quaternion` 球面三次插值（`spherical_cubic_interpolate*`） | 相位对齐/Expmap/时间参数 golden；越界 `UnsupportedError` |
+| P33 | String 转义、查找替换与字符编辑补充 | 转义/实体/大小写无关查找/编辑 golden；越界 `UnsupportedError` |
 
 P10–P19 已全部完成（报告见 `docs/P10-REPORT.md` 至 `docs/P19-REPORT.md`）。每阶段都必须同步更新 `docs/SUPPORTED.md`、`docs/DYNAMIC-LEDGER.md` 与阶段报告；`docs/ROADMAP.md` 记录各提交与完成状态。
 
@@ -233,9 +235,9 @@ P10–P19 已全部完成（报告见 `docs/P10-REPORT.md` 至 `docs/P19-REPORT.
 
 任一项不满足，就不纳入；先抛 `UnsupportedError`。
 
-## 10. P10–P32 具体 API 清单
+## 10. P10–P33 具体 API 清单
 
-以下清单**不包含** `docs/SUPPORTED.md` 已列入的 API；签名以 Godot 4.6.3 内置类参考为准。每组都要先落 golden，再实现。P10–P32 均已全部完成，实际支持面、越界拒绝与差异台账以 `docs/SUPPORTED.md` 及各阶段报告为准。
+以下清单**不包含** `docs/SUPPORTED.md` 已列入的 API；签名以 Godot 4.6.3 内置类参考为准。每组都要先落 golden，再实现。P10–P33 均已全部完成，实际支持面、越界拒绝与差异台账以 `docs/SUPPORTED.md` 及各阶段报告为准。
 
 ### P10：标量数学、常量与随机补充
 
@@ -459,3 +461,11 @@ P31 退出：6 种欧拉序、单位/纯轴/一般旋转/奇异分支逐字节 g
 | P32a（已完成） | `Quaternion.spherical_cubic_interpolate(b, pre_a, post_b, weight)`、`Quaternion.spherical_cubic_interpolate_in_time(b, pre_a, post_b, weight, b_t, pre_a_t, post_b_t)` | `p32_quaternion_spline` | 内部按 Basis 旋转四元数对齐相位并做双向 Expmap 三次插值 + slerp；Basis 不向语言暴露；非归一化 `MATH_CHECKS` 不打印（见 P32 报告） |
 
 P32 退出：样条权重与时间参数版本、翻转分支逐字节 golden；三适配器一致；越界参数 `UnsupportedError`。P32 报告见 `docs/P32-REPORT.md`。
+
+### P33：String 转义、大小写无关查找与字符编辑
+
+| 批次 | API | Golden 用例 | 依赖 / 备注 |
+| --- | --- | --- | --- |
+| P33a（已完成） | `c_escape`、`c_unescape`、`json_escape`、`xml_escape`、`xml_unescape`、`strip_escapes`、`containsn`、`findn`、`replacen`、`rsplit`、`get_slicec`、`erase`、`insert`、`remove_char`、`remove_chars`、`replace_char`、`replace_chars`、`unicode_at`、静态 `String.chr` | `p33_string_extra` | `rsplit` 返回 `PackedStringArray`；XML 数值/命名实体解析与 Godot 一致；`String.chr(0)` 返回 `U+FFFD` 不打印日志、范围/负参数抛 `RangeError`（见 P33 报告） |
+
+P33 退出：转义/实体/查找替换/编辑/字符码点逐字节 golden；三适配器一致；越界参数 `UnsupportedError`。P33 报告见 `docs/P33-REPORT.md`。

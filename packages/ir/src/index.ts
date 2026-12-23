@@ -2301,6 +2301,97 @@ class LowerContext {
           }
           return { type: "string", container: NO_CONTAINER };
         }
+        case "c_escape":
+        case "c_unescape":
+        case "json_escape":
+        case "xml_unescape":
+        case "strip_escapes":
+          if (args.length !== 0) throw new UnsupportedError(`String.${method} takes no arguments`, span);
+          return { type: "string", container: NO_CONTAINER };
+        case "xml_escape":
+          if (args.length > 1 || (args[0] !== undefined && args[0].type !== "bool")) {
+            throw new UnsupportedError("String.xml_escape takes an optional bool", span);
+          }
+          return { type: "string", container: NO_CONTAINER };
+        case "containsn":
+          if (args.length !== 1 || args[0]?.type !== "string") {
+            throw new UnsupportedError("String.containsn expects one String argument", span);
+          }
+          return { type: "bool", container: NO_CONTAINER };
+        case "findn":
+          if (
+            args.length < 1 ||
+            args.length > 2 ||
+            args[0]?.type !== "string" ||
+            (args[1] !== undefined && args[1].type !== "int")
+          ) {
+            throw new UnsupportedError("String.findn expects a String and an optional int from", span);
+          }
+          return { type: "int", container: NO_CONTAINER };
+        case "replacen":
+          if (args.length !== 2 || args[0]?.type !== "string" || args[1]?.type !== "string") {
+            throw new UnsupportedError("String.replacen expects two String arguments", span);
+          }
+          return { type: "string", container: NO_CONTAINER };
+        case "rsplit":
+          if (args.length > 3) {
+            throw new UnsupportedError("String.rsplit takes at most three arguments", span);
+          }
+          if (args[0] !== undefined && args[0].type !== "string") {
+            throw new UnsupportedError("String.rsplit delimiter must be a String", span);
+          }
+          if (args[1] !== undefined && args[1].type !== "bool") {
+            throw new UnsupportedError("String.rsplit allow_empty must be a bool", span);
+          }
+          if (args[2] !== undefined && args[2].type !== "int") {
+            throw new UnsupportedError("String.rsplit maxsplit must be an int", span);
+          }
+          return { type: "packed", container: packedContainer("string") };
+        case "get_slicec":
+          if (args.length !== 2 || args[0]?.type !== "int" || args[1]?.type !== "int") {
+            throw new UnsupportedError("String.get_slicec expects a delimiter int and a slice int", span);
+          }
+          return { type: "string", container: NO_CONTAINER };
+        case "erase":
+          if (
+            args.length < 1 ||
+            args.length > 2 ||
+            args[0]?.type !== "int" ||
+            (args[1] !== undefined && args[1].type !== "int")
+          ) {
+            throw new UnsupportedError("String.erase expects a position int and an optional chars int", span);
+          }
+          return { type: "string", container: NO_CONTAINER };
+        case "insert":
+          if (args.length !== 2 || args[0]?.type !== "int" || args[1]?.type !== "string") {
+            throw new UnsupportedError("String.insert expects an int position and a String", span);
+          }
+          return { type: "string", container: NO_CONTAINER };
+        case "remove_char":
+          if (args.length !== 1 || args[0]?.type !== "int") {
+            throw new UnsupportedError("String.remove_char expects one int character", span);
+          }
+          return { type: "string", container: NO_CONTAINER };
+        case "remove_chars":
+          if (args.length !== 1 || args[0]?.type !== "string") {
+            throw new UnsupportedError("String.remove_chars expects one String", span);
+          }
+          return { type: "string", container: NO_CONTAINER };
+        case "replace_char":
+          if (args.length !== 2 || args[0]?.type !== "int" || args[1]?.type !== "int") {
+            throw new UnsupportedError("String.replace_char expects two int characters", span);
+          }
+          return { type: "string", container: NO_CONTAINER };
+        case "replace_chars":
+          if (args.length !== 2 || args[0]?.type !== "string" || args[1]?.type !== "int") {
+            throw new UnsupportedError("String.replace_chars expects a String and an int", span);
+          }
+          return { type: "string", container: NO_CONTAINER };
+        case "unicode_at":
+          if (args.length !== 1 || args[0]?.type !== "int") {
+            throw new UnsupportedError("String.unicode_at expects one int index", span);
+          }
+          return { type: "int", container: NO_CONTAINER };
         default:
           throw new UnsupportedError(`String method '${method}' is outside P3/P11/P15`, span);
       }
@@ -3751,6 +3842,23 @@ class LowerContext {
             builtin: true,
             type: result.type,
             container: result.container,
+            span: expression.span,
+          };
+        }
+        if (expression.object.kind === "identifier" && expression.object.name === "String") {
+          if (expression.method !== "chr") {
+            throw new UnsupportedError(`String.${expression.method} is outside P33`, expression.span);
+          }
+          if (args.length !== 1 || args[0]?.type !== "int") {
+            throw new UnsupportedError("String.chr expects one int code point", expression.span);
+          }
+          return {
+            kind: "call",
+            callee: "String.chr",
+            args,
+            builtin: true,
+            type: "string",
+            container: NO_CONTAINER,
             span: expression.span,
           };
         }

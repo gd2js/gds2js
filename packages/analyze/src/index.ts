@@ -113,6 +113,24 @@ function checkExpression(expression: IrExpression, program: IrProgram): void {
               "capitalize",
               "is_valid_int",
               "is_valid_float",
+              "c_escape",
+              "c_unescape",
+              "json_escape",
+              "xml_escape",
+              "xml_unescape",
+              "strip_escapes",
+              "containsn",
+              "findn",
+              "replacen",
+              "rsplit",
+              "get_slicec",
+              "erase",
+              "insert",
+              "remove_char",
+              "remove_chars",
+              "replace_char",
+              "replace_chars",
+              "unicode_at",
             ]
           : expression.object.type === "array"
             ? [
@@ -796,6 +814,11 @@ function checkExpression(expression: IrExpression, program: IrProgram): void {
               expression.args.some((argument) => argument.type !== "int")
             ) {
               throw new UnsupportedError("Color.from_rgba8 expects three or four int arguments", expression.span);
+            }
+            break;
+          case "String.chr":
+            if (expression.args.length !== 1 || expression.args[0]?.type !== "int") {
+              throw new UnsupportedError("String.chr expects one int argument", expression.span);
             }
             break;
           case "Vector3.octahedron_decode":

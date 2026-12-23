@@ -47,6 +47,7 @@
 | P30 | 全局 `hash()` | 基础值/数学值/Array/Dictionary/Packed 哈希 | 各类型哈希 golden；越界 `UnsupportedError` |
 | P31 | `Quaternion.get_euler` 与 `EULER_ORDER_*` 常量 | 6 种欧拉序与奇异分支 | 欧拉角 golden；越界 `UnsupportedError` |
 | P32 | `Quaternion` 球面三次插值 | `spherical_cubic_interpolate` / `_in_time` | 样条与时间参数 golden；越界 `UnsupportedError` |
+| P33 | String 转义、查找替换与字符编辑补充 | 转义/实体/大小写无关查找/`rsplit`/编辑/`String.chr` | 逐字节 golden；越界 `UnsupportedError` |
 
 ## 2. 各阶段任务
 
@@ -190,10 +191,11 @@ P0–P6 全部完成并逐阶段过门：
 | P30 | `9dfcdd5`（主仓）/ `9630227`（标准库） | `docs/P30-REPORT.md` |
 | P31 | `9e48b94`（主仓）/ `abf4fdf`（标准库） | `docs/P31-REPORT.md` |
 | P32 | `77a4bb0`（主仓）/ `2f72643`（标准库） | `docs/P32-REPORT.md` |
+| P33 | `PENDING`（主仓）/ `PENDING`（标准库） | `docs/P33-REPORT.md` |
 
 P0–P6 完成时读数：35/35 golden 逐字节通过，47/47 测试通过，Node / web bundle / native 三形态逐字节一致 35/35，`tsc --strict` 与 `scriptc coverage --fail-on=blockers` 均为 exit 0。
 
-当前读数（P0–P32 全部完成）：96/96 golden 逐字节通过，412/412 主仓测试通过，94/94 标准库测试通过，三形态一致 96/96，`pnpm verify` 报阶段 P32，dynamic ledger 96 行 / dynamic tier 522 / blocker 0。白名单证据见 `docs/SUPPORTED.md`，dynamic layer / dynamic slots 逐项台账见 `docs/DYNAMIC-LEDGER.md`。
+当前读数（P0–P33 全部完成）：97/97 golden 逐字节通过，436/436 主仓测试通过，95/95 标准库测试通过，三形态一致 97/97，`pnpm verify` 报阶段 P33，dynamic ledger 97 行 / dynamic tier 526 / blocker 0。白名单证据见 `docs/SUPPORTED.md`，dynamic layer / dynamic slots 逐项台账见 `docs/DYNAMIC-LEDGER.md`。
 
 ## 8. P7 扩展：确定性数值内建函数
 
@@ -492,6 +494,16 @@ P31 报告见 `docs/P31-REPORT.md`。**P0–P31 全部阶段完成**；后续候
 
 P32 报告见 `docs/P32-REPORT.md`。**P0–P32 全部阶段完成**；`Quaternion` 的 4.6 XML 方法已全部纳入。后续候选（`Vector3.outer`、`rand_from_seed`、`JSON.get_error_*`、`to_multibyte_char_buffer`（平台相关）、数学值/Packed 的 Variant 文本与二进制形式、`hash(Variant)` 等）仍登记在 `docs/STDLIB-SCOPE.md`。
 
-## 34. 后续标准库范围
+## 34. P33 String 转义、查找替换与字符编辑（完成）
 
-Godot 标准库候选面、Tier 分层、准入检查单与 P10–P32 清单见 `docs/STDLIB-SCOPE.md`；其中 P10–P32 已全部完成。原则是先纯函数/纯值，再字符串与容器扩展，再宿主 API 扩展；引擎相关 API 继续永久拒绝。
+按 `docs/STDLIB-SCOPE.md` 第 10 节的 P33 清单推进，全部完成：
+
+| 批次 | 内容 | 状态 | golden |
+| --- | --- | --- | --- |
+| P33a | String 转义/反转义、`containsn`/`findn`/`replacen`、`rsplit`/`get_slicec`、字符编辑、`String.chr`/`unicode_at` | 完成 | `p33_string_extra` |
+
+P33 报告见 `docs/P33-REPORT.md`。**P0–P33 全部阶段完成**；后续候选（`Vector3.outer`、`rand_from_seed`、`JSON.get_error_*`、`to_multibyte_char_buffer`（平台相关）、数学值/Packed 的 Variant 文本与二进制形式、`hash(Variant)`、String `is_valid_identifier`/`num*`/`match`/路径方法等）仍登记在 `docs/STDLIB-SCOPE.md`。
+
+## 35. 后续标准库范围
+
+Godot 标准库候选面、Tier 分层、准入检查单与 P10–P33 清单见 `docs/STDLIB-SCOPE.md`；其中 P10–P33 已全部完成。原则是先纯函数/纯值，再字符串与容器扩展，再宿主 API 扩展；引擎相关 API 继续永久拒绝。

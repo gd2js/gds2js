@@ -776,6 +776,13 @@ function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call" }>): s
       }
       return `gdVector3OctahedronDecode(${emitExpression(oct)})`;
     }
+    case "String.chr": {
+      const code = args[0];
+      if (code === undefined) {
+        throw new UnsupportedError("String.chr is missing its argument", expression.span);
+      }
+      return `gdStringChr(${emitExpression(code)})`;
+    }
     case "Vector2.from_angle": {
       const angle = args[0];
       if (angle === undefined) {
@@ -1202,6 +1209,42 @@ function emitMemberCall(expression: Extract<IrExpression, { kind: "memberCall" }
         return `new GdPackedByteArray(gdStringToUtf32Buffer(${object}))`;
       case "to_wchar_buffer":
         return `new GdPackedByteArray(gdStringToWcharBuffer(${object}))`;
+      case "c_escape":
+        return `gdStringCEscape(${object})`;
+      case "c_unescape":
+        return `gdStringCUnescape(${object})`;
+      case "json_escape":
+        return `gdStringJsonEscape(${object})`;
+      case "xml_escape":
+        return `gdStringXmlEscape(${object}, ${args[0] ?? "false"})`;
+      case "xml_unescape":
+        return `gdStringXmlUnescape(${object})`;
+      case "strip_escapes":
+        return `gdStringStripEscapes(${object})`;
+      case "containsn":
+        return `gdStringContainsN(${object}, ${first})`;
+      case "findn":
+        return `gdStringFindN(${object}, ${first}, ${args[1] ?? "0"})`;
+      case "replacen":
+        return `gdStringReplaceN(${object}, ${first}, ${args[1]})`;
+      case "rsplit":
+        return `new GdPackedStringArray(gdStringRsplit(${object}, ${args[0] ?? '""'}, ${args[1] ?? "true"}, ${args[2] ?? "0"}))`;
+      case "get_slicec":
+        return `gdStringGetSliceC(${object}, ${first}, ${args[1]})`;
+      case "erase":
+        return `gdStringErase(${object}, ${first}, ${args[1] ?? "1"})`;
+      case "insert":
+        return `gdStringInsert(${object}, ${first}, ${args[1]})`;
+      case "remove_char":
+        return `gdStringRemoveChar(${object}, ${first})`;
+      case "remove_chars":
+        return `gdStringRemoveChars(${object}, ${first})`;
+      case "replace_char":
+        return `gdStringReplaceChar(${object}, ${first}, ${args[1]})`;
+      case "replace_chars":
+        return `gdStringReplaceChars(${object}, ${first}, ${args[1]})`;
+      case "unicode_at":
+        return `gdStringUnicodeAt(${object}, ${first})`;
       case "to_camel_case":
         return `gdStringToCamelCase(${object})`;
       case "to_pascal_case":
@@ -1994,6 +2037,9 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
           case "Vector3.octahedron_decode":
             sets.containerValues.add("gdVector3OctahedronDecode");
             break;
+          case "String.chr":
+            sets.runtimeValues.add("gdStringChr");
+            break;
           case "Vector2.from_angle":
             sets.containerValues.add("gdVector2FromAngle");
             break;
@@ -2113,10 +2159,29 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
           capitalize: "gdStringCapitalize",
           is_valid_int: "gdStringIsValidInt",
           is_valid_float: "gdStringIsValidFloat",
+          c_escape: "gdStringCEscape",
+          c_unescape: "gdStringCUnescape",
+          json_escape: "gdStringJsonEscape",
+          xml_escape: "gdStringXmlEscape",
+          xml_unescape: "gdStringXmlUnescape",
+          strip_escapes: "gdStringStripEscapes",
+          containsn: "gdStringContainsN",
+          findn: "gdStringFindN",
+          replacen: "gdStringReplaceN",
+          rsplit: "gdStringRsplit",
+          get_slicec: "gdStringGetSliceC",
+          erase: "gdStringErase",
+          insert: "gdStringInsert",
+          remove_char: "gdStringRemoveChar",
+          remove_chars: "gdStringRemoveChars",
+          replace_char: "gdStringReplaceChar",
+          replace_chars: "gdStringReplaceChars",
+          unicode_at: "gdStringUnicodeAt",
         };
         const helper = helpers[expression.method];
         if (helper !== undefined) sets.runtimeValues.add(helper);
         if (expression.method === "format") sets.containerValues.add("gdStringFormat");
+        if (expression.method === "rsplit") sets.containerValues.add("GdPackedStringArray");
         if (expression.method === "split") sets.containerValues.add("GdArray");
         if (expression.method === "split_floats") sets.containerValues.add("GdPackedFloat64Array");
         if (
