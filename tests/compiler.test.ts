@@ -419,6 +419,20 @@ describe("unsupported inputs", () => {
     ["String.is_subsequence_of non-string", "print(\"a\".is_subsequence_of(1))\n"],
     ["String.similarity missing arg", "print(\"a\".similarity())\n"],
     ["String.similarity non-string", "print(\"a\".similarity(1))\n"],
+    ["PackedByteArray.encode_float wrong offset", "var b := PackedByteArray()\nb.encode_float(1.0, 1.5)\n"],
+    ["PackedByteArray.encode_float non-numeric", "var b := PackedByteArray()\nb.encode_float(0, \"x\")\n"],
+    ["PackedByteArray.encode_s64 non-int", "var b := PackedByteArray()\nb.encode_s64(0, 1.5)\n"],
+    ["PackedByteArray.encode_u64 missing arg", "var b := PackedByteArray()\nb.encode_u64(0)\n"],
+    ["PackedByteArray.decode_float missing arg", "var b := PackedByteArray()\nprint(b.decode_float())\n"],
+    ["PackedByteArray.decode_double non-int", "var b := PackedByteArray()\nprint(b.decode_double(\"x\"))\n"],
+    ["PackedByteArray.decode_half missing arg", "var b := PackedByteArray()\nprint(b.decode_half())\n"],
+    ["PackedByteArray.decode_s64 non-int", "var b := PackedByteArray()\nprint(b.decode_s64(\"x\"))\n"],
+    ["PackedByteArray.bswap16 non-int", "var b := PackedByteArray()\nb.bswap16(\"x\")\n"],
+    ["PackedByteArray.bswap32 too many args", "var b := PackedByteArray()\nb.bswap32(0, 1, 2)\n"],
+    ["PackedByteArray.get_string_from_ascii with arg", "var b := PackedByteArray()\nprint(b.get_string_from_ascii(1))\n"],
+    ["PackedByteArray.get_string_from_utf32 with arg", "var b := PackedByteArray()\nprint(b.get_string_from_utf32(1))\n"],
+    ["PackedInt32Array.to_int64_array rejected", "var p := PackedInt32Array([1])\nprint(p.to_int64_array())\n"],
+    ["PackedInt32Array.to_color_array rejected", "var p := PackedInt32Array([1])\nprint(p.to_color_array())\n"],
     ["String.path_join missing arg", "print(\"a\".path_join())\n"],
     ["String.path_join non-string", "print(\"a\".path_join(1))\n"],
     ["String.get_base_dir with arg", "print(\"a\".get_base_dir(1))\n"],
@@ -1335,6 +1349,37 @@ describe("P42 variant top slices", () => {
     expect(source).toContain('gdVarToStr(j, "Variant")');
     expect(source).toContain('gdVarToBytes(j, "Variant")');
     expect(source).toContain('gdVarToStr(gdStrToVar("Vector2(1, 2)"), "Variant")');
+  });
+});
+
+describe("P43 packed byte slices", () => {
+  it("compiles remaining PackedByteArray codecs and conversions", () => {
+    const source = compileGd(
+      'var b := PackedByteArray()\nb.encode_float(0, 1.5)\nb.encode_double(4, 2.5)\nb.encode_half(12, 0.5)\nb.encode_s64(14, 5)\nb.encode_u64(22, 6)\nprint(b.decode_float(0), b.decode_double(4), b.decode_half(12), b.decode_s64(14), b.decode_u64(22))\nb.bswap16(0, 2)\nb.bswap32()\nb.bswap64(0)\nprint(b.get_string_from_ascii(), b.get_string_from_utf16(), b.get_string_from_utf32(), b.get_string_from_wchar())\nprint(b.to_int64_array(), b.to_float64_array(), b.to_vector2_array(), b.to_vector3_array(), b.to_vector4_array(), b.to_color_array())\n',
+    );
+    expect(source).toContain("b.encodeFloat(0, 1.5)");
+    expect(source).toContain("b.encodeDouble(4, 2.5)");
+    expect(source).toContain("b.encodeHalf(12, 0.5)");
+    expect(source).toContain("b.encodeS64(14, 5)");
+    expect(source).toContain("b.encodeU64(22, 6)");
+    expect(source).toContain("b.decodeFloat(0)");
+    expect(source).toContain("b.decodeDouble(4)");
+    expect(source).toContain("b.decodeHalf(12)");
+    expect(source).toContain("b.decodeS64(14)");
+    expect(source).toContain("b.decodeU64(22)");
+    expect(source).toContain("b.bswap16(0, 2)");
+    expect(source).toContain("b.bswap32()");
+    expect(source).toContain("b.bswap64(0)");
+    expect(source).toContain("b.getStringFromAscii()");
+    expect(source).toContain("b.getStringFromUtf16()");
+    expect(source).toContain("b.getStringFromUtf32()");
+    expect(source).toContain("b.getStringFromWchar()");
+    expect(source).toContain("b.toInt64Array()");
+    expect(source).toContain("b.toFloat64Array()");
+    expect(source).toContain("b.toVector2Array()");
+    expect(source).toContain("b.toVector3Array()");
+    expect(source).toContain("b.toVector4Array()");
+    expect(source).toContain("b.toColorArray()");
   });
 });
 

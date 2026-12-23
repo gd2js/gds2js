@@ -3571,6 +3571,8 @@ class LowerContext {
         case "encode_s8":
         case "encode_s16":
         case "encode_s32":
+        case "encode_s64":
+        case "encode_u64":
           if (kind !== "byte") {
             throw new UnsupportedError(`packed array method '${method}' is only on PackedByteArray`, span);
           }
@@ -3579,12 +3581,25 @@ class LowerContext {
             throw new UnsupportedError(`PackedByteArray ${method} expects two int arguments`, span);
           }
           return { type: "void", container: NO_CONTAINER };
+        case "encode_float":
+        case "encode_double":
+        case "encode_half":
+          if (kind !== "byte") {
+            throw new UnsupportedError(`packed array method '${method}' is only on PackedByteArray`, span);
+          }
+          expectCount(2);
+          if (args[0]?.type !== "int" || (args[1]?.type !== "int" && args[1]?.type !== "float")) {
+            throw new UnsupportedError(`PackedByteArray ${method} expects an int offset and a numeric value`, span);
+          }
+          return { type: "void", container: NO_CONTAINER };
         case "decode_u8":
         case "decode_u16":
         case "decode_u32":
         case "decode_s8":
         case "decode_s16":
         case "decode_s32":
+        case "decode_s64":
+        case "decode_u64":
           if (kind !== "byte") {
             throw new UnsupportedError(`packed array method '${method}' is only on PackedByteArray`, span);
           }
@@ -3593,6 +3608,36 @@ class LowerContext {
             throw new UnsupportedError(`PackedByteArray ${method} expects one int argument`, span);
           }
           return { type: "int", container: NO_CONTAINER };
+        case "decode_float":
+        case "decode_double":
+        case "decode_half":
+          if (kind !== "byte") {
+            throw new UnsupportedError(`packed array method '${method}' is only on PackedByteArray`, span);
+          }
+          expectCount(1);
+          if (args[0]?.type !== "int") {
+            throw new UnsupportedError(`PackedByteArray ${method} expects one int argument`, span);
+          }
+          return { type: "float", container: NO_CONTAINER };
+        case "bswap16":
+        case "bswap32":
+        case "bswap64":
+          if (kind !== "byte") {
+            throw new UnsupportedError(`packed array method '${method}' is only on PackedByteArray`, span);
+          }
+          if (args.length > 2 || args.some((argument) => argument.type !== "int")) {
+            throw new UnsupportedError(`PackedByteArray ${method} expects an optional int offset and count`, span);
+          }
+          return { type: "void", container: NO_CONTAINER };
+        case "get_string_from_ascii":
+        case "get_string_from_utf16":
+        case "get_string_from_utf32":
+        case "get_string_from_wchar":
+          if (kind !== "byte") {
+            throw new UnsupportedError(`packed array method '${method}' is only on PackedByteArray`, span);
+          }
+          expectCount(0);
+          return { type: "string", container: NO_CONTAINER };
         case "to_int32_array":
           if (kind !== "byte") {
             throw new UnsupportedError("to_int32_array is only on PackedByteArray", span);
@@ -3605,6 +3650,42 @@ class LowerContext {
           }
           expectCount(0);
           return { type: "packed", container: packedContainer("float32") };
+        case "to_int64_array":
+          if (kind !== "byte") {
+            throw new UnsupportedError("to_int64_array is only on PackedByteArray", span);
+          }
+          expectCount(0);
+          return { type: "packed", container: packedContainer("int64") };
+        case "to_float64_array":
+          if (kind !== "byte") {
+            throw new UnsupportedError("to_float64_array is only on PackedByteArray", span);
+          }
+          expectCount(0);
+          return { type: "packed", container: packedContainer("float64") };
+        case "to_vector2_array":
+          if (kind !== "byte") {
+            throw new UnsupportedError("to_vector2_array is only on PackedByteArray", span);
+          }
+          expectCount(0);
+          return { type: "packed", container: packedContainer("vector2") };
+        case "to_vector3_array":
+          if (kind !== "byte") {
+            throw new UnsupportedError("to_vector3_array is only on PackedByteArray", span);
+          }
+          expectCount(0);
+          return { type: "packed", container: packedContainer("vector3") };
+        case "to_vector4_array":
+          if (kind !== "byte") {
+            throw new UnsupportedError("to_vector4_array is only on PackedByteArray", span);
+          }
+          expectCount(0);
+          return { type: "packed", container: packedContainer("vector4") };
+        case "to_color_array":
+          if (kind !== "byte") {
+            throw new UnsupportedError("to_color_array is only on PackedByteArray", span);
+          }
+          expectCount(0);
+          return { type: "packed", container: packedContainer("color") };
         default:
           throw new UnsupportedError(`packed array method '${method}' is outside P13`, span);
       }

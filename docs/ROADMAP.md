@@ -57,6 +57,7 @@
 | P40 | 数学值 Variant 文本与二进制形式 | 数学值 `var_to_str`/`var_to_bytes` 与解码 | 逐字节 golden；越界 `UnsupportedError` |
 | P41 | Packed 数组 Variant 文本与二进制形式 | 10 类 Packed `var_to_str`/`var_to_bytes` 与解码 | 逐字节 golden；越界 `UnsupportedError` |
 | P42 | 顶层 Variant `var_to_str`/`var_to_bytes` | Variant 构造文本与二进制编码 | 逐字节 golden；越界 `UnsupportedError` |
+| P43 | PackedByteArray 剩余编解码与转换 | float/double/half/s64/u64、bswap、字符串、to_*_array | 逐字节 golden；越界 `UnsupportedError` |
 
 ## 2. 各阶段任务
 
@@ -210,10 +211,11 @@ P0–P6 全部完成并逐阶段过门：
 | P40 | `bbd122c`（主仓）/ `b75e7a3`（标准库） | `docs/P40-REPORT.md` |
 | P41 | `736cc49`（主仓）/ `e375994`（标准库） | `docs/P41-REPORT.md` |
 | P42 | `dc8d5df`（主仓）/ `5756795`（标准库） | `docs/P42-REPORT.md` |
+| P43 | `PENDING`（主仓）/ `PENDING`（标准库） | `docs/P43-REPORT.md` |
 
 P0–P6 完成时读数：35/35 golden 逐字节通过，47/47 测试通过，Node / web bundle / native 三形态逐字节一致 35/35，`tsc --strict` 与 `scriptc coverage --fail-on=blockers` 均为 exit 0。
 
-当前读数（P0–P42 全部完成）：106/106 golden 逐字节通过，513/513 主仓测试通过，104/104 标准库测试通过，三形态一致 106/106，`pnpm verify` 报阶段 P42，dynamic ledger 106 行 / dynamic tier 1129 / blocker 0。白名单证据见 `docs/SUPPORTED.md`，dynamic layer / dynamic slots 逐项台账见 `docs/DYNAMIC-LEDGER.md`。
+当前读数（P0–P43 全部完成）：107/107 golden 逐字节通过，528/528 主仓测试通过，105/105 标准库测试通过，三形态一致 107/107，`pnpm verify` 报阶段 P43，dynamic ledger 107 行 / dynamic tier 1135 / blocker 0。白名单证据见 `docs/SUPPORTED.md`，dynamic layer / dynamic slots 逐项台账见 `docs/DYNAMIC-LEDGER.md`。
 
 ## 8. P7 扩展：确定性数值内建函数
 
@@ -612,6 +614,16 @@ P41 报告见 `docs/P41-REPORT.md`。**P0–P41 全部阶段完成**；后续候
 
 P42 报告见 `docs/P42-REPORT.md`。**P0–P42 全部阶段完成**；剩余候选（含数学值/Packed 的类型化容器序列化、`Vector3.outer`、`rand_from_seed`、`JSON.get_error_*`、`to_multibyte_char_buffer`（平台相关））仍登记在 `docs/STDLIB-SCOPE.md`。
 
-## 44. 后续标准库范围
+## 44. P43 PackedByteArray 剩余编解码与转换（完成）
 
-Godot 标准库候选面、Tier 分层、准入检查单与 P10–P42 清单见 `docs/STDLIB-SCOPE.md`；其中 P10–P42 已全部完成。原则是先纯函数/纯值，再字符串与容器扩展，再宿主 API 扩展；引擎相关 API 继续永久拒绝。
+按 `docs/STDLIB-SCOPE.md` 第 10 节的 P43 清单推进，全部完成：
+
+| 批次 | 内容 | 状态 | golden |
+| --- | --- | --- | --- |
+| P43a | PackedByteArray 的 float/double/half/s64/u64 编解码、bswap16/32/64、get_string_from_ascii/utf16/utf32/wchar、to_int64/float64/vector2/vector3/vector4/color_array | 完成 | `p43_packed_byte` |
+
+P43 报告见 `docs/P43-REPORT.md`。**P0–P43 全部阶段完成**；剩余候选（`encode_var`/`decode_var`/`decode_var_size`/`has_encoded_var`、含数学值/Packed 类型化容器、`Vector3.outer`、`rand_from_seed`、`JSON.get_error_*`、`to_multibyte_char_buffer`、压缩与平台编码）仍登记在 `docs/STDLIB-SCOPE.md`。
+
+## 45. 后续标准库范围
+
+Godot 标准库候选面、Tier 分层、准入检查单与 P10–P43 清单见 `docs/STDLIB-SCOPE.md`；其中 P10–P43 已全部完成。原则是先纯函数/纯值，再字符串与容器扩展，再宿主 API 扩展；引擎相关 API 继续永久拒绝。
