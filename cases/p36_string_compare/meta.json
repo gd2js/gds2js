@@ -1,0 +1,14 @@
+{
+  "id": "p36_string_compare",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "String.casecmp_to, nocasecmp_to",
+    "String.naturalcasecmp_to, naturalnocasecmp_to",
+    "String.filecasecmp_to, filenocasecmp_to",
+    "String.is_valid_unicode_identifier",
+    "String.is_valid_ip_address"
+  ]
+}

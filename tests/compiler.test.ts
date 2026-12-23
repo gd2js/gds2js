@@ -434,6 +434,14 @@ describe("unsupported inputs", () => {
     ["String.is_valid_ascii_identifier with arg", "print(\"a\".is_valid_ascii_identifier(1))\n"],
     ["String.is_valid_identifier with arg", "print(\"a\".is_valid_identifier(1))\n"],
     ["String.is_valid_html_color with arg", "print(\"a\".is_valid_html_color(1))\n"],
+    ["String.casecmp_to missing arg", "print(\"a\".casecmp_to())\n"],
+    ["String.nocasecmp_to non-string", "print(\"a\".nocasecmp_to(1))\n"],
+    ["String.naturalcasecmp_to missing arg", "print(\"a\".naturalcasecmp_to())\n"],
+    ["String.naturalnocasecmp_to non-string", "print(\"a\".naturalnocasecmp_to(1))\n"],
+    ["String.filecasecmp_to missing arg", "print(\"a\".filecasecmp_to())\n"],
+    ["String.filenocasecmp_to non-string", "print(\"a\".filenocasecmp_to(1))\n"],
+    ["String.is_valid_unicode_identifier with arg", "print(\"a\".is_valid_unicode_identifier(1))\n"],
+    ["String.is_valid_ip_address with arg", "print(\"a\".is_valid_ip_address(1))\n"],
     ["Vector2 unknown static method", "print(Vector2.from_angle(0.5), Vector2.from_other(0.5))\n"],
     ["Vector2 mixed with Vector2i", "var v := Vector2(1.0, 2.0)\nvar i := Vector2i(1, 2)\nprint(v + i)\n"],
     ["Vector2 scalar addition", "var v := Vector2(1.0, 2.0)\nprint(v + 1.0)\n"],
@@ -1215,6 +1223,22 @@ describe("P35 string path and validator slices", () => {
     expect(source).toContain("gdStringIsValidAsciiIdentifier(p)");
     expect(source).toContain("gdStringIsValidHtmlColor(p)");
     expect(source).toContain("gdStringUriFileDecode(p)");
+  });
+});
+
+describe("P36 string comparison and validator slices", () => {
+  it("compiles comparison and unicode/ip validators", () => {
+    const source = compileGd(
+      'var s := "abc"\nprint(s.casecmp_to("x"), s.nocasecmp_to("x"), s.naturalcasecmp_to("x"), s.naturalnocasecmp_to("x"), s.filecasecmp_to("x"), s.filenocasecmp_to("x"))\nprint(s.is_valid_unicode_identifier(), s.is_valid_ip_address())\n',
+    );
+    expect(source).toContain('gdStringCaseCompareTo(s, "x", false)');
+    expect(source).toContain('gdStringCaseCompareTo(s, "x", true)');
+    expect(source).toContain('gdStringNaturalCompare(s, "x", false, false)');
+    expect(source).toContain('gdStringNaturalCompare(s, "x", true, false)');
+    expect(source).toContain('gdStringNaturalCompare(s, "x", false, true)');
+    expect(source).toContain('gdStringNaturalCompare(s, "x", true, true)');
+    expect(source).toContain("gdStringIsValidUnicodeIdentifier(s)");
+    expect(source).toContain("gdStringIsValidIpAddress(s)");
   });
 });
 

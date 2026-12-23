@@ -1323,6 +1323,22 @@ function emitMemberCall(expression: Extract<IrExpression, { kind: "memberCall" }
         return `gdStringIsValidHtmlColor(${object})`;
       case "uri_file_decode":
         return `gdStringUriFileDecode(${object})`;
+      case "is_valid_unicode_identifier":
+        return `gdStringIsValidUnicodeIdentifier(${object})`;
+      case "is_valid_ip_address":
+        return `gdStringIsValidIpAddress(${object})`;
+      case "casecmp_to":
+        return `gdStringCaseCompareTo(${object}, ${first}, false)`;
+      case "nocasecmp_to":
+        return `gdStringCaseCompareTo(${object}, ${first}, true)`;
+      case "naturalcasecmp_to":
+        return `gdStringNaturalCompare(${object}, ${first}, false, false)`;
+      case "naturalnocasecmp_to":
+        return `gdStringNaturalCompare(${object}, ${first}, true, false)`;
+      case "filecasecmp_to":
+        return `gdStringNaturalCompare(${object}, ${first}, false, true)`;
+      case "filenocasecmp_to":
+        return `gdStringNaturalCompare(${object}, ${first}, true, true)`;
       case "to_camel_case":
         return `gdStringToCamelCase(${object})`;
       case "to_pascal_case":
@@ -2293,6 +2309,14 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
           is_valid_identifier: "gdStringIsValidAsciiIdentifier",
           is_valid_html_color: "gdStringIsValidHtmlColor",
           uri_file_decode: "gdStringUriFileDecode",
+          is_valid_unicode_identifier: "gdStringIsValidUnicodeIdentifier",
+          is_valid_ip_address: "gdStringIsValidIpAddress",
+          casecmp_to: "gdStringCaseCompareTo",
+          nocasecmp_to: "gdStringCaseCompareTo",
+          naturalcasecmp_to: "gdStringNaturalCompare",
+          naturalnocasecmp_to: "gdStringNaturalCompare",
+          filecasecmp_to: "gdStringNaturalCompare",
+          filenocasecmp_to: "gdStringNaturalCompare",
         };
         const helper = helpers[expression.method];
         if (helper !== undefined) sets.runtimeValues.add(helper);

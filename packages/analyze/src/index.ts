@@ -154,6 +154,14 @@ function checkExpression(expression: IrExpression, program: IrProgram): void {
               "is_valid_identifier",
               "is_valid_html_color",
               "uri_file_decode",
+              "is_valid_unicode_identifier",
+              "is_valid_ip_address",
+              "casecmp_to",
+              "nocasecmp_to",
+              "naturalcasecmp_to",
+              "naturalnocasecmp_to",
+              "filecasecmp_to",
+              "filenocasecmp_to",
             ]
           : expression.object.type === "array"
             ? [

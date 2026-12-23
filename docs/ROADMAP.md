@@ -50,6 +50,7 @@
 | P33 | String 转义、查找替换与字符编辑补充 | 转义/实体/大小写无关查找/`rsplit`/编辑/`String.chr` | 逐字节 golden；越界 `UnsupportedError` |
 | P34 | String 数字格式化、通配匹配与文本辅助 | `num*`/`match(n)`/`bigrams`/`dedent`/`indent`/`humanize_size`/`similarity` | 逐字节 golden；越界 `UnsupportedError` |
 | P35 | String 路径、文件名与校验方法 | 路径族/`validate_*`/`is_valid_*`/URI 解码 | 逐字节 golden；越界 `UnsupportedError` |
+| P36 | String 比较与 Unicode/IP 校验 | `casecmp_to`/`natural*`/`file*`/标识符/IP 校验 | 逐字节 golden；越界 `UnsupportedError` |
 
 ## 2. 各阶段任务
 
@@ -196,10 +197,11 @@ P0–P6 全部完成并逐阶段过门：
 | P33 | `06db4d1`（主仓）/ `14d9ea1`（标准库） | `docs/P33-REPORT.md` |
 | P34 | `912206d`（主仓）/ `9b7e1bb`（标准库） | `docs/P34-REPORT.md` |
 | P35 | `87063f1`（主仓）/ `b85eaa6`（标准库） | `docs/P35-REPORT.md` |
+| P36 | `PENDING`（主仓）/ `PENDING`（标准库） | `docs/P36-REPORT.md` |
 
 P0–P6 完成时读数：35/35 golden 逐字节通过，47/47 测试通过，Node / web bundle / native 三形态逐字节一致 35/35，`tsc --strict` 与 `scriptc coverage --fail-on=blockers` 均为 exit 0。
 
-当前读数（P0–P35 全部完成）：99/99 golden 逐字节通过，478/478 主仓测试通过，97/97 标准库测试通过，三形态一致 99/99，`pnpm verify` 报阶段 P35，dynamic ledger 99 行 / dynamic tier 534 / blocker 0。白名单证据见 `docs/SUPPORTED.md`，dynamic layer / dynamic slots 逐项台账见 `docs/DYNAMIC-LEDGER.md`。
+当前读数（P0–P36 全部完成）：100/100 golden 逐字节通过，487/487 主仓测试通过，98/98 标准库测试通过，三形态一致 100/100，`pnpm verify` 报阶段 P36，dynamic ledger 100 行 / dynamic tier 538 / blocker 0。白名单证据见 `docs/SUPPORTED.md`，dynamic layer / dynamic slots 逐项台账见 `docs/DYNAMIC-LEDGER.md`。
 
 ## 8. P7 扩展：确定性数值内建函数
 
@@ -528,6 +530,16 @@ P34 报告见 `docs/P34-REPORT.md`。**P0–P34 全部阶段完成**；后续候
 
 P35 报告见 `docs/P35-REPORT.md`。**P0–P35 全部阶段完成**；后续候选（`Vector3.outer`、`rand_from_seed`、`JSON.get_error_*`、`to_multibyte_char_buffer`（平台相关）、数学值/Packed 的 Variant 形式、`hash(Variant)`、`is_valid_unicode_identifier`/`is_valid_ip_address`、自然比较等）仍登记在 `docs/STDLIB-SCOPE.md`。
 
-## 37. 后续标准库范围
+## 37. P36 String 比较、Unicode 标识符与 IP 校验（完成）
 
-Godot 标准库候选面、Tier 分层、准入检查单与 P10–P35 清单见 `docs/STDLIB-SCOPE.md`；其中 P10–P35 已全部完成。原则是先纯函数/纯值，再字符串与容器扩展，再宿主 API 扩展；引擎相关 API 继续永久拒绝。
+按 `docs/STDLIB-SCOPE.md` 第 10 节的 P36 清单推进，全部完成：
+
+| 批次 | 内容 | 状态 | golden |
+| --- | --- | --- | --- |
+| P36a | `casecmp_to`/`nocasecmp_to`/`naturalcasecmp_to`/`naturalnocasecmp_to`/`filecasecmp_to`/`filenocasecmp_to`、`is_valid_unicode_identifier`、`is_valid_ip_address` | 完成 | `p36_string_compare` |
+
+P36 报告见 `docs/P36-REPORT.md`。**P0–P36 全部阶段完成**；String 除平台相关的 `to_multibyte_char_buffer` 外已覆盖 4.6 XML 全部方法。后续候选（`Vector3.outer`、`rand_from_seed`、`JSON.get_error_*`、数学值/Packed 的 Variant 文本与二进制形式、`hash(Variant)` 等）仍登记在 `docs/STDLIB-SCOPE.md`。
+
+## 38. 后续标准库范围
+
+Godot 标准库候选面、Tier 分层、准入检查单与 P10–P36 清单见 `docs/STDLIB-SCOPE.md`；其中 P10–P36 已全部完成。原则是先纯函数/纯值，再字符串与容器扩展，再宿主 API 扩展；引擎相关 API 继续永久拒绝。

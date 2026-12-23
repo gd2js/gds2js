@@ -2441,8 +2441,20 @@ class LowerContext {
         case "is_valid_identifier":
         case "is_valid_filename":
         case "is_valid_html_color":
+        case "is_valid_unicode_identifier":
+        case "is_valid_ip_address":
           if (args.length !== 0) throw new UnsupportedError(`String.${method} takes no arguments`, span);
           return { type: "bool", container: NO_CONTAINER };
+        case "casecmp_to":
+        case "nocasecmp_to":
+        case "naturalcasecmp_to":
+        case "naturalnocasecmp_to":
+        case "filecasecmp_to":
+        case "filenocasecmp_to":
+          if (args.length !== 1 || args[0]?.type !== "string") {
+            throw new UnsupportedError(`String.${method} expects one String argument`, span);
+          }
+          return { type: "int", container: NO_CONTAINER };
         default:
           throw new UnsupportedError(`String method '${method}' is outside P3/P11/P15`, span);
       }
