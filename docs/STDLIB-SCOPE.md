@@ -579,3 +579,18 @@ P43 退出：编解码/字节序/字符串/数组转换逐字节 golden；三适
 | P44a（已完成） | `encode_var(byte_offset, value, allow_objects=false)`、`decode_var`、`decode_var_size`、`has_encoded_var` | `p44_packed_var` | 写入格式与 `var_to_bytes` 相同（含 Variant 顶层分派）；容量不足返回 -1；`decode_var` 忽略尾部字节、失败返回 `null`；`decode_var_size` 失败返回 0；`allow_objects` 接受但忽略（无对象模型）（见 P44 报告） |
 
 P44 退出：四方法编码/解码/尺寸/存在性逐字节 golden；三适配器一致；越界参数 `UnsupportedError`。P44 报告见 `docs/P44-REPORT.md`。
+
+## 11. 最终边界（P44 收尾）
+
+P0–P44 已完成 STDLIB-SCOPE 全部范围内任务（108 条 golden、三形态一致、`pnpm verify` 阶段 P44 通过）。以下候选受项目设计边界限制，最终不纳入，保持 `UnsupportedError` 且不再排期：
+
+| 候选 | 不纳入原因 |
+| --- | --- |
+| `Vector3.outer`（返回 Basis） | 项目类型集合不含 `Basis`/`Transform3D`/`Projection`/`AABB` 等引擎数学类型 |
+| `rand_from_seed` | 返回/接受 64 位 PCG 状态，超出本项目 int 安全整数策略（±2^53−1） |
+| `JSON.get_error_message` / `JSON.get_error_line` | 需要 JSON 实例对象模型；本项目按宿主命名空间与基础类型设计，不引入类实例对象 |
+| `String.to_multibyte_char_buffer`、`PackedByteArray.get_string_from_multibyte_char` | 依赖平台系统编码（Windows ANSI 等），非确定性可复现语义 |
+| `PackedByteArray.compress` / `decompress` / `decompress_dynamic` | 依赖 zlib/gzip 压缩库与引擎能力，不属于确定性纯函数 API 范围 |
+| 含数学值/Packed 元素的类型化容器（`Array[Vector2]`、`Dictionary[String, PackedByteArray]` 等） | 编译器类型系统（P3 设计基线）仅支持基础元素类型；扩展需要重构容器类型系统，超出标准库范围 |
+| 容器只读/类型反射方法（`make_read_only`、`is_read_only`、`get_typed_*`）、容器 `hash`、其余排序变体 | 引擎反射/引用语义，既有范围外 |
+| `String.path_*` 之外的引擎路径/资源 API、`JSON.from_native`/`to_native`、`randi`/`randf` 其余变体 | 引擎对象引用或非确定性状态，既有范围外 |
