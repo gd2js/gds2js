@@ -29,6 +29,8 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile --prod=false
+      - name: Install stdlib dependencies
+        run: pnpm --dir "$GITHUB_WORKSPACE/gds2js-stdlib" install --frozen-lockfile --prod=false
       - run: test -d node_modules/@types/node
       - run: pnpm ci:fast
 
@@ -59,5 +61,7 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile --prod=false
+      - name: Install stdlib dependencies
+        run: pnpm --dir "$GITHUB_WORKSPACE/gds2js-stdlib" install --frozen-lockfile --prod=false
       - run: test -d node_modules/@types/node
       - run: pnpm ci:full
