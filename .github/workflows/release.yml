@@ -1,0 +1,95 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version, for example 0.2.0 or v0.2.0"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish packages to npm
+    runs-on: ubuntu-latest
+    env:
+      NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.21.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: npm install -g scriptc@0.5.1
+      - run: scriptc --version
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          registry-url: https://registry.npmjs.org
+
+      - name: Verify main release version
+        id: version
+        env:
+          RAW_VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.version || github.ref_name }}
+        run: |
+          version="$(node scripts/release-version.mjs normalize "$RAW_VERSION")"
+          node scripts/release-version.mjs verify "$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [[ "$version" == *-* ]]; then
+            echo "dist_tag=next" >> "$GITHUB_OUTPUT"
+          else
+            echo "dist_tag=latest" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        with:
+          repository: gd2js/gds2js-stdlib
+          ref: v${{ steps.version.outputs.version }}
+          path: gds2js-stdlib
+      - name: Verify stdlib release version
+        run: node gds2js-stdlib/scripts/release-version.mjs verify "${{ steps.version.outputs.version }}"
+      - run: ln -sfn "$GITHUB_WORKSPACE/gds2js-stdlib" "../gds2js-stdlib"
+
+      - run: pnpm install --frozen-lockfile --prod=false
+      - name: Install stdlib dependencies
+        run: pnpm --dir "$GITHUB_WORKSPACE/gds2js-stdlib" install --frozen-lockfile --prod=false
+
+      - name: Verify stdlib packages are published
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          for attempt in $(seq 1 18); do
+            missing=0
+            for package in runtime containers host-node host-web host-scriptc; do
+              if ! npm view "@gds2js/${package}@${VERSION}" version >/dev/null 2>&1; then
+                echo "Waiting for @gds2js/${package}@${VERSION} on npm (attempt ${attempt}/18)..."
+                missing=1
+                break
+              fi
+            done
+            if [[ "$missing" -eq 0 ]]; then
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::Stdlib version ${VERSION} is not fully published. Release gd2js/gds2js-stdlib tag v${VERSION} first."
+          exit 1
+
+      - run: pnpm release:check
+
+      - name: Publish main packages
+        run: pnpm --filter "./packages/*" publish --access public --no-git-checks --tag "${{ steps.version.outputs.dist_tag }}"

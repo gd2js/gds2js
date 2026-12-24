@@ -2,17 +2,32 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "rootDir": "src",
-    "outDir": "dist-types",
-    "emitDeclarationOnly": true,
-    "noEmit": false
+    "outDir": "dist",
+    "emitDeclarationOnly": false,
+    "noEmit": false,
+    "rewriteRelativeImportExtensions": true
   },
-  "include": ["src/**/*.ts"],
+  "include": [
+    "src/**/*.ts"
+  ],
   "references": [
-    { "path": "../common" },
-    { "path": "../lexer" },
-    { "path": "../parser" },
-    { "path": "../ir" },
-    { "path": "../analyze" },
-    { "path": "../emit-ts" }
+    {
+      "path": "../common"
+    },
+    {
+      "path": "../lexer"
+    },
+    {
+      "path": "../parser"
+    },
+    {
+      "path": "../ir"
+    },
+    {
+      "path": "../analyze"
+    },
+    {
+      "path": "../emit-ts"
+    }
   ]
 }

@@ -295,6 +295,9 @@ importers:
       '@gds2js/analyze':
         specifier: workspace:*
         version: link:../analyze
+      '@gds2js/containers':
+        specifier: workspace:*
+        version: link:../../../gds2js-stdlib/packages/containers
       '@gds2js/emit-ts':
         specifier: workspace:*
         version: link:../emit-ts

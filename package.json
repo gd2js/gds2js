@@ -5,7 +5,8 @@
   "type": "module",
   "packageManager": "pnpm@12.21.0",
   "scripts": {
-    "typecheck": "tsc -b",
+    "build": "tsc -b && node scripts/rewrite-declarations.mjs",
+    "typecheck": "pnpm build",
     "test": "vitest run",
     "golden:generate": "node --experimental-strip-types tools/golden.ts generate",
     "golden:check": "node --experimental-strip-types tools/golden.ts check",
@@ -22,8 +23,10 @@
     "ledger:generate": "node --experimental-strip-types tools/dynamic-ledger.ts",
     "ci:fast": "pnpm typecheck && pnpm test && pnpm invariants && pnpm scriptc:probe",
     "ci:full": "pnpm ci:fast && pnpm golden:check && pnpm forms:check && node --experimental-strip-types tools/verify-p8.ts",
-    "pack:check": "pnpm --filter \"./packages/*\" pack --pack-destination tmp/pack",
-    "release:check": "pnpm ci:fast && pnpm pack:check"
+    "pack:check": "pnpm build && pnpm --filter \"./packages/*\" pack --pack-destination tmp/pack",
+    "release:check": "pnpm ci:fast && pnpm pack:check",
+    "release:version:set": "node scripts/release-version.mjs set",
+    "release:version:verify": "node scripts/release-version.mjs verify"
   },
   "devDependencies": {
     "@gds2js/cli": "workspace:*",
