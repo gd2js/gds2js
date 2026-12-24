@@ -1,4 +1,4 @@
-import { UnsupportedError, type SourcePosition, type SourceSpan } from "@gds2js/common";
+import { UnsupportedError, type SourcePosition, type SourceSpan } from "@gd2js/common";
 
 export type TokenKind =
   | "identifier"

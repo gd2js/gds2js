@@ -1,4 +1,4 @@
-import { UnsupportedError, type SourceSpan } from "@gds2js/common";
+import { UnsupportedError, type SourceSpan } from "@gd2js/common";
 import type {
   CstEnumDecl,
   CstExpression,
@@ -8,7 +8,7 @@ import type {
   CstStatement,
   CstVarDecl,
   TypeAnnotation,
-} from "@gds2js/parser";
+} from "@gd2js/parser";
 
 export type IrPackedKind = "string" | "int32" | "float32" | "byte" | "int64" | "float64" | "vector2" | "vector3" | "vector4" | "color";
 export type IrMathKind = "vector2" | "vector2i" | "vector3" | "vector3i" | "vector4" | "vector4i" | "rect2" | "rect2i" | "color" | "plane" | "quaternion";

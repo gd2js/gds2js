@@ -75,8 +75,8 @@ jobs:
           for attempt in $(seq 1 18); do
             missing=0
             for package in runtime containers host-node host-web host-scriptc; do
-              if ! npm view "@gds2js/${package}@${VERSION}" version >/dev/null 2>&1; then
-                echo "Waiting for @gds2js/${package}@${VERSION} on npm (attempt ${attempt}/18)..."
+              if ! npm view "@gd2js/${package}@${VERSION}" version >/dev/null 2>&1; then
+                echo "Waiting for @gd2js/${package}@${VERSION} on npm (attempt ${attempt}/18)..."
                 missing=1
                 break
               fi
@@ -92,4 +92,16 @@ jobs:
       - run: pnpm release:check
 
       - name: Publish main packages
-        run: pnpm --filter "./packages/*" publish --access public --no-git-checks --tag "${{ steps.version.outputs.dist_tag }}"
+        run: |
+          set +e
+          pnpm --filter "./packages/*" publish --access public --no-git-checks --tag "${{ steps.version.outputs.dist_tag }}" > /tmp/publish.log 2>&1
+          status=$?
+          cat /tmp/publish.log
+          if [ "$status" -ne 0 ]; then
+            node <<'NODE'
+          const fs = require("fs");
+          const text = fs.readFileSync("/tmp/publish.log", "utf8").slice(-8000);
+          console.log("::error title=publish-failure::" + text.replace(/%/g, "%25").replace(/\r/g, "").replace(/\n/g, "%0A"));
+          NODE
+          fi
+          exit "$status"

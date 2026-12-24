@@ -1,5 +1,5 @@
-import { UnsupportedError } from "@gds2js/common";
-import { functionSignature, PACKED_TYPE_NAMES, type IrExpression, type IrProgram, type IrStatement } from "@gds2js/ir";
+import { UnsupportedError } from "@gd2js/common";
+import { functionSignature, PACKED_TYPE_NAMES, type IrExpression, type IrProgram, type IrStatement } from "@gd2js/ir";
 
 function packedElementAllows(kind: string, type: string | undefined): boolean {
   if (type === undefined) return false;

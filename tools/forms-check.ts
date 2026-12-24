@@ -2,9 +2,9 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { compileGd } from "@gds2js/cli";
-import { createNodeHost } from "@gds2js/host-node";
-import { HOST_NEWLINE, type Host, type HostConfig } from "@gds2js/runtime";
+import { compileGd } from "@gd2js/cli";
+import { createNodeHost } from "@gd2js/host-node";
+import { HOST_NEWLINE, type Host, type HostConfig } from "@gd2js/runtime";
 import { build as esbuildBuild } from "esbuild";
 import { locateScriptc } from "../packages/cli/src/main.ts";
 import { discoverCases, readCaseSources, readHostConfig } from "./golden.ts";
@@ -57,7 +57,7 @@ async function runWebForm(caseDir: string, config: HostConfig): Promise<Buffer> 
     entry,
     [
       'import { main } from "./case.ts";',
-      'import { createWebHost } from "@gds2js/host-web";',
+      'import { createWebHost } from "@gd2js/host-web";',
       "const lines: string[] = [];",
       `const config = ${JSON.stringify(config)} as const;`,
       "const host = createWebHost(config, {",
@@ -86,7 +86,7 @@ function runNativeForm(binary: string, caseDir: string, config: HostConfig): Buf
     entry,
     [
       'import { main } from "./case.ts";',
-      'import { createScriptcHost } from "@gds2js/host-scriptc";',
+      'import { createScriptcHost } from "@gd2js/host-scriptc";',
       `const config = ${JSON.stringify(config)} as const;`,
       "const host = createScriptcHost(config, {",
       '  print: (line: string): void => { console.log(line + "\\r"); },',

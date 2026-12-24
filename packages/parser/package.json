@@ -1,5 +1,5 @@
 {
-  "name": "@gds2js/parser",
+  "name": "@gd2js/parser",
   "version": "0.1.0",
   "private": false,
   "type": "module",
@@ -11,8 +11,8 @@
   },
   "types": "./src/index.ts",
   "dependencies": {
-    "@gds2js/common": "workspace:*",
-    "@gds2js/lexer": "workspace:*"
+    "@gd2js/common": "workspace:*",
+    "@gd2js/lexer": "workspace:*"
   },
   "license": "MIT",
   "repository": {

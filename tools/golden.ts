@@ -3,11 +3,11 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import ts from "typescript";
-import { compileGd } from "@gds2js/cli";
-import { createNodeHost } from "@gds2js/host-node";
-import { createScriptcHost } from "@gds2js/host-scriptc";
-import { createWebHost } from "@gds2js/host-web";
-import { HOST_NEWLINE, type Host, type HostConfig } from "@gds2js/runtime";
+import { compileGd } from "@gd2js/cli";
+import { createNodeHost } from "@gd2js/host-node";
+import { createScriptcHost } from "@gd2js/host-scriptc";
+import { createWebHost } from "@gd2js/host-web";
+import { HOST_NEWLINE, type Host, type HostConfig } from "@gd2js/runtime";
 import { readGodotBinary, requireGodotBinary, verifyGodotVersion } from "./pin.ts";
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -400,8 +400,8 @@ function typeCheckGenerated(file: string): readonly string[] {
     types: ["node"],
     baseUrl: projectRoot,
     paths: {
-      "@gds2js/runtime": ["../gds2js-stdlib/packages/runtime/src/index.ts"],
-      "@gds2js/containers": ["../gds2js-stdlib/packages/containers/src/index.ts"],
+      "@gd2js/runtime": ["../gds2js-stdlib/packages/runtime/src/index.ts"],
+      "@gd2js/containers": ["../gds2js-stdlib/packages/containers/src/index.ts"],
     },
   });
   return ts.getPreEmitDiagnostics(program).map((diagnostic) => {

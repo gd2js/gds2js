@@ -1,5 +1,5 @@
 {
-  "name": "@gds2js/playground",
+  "name": "@gd2js/playground",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -10,14 +10,14 @@
     "typecheck": "vue-tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@gds2js/analyze": "workspace:*",
-    "@gds2js/containers": "workspace:*",
-    "@gds2js/emit-ts": "workspace:*",
-    "@gds2js/host-web": "workspace:*",
-    "@gds2js/ir": "workspace:*",
-    "@gds2js/lexer": "workspace:*",
-    "@gds2js/parser": "workspace:*",
-    "@gds2js/runtime": "workspace:*",
+    "@gd2js/analyze": "workspace:*",
+    "@gd2js/containers": "workspace:*",
+    "@gd2js/emit-ts": "workspace:*",
+    "@gd2js/host-web": "workspace:*",
+    "@gd2js/ir": "workspace:*",
+    "@gd2js/lexer": "workspace:*",
+    "@gd2js/parser": "workspace:*",
+    "@gd2js/runtime": "workspace:*",
     "monaco-editor": "0.58.0",
     "typescript": "5.9.2",
     "vue": "3.5.48"

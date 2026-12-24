@@ -1,7 +1,7 @@
-import * as containers from "@gds2js/containers";
-import { createWebHost } from "@gds2js/host-web";
-import type { Host, HostSinks } from "@gds2js/runtime";
-import * as runtime from "@gds2js/runtime";
+import * as containers from "@gd2js/containers";
+import { createWebHost } from "@gd2js/host-web";
+import type { Host, HostSinks } from "@gd2js/runtime";
+import * as runtime from "@gd2js/runtime";
 
 import type { LogEntry } from "./compiler";
 
@@ -37,8 +37,8 @@ function rewriteImports(source: string, modules: ImportModules): string {
 export async function runGenerated(generated: string): Promise<LogEntry[]> {
   const logs: LogEntry[] = [];
   const modules: ImportModules = {
-    "@gds2js/runtime": runtime as unknown as Record<string, unknown>,
-    "@gds2js/containers": containers as unknown as Record<string, unknown>,
+    "@gd2js/runtime": runtime as unknown as Record<string, unknown>,
+    "@gd2js/containers": containers as unknown as Record<string, unknown>,
   };
 
   try {

@@ -175,25 +175,25 @@ importers:
 
   .:
     devDependencies:
-      '@gds2js/cli':
+      '@gd2js/cli':
         specifier: workspace:*
         version: link:packages/cli
-      '@gds2js/common':
+      '@gd2js/common':
         specifier: workspace:*
         version: link:packages/common
-      '@gds2js/containers':
+      '@gd2js/containers':
         specifier: workspace:*
         version: link:../gds2js-stdlib/packages/containers
-      '@gds2js/host-node':
+      '@gd2js/host-node':
         specifier: workspace:*
         version: link:../gds2js-stdlib/packages/host-node
-      '@gds2js/host-scriptc':
+      '@gd2js/host-scriptc':
         specifier: workspace:*
         version: link:../gds2js-stdlib/packages/host-scriptc
-      '@gds2js/host-web':
+      '@gd2js/host-web':
         specifier: workspace:*
         version: link:../gds2js-stdlib/packages/host-web
-      '@gds2js/runtime':
+      '@gd2js/runtime':
         specifier: workspace:*
         version: link:../gds2js-stdlib/packages/runtime
       '@types/node':
@@ -211,25 +211,25 @@ importers:
 
   ../gds2js-stdlib/packages/containers:
     dependencies:
-      '@gds2js/runtime':
+      '@gd2js/runtime':
         specifier: workspace:*
         version: link:../runtime
 
   ../gds2js-stdlib/packages/host-node:
     dependencies:
-      '@gds2js/runtime':
+      '@gd2js/runtime':
         specifier: workspace:*
         version: link:../runtime
 
   ../gds2js-stdlib/packages/host-scriptc:
     dependencies:
-      '@gds2js/runtime':
+      '@gd2js/runtime':
         specifier: workspace:*
         version: link:../runtime
 
   ../gds2js-stdlib/packages/host-web:
     dependencies:
-      '@gds2js/runtime':
+      '@gd2js/runtime':
         specifier: workspace:*
         version: link:../runtime
 
@@ -237,28 +237,28 @@ importers:
 
   apps/playground:
     dependencies:
-      '@gds2js/analyze':
+      '@gd2js/analyze':
         specifier: workspace:*
         version: link:../../packages/analyze
-      '@gds2js/containers':
+      '@gd2js/containers':
         specifier: workspace:*
         version: link:../../../gds2js-stdlib/packages/containers
-      '@gds2js/emit-ts':
+      '@gd2js/emit-ts':
         specifier: workspace:*
         version: link:../../packages/emit-ts
-      '@gds2js/host-web':
+      '@gd2js/host-web':
         specifier: workspace:*
         version: link:../../../gds2js-stdlib/packages/host-web
-      '@gds2js/ir':
+      '@gd2js/ir':
         specifier: workspace:*
         version: link:../../packages/ir
-      '@gds2js/lexer':
+      '@gd2js/lexer':
         specifier: workspace:*
         version: link:../../packages/lexer
-      '@gds2js/parser':
+      '@gd2js/parser':
         specifier: workspace:*
         version: link:../../packages/parser
-      '@gds2js/runtime':
+      '@gd2js/runtime':
         specifier: workspace:*
         version: link:../../../gds2js-stdlib/packages/runtime
       monaco-editor:
@@ -283,43 +283,43 @@ importers:
 
   packages/analyze:
     dependencies:
-      '@gds2js/common':
+      '@gd2js/common':
         specifier: workspace:*
         version: link:../common
-      '@gds2js/ir':
+      '@gd2js/ir':
         specifier: workspace:*
         version: link:../ir
 
   packages/cli:
     dependencies:
-      '@gds2js/analyze':
+      '@gd2js/analyze':
         specifier: workspace:*
         version: link:../analyze
-      '@gds2js/containers':
+      '@gd2js/containers':
         specifier: workspace:*
         version: link:../../../gds2js-stdlib/packages/containers
-      '@gds2js/emit-ts':
+      '@gd2js/emit-ts':
         specifier: workspace:*
         version: link:../emit-ts
-      '@gds2js/host-node':
+      '@gd2js/host-node':
         specifier: workspace:*
         version: link:../../../gds2js-stdlib/packages/host-node
-      '@gds2js/host-scriptc':
+      '@gd2js/host-scriptc':
         specifier: workspace:*
         version: link:../../../gds2js-stdlib/packages/host-scriptc
-      '@gds2js/host-web':
+      '@gd2js/host-web':
         specifier: workspace:*
         version: link:../../../gds2js-stdlib/packages/host-web
-      '@gds2js/ir':
+      '@gd2js/ir':
         specifier: workspace:*
         version: link:../ir
-      '@gds2js/lexer':
+      '@gd2js/lexer':
         specifier: workspace:*
         version: link:../lexer
-      '@gds2js/parser':
+      '@gd2js/parser':
         specifier: workspace:*
         version: link:../parser
-      '@gds2js/runtime':
+      '@gd2js/runtime':
         specifier: workspace:*
         version: link:../../../gds2js-stdlib/packages/runtime
       esbuild:
@@ -333,34 +333,34 @@ importers:
 
   packages/emit-ts:
     dependencies:
-      '@gds2js/common':
+      '@gd2js/common':
         specifier: workspace:*
         version: link:../common
-      '@gds2js/ir':
+      '@gd2js/ir':
         specifier: workspace:*
         version: link:../ir
 
   packages/ir:
     dependencies:
-      '@gds2js/common':
+      '@gd2js/common':
         specifier: workspace:*
         version: link:../common
-      '@gds2js/parser':
+      '@gd2js/parser':
         specifier: workspace:*
         version: link:../parser
 
   packages/lexer:
     dependencies:
-      '@gds2js/common':
+      '@gd2js/common':
         specifier: workspace:*
         version: link:../common
 
   packages/parser:
     dependencies:
-      '@gds2js/common':
+      '@gd2js/common':
         specifier: workspace:*
         version: link:../common
-      '@gds2js/lexer':
+      '@gd2js/lexer':
         specifier: workspace:*
         version: link:../lexer
 

@@ -1,5 +1,5 @@
-import { UnsupportedError, type SourceSpan } from "@gds2js/common";
-import { tokenize, type Token } from "@gds2js/lexer";
+import { UnsupportedError, type SourceSpan } from "@gd2js/common";
+import { tokenize, type Token } from "@gd2js/lexer";
 
 export interface TypeAnnotation {
   readonly name: string;

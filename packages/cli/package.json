@@ -1,5 +1,5 @@
 {
-  "name": "@gds2js/cli",
+  "name": "@gd2js/cli",
   "version": "0.1.0",
   "private": false,
   "type": "module",
@@ -14,16 +14,16 @@
     "gds2js": "./src/main.ts"
   },
   "dependencies": {
-    "@gds2js/analyze": "workspace:*",
-    "@gds2js/containers": "workspace:*",
-    "@gds2js/emit-ts": "workspace:*",
-    "@gds2js/host-node": "workspace:*",
-    "@gds2js/host-scriptc": "workspace:*",
-    "@gds2js/host-web": "workspace:*",
-    "@gds2js/ir": "workspace:*",
-    "@gds2js/lexer": "workspace:*",
-    "@gds2js/parser": "workspace:*",
-    "@gds2js/runtime": "workspace:*",
+    "@gd2js/analyze": "workspace:*",
+    "@gd2js/containers": "workspace:*",
+    "@gd2js/emit-ts": "workspace:*",
+    "@gd2js/host-node": "workspace:*",
+    "@gd2js/host-scriptc": "workspace:*",
+    "@gd2js/host-web": "workspace:*",
+    "@gd2js/ir": "workspace:*",
+    "@gd2js/lexer": "workspace:*",
+    "@gd2js/parser": "workspace:*",
+    "@gd2js/runtime": "workspace:*",
     "esbuild": "0.28.2",
     "typescript": "5.9.2"
   },

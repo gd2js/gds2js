@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
-import { UnsupportedError } from "@gds2js/common";
-import { compileGd } from "@gds2js/cli";
+import { UnsupportedError } from "@gd2js/common";
+import { compileGd } from "@gd2js/cli";
 import { describe, expect, it } from "vitest";
 
 describe("compiler slices", () => {

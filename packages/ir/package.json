@@ -1,5 +1,5 @@
 {
-  "name": "@gds2js/ir",
+  "name": "@gd2js/ir",
   "version": "0.1.0",
   "private": false,
   "type": "module",
@@ -11,8 +11,8 @@
   },
   "types": "./src/index.ts",
   "dependencies": {
-    "@gds2js/common": "workspace:*",
-    "@gds2js/parser": "workspace:*"
+    "@gd2js/common": "workspace:*",
+    "@gd2js/parser": "workspace:*"
   },
   "license": "MIT",
   "repository": {

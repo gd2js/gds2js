@@ -4,10 +4,10 @@ import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { compileGd } from "./index.ts";
-import { createNodeHost } from "@gds2js/host-node";
-import { createScriptcHost } from "@gds2js/host-scriptc";
-import { createWebHost } from "@gds2js/host-web";
-import { HOST_NEWLINE, type Host, type HostConfig } from "@gds2js/runtime";
+import { createNodeHost } from "@gd2js/host-node";
+import { createScriptcHost } from "@gd2js/host-scriptc";
+import { createWebHost } from "@gd2js/host-web";
+import { HOST_NEWLINE, type Host, type HostConfig } from "@gd2js/runtime";
 import { build as esbuildBuild } from "esbuild";
 import ts from "typescript";
 
@@ -124,8 +124,8 @@ function typeCheckGenerated(file: string): readonly string[] {
       const containersSource = path.resolve(projectRoot, "../gds2js-stdlib/packages/containers/src/index.ts");
       if (!existsSync(runtimeSource) || !existsSync(containersSource)) return {};
       return {
-        "@gds2js/runtime": [runtimeSource],
-        "@gds2js/containers": [containersSource],
+        "@gd2js/runtime": [runtimeSource],
+        "@gd2js/containers": [containersSource],
       };
     })(),
   });
@@ -247,7 +247,7 @@ async function runCommand(command: CliCommand, inputPath: string, options: CliOp
       entry,
       [
         'import { main } from "./case.ts";',
-        'import { createWebHost } from "@gds2js/host-web";',
+        'import { createWebHost } from "@gd2js/host-web";',
         'const output = document.getElementById("output");',
         'if (output === null) throw new Error("missing #output element");',
         "const host = createWebHost({}, {",
@@ -286,7 +286,7 @@ async function runCommand(command: CliCommand, inputPath: string, options: CliOp
       entry,
       [
         'import { main } from "./case.ts";',
-        'import { createScriptcHost } from "@gds2js/host-scriptc";',
+        'import { createScriptcHost } from "@gd2js/host-scriptc";',
         "const host = createScriptcHost({}, {",
         '  print: (line: string): void => { console.log(line + "\\r"); },',
         '  write: (text: string): void => { process.stdout.write(text); },',
