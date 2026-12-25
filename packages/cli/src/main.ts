@@ -109,6 +109,11 @@ function collectSources(inputPath: string, deps: readonly string[]): { source: s
 }
 
 function typeCheckGenerated(file: string): readonly string[] {
+  const typeRoots = [
+    path.join(packageRoot, "..", "..", "@types"),
+    path.join(projectRoot, "node_modules", "@types"),
+    path.join(process.cwd(), "node_modules", "@types"),
+  ].filter((directory) => existsSync(directory));
   const program = ts.createProgram([file], {
     target: ts.ScriptTarget.ES2022,
     module: ts.ModuleKind.NodeNext,
@@ -118,6 +123,7 @@ function typeCheckGenerated(file: string): readonly string[] {
     skipLibCheck: true,
     allowImportingTsExtensions: true,
     types: ["node"],
+    ...(typeRoots.length > 0 ? { typeRoots } : {}),
     baseUrl: projectRoot,
     paths: (() => {
       const runtimeSource = path.resolve(projectRoot, "../gds2js-stdlib/packages/runtime/src/index.ts");
