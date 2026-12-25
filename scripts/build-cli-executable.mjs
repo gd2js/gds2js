@@ -171,7 +171,7 @@ async function installStage(stageDirectory, version, tarballsDir) {
       ? []
       : fs
           .readdirSync(tarballsDir)
-          .filter((name) => name.endsWith(".tgz"))
+          .filter((name) => name.startsWith("gd2js-") && name.endsWith(`-${version}.tgz`))
           .sort()
           .map((name) => `file:${path.join(tarballsDir, name)}`);
   if (tarballsDir !== undefined && localTarballs.length === 0) {
