@@ -31,6 +31,7 @@ function parseArguments(argv) {
   let version;
   let output;
   let cliDist;
+  let tarballsDir;
   let smokeTest = false;
   for (let index = 0; index < argv.length; index += 1) {
     const argument = argv[index];
@@ -40,6 +41,8 @@ function parseArguments(argv) {
       output = argv[++index];
     } else if (argument === "--cli-dist") {
       cliDist = argv[++index];
+    } else if (argument === "--tarballs-dir") {
+      tarballsDir = argv[++index];
     } else if (argument === "--smoke-test") {
       smokeTest = true;
     } else {
@@ -48,10 +51,16 @@ function parseArguments(argv) {
   }
   if (version === undefined || output === undefined) {
     throw new Error(
-      "Usage: build-cli-executable.mjs --version <version> --output <path> [--cli-dist <dir>] [--smoke-test]",
+      "Usage: build-cli-executable.mjs --version <version> --output <path> [--cli-dist <dir>] [--tarballs-dir <dir>] [--smoke-test]",
     );
   }
-  return { version, output: path.resolve(output), cliDist: cliDist === undefined ? undefined : path.resolve(cliDist), smokeTest };
+  return {
+    version,
+    output: path.resolve(output),
+    cliDist: cliDist === undefined ? undefined : path.resolve(cliDist),
+    tarballsDir: tarballsDir === undefined ? undefined : path.resolve(tarballsDir),
+    smokeTest,
+  };
 }
 
 function run(command, args, options = {}) {
@@ -147,7 +156,7 @@ function createZip(directory, destination) {
   fs.writeFileSync(destination, Buffer.concat([...localParts, centralDirectory, end]));
 }
 
-async function installStage(stageDirectory, version) {
+async function installStage(stageDirectory, version, tarballsDir) {
   fs.rmSync(stageDirectory, { recursive: true, force: true });
   fs.mkdirSync(stageDirectory, { recursive: true });
   fs.writeFileSync(
@@ -156,6 +165,18 @@ async function installStage(stageDirectory, version) {
     "utf8",
   );
   fs.writeFileSync(path.join(stageDirectory, "pnpm-workspace.yaml"), 'packages:\n  - "node_modules/*"\n', "utf8");
+
+  const localTarballs =
+    tarballsDir === undefined
+      ? []
+      : fs
+          .readdirSync(tarballsDir)
+          .filter((name) => name.endsWith(".tgz"))
+          .sort()
+          .map((name) => `file:${path.join(tarballsDir, name)}`);
+  if (tarballsDir !== undefined && localTarballs.length === 0) {
+    throw new Error(`No package tarballs found in ${tarballsDir}`);
+  }
 
   let lastError;
   for (let attempt = 1; attempt <= 18; attempt += 1) {
@@ -170,7 +191,7 @@ async function installStage(stageDirectory, version) {
           "--save-exact",
           "--no-audit",
           "--no-fund",
-          `@gd2js/cli@${version}`,
+          ...(localTarballs.length > 0 ? localTarballs : [`@gd2js/cli@${version}`]),
           `@types/node@${typesNodeVersion}`,
         ],
         { stdio: "inherit" },
@@ -264,14 +285,14 @@ function smokeTest(output, workDirectory) {
 }
 
 async function main() {
-  const { version, output, cliDist, smokeTest: shouldSmokeTest } = parseArguments(process.argv.slice(2));
+  const { version, output, cliDist, tarballsDir, smokeTest: shouldSmokeTest } = parseArguments(process.argv.slice(2));
   const workDirectory = path.join(root, "tmp", "cli-executable", `${process.platform}-${process.arch}`);
   fs.mkdirSync(workDirectory, { recursive: true });
   const stageDirectory = path.join(workDirectory, "stage");
   const archive = path.join(workDirectory, "stage.zip");
 
   console.log(`Preparing @gd2js/cli@${version} for ${process.platform}-${process.arch}`);
-  await installStage(stageDirectory, version);
+  await installStage(stageDirectory, version, tarballsDir);
   if (cliDist !== undefined) {
     const target = path.join(stageDirectory, "node_modules", "@gd2js", "cli", "dist");
     fs.rmSync(target, { recursive: true, force: true });

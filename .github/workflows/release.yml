@@ -73,6 +73,21 @@ jobs:
         env:
           CHANGESETS_OUTPUTS: ${{ toJSON(steps.changesets.outputs) }}
         run: node scripts/published-cli-version.mjs
+      - name: Collect CLI package tarballs
+        if: steps.cli.outputs.version != ''
+        shell: bash
+        env:
+          CLI_VERSION: ${{ steps.cli.outputs.version }}
+        run: |
+          mkdir -p tmp/cli-package-tarballs
+          cp tmp/pack/*-${CLI_VERSION}.tgz tmp/cli-package-tarballs/
+      - name: Upload CLI package tarballs
+        if: steps.cli.outputs.version != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: cli-package-tarballs
+          path: tmp/cli-package-tarballs/*.tgz
+          if-no-files-found: error
 
   cli-executables:
     name: Build CLI executable (${{ matrix.target }})
@@ -108,17 +123,31 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "24.23.0"
+      - name: Download CLI package tarballs
+        uses: actions/download-artifact@v4
+        with:
+          name: cli-package-tarballs
+          path: tmp/cli-executable/tarballs
       - name: Install SEA injector
         run: npm install --prefix tmp/sea-tools --no-save --no-audit --no-fund postject@1.0.0-alpha.6
       - name: Show Node version
         run: node --version
       - name: Build CLI executable
         shell: bash
-        run: >-
-          node scripts/build-cli-executable.mjs
-          --version "${{ needs.release.outputs.cli_version }}"
-          --output "dist-exe/${{ matrix.asset }}"
-          --smoke-test
+        run: |
+          node scripts/build-cli-executable.mjs \
+            --version "${{ needs.release.outputs.cli_version }}" \
+            --tarballs-dir tmp/cli-executable/tarballs \
+            --output "dist-exe/${{ matrix.asset }}" \
+            --smoke-test > build.log 2>&1 || {
+            message=$(tail -n 100 build.log | sed 's/\x1b\[[0-9;]*m//g')
+            message=${message//'%'/'%25'}
+            message=${message//$'\r'/'%0D'}
+            message=${message//$'\n'/'%0A'}
+            printf '::error::%s\n' "$message"
+            exit 1
+          }
+          tail -n 5 build.log
       - name: Upload executable workflow artifact
         uses: actions/upload-artifact@v4
         with:
