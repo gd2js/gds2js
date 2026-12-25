@@ -30,6 +30,7 @@ function crc32(buffer) {
 function parseArguments(argv) {
   let version;
   let output;
+  let cliDist;
   let smokeTest = false;
   for (let index = 0; index < argv.length; index += 1) {
     const argument = argv[index];
@@ -37,6 +38,8 @@ function parseArguments(argv) {
       version = argv[++index];
     } else if (argument === "--output") {
       output = argv[++index];
+    } else if (argument === "--cli-dist") {
+      cliDist = argv[++index];
     } else if (argument === "--smoke-test") {
       smokeTest = true;
     } else {
@@ -44,9 +47,11 @@ function parseArguments(argv) {
     }
   }
   if (version === undefined || output === undefined) {
-    throw new Error("Usage: build-cli-executable.mjs --version <version> --output <path> [--smoke-test]");
+    throw new Error(
+      "Usage: build-cli-executable.mjs --version <version> --output <path> [--cli-dist <dir>] [--smoke-test]",
+    );
   }
-  return { version, output: path.resolve(output), smokeTest };
+  return { version, output: path.resolve(output), cliDist: cliDist === undefined ? undefined : path.resolve(cliDist), smokeTest };
 }
 
 function run(command, args, options = {}) {
@@ -255,7 +260,7 @@ function smokeTest(output, workDirectory) {
 }
 
 async function main() {
-  const { version, output, smokeTest: shouldSmokeTest } = parseArguments(process.argv.slice(2));
+  const { version, output, cliDist, smokeTest: shouldSmokeTest } = parseArguments(process.argv.slice(2));
   const workDirectory = path.join(root, "tmp", "cli-executable", `${process.platform}-${process.arch}`);
   fs.mkdirSync(workDirectory, { recursive: true });
   const stageDirectory = path.join(workDirectory, "stage");
@@ -263,6 +268,12 @@ async function main() {
 
   console.log(`Preparing @gd2js/cli@${version} for ${process.platform}-${process.arch}`);
   await installStage(stageDirectory, version);
+  if (cliDist !== undefined) {
+    const target = path.join(stageDirectory, "node_modules", "@gd2js", "cli", "dist");
+    fs.rmSync(target, { recursive: true, force: true });
+    fs.cpSync(cliDist, target, { recursive: true });
+    console.log(`Overriding CLI dist with ${cliDist}`);
+  }
   createZip(stageDirectory, archive);
   buildSea(output, workDirectory, archive);
   if (shouldSmokeTest) smokeTest(output, workDirectory);

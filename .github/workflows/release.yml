@@ -107,7 +107,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: "24.23.0"
       - name: Install SEA injector
         run: npm install --prefix tmp/sea-tools --no-save --no-audit --no-fund postject@1.0.0-alpha.6
       - name: Build CLI executable

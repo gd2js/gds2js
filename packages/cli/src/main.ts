@@ -108,6 +108,38 @@ function collectSources(inputPath: string, deps: readonly string[]): { source: s
   };
 }
 
+function dependencySearchPaths(): string[] {
+  const candidates = [
+    path.join(projectRoot, "node_modules"),
+    path.join(process.cwd(), "node_modules"),
+    path.join(packageRoot, "..", ".."),
+  ];
+  return [...new Set(candidates)].filter((directory) => existsSync(directory));
+}
+
+function generatedTypePaths(): Record<string, string[]> {
+  const runtimeSource = path.resolve(projectRoot, "../gds2js-stdlib/packages/runtime/src/index.ts");
+  const containersSource = path.resolve(projectRoot, "../gds2js-stdlib/packages/containers/src/index.ts");
+  if (existsSync(runtimeSource) && existsSync(containersSource)) {
+    return {
+      "@gd2js/runtime": [runtimeSource],
+      "@gd2js/containers": [containersSource],
+    };
+  }
+  const paths: Record<string, string[]> = {};
+  for (const name of ["@gd2js/runtime", "@gd2js/containers"]) {
+    const candidates = [
+      path.join(projectRoot, "node_modules", name, "dist", "index.d.ts"),
+      path.join(process.cwd(), "node_modules", name, "dist", "index.d.ts"),
+      path.join(packageRoot, "node_modules", name, "dist", "index.d.ts"),
+      path.join(packageRoot, "..", "..", name, "dist", "index.d.ts"),
+    ];
+    const found = candidates.find((candidate) => existsSync(candidate));
+    if (found !== undefined) paths[name] = [found];
+  }
+  return paths;
+}
+
 function typeCheckGenerated(file: string): readonly string[] {
   const typeRoots = [
     path.join(packageRoot, "..", "..", "@types"),
@@ -125,15 +157,7 @@ function typeCheckGenerated(file: string): readonly string[] {
     types: ["node"],
     ...(typeRoots.length > 0 ? { typeRoots } : {}),
     baseUrl: projectRoot,
-    paths: (() => {
-      const runtimeSource = path.resolve(projectRoot, "../gds2js-stdlib/packages/runtime/src/index.ts");
-      const containersSource = path.resolve(projectRoot, "../gds2js-stdlib/packages/containers/src/index.ts");
-      if (!existsSync(runtimeSource) || !existsSync(containersSource)) return {};
-      return {
-        "@gd2js/runtime": [runtimeSource],
-        "@gd2js/containers": [containersSource],
-      };
-    })(),
+    paths: generatedTypePaths(),
   });
   return ts.getPreEmitDiagnostics(program).map((diagnostic) => {
     const message = ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n");
@@ -278,7 +302,15 @@ async function runCommand(command: CliCommand, inputPath: string, options: CliOp
       ].join("\n"),
       "utf8",
     );
-    await esbuildBuild({ entryPoints: [entry], bundle: true, format: "esm", platform: "browser", target: "es2022", outfile: bundle });
+    await esbuildBuild({
+      entryPoints: [entry],
+      bundle: true,
+      format: "esm",
+      platform: "browser",
+      target: "es2022",
+      nodePaths: dependencySearchPaths(),
+      outfile: bundle,
+    });
     summary.web = bundle;
   }
 
