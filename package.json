@@ -25,10 +25,12 @@
     "ci:full": "pnpm ci:fast && pnpm golden:check && pnpm forms:check && node --experimental-strip-types tools/verify-p8.ts",
     "pack:check": "pnpm build && pnpm --filter \"./packages/*\" pack --pack-destination tmp/pack",
     "release:check": "pnpm ci:fast && pnpm pack:check",
-    "release:version:set": "node scripts/release-version.mjs set",
-    "release:version:verify": "node scripts/release-version.mjs verify"
+    "changeset": "changeset",
+    "changeset:version": "changeset version",
+    "changeset:publish": "changeset publish"
   },
   "devDependencies": {
+    "@changesets/cli": "3.2.0",
     "@gd2js/cli": "workspace:*",
     "@gd2js/common": "workspace:*",
     "@gd2js/containers": "workspace:*",

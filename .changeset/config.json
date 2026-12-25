@@ -1,0 +1,21 @@
+{
+  "$schema": "https://unpkg.com/@changesets/config@4.1.0/schema.json",
+  "changelog": "@changesets/cli/changelog",
+  "commit": false,
+  "fixed": [
+    [
+      "@gd2js/common",
+      "@gd2js/lexer",
+      "@gd2js/parser",
+      "@gd2js/ir",
+      "@gd2js/analyze",
+      "@gd2js/emit-ts",
+      "@gd2js/cli"
+    ]
+  ],
+  "linked": [],
+  "access": "public",
+  "baseBranch": "main",
+  "updateInternalDependencies": "patch",
+  "ignore": []
+}

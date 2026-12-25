@@ -2,29 +2,36 @@ name: Release
 
 on:
   push:
-    tags:
-      - "v*"
+    branches:
+      - main
   workflow_dispatch:
-    inputs:
-      version:
-        description: "Release version, for example 0.2.0 or v0.2.0"
-        required: true
-        type: string
 
-permissions:
-  contents: read
-  id-token: write
+permissions: {}
 
 concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  publish:
-    name: Publish packages to npm
+  release:
+    name: Version or publish packages
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      id-token: write
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Checkout stdlib
+        uses: actions/checkout@v4
+        with:
+          repository: gd2js/gds2js-stdlib
+          path: gds2js-stdlib
+      - run: ln -sfn "$GITHUB_WORKSPACE/gds2js-stdlib" "../gds2js-stdlib"
       - uses: pnpm/action-setup@v4
         with:
           version: 12.21.0
@@ -34,72 +41,46 @@ jobs:
           cache: pnpm
       - run: npm install -g scriptc@0.5.1
       - run: scriptc --version
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-
-      - name: Verify main release version
-        id: version
-        env:
-          RAW_VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.version || github.ref_name }}
-        run: |
-          version="$(node scripts/release-version.mjs normalize "$RAW_VERSION")"
-          node scripts/release-version.mjs verify "$version"
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-          if [[ "$version" == *-* ]]; then
-            echo "dist_tag=next" >> "$GITHUB_OUTPUT"
-          else
-            echo "dist_tag=latest" >> "$GITHUB_OUTPUT"
-          fi
-
-      - uses: actions/checkout@v4
-        with:
-          repository: gd2js/gds2js-stdlib
-          ref: v${{ steps.version.outputs.version }}
-          path: gds2js-stdlib
-      - name: Verify stdlib release version
-        run: node gds2js-stdlib/scripts/release-version.mjs verify "${{ steps.version.outputs.version }}"
-      - run: ln -sfn "$GITHUB_WORKSPACE/gds2js-stdlib" "../gds2js-stdlib"
-
       - run: pnpm install --frozen-lockfile --prod=false
       - name: Install stdlib dependencies
         run: pnpm --dir "$GITHUB_WORKSPACE/gds2js-stdlib" install --frozen-lockfile --prod=false
-
-      - name: Verify stdlib packages are published
-        env:
-          VERSION: ${{ steps.version.outputs.version }}
+      - name: Verify stdlib versions are published
         run: |
-          for attempt in $(seq 1 18); do
-            missing=0
-            for package in runtime containers host-node host-web host-scriptc; do
-              if ! npm view "@gd2js/${package}@${VERSION}" version >/dev/null 2>&1; then
-                echo "Waiting for @gd2js/${package}@${VERSION} on npm (attempt ${attempt}/18)..."
-                missing=1
-                break
-              fi
-            done
-            if [[ "$missing" -eq 0 ]]; then
-              exit 0
+          for package in runtime containers host-node host-scriptc host-web; do
+            version="$(node -p "require('./gds2js-stdlib/packages/${package}/package.json').version")"
+            if ! npm view "@gd2js/${package}@${version}" version >/dev/null 2>&1; then
+              echo "::error::@gd2js/${package}@${version} is not published. Release the stdlib package first."
+              exit 1
             fi
-            sleep 10
           done
-          echo "::error::Stdlib version ${VERSION} is not fully published. Release gd2js/gds2js-stdlib tag v${VERSION} first."
-          exit 1
-
       - run: pnpm release:check
-
-      - name: Publish main packages
-        run: |
-          set +e
-          pnpm --filter "./packages/*" publish --access public --no-git-checks --tag "${{ steps.version.outputs.dist_tag }}" > /tmp/publish.log 2>&1
-          status=$?
-          cat /tmp/publish.log
-          if [ "$status" -ne 0 ]; then
-            node <<'NODE'
-          const fs = require("fs");
-          const text = fs.readFileSync("/tmp/publish.log", "utf8").slice(-8000);
-          console.log("::error title=publish-failure::" + text.replace(/%/g, "%25").replace(/\r/g, "").replace(/\n/g, "%0A"));
-          NODE
-          fi
-          exit "$status"
+      - name: Version or publish packages
+        id: changesets
+        uses: changesets/action@v2.2.0
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          version-script: pnpm changeset version
+          publish-script: pnpm changeset publish
+          commit-message: "chore: release packages"
+          pr-title: "chore: release packages"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Prepare CLI release artifacts
+        id: cli_artifacts
+        if: steps.changesets.outputs.published == 'true'
+        env:
+          CHANGESETS_OUTPUTS: ${{ toJSON(steps.changesets.outputs) }}
+        run: node scripts/cli-release-artifacts.mjs
+      - name: Upload CLI workflow artifact
+        if: steps.cli_artifacts.outputs.version != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: gds2js-cli-${{ steps.cli_artifacts.outputs.version }}
+          path: tmp/cli-release-artifacts/*
+          if-no-files-found: error
+      - name: Upload CLI assets to GitHub Release
+        if: steps.cli_artifacts.outputs.version != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CLI_VERSION: ${{ steps.cli_artifacts.outputs.version }}
+        run: gh release upload "@gd2js/cli@${CLI_VERSION}" tmp/cli-release-artifacts/* --clobber
