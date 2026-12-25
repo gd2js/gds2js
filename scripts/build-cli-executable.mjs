@@ -228,7 +228,11 @@ function buildSea(output, workDirectory, archive) {
   ].filter((candidate) => candidate !== undefined);
   const postject = postjectCandidates.find((candidate) => candidate === "postject" || fs.existsSync(candidate));
   if (postject === undefined) throw new Error("postject was not found");
-  run(postject, [output, "NODE_SEA_BLOB", blobPath, "--sentinel-fuse", seaFuse], { stdio: "inherit" });
+  const postjectArguments = [output, "NODE_SEA_BLOB", blobPath, "--sentinel-fuse", seaFuse];
+  if (process.platform === "darwin") {
+    postjectArguments.push("--macho-segment-name", "NODE_SEA");
+  }
+  run(postject, postjectArguments, { stdio: "inherit" });
 
   if (process.platform === "darwin") {
     run("codesign", ["--sign", "-", output], { stdio: "inherit" });

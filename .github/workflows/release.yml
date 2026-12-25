@@ -110,6 +110,8 @@ jobs:
           node-version: "24.23.0"
       - name: Install SEA injector
         run: npm install --prefix tmp/sea-tools --no-save --no-audit --no-fund postject@1.0.0-alpha.6
+      - name: Show Node version
+        run: node --version
       - name: Build CLI executable
         shell: bash
         run: >-
