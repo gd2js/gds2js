@@ -8,6 +8,7 @@ coverage/
 .turbo/
 .workbuddy/
 tmp/
+dist-exe/
 cases/*/.gen/
 *.log
 .DS_Store

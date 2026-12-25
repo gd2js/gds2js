@@ -16,6 +16,8 @@ jobs:
   release:
     name: Version or publish packages
     runs-on: ubuntu-latest
+    outputs:
+      cli_version: ${{ steps.cli.outputs.version }}
     permissions:
       contents: write
       pull-requests: write
@@ -65,22 +67,66 @@ jobs:
           pr-title: "chore: release packages"
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - name: Prepare CLI release artifacts
-        id: cli_artifacts
+      - name: Read published CLI version
+        id: cli
         if: steps.changesets.outputs.published == 'true'
         env:
           CHANGESETS_OUTPUTS: ${{ toJSON(steps.changesets.outputs) }}
-        run: node scripts/cli-release-artifacts.mjs
-      - name: Upload CLI workflow artifact
-        if: steps.cli_artifacts.outputs.version != ''
+        run: node scripts/published-cli-version.mjs
+
+  cli-executables:
+    name: Build CLI executable (${{ matrix.target }})
+    needs: release
+    if: needs.release.outputs.cli_version != ''
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            target: linux-x64
+            asset: gds2js-linux-x64
+          - os: ubuntu-22.04-arm
+            target: linux-arm64
+            asset: gds2js-linux-arm64
+          - os: windows-latest
+            target: windows-x64
+            asset: gds2js-windows-x64.exe
+          - os: macos-15-intel
+            target: macos-x64
+            asset: gds2js-macos-x64
+          - os: macos-15
+            target: macos-arm64
+            asset: gds2js-macos-arm64
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install SEA injector
+        run: npm install --prefix tmp/sea-tools --no-save --no-audit --no-fund postject@1.0.0-alpha.6
+      - name: Build CLI executable
+        shell: bash
+        run: >-
+          node scripts/build-cli-executable.mjs
+          --version "${{ needs.release.outputs.cli_version }}"
+          --output "dist-exe/${{ matrix.asset }}"
+          --smoke-test
+      - name: Upload executable workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: gds2js-cli-${{ steps.cli_artifacts.outputs.version }}
-          path: tmp/cli-release-artifacts/*
+          name: ${{ matrix.asset }}
+          path: dist-exe/${{ matrix.asset }}
           if-no-files-found: error
-      - name: Upload CLI assets to GitHub Release
-        if: steps.cli_artifacts.outputs.version != ''
+      - name: Attach executable to CLI GitHub Release
+        shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          CLI_VERSION: ${{ steps.cli_artifacts.outputs.version }}
-        run: gh release upload "@gd2js/cli@${CLI_VERSION}" tmp/cli-release-artifacts/* --clobber
+          CLI_VERSION: ${{ needs.release.outputs.cli_version }}
+          ASSET: ${{ matrix.asset }}
+        run: gh release upload "@gd2js/cli@${CLI_VERSION}" "dist-exe/${ASSET}" --clobber

@@ -14,6 +14,7 @@
     "gds2js": "./src/main.ts"
   },
   "dependencies": {
+    "@types/node": "22.15.30",
     "@gd2js/analyze": "workspace:*",
     "@gd2js/containers": "workspace:*",
     "@gd2js/emit-ts": "workspace:*",
