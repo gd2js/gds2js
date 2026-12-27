@@ -1835,3 +1835,23 @@ describe("P53 nested classes compiler slices", () => {
     expect(() => compileGd("class A:\n\tclass B:\n\t\tpass\n\tclass B:\n\t\tpass\n")).toThrow(UnsupportedError);
   });
 });
+
+describe("P54 built-in is/as compiler slices", () => {
+  it("compiles built-in type tests and same-type casts", () => {
+    const source = compileGd(
+      'var i: int = 1\nvar a: Array[int] = [1]\nvar v: Variant = 2\nprint(i is int, a is Array[int], v is int, v is String)\nprint(i as int)\n',
+    );
+    expect(source).toContain("variantTypeCode(");
+    expect(source).toContain("=== 2");
+    expect(source).toContain("=== 4");
+  });
+
+  it.each([
+    ["incompatible static is", "var i: int = 1\nprint(i is float)\n"],
+    ["incompatible static array is", "var a: Array[int] = [1]\nprint(a is Array[float])\n"],
+    ["as with built-in on Variant", "var v: Variant = 2\nprint(v as int)\n"],
+    ["is typed array on Variant", "var v: Variant = [1]\nprint(v is Array[int])\n"],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});

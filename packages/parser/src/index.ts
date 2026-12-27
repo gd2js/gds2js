@@ -23,7 +23,8 @@ export type CstExpression =
   | CstLambda
   | CstUnary
   | CstBinary
-  | CstTernary;
+  | CstTernary
+  | CstTypeExpression;
 
 export interface CstIntLiteral {
   readonly kind: "intLiteral";
@@ -134,6 +135,12 @@ export interface CstTernary {
   readonly condition: CstExpression;
   readonly whenTrue: CstExpression;
   readonly whenFalse: CstExpression;
+  readonly span: SourceSpan;
+}
+
+export interface CstTypeExpression {
+  readonly kind: "typeExpression";
+  readonly annotation: TypeAnnotation;
   readonly span: SourceSpan;
 }
 
@@ -744,21 +751,15 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
       }
       const op = advance();
       if (isTypeOperator) {
-        const typeName = expectIdentifier(undefined);
-        let name = typeName.text;
-        let end = typeName.span.end;
-        while (isOperator(".")) {
-          advance();
-          const part = expectIdentifier(undefined);
-          name += `.${part.text}`;
-          end = part.span.end;
-        }
-        const rightExpression: CstExpression = {
-          kind: "identifier",
-          name,
-          span: { start: typeName.span.start, end },
+        const annotation = parseTypeAnnotation();
+        const rightExpression: CstExpression = { kind: "typeExpression", annotation, span: annotation.span };
+        left = {
+          kind: "binary",
+          op: op.text,
+          left,
+          right: rightExpression,
+          span: { start: left.span.start, end: rightExpression.span.end },
         };
-        left = { kind: "binary", op: op.text, left, right: rightExpression, span: { start: left.span.start, end: rightExpression.span.end } };
         continue;
       }
       if (isNotIn) {

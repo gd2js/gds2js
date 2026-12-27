@@ -4700,37 +4700,73 @@ class LowerContext {
       case "binary": {
         if (expression.op === "is" || expression.op === "as") {
           const left = this.lowerExpression(expression.left);
-          const typePath = expression.right.kind === "identifier" ? expression.right.name : undefined;
-          const typeName = typePath === undefined ? undefined : this.resolveClassPath(typePath);
-          if (typeName === undefined) {
-            throw new UnsupportedError(`'${expression.op}' expects a user class type`, expression.span);
+          let target: ResolvedType | undefined;
+          if (expression.right.kind === "typeExpression") {
+            target = this.resolveType(expression.right.annotation, expression.right.span);
+          } else if (expression.right.kind === "identifier") {
+            const className = this.resolveClassPath(expression.right.name);
+            if (className !== undefined) {
+              target = { type: "class", container: { elementType: undefined, keyType: undefined, valueType: undefined, className } };
+            }
+          }
+          if (target === undefined) {
+            throw new UnsupportedError(`'${expression.op}' expects a type`, expression.span);
+          }
+          if (target.type === "class") {
+            const className = target.container.className;
+            if (className === undefined) {
+              throw new UnsupportedError("type operator is missing its class", expression.span);
+            }
+            const right: IrExpression = {
+              kind: "memberRef",
+              object: { kind: "variableRef", name: className, slot: -1, type: "class", container: { elementType: undefined, keyType: undefined, valueType: undefined, className }, span: expression.right.span },
+              member: "type",
+              type: "class",
+              container: { elementType: undefined, keyType: undefined, valueType: undefined, className },
+              span: expression.right.span,
+            };
+            return {
+              kind: "binary",
+              op: expression.op,
+              left,
+              right,
+              type: expression.op === "is" ? "bool" : "class",
+              container: expression.op === "is" ? NO_CONTAINER : { elementType: undefined, keyType: undefined, valueType: undefined, className },
+              span: expression.span,
+            };
+          }
+          if (left.type !== "variant") {
+            if (!sameType(left, target.type, target.container)) {
+              throw new UnsupportedError(`'${expression.op}' compares incompatible types '${left.type}' and '${target.type}'`, expression.span);
+            }
+            if (expression.op === "is") {
+              return { kind: "boolLiteral", value: true, type: "bool", container: NO_CONTAINER, span: expression.span };
+            }
+            return left;
+          }
+          if (expression.op === "as") {
+            throw new UnsupportedError("'as' with built-in types on Variant is not supported yet", expression.span);
+          }
+          if (target.type === "array" || target.type === "dict") {
+            throw new UnsupportedError("'is' with collections on Variant is not supported yet", expression.span);
           }
           const right: IrExpression = {
-            kind: "memberRef",
-            object: { kind: "variableRef", name: typeName, slot: -1, type: "class", container: { elementType: undefined, keyType: undefined, valueType: undefined, className: typeName }, span: expression.right.span },
-            member: "type",
-            type: "class",
-            container: { elementType: undefined, keyType: undefined, valueType: undefined, className: typeName },
+            kind: "variableRef",
+            name: "",
+            slot: -2,
+            type: target.type,
+            container: target.container,
             span: expression.right.span,
           };
-          return {
-            kind: "binary",
-            op: expression.op,
-            left,
-            right,
-            type: expression.op === "is" ? "bool" : "class",
-            container:
-              expression.op === "is"
-                ? NO_CONTAINER
-                : { elementType: undefined, keyType: undefined, valueType: undefined, className: typeName },
-            span: expression.span,
-          };
+          return { kind: "binary", op: "is", left, right, type: "bool", container: NO_CONTAINER, span: expression.span };
         }
         const left = this.lowerExpression(expression.left);
         const right = this.lowerExpression(expression.right);
         const resolved = this.inferBinary(expression.op, left, right, expression.span);
         return { kind: "binary", op: expression.op, left, right, type: resolved.type, container: resolved.container, span: expression.span };
       }
+      case "typeExpression":
+        throw new UnsupportedError("a type expression is only valid on the right side of 'is' or 'as'", expression.span);
       case "ternary": {
         const condition = this.lowerExpression(expression.condition);
         if (condition.type !== "bool") {

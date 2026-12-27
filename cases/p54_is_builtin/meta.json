@@ -1,0 +1,13 @@
+{
+  "id": "p54_is_builtin",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "is with built-in types",
+    "is with typed arrays",
+    "is on Variant",
+    "as with matching built-in types"
+  ]
+}

@@ -1678,6 +1678,79 @@ function rectSetterName(member: string): string | undefined {
   }
 }
 
+function godotTypeCode(type: IrType, container: ContainerTypeInfo): number | undefined {
+  switch (type) {
+    case "null":
+      return 0;
+    case "bool":
+      return 1;
+    case "int":
+      return 2;
+    case "float":
+      return 3;
+    case "string":
+      return 4;
+    case "dict":
+      return 27;
+    case "array":
+      return 28;
+    case "math":
+      switch (container.mathKind) {
+        case "vector2":
+          return 5;
+        case "vector2i":
+          return 6;
+        case "rect2":
+          return 7;
+        case "rect2i":
+          return 8;
+        case "vector3":
+          return 9;
+        case "vector3i":
+          return 10;
+        case "vector4":
+          return 12;
+        case "vector4i":
+          return 13;
+        case "plane":
+          return 14;
+        case "quaternion":
+          return 15;
+        case "color":
+          return 20;
+        default:
+          return undefined;
+      }
+    case "packed":
+      switch (container.packedKind) {
+        case "byte":
+          return 29;
+        case "int32":
+          return 30;
+        case "int64":
+          return 31;
+        case "float32":
+          return 32;
+        case "float64":
+          return 33;
+        case "string":
+          return 34;
+        case "vector2":
+          return 35;
+        case "vector3":
+          return 36;
+        case "vector4":
+          return 37;
+        case "color":
+          return 38;
+        default:
+          return undefined;
+      }
+    default:
+      return undefined;
+  }
+}
+
 function emitExpression(expression: IrExpression): string {
   switch (expression.kind) {
     case "intLiteral":
@@ -1780,12 +1853,22 @@ function emitExpression(expression: IrExpression): string {
         return `${emitExpression(expression.left)}.concat(${emitExpression(expression.right)})`;
       }
       if (expression.op === "is" || expression.op === "as") {
-        const className = expression.right.container.className;
-        if (className === undefined) {
-          throw new UnsupportedError("type operator is missing its class", expression.span);
-        }
         const value = emitExpression(expression.left);
-        return expression.op === "is" ? `(${value} instanceof ${className})` : `(${value} as ${className})`;
+        if (expression.right.type === "class") {
+          const className = expression.right.container.className;
+          if (className === undefined) {
+            throw new UnsupportedError("type operator is missing its class", expression.span);
+          }
+          return expression.op === "is" ? `(${value} instanceof ${className})` : `(${value} as ${className})`;
+        }
+        if (expression.op === "is" && expression.left.type === "variant") {
+          const code = godotTypeCode(expression.right.type, expression.right.container);
+          if (code === undefined) {
+            throw new UnsupportedError("cannot emit built-in type test for this type", expression.span);
+          }
+          return `(variantTypeCode(${value}) === ${String(code)})`;
+        }
+        throw new UnsupportedError("cannot emit this built-in type operator", expression.span);
       }
       if (expression.type === "variant") {
         return `variantAdd(${emitVariantOperand(expression.left)}, ${emitVariantOperand(expression.right)})`;
@@ -2539,6 +2622,9 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
       collectExpressionHelpers(expression.operand, sets);
       break;
     case "binary":
+      if ((expression.op === "is" || expression.op === "as") && expression.left.type === "variant" && expression.right.type !== "class") {
+        sets.containerValues.add("variantTypeCode");
+      }
       if ((expression.op === "in" || expression.op === "not in") && expression.right.type === "string") {
         sets.runtimeValues.add("gdStringContains");
       }
