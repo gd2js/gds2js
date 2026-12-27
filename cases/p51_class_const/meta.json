@@ -1,0 +1,15 @@
+{
+  "id": "p51_class_const",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "class constants",
+    "typed class constants",
+    "inferred class constants",
+    "class constant references from methods",
+    "class constant access through class name and instance",
+    "field initializer referencing class constant"
+  ]
+}

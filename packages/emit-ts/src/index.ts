@@ -1939,7 +1939,7 @@ function emitClass(declaration: IrClassDecl): string[] {
   const header = declaration.extendsName === undefined ? `class ${declaration.name} {` : `class ${declaration.name} extends ${declaration.extendsName} {`;
   const fields = declaration.fields.map((field) => {
     const type = emitType(field.type, field.container);
-    const modifier = field.static === true ? "static " : "";
+    const modifier = field.constant === true ? "static readonly " : field.static === true ? "static " : "";
     return field.initializer === undefined
       ? `  ${modifier}${field.name}: ${type};`
       : `  ${modifier}${field.name}: ${type} = ${emitExpression(field.initializer)};`;

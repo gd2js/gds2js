@@ -1753,3 +1753,24 @@ describe("P50 typed for and assert message compiler slices", () => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
   });
 });
+
+describe("P51 class constants compiler slices", () => {
+  it("compiles class constants and references them through the class", () => {
+    const source = compileGd(
+      'class Config:\n\tconst A: int = 3\n\tconst B := A + 2\n\tstatic var total: int = B\n\tvar x: int = A\n\tfunc calc() -> int:\n\t\treturn A + B + total + x\nprint(Config.A, Config.B, Config.new().calc())\n',
+    );
+    expect(source).toContain("static readonly A: number = 3;");
+    expect(source).toContain("static readonly B: number =");
+    expect(source).toContain("Config.A");
+    expect(source).toContain("Config.B");
+    expect(source).toContain("this.x");
+  });
+
+  it.each([
+    ["assign to class const via class", "class A:\n\tconst K: int = 1\nA.K = 2\n"],
+    ["assign to class const via instance", "class A:\n\tconst K: int = 1\nvar a := A.new()\na.K = 2\n"],
+    ["assign to bare class const", "class A:\n\tconst K: int = 1\n\tfunc f() -> void:\n\t\tK = 2\n"],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});

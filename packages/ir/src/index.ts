@@ -1,5 +1,6 @@
 import { UnsupportedError, type SourceSpan } from "@gd2js/common";
 import type {
+  CstConstDecl,
   CstEnumDecl,
   CstExpression,
   CstFuncDecl,
@@ -343,6 +344,7 @@ export interface IrFieldDecl {
   readonly container: ContainerTypeInfo;
   readonly initializer: IrExpression | undefined;
   readonly static?: boolean;
+  readonly constant?: boolean;
   readonly span: SourceSpan;
 }
 
@@ -627,8 +629,11 @@ interface ClassInfo {
   readonly extendsName: string | undefined;
   readonly fieldTypes: Map<string, ResolvedType>;
   readonly staticFields: Set<string>;
+  readonly constFields: Set<string>;
+  readonly constValues: Map<string, IrExpression>;
   readonly methods: Map<string, IrFunction>;
   readonly cstFields: readonly CstVarDecl[];
+  readonly cstConsts: readonly CstConstDecl[];
   readonly cstMethods: readonly CstFuncDecl[];
   readonly cstEnums: readonly CstEnumDecl[];
   readonly span: SourceSpan;
@@ -4885,6 +4890,9 @@ class LowerContext {
             this.classInfos.has(statement.target.object.name)
           ) {
             const className = statement.target.object.name;
+            if (this.isClassConst(className, statement.target.member)) {
+              throw new UnsupportedError(`cannot assign to const '${statement.target.member}'`, statement.span);
+            }
             const owner = this.staticFieldOwner(className, statement.target.member);
             if (owner === undefined) {
               throw new UnsupportedError(`cannot assign instance field '${statement.target.member}' on class '${className}'`, statement.span);
@@ -4911,6 +4919,9 @@ class LowerContext {
             const object = this.lowerExpression(statement.target.object);
             if (object.type === "class" && object.container.className !== undefined) {
               const className = object.container.className;
+              if (this.isClassConst(className, statement.target.member)) {
+                throw new UnsupportedError(`cannot assign to const '${statement.target.member}'`, statement.span);
+              }
               const owner = this.staticFieldOwner(className, statement.target.member);
               if (owner === undefined) {
                 throw new UnsupportedError("instance field assignment is not supported yet", statement.span);
@@ -5282,7 +5293,7 @@ class LowerContext {
         throw new UnsupportedError(`duplicate class '${name}'`, span);
       }
       for (const member of members) {
-        if (member.kind !== "varDecl" && member.kind !== "funcDecl" && member.kind !== "enumDecl") {
+        if (member.kind !== "varDecl" && member.kind !== "funcDecl" && member.kind !== "enumDecl" && member.kind !== "constDecl") {
           throw new UnsupportedError(`class member '${member.kind}' is outside P5`, member.span);
         }
       }
@@ -5292,8 +5303,11 @@ class LowerContext {
         extendsName,
         fieldTypes: new Map(),
         staticFields: new Set(cstFields.filter((field) => field.isStatic).map((field) => field.name)),
+        constFields: new Set(),
+        constValues: new Map(),
         methods: new Map(),
         cstFields,
+        cstConsts: members.filter((member): member is CstConstDecl => member.kind === "constDecl"),
         cstMethods: members.filter((member) => member.kind === "funcDecl") as CstFuncDecl[],
         cstEnums: members.filter((member): member is CstEnumDecl => member.kind === "enumDecl"),
         span,
@@ -5319,12 +5333,37 @@ class LowerContext {
       for (const declaration of info.cstEnums) {
         this.enumValues.set(declaration.name, this.lowerEnum(declaration));
       }
+      for (const declaration of info.cstConsts) {
+        const overrides = new Map<string, IrExpression>(info.constValues);
+        this.expressionOverrides.push(overrides);
+        let raw: IrExpression;
+        try {
+          raw = this.lowerExpression(declaration.initializer);
+        } finally {
+          this.expressionOverrides.pop();
+        }
+        const resolved =
+          declaration.type === undefined
+            ? { type: raw.type, container: raw.container }
+            : this.resolveType(declaration.type, declaration.span);
+        const value = valueCopy(this.coerce(raw, resolved, declaration.span), declaration.span);
+        info.constFields.add(declaration.name);
+        info.constValues.set(declaration.name, value);
+        info.fieldTypes.set(declaration.name, resolved);
+      }
       for (const field of info.cstFields) {
         let resolved: ResolvedType;
         if (field.type !== undefined) {
           resolved = this.resolveType(field.type, field.span);
         } else if (field.initializer !== undefined) {
-          const initializer = this.lowerExpression(field.initializer);
+          const overrides = new Map<string, IrExpression>(info.constValues);
+          this.expressionOverrides.push(overrides);
+          let initializer: IrExpression;
+          try {
+            initializer = this.lowerExpression(field.initializer);
+          } finally {
+            this.expressionOverrides.pop();
+          }
           resolved = { type: initializer.type, container: initializer.container };
         } else {
           throw new UnsupportedError(`class field '${field.name}' needs a type or initializer`, field.span);
@@ -5336,6 +5375,19 @@ class LowerContext {
         info.methods.set(method.name, this.lowerFunction(method, info.name, signature));
       }
     }
+  }
+
+  private isClassConst(className: string, field: string): boolean {
+    const seen = new Set<string>();
+    let current: string | undefined = className;
+    while (current !== undefined && !seen.has(current)) {
+      seen.add(current);
+      const info = this.classInfos.get(current);
+      if (info === undefined) return false;
+      if (info.fieldTypes.has(field)) return info.constFields.has(field);
+      current = info.extendsName;
+    }
+    return false;
   }
 
   private classReference(className: string, span: SourceSpan): IrExpression {
@@ -5379,7 +5431,7 @@ class LowerContext {
       const info = this.classInfos.get(current);
       if (info === undefined) return undefined;
       if (info.fieldTypes.has(field)) {
-        return info.staticFields.has(field) ? info.name : undefined;
+        return info.staticFields.has(field) || info.constFields.has(field) ? info.name : undefined;
       }
       current = info.extendsName;
     }
@@ -5445,14 +5497,15 @@ class LowerContext {
     }
     for (const info of chain) {
       for (const [name, resolved] of info.fieldTypes) {
-        const isStatic = info.staticFields.has(name);
+        const isConst = info.constFields.has(name);
+        const isStatic = isConst || info.staticFields.has(name);
         if (staticOnly && !isStatic) {
           continue;
         }
         if (this.scopes[this.scopes.length - 1]?.has(name) === true) {
           continue;
         }
-        this.bind(name, resolved.type, resolved.container, false, span, -1, isStatic ? info.name : undefined);
+        this.bind(name, resolved.type, resolved.container, isConst, span, -1, isStatic ? info.name : undefined);
       }
     }
   }
@@ -5461,20 +5514,48 @@ class LowerContext {
     return [...this.classInfos.values()].map((info) => ({
       name: info.name,
       extendsName: info.extendsName,
-      fields: info.cstFields.map((field) => {
-        const resolved = info.fieldTypes.get(field.name);
-        if (resolved === undefined) {
-          throw new UnsupportedError(`missing field type for '${field.name}'`, field.span);
-        }
-        return {
-          name: field.name,
-          type: resolved.type,
-          container: resolved.container,
-          initializer: field.initializer === undefined ? undefined : valueCopy(this.lowerExpression(field.initializer), field.span),
-          ...(field.isStatic ? { static: true } : {}),
-          span: field.span,
-        };
-      }),
+      fields: [
+        ...info.cstConsts.map((declaration) => {
+          const resolved = info.fieldTypes.get(declaration.name);
+          const value = info.constValues.get(declaration.name);
+          if (resolved === undefined || value === undefined) {
+            throw new UnsupportedError(`missing constant value for '${declaration.name}'`, declaration.span);
+          }
+          return {
+            name: declaration.name,
+            type: resolved.type,
+            container: resolved.container,
+            initializer: valueCopy(value, declaration.span),
+            static: true,
+            constant: true,
+            span: declaration.span,
+          };
+        }),
+        ...info.cstFields.map((field) => {
+          const resolved = info.fieldTypes.get(field.name);
+          if (resolved === undefined) {
+            throw new UnsupportedError(`missing field type for '${field.name}'`, field.span);
+          }
+          let initializer: IrExpression | undefined;
+          if (field.initializer !== undefined) {
+            const overrides = new Map<string, IrExpression>(info.constValues);
+            this.expressionOverrides.push(overrides);
+            try {
+              initializer = valueCopy(this.lowerExpression(field.initializer), field.span);
+            } finally {
+              this.expressionOverrides.pop();
+            }
+          }
+          return {
+            name: field.name,
+            type: resolved.type,
+            container: resolved.container,
+            initializer,
+            ...(field.isStatic ? { static: true } : {}),
+            span: field.span,
+          };
+        }),
+      ],
       methods: [...info.methods.values()],
       enums: info.cstEnums.map((declaration) => this.lowerEnum(declaration)),
       classes: [],
