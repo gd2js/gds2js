@@ -1,0 +1,15 @@
+{
+  "id": "p53_nested_class",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "nested classes",
+    "qualified nested class new",
+    "nested class type annotations",
+    "nested class static methods",
+    "nested class inheritance",
+    "nested class is check"
+  ]
+}

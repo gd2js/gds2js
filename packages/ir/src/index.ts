@@ -634,7 +634,8 @@ interface PatternBinding {
 
 interface ClassInfo {
   readonly name: string;
-  readonly extendsName: string | undefined;
+  readonly path: string;
+  extendsName: string | undefined;
   readonly fieldTypes: Map<string, ResolvedType>;
   readonly staticFields: Set<string>;
   readonly constFields: Set<string>;
@@ -885,6 +886,7 @@ class LowerContext {
   private readonly scopes: Map<string, Binding>[] = [new Map()];
   private readonly signatures = new Map<string, IrFunctionSignature>();
   private readonly classInfos = new Map<string, ClassInfo>();
+  private readonly classPaths = new Map<string, string>();
   private readonly enumValues = new Map<string, IrEnumDecl>();
   private nextSlotId = 0;
   private matchCounter = 0;
@@ -1031,11 +1033,13 @@ class LowerContext {
         }
         return { type: "math", container: mathContainer(mathKindOf(annotation.name, annotation.span)) };
       }
-      default:
-        if (this.classInfos.has(annotation.name)) {
-          return { type: "class", container: { elementType: undefined, keyType: undefined, valueType: undefined, className: annotation.name } };
+      default: {
+        const className = this.resolveClassPath(annotation.name);
+        if (className !== undefined) {
+          return { type: "class", container: { elementType: undefined, keyType: undefined, valueType: undefined, className } };
         }
         throw new UnsupportedError(`unsupported type '${annotation.name}'`, annotation.span);
+      }
     }
   }
 
@@ -4240,29 +4244,29 @@ class LowerContext {
             span: expression.span,
           };
         }
-        if (expression.object.kind === "identifier" && this.classInfos.has(expression.object.name) && expression.method === "new") {
-          const className = expression.object.name;
-          if (args.length !== 0) {
-            throw new UnsupportedError(`${className}.new takes no arguments`, expression.span);
+        const classPath = this.cstClassPath(expression.object);
+        const classRefName = classPath === undefined ? undefined : this.resolveClassPath(classPath);
+        if (classRefName !== undefined) {
+          if (expression.method === "new") {
+            if (args.length !== 0) {
+              throw new UnsupportedError(`${classRefName}.new takes no arguments`, expression.span);
+            }
+            return {
+              kind: "call",
+              callee: `${classRefName}.new`,
+              args,
+              builtin: true,
+              type: "class",
+              container: { elementType: undefined, keyType: undefined, valueType: undefined, className: classRefName },
+              span: expression.span,
+            };
           }
-          return {
-            kind: "call",
-            callee: `${className}.new`,
-            args,
-            builtin: true,
-            type: "class",
-            container: { elementType: undefined, keyType: undefined, valueType: undefined, className },
-            span: expression.span,
-          };
-        }
-        if (expression.object.kind === "identifier" && this.classInfos.has(expression.object.name)) {
-          const className = expression.object.name;
-          const resolved = this.lookupMethod(className, expression.method);
+          const resolved = this.lookupMethod(classRefName, expression.method);
           if (resolved !== undefined) {
             if (resolved.static !== true) {
-              throw new UnsupportedError(`cannot call instance method '${expression.method}' on class '${className}'`, expression.span);
+              throw new UnsupportedError(`cannot call instance method '${expression.method}' on class '${classRefName}'`, expression.span);
             }
-            const object = this.classReference(className, expression.span);
+            const object = this.classReference(classRefName, expression.span);
             const result = this.memberCallResult(object, expression.method, args, expression.span);
             return {
               kind: "memberCall",
@@ -4454,26 +4458,27 @@ class LowerContext {
         };
       }
       case "memberRef": {
-        if (expression.object.kind === "identifier") {
-          const className = expression.object.name;
-          if (this.classInfos.has(className)) {
-            const resolved = this.lookupFieldType(className, expression.member);
-            if (resolved !== undefined) {
-              const owner = this.staticFieldOwner(className, expression.member);
-              if (owner === undefined) {
-                throw new UnsupportedError(`cannot access instance field '${expression.member}' on class '${className}'`, expression.span);
-              }
-              const object = this.classReference(owner, expression.span);
-              return {
-                kind: "memberRef",
-                object,
-                member: expression.member,
-                type: resolved.type,
-                container: resolved.container,
-                span: expression.span,
-              };
+        const objectClassPath = this.cstClassPath(expression.object);
+        const objectClassName = objectClassPath === undefined ? undefined : this.resolveClassPath(objectClassPath);
+        if (objectClassName !== undefined) {
+          const resolved = this.lookupFieldType(objectClassName, expression.member);
+          if (resolved !== undefined) {
+            const owner = this.staticFieldOwner(objectClassName, expression.member);
+            if (owner === undefined) {
+              throw new UnsupportedError(`cannot access instance field '${expression.member}' on class '${objectClassName}'`, expression.span);
             }
+            const object = this.classReference(owner, expression.span);
+            return {
+              kind: "memberRef",
+              object,
+              member: expression.member,
+              type: resolved.type,
+              container: resolved.container,
+              span: expression.span,
+            };
           }
+        }
+        if (expression.object.kind === "identifier") {
           const enumDecl = this.enumValues.get(expression.object.name);
           if (enumDecl !== undefined) {
             const entry = enumDecl.values.find((item) => item.name === expression.member);
@@ -4695,8 +4700,9 @@ class LowerContext {
       case "binary": {
         if (expression.op === "is" || expression.op === "as") {
           const left = this.lowerExpression(expression.left);
-          const typeName = expression.right.kind === "identifier" ? expression.right.name : undefined;
-          if (typeName === undefined || !this.classInfos.has(typeName)) {
+          const typePath = expression.right.kind === "identifier" ? expression.right.name : undefined;
+          const typeName = typePath === undefined ? undefined : this.resolveClassPath(typePath);
+          if (typeName === undefined) {
             throw new UnsupportedError(`'${expression.op}' expects a user class type`, expression.span);
           }
           const right: IrExpression = {
@@ -5005,6 +5011,8 @@ class LowerContext {
           break;
         }
         case "assignment": {
+          const targetClassPath = statement.target.kind === "memberRef" ? this.cstClassPath(statement.target.object) : undefined;
+          const targetClass = targetClassPath === undefined ? undefined : this.resolveClassPath(targetClassPath);
           if (statement.target.kind === "identifier") {
             const binding = this.lookup(statement.target.name, statement.span);
             if (binding.propertySetter !== undefined && binding.propertyOwner !== undefined) {
@@ -5022,10 +5030,7 @@ class LowerContext {
               );
               break;
             }
-          } else if (
-            statement.target.kind === "memberRef" &&
-            !(statement.target.object.kind === "identifier" && this.classInfos.has(statement.target.object.name))
-          ) {
+          } else if (statement.target.kind === "memberRef" && targetClass === undefined) {
             const object = this.lowerExpression(statement.target.object);
             if (object.type === "class" && object.container.className !== undefined) {
               const className = object.container.className;
@@ -5053,12 +5058,8 @@ class LowerContext {
           }
           let target: IrAssignmentTarget;
           let targetType: ResolvedType;
-          if (
-            statement.target.kind === "memberRef" &&
-            statement.target.object.kind === "identifier" &&
-            this.classInfos.has(statement.target.object.name)
-          ) {
-            const className = statement.target.object.name;
+          if (statement.target.kind === "memberRef" && targetClass !== undefined) {
+            const className = targetClass;
             if (this.isClassConst(className, statement.target.member)) {
               throw new UnsupportedError(`cannot assign to const '${statement.target.member}'`, statement.span);
             }
@@ -5464,18 +5465,37 @@ class LowerContext {
   }
 
   private registerClasses(sources: readonly CstSourceFile[]): void {
-    const register = (name: string, extendsName: string | undefined, members: readonly CstStatement[], span: SourceSpan): void => {
-      if (this.classInfos.has(name)) {
-        throw new UnsupportedError(`duplicate class '${name}'`, span);
+    const register = (
+      name: string,
+      extendsName: string | undefined,
+      members: readonly CstStatement[],
+      span: SourceSpan,
+      parentPath?: string,
+    ): void => {
+      const path = parentPath === undefined ? name : `${parentPath}.${name}`;
+      if (this.classPaths.has(path)) {
+        throw new UnsupportedError(`duplicate class '${path}'`, span);
+      }
+      let jsName = path.replace(/\./g, "__");
+      while (this.classInfos.has(jsName)) {
+        jsName += "_";
       }
       for (const member of members) {
-        if (member.kind !== "varDecl" && member.kind !== "funcDecl" && member.kind !== "enumDecl" && member.kind !== "constDecl") {
+        if (
+          member.kind !== "varDecl" &&
+          member.kind !== "funcDecl" &&
+          member.kind !== "enumDecl" &&
+          member.kind !== "constDecl" &&
+          member.kind !== "classDecl"
+        ) {
           throw new UnsupportedError(`class member '${member.kind}' is outside P5`, member.span);
         }
       }
       const cstFields = members.filter((member): member is CstVarDecl => member.kind === "varDecl");
-      this.classInfos.set(name, {
-        name,
+      this.classPaths.set(path, jsName);
+      this.classInfos.set(jsName, {
+        name: jsName,
+        path,
         extendsName,
         fieldTypes: new Map(),
         staticFields: new Set(cstFields.filter((field) => field.isStatic).map((field) => field.name)),
@@ -5489,6 +5509,11 @@ class LowerContext {
         cstEnums: members.filter((member): member is CstEnumDecl => member.kind === "enumDecl"),
         span,
       });
+      for (const member of members) {
+        if (member.kind === "classDecl") {
+          register(member.name, member.extendsName, member.members, member.span, path);
+        }
+      }
     };
     for (const source of sources) {
       if (source.className !== undefined) {
@@ -5502,11 +5527,18 @@ class LowerContext {
       }
     }
     for (const info of this.classInfos.values()) {
-      if (info.extendsName !== undefined && !this.classInfos.has(info.extendsName)) {
-        throw new UnsupportedError(`base class '${info.extendsName}' is not a user class`, info.span);
+      if (info.extendsName !== undefined) {
+        const resolved = this.resolveClassPathInContext(info.extendsName, info.path);
+        if (resolved === undefined) {
+          throw new UnsupportedError(`base class '${info.extendsName}' is not a user class`, info.span);
+        }
+        info.extendsName = resolved;
       }
     }
     for (const info of this.classInfos.values()) {
+      const previousClass = this.currentClass;
+      this.currentClass = info.name;
+      try {
       for (const declaration of info.cstEnums) {
         this.enumValues.set(declaration.name, this.lowerEnum(declaration));
       }
@@ -5573,6 +5605,9 @@ class LowerContext {
         const signature = this.buildSignature(method);
         info.methods.set(method.name, this.lowerFunction(method, info.name, signature));
       }
+      } finally {
+        this.currentClass = previousClass;
+      }
     }
   }
 
@@ -5587,6 +5622,50 @@ class LowerContext {
       current = info.extendsName;
     }
     return false;
+  }
+
+  private resolveClassPath(name: string): string | undefined {
+    const exact = this.classPaths.get(name);
+    if (exact !== undefined) return exact;
+    if (this.currentClass !== undefined) {
+      const currentPath = this.classInfos.get(this.currentClass)?.path;
+      if (currentPath !== undefined) {
+        let prefix = currentPath;
+        for (;;) {
+          const candidate = this.classPaths.get(`${prefix}.${name}`);
+          if (candidate !== undefined) return candidate;
+          const dot = prefix.lastIndexOf(".");
+          if (dot < 0) break;
+          prefix = prefix.slice(0, dot);
+        }
+      }
+    }
+    return undefined;
+  }
+
+  private resolveClassPathInContext(name: string, contextPath: string): string | undefined {
+    const exact = this.classPaths.get(name);
+    if (exact !== undefined) return exact;
+    let prefix = contextPath;
+    for (;;) {
+      const candidate = this.classPaths.get(`${prefix}.${name}`);
+      if (candidate !== undefined) return candidate;
+      const dot = prefix.lastIndexOf(".");
+      if (dot < 0) break;
+      prefix = prefix.slice(0, dot);
+    }
+    return undefined;
+  }
+
+  private cstClassPath(expression: CstExpression): string | undefined {
+    if (expression.kind === "identifier") {
+      return expression.name;
+    }
+    if (expression.kind === "memberRef") {
+      const base = this.cstClassPath(expression.object);
+      return base === undefined ? undefined : `${base}.${expression.member}`;
+    }
+    return undefined;
   }
 
   private classReference(className: string, span: SourceSpan): IrExpression {
@@ -5794,56 +5873,65 @@ class LowerContext {
   }
 
   private buildClassDeclarations(): readonly IrClassDecl[] {
-    return [...this.classInfos.values()].map((info) => ({
-      name: info.name,
-      extendsName: info.extendsName,
-      fields: [
-        ...info.cstConsts.map((declaration) => {
-          const resolved = info.fieldTypes.get(declaration.name);
-          const value = info.constValues.get(declaration.name);
-          if (resolved === undefined || value === undefined) {
-            throw new UnsupportedError(`missing constant value for '${declaration.name}'`, declaration.span);
-          }
-          return {
-            name: declaration.name,
-            type: resolved.type,
-            container: resolved.container,
-            initializer: valueCopy(value, declaration.span),
-            static: true,
-            constant: true,
-            span: declaration.span,
-          };
-        }),
-        ...info.cstFields.map((field) => {
-          const resolved = info.fieldTypes.get(field.name);
-          if (resolved === undefined) {
-            throw new UnsupportedError(`missing field type for '${field.name}'`, field.span);
-          }
-          let initializer: IrExpression | undefined;
-          if (field.initializer !== undefined) {
-            const overrides = new Map<string, IrExpression>(info.constValues);
-            this.expressionOverrides.push(overrides);
-            try {
-              initializer = valueCopy(this.lowerExpression(field.initializer), field.span);
-            } finally {
-              this.expressionOverrides.pop();
+    return [...this.classInfos.values()].map((info) => {
+      const previousClass = this.currentClass;
+      this.currentClass = info.name;
+      try {
+        const fields = [
+          ...info.cstConsts.map((declaration) => {
+            const resolved = info.fieldTypes.get(declaration.name);
+            const value = info.constValues.get(declaration.name);
+            if (resolved === undefined || value === undefined) {
+              throw new UnsupportedError(`missing constant value for '${declaration.name}'`, declaration.span);
             }
-          }
-          return {
-            name: field.name,
-            type: resolved.type,
-            container: resolved.container,
-            initializer,
-            ...(field.isStatic ? { static: true } : {}),
-            span: field.span,
-          };
-        }),
-      ],
-      methods: [...info.methods.values()],
-      enums: info.cstEnums.map((declaration) => this.lowerEnum(declaration)),
-      classes: [],
-      span: info.span,
-    }));
+            return {
+              name: declaration.name,
+              type: resolved.type,
+              container: resolved.container,
+              initializer: valueCopy(value, declaration.span),
+              static: true,
+              constant: true,
+              span: declaration.span,
+            };
+          }),
+          ...info.cstFields.map((field) => {
+            const resolved = info.fieldTypes.get(field.name);
+            if (resolved === undefined) {
+              throw new UnsupportedError(`missing field type for '${field.name}'`, field.span);
+            }
+            let initializer: IrExpression | undefined;
+            if (field.initializer !== undefined) {
+              const overrides = new Map<string, IrExpression>(info.constValues);
+              this.expressionOverrides.push(overrides);
+              try {
+                initializer = valueCopy(this.lowerExpression(field.initializer), field.span);
+              } finally {
+                this.expressionOverrides.pop();
+              }
+            }
+            return {
+              name: field.name,
+              type: resolved.type,
+              container: resolved.container,
+              initializer,
+              ...(field.isStatic ? { static: true } : {}),
+              span: field.span,
+            };
+          }),
+        ];
+        return {
+          name: info.name,
+          extendsName: info.extendsName,
+          fields,
+          methods: [...info.methods.values()],
+          enums: info.cstEnums.map((declaration) => this.lowerEnum(declaration)),
+          classes: [],
+          span: info.span,
+        };
+      } finally {
+        this.currentClass = previousClass;
+      }
+    });
   }
 
   lowerFunction(

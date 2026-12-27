@@ -1818,3 +1818,20 @@ describe("P52 instance field assignment", () => {
     expect(source).toContain("c.x = 2");
   });
 });
+
+describe("P53 nested classes compiler slices", () => {
+  it("compiles nested classes with qualified names, static methods and inheritance", () => {
+    const source = compileGd(
+      'class Outer:\n\tclass Inner:\n\t\tvar x: int = 3\n\t\tfunc get_x() -> int:\n\t\t\treturn x\n\t\tstatic func make() -> Inner:\n\t\t\treturn Inner.new()\n\tclass Base:\n\t\tfunc f() -> int:\n\t\t\treturn 1\n\tclass Child extends Base:\n\t\tfunc f() -> int:\n\t\t\treturn super() + 1\nvar i := Outer.Inner.new()\nvar j: Outer.Inner = Outer.Inner.make()\nprint(i.get_x(), j is Outer.Inner, Outer.Child.new().f())\n',
+    );
+    expect(source).toContain("class Outer__Inner");
+    expect(source).toContain("class Outer__Child extends Outer__Base");
+    expect(source).toContain("new Outer__Inner()");
+    expect(source).toContain("Outer__Inner.make(host)");
+    expect(source).toContain("instanceof Outer__Inner");
+  });
+
+  it("rejects duplicate nested class paths", () => {
+    expect(() => compileGd("class A:\n\tclass B:\n\t\tpass\n\tclass B:\n\t\tpass\n")).toThrow(UnsupportedError);
+  });
+});

@@ -410,8 +410,15 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
   };
   const parseTypeAnnotation = (): TypeAnnotation => {
     const token = expectIdentifier(undefined);
-    const args: TypeAnnotation[] = [];
+    let name = token.text;
     let end = token.span.end;
+    while (isOperator(".")) {
+      advance();
+      const part = expectIdentifier(undefined);
+      name += `.${part.text}`;
+      end = part.span.end;
+    }
+    const args: TypeAnnotation[] = [];
     if (isOperator("[")) {
       advance();
       args.push(parseTypeAnnotation());
@@ -421,7 +428,7 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
       }
       end = expectOperator("]").span.end;
     }
-    return { name: token.text, args, span: { start: token.span.start, end } };
+    return { name, args, span: { start: token.span.start, end } };
   };
 
   const parseArguments = (): readonly CstExpression[] => {
@@ -738,7 +745,19 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
       const op = advance();
       if (isTypeOperator) {
         const typeName = expectIdentifier(undefined);
-        const rightExpression: CstExpression = { kind: "identifier", name: typeName.text, span: typeName.span };
+        let name = typeName.text;
+        let end = typeName.span.end;
+        while (isOperator(".")) {
+          advance();
+          const part = expectIdentifier(undefined);
+          name += `.${part.text}`;
+          end = part.span.end;
+        }
+        const rightExpression: CstExpression = {
+          kind: "identifier",
+          name,
+          span: { start: typeName.span.start, end },
+        };
         left = { kind: "binary", op: op.text, left, right: rightExpression, span: { start: left.span.start, end: rightExpression.span.end } };
         continue;
       }
