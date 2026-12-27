@@ -1655,3 +1655,29 @@ describe("P46 operator extension compiler slices", () => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
   });
 });
+
+describe("P47 match statement compiler slices", () => {
+  it("compiles literal, wildcard, binding, array and dict patterns", () => {
+    const source = compileGd(
+      'var x := 2\nmatch x:\n\t1, 2:\n\t\tprint("a")\n\t_:\n\t\tprint("b")\nmatch [1, 2, 3]:\n\t[1, var b, ..]:\n\t\tprint(b)\n\t_:\n\t\tprint("no")\nmatch {"a": 1}:\n\t{"a": var v}:\n\t\tprint(v)\n\t_:\n\t\tprint("no")\n',
+    );
+    expect(source).toContain("if (");
+    expect(source).toContain(".size()");
+    expect(source).toContain(".has(");
+  });
+
+  it("compiles match guards with pattern bindings", () => {
+    const source = compileGd('match 5:\n\tvar y when y > 3:\n\t\tprint(y)\n\t_:\n\t\tprint("no")\n');
+    expect(source).toContain("if (");
+    expect(source).toContain(">");
+  });
+
+  it.each([
+    ["array pattern on int subject", "match 1:\n\t[var x]:\n\t\tpass\n"],
+    ["dict pattern on int subject", 'match 1:\n\t{"a": var x}:\n\t\tpass\n'],
+    ["bindings in multiple patterns", "match 1:\n\tvar x, 2:\n\t\tpass\n"],
+    ["non-bool guard", 'match 1:\n\t1 when 1:\n\t\tpass\n'],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});

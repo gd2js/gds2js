@@ -4,6 +4,7 @@ import type {
   CstExpression,
   CstFuncDecl,
   CstParam,
+  CstPattern,
   CstSourceFile,
   CstStatement,
   CstVarDecl,
@@ -611,6 +612,12 @@ interface Binding {
   readonly constant: boolean;
 }
 
+interface PatternBinding {
+  readonly name: string;
+  readonly initializer: IrExpression;
+  readonly span: SourceSpan;
+}
+
 interface ClassInfo {
   readonly name: string;
   readonly extendsName: string | undefined;
@@ -861,6 +868,8 @@ class LowerContext {
   private readonly classInfos = new Map<string, ClassInfo>();
   private readonly enumValues = new Map<string, IrEnumDecl>();
   private nextSlotId = 0;
+  private matchCounter = 0;
+  private readonly expressionOverrides: Map<string, IrExpression>[] = [];
 
   private nextSlot(): number {
     const slot = this.nextSlotId;
@@ -3950,6 +3959,12 @@ class LowerContext {
       case "nullLiteral":
         return { kind: "nullLiteral", type: "null", container: NO_CONTAINER, span: expression.span };
       case "identifier": {
+        for (let index = this.expressionOverrides.length - 1; index >= 0; index -= 1) {
+          const override = this.expressionOverrides[index]?.get(expression.name);
+          if (override !== undefined) {
+            return override;
+          }
+        }
         const intConstant = GLOBAL_INT_CONSTANTS[expression.name];
         if (intConstant !== undefined) {
           return { kind: "intLiteral", value: intConstant, type: "int", container: NO_CONTAINER, span: expression.span };
@@ -4545,6 +4560,149 @@ class LowerContext {
     }
   }
 
+  private andConditions(conditions: readonly IrExpression[], span: SourceSpan): IrExpression {
+    if (conditions.length === 0) {
+      return { kind: "boolLiteral", value: true, type: "bool", container: NO_CONTAINER, span };
+    }
+    let result = conditions[0]!;
+    for (let index = 1; index < conditions.length; index += 1) {
+      result = { kind: "binary", op: "and", left: result, right: conditions[index]!, type: "bool", container: NO_CONTAINER, span };
+    }
+    return result;
+  }
+
+  private orConditions(conditions: readonly IrExpression[], span: SourceSpan): IrExpression {
+    if (conditions.length === 0) {
+      return { kind: "boolLiteral", value: false, type: "bool", container: NO_CONTAINER, span };
+    }
+    let result = conditions[0]!;
+    for (let index = 1; index < conditions.length; index += 1) {
+      result = { kind: "binary", op: "or", left: result, right: conditions[index]!, type: "bool", container: NO_CONTAINER, span };
+    }
+    return result;
+  }
+
+  private lowerMatchPattern(pattern: CstPattern, subject: IrExpression): { conditions: IrExpression[]; bindings: PatternBinding[] } {
+    switch (pattern.kind) {
+      case "wildcard":
+        return { conditions: [], bindings: [] };
+      case "variable":
+        return { conditions: [], bindings: [{ name: pattern.name, initializer: subject, span: pattern.span }] };
+      case "expression": {
+        const value = this.lowerExpression(pattern.expression);
+        const resolved = this.inferBinary("==", subject, value, pattern.span);
+        const condition: IrExpression = {
+          kind: "binary",
+          op: "==",
+          left: subject,
+          right: value,
+          type: resolved.type,
+          container: resolved.container,
+          span: pattern.span,
+        };
+        return { conditions: [condition], bindings: [] };
+      }
+      case "array": {
+        if (subject.type !== "array") {
+          throw new UnsupportedError("array match pattern requires an Array subject", pattern.span);
+        }
+        const conditions: IrExpression[] = [];
+        const bindings: PatternBinding[] = [];
+        const sizeCall: IrExpression = {
+          kind: "memberCall",
+          object: subject,
+          method: "size",
+          args: [],
+          type: "int",
+          container: NO_CONTAINER,
+          span: pattern.span,
+        };
+        const count: IrExpression = { kind: "intLiteral", value: pattern.items.length, type: "int", container: NO_CONTAINER, span: pattern.span };
+        const sizeOp = pattern.rest ? ">=" : "==";
+        const sizeResolved = this.inferBinary(sizeOp, sizeCall, count, pattern.span);
+        conditions.push({
+          kind: "binary",
+          op: sizeOp,
+          left: sizeCall,
+          right: count,
+          type: sizeResolved.type,
+          container: sizeResolved.container,
+          span: pattern.span,
+        });
+        pattern.items.forEach((item, index) => {
+          const indexExpression: IrExpression = { kind: "intLiteral", value: index, type: "int", container: NO_CONTAINER, span: item.span };
+          const resolved = this.indexResult(subject, indexExpression, item.span);
+          const element: IrExpression = {
+            kind: "index",
+            object: subject,
+            index: indexExpression,
+            type: resolved.type,
+            container: resolved.container,
+            span: item.span,
+          };
+          const nested = this.lowerMatchPattern(item, element);
+          conditions.push(...nested.conditions);
+          bindings.push(...nested.bindings);
+        });
+        return { conditions, bindings };
+      }
+      case "dict": {
+        if (subject.type !== "dict") {
+          throw new UnsupportedError("dictionary match pattern requires a Dictionary subject", pattern.span);
+        }
+        const conditions: IrExpression[] = [];
+        const bindings: PatternBinding[] = [];
+        const sizeCall: IrExpression = {
+          kind: "memberCall",
+          object: subject,
+          method: "size",
+          args: [],
+          type: "int",
+          container: NO_CONTAINER,
+          span: pattern.span,
+        };
+        const count: IrExpression = { kind: "intLiteral", value: pattern.entries.length, type: "int", container: NO_CONTAINER, span: pattern.span };
+        const sizeOp = pattern.rest ? ">=" : "==";
+        const sizeResolved = this.inferBinary(sizeOp, sizeCall, count, pattern.span);
+        conditions.push({
+          kind: "binary",
+          op: sizeOp,
+          left: sizeCall,
+          right: count,
+          type: sizeResolved.type,
+          container: sizeResolved.container,
+          span: pattern.span,
+        });
+        for (const entry of pattern.entries) {
+          const key = this.lowerExpression(entry.key);
+          const hasCall: IrExpression = {
+            kind: "memberCall",
+            object: subject,
+            method: "has",
+            args: [key],
+            type: "bool",
+            container: NO_CONTAINER,
+            span: entry.span,
+          };
+          conditions.push(hasCall);
+          const resolved = this.indexResult(subject, key, entry.span);
+          const valueExpression: IrExpression = {
+            kind: "index",
+            object: subject,
+            index: key,
+            type: resolved.type,
+            container: resolved.container,
+            span: entry.span,
+          };
+          const nested = this.lowerMatchPattern(entry.value, valueExpression);
+          conditions.push(...nested.conditions);
+          bindings.push(...nested.bindings);
+        }
+        return { conditions, bindings };
+      }
+    }
+  }
+
   private lowerStatements(statements: readonly CstStatement[], returnType: ResolvedType | undefined, loopDepth: number): readonly IrStatement[] {
     const result: IrStatement[] = [];
     for (const statement of statements) {
@@ -4738,6 +4896,83 @@ class LowerContext {
             body,
             span: statement.span,
           });
+          break;
+        }
+        case "match": {
+          const subject = this.lowerExpression(statement.subject);
+          const tempName = `$match${this.matchCounter}`;
+          this.matchCounter += 1;
+          const slot = this.nextSlot();
+          const subjectRef: IrExpression = {
+            kind: "variableRef",
+            name: tempName,
+            slot,
+            type: subject.type,
+            container: subject.container,
+            span: statement.subject.span,
+          };
+          result.push({
+            kind: "varDecl",
+            name: tempName,
+            slot,
+            type: subject.type,
+            container: subject.container,
+            initializer: valueCopy(subject, statement.span),
+            span: statement.span,
+          });
+          const branches: IrIfBranch[] = [];
+          for (const branch of statement.branches) {
+            const loweredPatterns = branch.patterns.map((pattern) => this.lowerMatchPattern(pattern, subjectRef));
+            const hasBindings = loweredPatterns.some((pattern) => pattern.bindings.length > 0);
+            if (loweredPatterns.length > 1 && hasBindings) {
+              throw new UnsupportedError("match patterns with bindings cannot be combined in one branch", branch.span);
+            }
+            let condition: IrExpression;
+            if (loweredPatterns.length === 1) {
+              condition = this.andConditions(loweredPatterns[0]!.conditions, branch.span);
+            } else {
+              const alternatives = loweredPatterns.map((pattern) => this.andConditions(pattern.conditions, branch.span));
+              condition = this.orConditions(alternatives, branch.span);
+            }
+            const bindings = loweredPatterns.flatMap((pattern) => pattern.bindings);
+            if (branch.guard !== undefined) {
+              const overrides = new Map<string, IrExpression>();
+              for (const binding of bindings) {
+                overrides.set(binding.name, binding.initializer);
+              }
+              this.expressionOverrides.push(overrides);
+              let guard: IrExpression;
+              try {
+                guard = this.lowerExpression(branch.guard);
+              } finally {
+                this.expressionOverrides.pop();
+              }
+              if (guard.type !== "bool") {
+                throw new UnsupportedError("match guard must be bool", guard.span);
+              }
+              condition = this.andConditions([condition, guard], branch.span);
+            }
+            this.pushScope();
+            const body: IrStatement[] = [];
+            for (const binding of bindings) {
+              const bound = this.bind(binding.name, binding.initializer.type, binding.initializer.container, false, binding.span);
+              body.push({
+                kind: "varDecl",
+                name: binding.name,
+                slot: bound.slot,
+                type: binding.initializer.type,
+                container: binding.initializer.container,
+                initializer: valueCopy(binding.initializer, binding.span),
+                span: binding.span,
+              });
+            }
+            body.push(...this.lowerStatements(branch.body, returnType, loopDepth));
+            this.popScope();
+            branches.push({ condition, body, span: branch.span });
+          }
+          if (branches.length > 0) {
+            result.push({ kind: "if", branches, elseBody: undefined, span: statement.span });
+          }
           break;
         }
         case "break":

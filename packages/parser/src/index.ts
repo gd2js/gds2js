@@ -147,6 +147,7 @@ export type CstStatement =
   | CstIf
   | CstWhile
   | CstFor
+  | CstMatch
   | CstBreak
   | CstContinue
   | CstPass
@@ -154,6 +155,64 @@ export type CstStatement =
   | CstFuncDecl
   | CstClassDecl
   | CstEnumDecl;
+
+export type CstPattern =
+  | CstWildcardPattern
+  | CstVariablePattern
+  | CstExpressionPattern
+  | CstArrayPattern
+  | CstDictPattern;
+
+export interface CstWildcardPattern {
+  readonly kind: "wildcard";
+  readonly span: SourceSpan;
+}
+
+export interface CstVariablePattern {
+  readonly kind: "variable";
+  readonly name: string;
+  readonly span: SourceSpan;
+}
+
+export interface CstExpressionPattern {
+  readonly kind: "expression";
+  readonly expression: CstExpression;
+  readonly span: SourceSpan;
+}
+
+export interface CstArrayPattern {
+  readonly kind: "array";
+  readonly items: readonly CstPattern[];
+  readonly rest: boolean;
+  readonly span: SourceSpan;
+}
+
+export interface CstDictPatternEntry {
+  readonly key: CstExpression;
+  readonly value: CstPattern;
+  readonly span: SourceSpan;
+}
+
+export interface CstDictPattern {
+  readonly kind: "dict";
+  readonly entries: readonly CstDictPatternEntry[];
+  readonly rest: boolean;
+  readonly span: SourceSpan;
+}
+
+export interface CstMatchBranch {
+  readonly patterns: readonly CstPattern[];
+  readonly guard: CstExpression | undefined;
+  readonly body: readonly CstStatement[];
+  readonly span: SourceSpan;
+}
+
+export interface CstMatch {
+  readonly kind: "match";
+  readonly subject: CstExpression;
+  readonly branches: readonly CstMatchBranch[];
+  readonly span: SourceSpan;
+}
 
 export interface CstExpressionStatement {
   readonly kind: "expressionStatement";
@@ -869,6 +928,140 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
     };
   };
 
+  const parsePattern = (): CstPattern => {
+    const token = peek();
+    if (token === undefined) {
+      throw new UnsupportedError("expected a match pattern");
+    }
+    if (token.kind === "operator" && token.text === "[") {
+      const start = advance();
+      const items: CstPattern[] = [];
+      let rest = false;
+      if (!isOperator("]")) {
+        for (;;) {
+          if (isOperator("..")) {
+            advance();
+            rest = true;
+            if (isOperator(",")) {
+              advance();
+            }
+            break;
+          }
+          items.push(parsePattern());
+          if (isOperator(",")) {
+            advance();
+            if (isOperator("]")) {
+              break;
+            }
+            continue;
+          }
+          break;
+        }
+      }
+      const closing = expectOperator("]");
+      return { kind: "array", items, rest, span: { start: start.span.start, end: closing.span.end } };
+    }
+    if (token.kind === "operator" && token.text === "{") {
+      const start = advance();
+      const entries: CstDictPatternEntry[] = [];
+      let rest = false;
+      if (!isOperator("}")) {
+        for (;;) {
+          if (isOperator("..")) {
+            advance();
+            rest = true;
+            if (isOperator(",")) {
+              advance();
+            }
+            break;
+          }
+          const key = parseExpression();
+          expectOperator(":");
+          const value = parsePattern();
+          entries.push({ key, value, span: { start: key.span.start, end: value.span.end } });
+          if (isOperator(",")) {
+            advance();
+            if (isOperator("}")) {
+              break;
+            }
+            continue;
+          }
+          break;
+        }
+      }
+      const closing = expectOperator("}");
+      return { kind: "dict", entries, rest, span: { start: start.span.start, end: closing.span.end } };
+    }
+    if (token.kind === "identifier" && token.text === "var") {
+      const start = advance();
+      const name = expectIdentifier(undefined);
+      return { kind: "variable", name: name.text, span: { start: start.span.start, end: name.span.end } };
+    }
+    if (token.kind === "identifier" && token.text === "_") {
+      advance();
+      return { kind: "wildcard", span: token.span };
+    }
+    const expression = parseExpression();
+    return { kind: "expression", expression, span: expression.span };
+  };
+
+  const parseMatch = (): CstStatement => {
+    const start = expectIdentifier("match");
+    const subject = parseExpression();
+    expectOperator(":");
+    if (peek()?.kind !== "newline") {
+      throw new UnsupportedError("expected a newline after match ':'", peek()?.span);
+    }
+    advance();
+    if (peek()?.kind !== "indent") {
+      throw new UnsupportedError("expected an indented match block", peek()?.span);
+    }
+    advance();
+    const branches: CstMatchBranch[] = [];
+    skipNewlines();
+    while (peek()?.kind !== "dedent" && peek()?.kind !== "eof") {
+      const branchStart = peek();
+      const patterns: CstPattern[] = [];
+      for (;;) {
+        patterns.push(parsePattern());
+        if (isOperator(",")) {
+          advance();
+          if (isOperator(":") || isIdentifier("when")) {
+            break;
+          }
+          continue;
+        }
+        break;
+      }
+      let guard: CstExpression | undefined;
+      if (isIdentifier("when")) {
+        advance();
+        guard = parseExpression();
+      }
+      const body = parseSuite();
+      const lastPattern = patterns[patterns.length - 1];
+      const branchSpanStart = branchStart?.span.start ?? start.span.start;
+      const branchEnd = bodyEnd(body, guard?.span ?? lastPattern?.span ?? branchStart?.span ?? start.span).end;
+      branches.push({
+        patterns,
+        guard,
+        body,
+        span: { start: branchSpanStart, end: branchEnd },
+      });
+      while (isOperator(";")) {
+        advance();
+        skipNewlines();
+      }
+      skipNewlines();
+    }
+    if (peek()?.kind !== "dedent") {
+      throw new UnsupportedError("expected a dedent to close the match block", peek()?.span);
+    }
+    advance();
+    const end = branches[branches.length - 1]?.span.end ?? subject.span.end;
+    return { kind: "match", subject, branches, span: { start: start.span.start, end } };
+  };
+
   const parseSimpleKeywordStatement = (): CstStatement => {
     const token = advance();
     expectEnd();
@@ -1032,6 +1225,8 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
           return parseWhile();
         case "for":
           return parseFor();
+        case "match":
+          return parseMatch();
         case "break":
         case "continue":
         case "pass":

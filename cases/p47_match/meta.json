@@ -1,0 +1,19 @@
+{
+  "id": "p47_match",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "match statement",
+    "multiple patterns",
+    "wildcard pattern",
+    "variable binding pattern",
+    "array pattern",
+    "array rest pattern",
+    "dict pattern",
+    "dict rest pattern",
+    "match guard with binding",
+    "enum pattern"
+  ]
+}
