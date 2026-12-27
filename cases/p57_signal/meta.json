@@ -1,0 +1,14 @@
+{
+  "id": "p57_signal",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "signal declaration",
+    "signal emit",
+    "signal connect",
+    "signal disconnect",
+    "signal is_connected"
+  ]
+}

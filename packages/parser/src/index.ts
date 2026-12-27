@@ -161,7 +161,8 @@ export type CstStatement =
   | CstReturn
   | CstFuncDecl
   | CstClassDecl
-  | CstEnumDecl;
+  | CstEnumDecl
+  | CstSignalDecl;
 
 export type CstPattern =
   | CstWildcardPattern
@@ -347,6 +348,13 @@ export interface CstEnumDecl {
   readonly kind: "enumDecl";
   readonly name: string;
   readonly values: readonly CstEnumMember[];
+  readonly span: SourceSpan;
+}
+
+export interface CstSignalDecl {
+  readonly kind: "signalDecl";
+  readonly name: string;
+  readonly params: readonly CstParam[];
   readonly span: SourceSpan;
 }
 
@@ -1206,6 +1214,18 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
     };
   };
 
+  const parseSignalDecl = (): CstSignalDecl => {
+    const start = expectIdentifier("signal");
+    const name = expectIdentifier(undefined);
+    let params: readonly CstParam[] = [];
+    if (isOperator("(")) {
+      params = parseParamList();
+    }
+    const end = params.length > 0 ? (params[params.length - 1]?.span.end ?? name.span.end) : name.span.end;
+    expectEnd();
+    return { kind: "signalDecl", name: name.text, params, span: { start: start.span.start, end } };
+  };
+
   const parseEnumDecl = (): CstEnumDecl => {
     const start = expectIdentifier("enum");
     const name = expectIdentifier(undefined);
@@ -1267,6 +1287,9 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
           break;
         case "enum":
           body.push(parseEnumDecl());
+          break;
+        case "signal":
+          body.push(parseSignalDecl());
           break;
         case "static": {
           advance();
@@ -1396,6 +1419,8 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
       classes.push(parseClassDecl());
     } else if (isIdentifier("enum")) {
       enums.push(parseEnumDecl());
+    } else if (isIdentifier("signal")) {
+      statements.push(parseSignalDecl());
     } else if (isIdentifier("func")) {
       functions.push(parseFuncDecl());
     } else {

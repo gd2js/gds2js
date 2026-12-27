@@ -1884,3 +1884,27 @@ describe("P56 empty typed container compiler slices", () => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
   });
 });
+
+describe("P57 signal compiler slices", () => {
+  it("compiles signal declarations and emit/connect/disconnect/is_connected", () => {
+    const source = compileGd(
+      'class Emitter:\n\tsignal fired(value: int)\n\tfunc run() -> void:\n\t\tfired.emit(7)\nvar e := Emitter.new()\nvar cb := func(v: int) -> void:\n\tprint(v)\ne.fired.connect(cb)\nprint(e.fired.is_connected(cb))\ne.run()\ne.fired.disconnect(cb)\n',
+    );
+    expect(source).toContain("class $GdSignal");
+    expect(source).toContain("fired: $GdSignal = new $GdSignal()");
+    expect(source).toContain(".emit((7 as never))");
+    expect(source).toContain(".connect(cb as never)");
+    expect(source).toContain(".is_connected(cb as never)");
+    expect(source).toContain(".disconnect(cb as never)");
+  });
+
+  it.each([
+    ["signal emit wrong arity", "class A:\n\tsignal s(v: int)\n\tfunc f() -> void:\n\t\ts.emit()\n"],
+    ["signal emit wrong type", 'class A:\n\tsignal s(v: int)\n\tfunc f() -> void:\n\t\ts.emit("x")\n'],
+    ["signal connect non-callable", "class A:\n\tsignal s\n\tfunc f() -> void:\n\t\ts.connect(1)\n"],
+    ["untyped signal parameter", "class A:\n\tsignal s(v)\n"],
+    ["top-level signal without class_name", "signal s\n"],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});

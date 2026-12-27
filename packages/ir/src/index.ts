@@ -6,6 +6,7 @@ import type {
   CstFuncDecl,
   CstParam,
   CstPattern,
+  CstSignalDecl,
   CstSourceFile,
   CstStatement,
   CstVarDecl,
@@ -30,6 +31,7 @@ export type IrType =
   | "class"
   | "enum"
   | "callable"
+  | "signal"
   | "packed"
   | "math";
 
@@ -354,12 +356,18 @@ export interface IrEnumDecl {
   readonly span: SourceSpan;
 }
 
+export interface IrSignalDecl {
+  readonly name: string;
+  readonly span: SourceSpan;
+}
+
 export interface IrClassDecl {
   readonly name: string;
   readonly extendsName: string | undefined;
   readonly fields: readonly IrFieldDecl[];
   readonly methods: readonly IrFunction[];
   readonly enums: readonly IrEnumDecl[];
+  readonly signals: readonly IrSignalDecl[];
   readonly classes: readonly IrClassDecl[];
   readonly span: SourceSpan;
 }
@@ -646,6 +654,7 @@ interface ClassInfo {
   readonly cstConsts: readonly CstConstDecl[];
   readonly cstMethods: readonly CstFuncDecl[];
   readonly cstEnums: readonly CstEnumDecl[];
+  readonly cstSignals: readonly CstSignalDecl[];
   readonly span: SourceSpan;
 }
 
@@ -3949,6 +3958,37 @@ class LowerContext {
           throw new UnsupportedError(`DirAccess method '${method}' is outside P14`, span);
       }
     }
+    if (object.type === "signal") {
+      const params = object.container.callableParams ?? [];
+      switch (method) {
+        case "emit": {
+          if (args.length !== params.length) {
+            throw new UnsupportedError(`signal emit expects ${String(params.length)} arguments`, span);
+          }
+          for (let index = 0; index < args.length; index += 1) {
+            const expected = params[index];
+            const actual = args[index];
+            if (expected === undefined || actual === undefined || !sameType(actual, expected, NO_CONTAINER)) {
+              throw new UnsupportedError(`signal emit argument ${String(index + 1)} has the wrong type`, span);
+            }
+          }
+          return { type: "void", container: NO_CONTAINER };
+        }
+        case "connect":
+        case "disconnect":
+          if (args.length !== 1 || args[0]?.type !== "callable") {
+            throw new UnsupportedError(`signal ${method} expects one Callable`, span);
+          }
+          return { type: "void", container: NO_CONTAINER };
+        case "is_connected":
+          if (args.length !== 1 || args[0]?.type !== "callable") {
+            throw new UnsupportedError("signal is_connected expects one Callable", span);
+          }
+          return { type: "bool", container: NO_CONTAINER };
+        default:
+          throw new UnsupportedError(`signal method '${method}' is not supported`, span);
+      }
+    }
     if (object.type === "class") {
       const className = object.container.className;
       if (className === undefined) {
@@ -5473,6 +5513,8 @@ class LowerContext {
         }
         case "funcDecl":
           throw new UnsupportedError("nested function definitions are outside P1", statement.span);
+        case "signalDecl":
+          throw new UnsupportedError("signal declarations are only supported inside classes or class_name scripts", statement.span);
       }
     }
     return result;
@@ -5591,7 +5633,8 @@ class LowerContext {
           member.kind !== "funcDecl" &&
           member.kind !== "enumDecl" &&
           member.kind !== "constDecl" &&
-          member.kind !== "classDecl"
+          member.kind !== "classDecl" &&
+          member.kind !== "signalDecl"
         ) {
           throw new UnsupportedError(`class member '${member.kind}' is outside P5`, member.span);
         }
@@ -5612,6 +5655,7 @@ class LowerContext {
         cstConsts: members.filter((member): member is CstConstDecl => member.kind === "constDecl"),
         cstMethods: members.filter((member) => member.kind === "funcDecl") as CstFuncDecl[],
         cstEnums: members.filter((member): member is CstEnumDecl => member.kind === "enumDecl"),
+        cstSignals: members.filter((member): member is CstSignalDecl => member.kind === "signalDecl"),
         span,
       });
       for (const member of members) {
@@ -5681,6 +5725,27 @@ class LowerContext {
           throw new UnsupportedError(`class field '${field.name}' needs a type or initializer`, field.span);
         }
         info.fieldTypes.set(field.name, resolved);
+      }
+      for (const signal of info.cstSignals) {
+        const paramTypes = signal.params.map((param) => {
+          if (param.type === undefined) {
+            throw new UnsupportedError(`signal parameter '${param.name}' needs a type annotation`, param.span);
+          }
+          return this.resolveType(param.type, param.span).type;
+        });
+        if (info.fieldTypes.has(signal.name)) {
+          throw new UnsupportedError(`duplicate class member '${signal.name}'`, signal.span);
+        }
+        info.fieldTypes.set(signal.name, {
+          type: "signal",
+          container: {
+            elementType: undefined,
+            keyType: undefined,
+            valueType: undefined,
+            callableParams: paramTypes,
+            callableParamNames: signal.params.map((param) => param.name),
+          },
+        });
       }
       for (const field of info.cstFields) {
         if (field.getter === undefined && field.setter === undefined) continue;
@@ -6031,6 +6096,7 @@ class LowerContext {
           fields,
           methods: [...info.methods.values()],
           enums: info.cstEnums.map((declaration) => this.lowerEnum(declaration)),
+          signals: info.cstSignals.map((declaration) => ({ name: declaration.name, span: declaration.span })),
           classes: [],
           span: info.span,
         };
