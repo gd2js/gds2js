@@ -1805,7 +1805,6 @@ describe("P52 property accessor compiler slices", () => {
 
   it.each([
     ["local property accessor", "func f() -> void:\n\tvar x: int:\n\t\tget:\n\t\t\treturn 1\n"],
-    ["static property accessor", "class A:\n\tstatic var x: int:\n\t\tget:\n\t\t\treturn 1\n"],
     ["getter assignment form", "class A:\n\tvar x: int:\n\t\tget = _get_x\n"],
   ])("rejects %s", (_name, source) => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
@@ -1853,5 +1852,17 @@ describe("P54 built-in is/as compiler slices", () => {
     ["is typed array on Variant", "var v: Variant = [1]\nprint(v is Array[int])\n"],
   ])("rejects %s", (_name, source) => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
+describe("P55 static property compiler slices", () => {
+  it("compiles static property accessors and routes reads/writes through the class", () => {
+    const source = compileGd(
+      'class C:\n\tstatic var _v: int = 0\n\tstatic var v: int:\n\t\tget:\n\t\t\treturn _v * 2\n\t\tset(value):\n\t\t\t_v = value + 1\n\tstatic func bump() -> void:\n\t\tv += 1\nC.v = 4\nvar c := C.new()\nprint(C.v, c.v)\n',
+    );
+    expect(source).toContain("static $get_v(host: Host)");
+    expect(source).toContain("static $set_v(host: Host, value: number)");
+    expect(source).toContain("C.$get_v(host)");
+    expect(source).toContain("C.$set_v(host, 4)");
   });
 });

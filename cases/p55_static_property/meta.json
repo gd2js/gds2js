@@ -1,0 +1,14 @@
+{
+  "id": "p55_static_property",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "static property getter",
+    "static property setter",
+    "static property access via class name",
+    "static property access via instance",
+    "static property compound assignment"
+  ]
+}

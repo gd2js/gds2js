@@ -4031,7 +4031,10 @@ class LowerContext {
         if (binding.propertyGetter !== undefined && binding.propertyOwner !== undefined) {
           return {
             kind: "memberCall",
-            object: this.instanceReference(binding.propertyOwner, expression.span),
+            object:
+              binding.staticOwner !== undefined
+                ? this.classReference(binding.staticOwner, expression.span)
+                : this.instanceReference(binding.propertyOwner, expression.span),
             method: binding.propertyGetter,
             args: [],
             type: binding.type,
@@ -4468,6 +4471,18 @@ class LowerContext {
               throw new UnsupportedError(`cannot access instance field '${expression.member}' on class '${objectClassName}'`, expression.span);
             }
             const object = this.classReference(owner, expression.span);
+            const accessor = this.lookupPropertyAccessor(objectClassName, expression.member);
+            if (accessor?.getter !== undefined) {
+              return {
+                kind: "memberCall",
+                object,
+                method: accessor.getter,
+                args: [],
+                type: resolved.type,
+                container: resolved.container,
+                span: expression.span,
+              };
+            }
             return {
               kind: "memberRef",
               object,
@@ -4622,7 +4637,19 @@ class LowerContext {
             throw new UnsupportedError(`class '${className}' has no field '${expression.member}'`, expression.span);
           }
           const owner = this.staticFieldOwner(className, expression.member);
+          const accessor = this.lookupPropertyAccessor(className, expression.member);
           if (owner !== undefined) {
+            if (accessor?.getter !== undefined) {
+              return {
+                kind: "memberCall",
+                object: this.classReference(owner, expression.span),
+                method: accessor.getter,
+                args: [],
+                type: resolved.type,
+                container: resolved.container,
+                span: expression.span,
+              };
+            }
             return {
               kind: "memberRef",
               object: this.classReference(owner, expression.span),
@@ -4632,7 +4659,6 @@ class LowerContext {
               span: expression.span,
             };
           }
-          const accessor = this.lookupPropertyAccessor(className, expression.member);
           if (accessor?.getter !== undefined) {
             return {
               kind: "memberCall",
@@ -5054,7 +5080,9 @@ class LowerContext {
             if (binding.propertySetter !== undefined && binding.propertyOwner !== undefined) {
               result.push(
                 this.propertyAssignmentStatement(
-                  this.instanceReference(binding.propertyOwner, statement.span),
+                  binding.staticOwner !== undefined
+                    ? this.classReference(binding.staticOwner, statement.span)
+                    : this.instanceReference(binding.propertyOwner, statement.span),
                   statement.target.name,
                   binding.propertyGetter,
                   binding.propertySetter,
@@ -5066,29 +5094,58 @@ class LowerContext {
               );
               break;
             }
-          } else if (statement.target.kind === "memberRef" && targetClass === undefined) {
-            const object = this.lowerExpression(statement.target.object);
-            if (object.type === "class" && object.container.className !== undefined) {
-              const className = object.container.className;
-              const accessor = this.lookupPropertyAccessor(className, statement.target.member);
-              if (accessor?.setter !== undefined) {
-                const resolved = this.lookupFieldType(className, statement.target.member);
-                if (resolved === undefined) {
-                  throw new UnsupportedError(`class '${className}' has no field '${statement.target.member}'`, statement.span);
+          } else if (statement.target.kind === "memberRef") {
+            if (targetClass !== undefined) {
+              const className = targetClass;
+              if (!this.isClassConst(className, statement.target.member)) {
+                const accessor = this.lookupPropertyAccessor(className, statement.target.member);
+                if (accessor?.setter !== undefined) {
+                  const resolved = this.lookupFieldType(className, statement.target.member);
+                  if (resolved === undefined) {
+                    throw new UnsupportedError(`class '${className}' has no field '${statement.target.member}'`, statement.span);
+                  }
+                  const owner = this.staticFieldOwner(className, statement.target.member) ?? className;
+                  result.push(
+                    this.propertyAssignmentStatement(
+                      this.classReference(owner, statement.span),
+                      statement.target.member,
+                      accessor.getter,
+                      accessor.setter,
+                      resolved,
+                      statement.op,
+                      statement.value,
+                      statement.span,
+                    ),
+                  );
+                  break;
                 }
-                result.push(
-                  this.propertyAssignmentStatement(
-                    object,
-                    statement.target.member,
-                    accessor.getter,
-                    accessor.setter,
-                    resolved,
-                    statement.op,
-                    statement.value,
-                    statement.span,
-                  ),
-                );
-                break;
+              }
+            } else {
+              const object = this.lowerExpression(statement.target.object);
+              if (object.type === "class" && object.container.className !== undefined) {
+                const className = object.container.className;
+                const accessor = this.lookupPropertyAccessor(className, statement.target.member);
+                if (accessor?.setter !== undefined) {
+                  const resolved = this.lookupFieldType(className, statement.target.member);
+                  if (resolved === undefined) {
+                    throw new UnsupportedError(`class '${className}' has no field '${statement.target.member}'`, statement.span);
+                  }
+                  const owner = this.staticFieldOwner(className, statement.target.member);
+                  const receiver = owner !== undefined ? this.classReference(owner, statement.span) : object;
+                  result.push(
+                    this.propertyAssignmentStatement(
+                      receiver,
+                      statement.target.member,
+                      accessor.getter,
+                      accessor.setter,
+                      resolved,
+                      statement.op,
+                      statement.value,
+                      statement.span,
+                    ),
+                  );
+                  break;
+                }
               }
             }
           }
@@ -5617,9 +5674,6 @@ class LowerContext {
       }
       for (const field of info.cstFields) {
         if (field.getter === undefined && field.setter === undefined) continue;
-        if (field.isStatic) {
-          throw new UnsupportedError("property accessors are not supported on static variables", field.span);
-        }
         info.propertyAccessors.set(field.name, {
           ...(field.getter === undefined ? {} : { getter: `$get_${field.name}` }),
           ...(field.setter === undefined ? {} : { setter: `$set_${field.name}` }),
@@ -5780,7 +5834,7 @@ class LowerContext {
     }
     const methodName = kind === "get" ? `$get_${field.name}` : `$set_${field.name}`;
     this.pushScope();
-    this.bindClassFields(className, field.span, false, field.name);
+    this.bindClassFields(className, field.span, field.isStatic, field.name);
     let params: readonly IrParam[] = [];
     if (kind === "set") {
       const paramName = setterParam ?? "value";
@@ -5823,6 +5877,7 @@ class LowerContext {
       returnType: kind === "get" ? resolved.type : "void",
       returnContainer: kind === "get" ? resolved.container : NO_CONTAINER,
       body: lowered,
+      ...(field.isStatic ? { static: true } : {}),
       span: field.span,
     };
   }
@@ -5895,7 +5950,12 @@ class LowerContext {
           continue;
         }
         if (isStatic) {
-          this.bind(name, resolved.type, resolved.container, isConst, span, -1, info.name);
+          const accessor = info.propertyAccessors.get(name);
+          if (accessor !== undefined && name !== directProperty) {
+            this.bind(name, resolved.type, resolved.container, isConst, span, -1, info.name, { ...accessor, owner: info.name });
+          } else {
+            this.bind(name, resolved.type, resolved.container, isConst, span, -1, info.name);
+          }
           continue;
         }
         const accessor = info.propertyAccessors.get(name);
