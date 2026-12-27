@@ -1866,3 +1866,21 @@ describe("P55 static property compiler slices", () => {
     expect(source).toContain("C.$set_v(host, 4)");
   });
 });
+
+describe("P56 empty typed container compiler slices", () => {
+  it("compiles empty typed arrays and dictionaries in declarations, returns and assignments", () => {
+    const source = compileGd(
+      'var a: Array[int] = []\nvar d: Dictionary[String, int] = {}\nconst C: Array[String] = []\nfunc f() -> Array[int]:\n\treturn []\nfunc g() -> Dictionary[String, int]:\n\treturn {}\na = []\nclass K:\n\tvar xs: Array[int] = []\n\tvar map: Dictionary[String, int] = {}\nprint(a, d, C, f(), g(), K.new().xs)\n',
+    );
+    expect(source).toContain("new GdArray([], \"int\")");
+    expect(source).toContain("new GdDict([], \"int\")");
+  });
+
+  it.each([
+    ["untyped empty array", "var a = []\n"],
+    ["untyped empty dictionary", "var d = {}\n"],
+    ["mismatched empty dictionary", "var a: Array[int] = {}\n"],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});

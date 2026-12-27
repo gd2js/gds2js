@@ -1,0 +1,15 @@
+{
+  "id": "p56_empty_containers",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "empty typed array literal",
+    "empty typed dictionary literal",
+    "empty typed const container",
+    "empty typed return container",
+    "empty typed assignment container",
+    "empty typed class field container"
+  ]
+}

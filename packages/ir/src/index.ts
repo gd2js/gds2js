@@ -3988,6 +3988,16 @@ class LowerContext {
     throw new UnsupportedError(`member calls on '${object.type}' are outside P5`, span);
   }
 
+  private lowerExpressionFor(expression: CstExpression, expected: ResolvedType | undefined): IrExpression {
+    if (expected !== undefined && expression.kind === "arrayLiteral" && expression.items.length === 0 && expected.type === "array") {
+      return { kind: "arrayLiteral", items: [], type: "array", container: expected.container, span: expression.span };
+    }
+    if (expected !== undefined && expression.kind === "dictLiteral" && expression.entries.length === 0 && expected.type === "dict") {
+      return { kind: "dictLiteral", entries: [], type: "dict", container: expected.container, span: expression.span };
+    }
+    return this.lowerExpression(expression);
+  }
+
   lowerExpression(expression: CstExpression): IrExpression {
     switch (expression.kind) {
       case "intLiteral": {
@@ -4969,7 +4979,7 @@ class LowerContext {
     valueExpression: CstExpression,
     span: SourceSpan,
   ): IrStatement {
-    const rawValue = this.lowerExpression(valueExpression);
+    const rawValue = this.lowerExpressionFor(valueExpression, propertyType);
     let assigned: IrExpression;
     if (op === "=") {
       assigned = rawValue;
@@ -5034,14 +5044,15 @@ class LowerContext {
           if (statement.getter !== undefined || statement.setter !== undefined) {
             throw new UnsupportedError("property accessors are only supported on class fields", statement.span);
           }
-          const initializer = statement.initializer === undefined ? undefined : this.lowerExpression(statement.initializer);
-          let resolved: ResolvedType;
-          if (statement.type !== undefined) {
-            resolved = this.resolveType(statement.type, statement.span);
-          } else if (initializer !== undefined) {
-            resolved = { type: initializer.type, container: initializer.container };
-          } else {
-            throw new UnsupportedError("variable needs a type or initializer", statement.span);
+          let resolved: ResolvedType | undefined =
+            statement.type === undefined ? undefined : this.resolveType(statement.type, statement.span);
+          const initializer = statement.initializer === undefined ? undefined : this.lowerExpressionFor(statement.initializer, resolved);
+          if (resolved === undefined) {
+            if (initializer !== undefined) {
+              resolved = { type: initializer.type, container: initializer.container };
+            } else {
+              throw new UnsupportedError("variable needs a type or initializer", statement.span);
+            }
           }
           const coerced = initializer === undefined ? undefined : valueCopy(this.coerce(initializer, resolved, statement.span), statement.span);
           const binding = this.bind(statement.name, resolved.type, resolved.container, false, statement.span);
@@ -5057,8 +5068,9 @@ class LowerContext {
           break;
         }
         case "constDecl": {
-          const raw = this.lowerExpression(statement.initializer);
-          const resolved = statement.type === undefined ? { type: raw.type, container: raw.container } : this.resolveType(statement.type, statement.span);
+          const declared = statement.type === undefined ? undefined : this.resolveType(statement.type, statement.span);
+          const raw = this.lowerExpressionFor(statement.initializer, declared);
+          const resolved = declared ?? { type: raw.type, container: raw.container };
           const initializer = valueCopy(this.coerce(raw, resolved, statement.span), statement.span);
           const binding = this.bind(statement.name, resolved.type, resolved.container, true, statement.span);
           result.push({
@@ -5251,7 +5263,7 @@ class LowerContext {
             target = { kind: "index", object, index };
             targetType = this.indexResult(object, index, statement.span);
           }
-          const rawValue = this.lowerExpression(statement.value);
+          const rawValue = this.lowerExpressionFor(statement.value, targetType);
           let assigned: IrExpression;
           if (statement.op === "=") {
             assigned = rawValue;
@@ -5448,7 +5460,7 @@ class LowerContext {
           if (returnType === undefined) {
             throw new UnsupportedError("return outside a function", statement.span);
           }
-          const raw = statement.value === undefined ? undefined : this.lowerExpression(statement.value);
+          const raw = statement.value === undefined ? undefined : this.lowerExpressionFor(statement.value, returnType);
           if (returnType.type === "void" && raw !== undefined) {
             throw new UnsupportedError("void function cannot return a value", statement.span);
           }
@@ -5636,18 +5648,16 @@ class LowerContext {
         this.enumValues.set(declaration.name, this.lowerEnum(declaration));
       }
       for (const declaration of info.cstConsts) {
+        const declared = declaration.type === undefined ? undefined : this.resolveType(declaration.type, declaration.span);
         const overrides = new Map<string, IrExpression>(info.constValues);
         this.expressionOverrides.push(overrides);
         let raw: IrExpression;
         try {
-          raw = this.lowerExpression(declaration.initializer);
+          raw = this.lowerExpressionFor(declaration.initializer, declared);
         } finally {
           this.expressionOverrides.pop();
         }
-        const resolved =
-          declaration.type === undefined
-            ? { type: raw.type, container: raw.container }
-            : this.resolveType(declaration.type, declaration.span);
+        const resolved = declared ?? { type: raw.type, container: raw.container };
         const value = valueCopy(this.coerce(raw, resolved, declaration.span), declaration.span);
         info.constFields.add(declaration.name);
         info.constValues.set(declaration.name, value);
@@ -6000,7 +6010,7 @@ class LowerContext {
               const overrides = new Map<string, IrExpression>(info.constValues);
               this.expressionOverrides.push(overrides);
               try {
-                initializer = valueCopy(this.lowerExpression(field.initializer), field.span);
+                initializer = valueCopy(this.lowerExpressionFor(field.initializer, resolved), field.span);
               } finally {
                 this.expressionOverrides.pop();
               }
