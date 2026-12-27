@@ -20,6 +20,8 @@ export type IrType =
   | "int"
   | "float"
   | "string"
+  | "stringName"
+  | "nodePath"
   | "bool"
   | "null"
   | "void"
@@ -91,7 +93,7 @@ export interface IrFloatLiteral extends IrExpressionBase {
 
 export interface IrStringLiteral extends IrExpressionBase {
   readonly kind: "stringLiteral";
-  readonly type: "string";
+  readonly type: "string" | "stringName" | "nodePath";
   readonly value: string;
 }
 
@@ -1013,6 +1015,10 @@ class LowerContext {
           container: { elementType: undefined, keyType: resolvedKey.type, valueType: resolvedValue.type },
         };
       }
+      case "StringName":
+        return { type: "stringName", container: NO_CONTAINER };
+      case "NodePath":
+        return { type: "nodePath", container: NO_CONTAINER };
       case "Callable":
         return { type: "callable", container: NO_CONTAINER };
       case "PackedStringArray":
@@ -1067,7 +1073,19 @@ class LowerContext {
       if (value.type === "math") {
         throw new UnsupportedError("math value types cannot be boxed into Variant", span);
       }
+      if (value.type === "stringName" || value.type === "nodePath") {
+        throw new UnsupportedError("StringName and NodePath cannot be boxed into Variant", span);
+      }
       return { kind: "box", value, sourceType: value.type, type: "variant", container: NO_CONTAINER, span };
+    }
+    if (
+      (target.type === "stringName" || target.type === "nodePath") &&
+      value.type === "string"
+    ) {
+      return value;
+    }
+    if (target.type === "string" && (value.type === "stringName" || value.type === "nodePath")) {
+      return value;
     }
     if (!sameType(value, target.type, target.container)) {
       throw new UnsupportedError(`type mismatch: expected ${target.type}, got ${value.type}`, span);
@@ -1231,7 +1249,11 @@ class LowerContext {
         (left.type === "null" && (right.type === "file" || right.type === "dir"));
       const packedComparable = left.type === "packed" && right.type === "packed" && left.container.packedKind === right.container.packedKind;
       const sameTypeComparable = left.type === right.type && (left.type !== "packed" || packedComparable);
-      const comparable = (isNumeric(left.type) && isNumeric(right.type)) || sameTypeComparable || fileNull;
+      const stringLikeComparable =
+        (left.type === "string" || left.type === "stringName") &&
+        (right.type === "string" || right.type === "stringName");
+      const comparable =
+        (isNumeric(left.type) && isNumeric(right.type)) || sameTypeComparable || stringLikeComparable || fileNull;
       if (!comparable) {
         throw new UnsupportedError(`incompatible operands for '${op}'`, span);
       }
@@ -1283,7 +1305,11 @@ class LowerContext {
       return { type: left.type === "int" && right.type === "int" ? "int" : "float", container: NO_CONTAINER };
     }
     if (["+", "-", "*"].includes(op)) {
-      if (op === "+" && left.type === "string" && right.type === "string") {
+      if (
+        op === "+" &&
+        (left.type === "string" || left.type === "stringName") &&
+        (right.type === "string" || right.type === "stringName")
+      ) {
         return { type: "string", container: NO_CONTAINER };
       }
       if (op === "+" && left.type === "packed" && right.type === "packed") {
@@ -2269,7 +2295,7 @@ class LowerContext {
   }
 
   private memberCallResult(object: IrExpression, method: string, args: readonly IrExpression[], span: SourceSpan): ResolvedType {
-    if (object.type === "string") {
+    if (object.type === "string" || object.type === "stringName") {
       switch (method) {
         case "length":
           if (args.length !== 0) throw new UnsupportedError("String.length takes no arguments", span);
@@ -4054,7 +4080,13 @@ class LowerContext {
       case "floatLiteral":
         return { kind: "floatLiteral", value: Number(expression.value), type: "float", container: NO_CONTAINER, span: expression.span };
       case "stringLiteral":
-        return { kind: "stringLiteral", value: expression.value, type: "string", container: NO_CONTAINER, span: expression.span };
+        return {
+          kind: "stringLiteral",
+          value: expression.value,
+          type: expression.stringKind === "stringName" ? "stringName" : expression.stringKind === "nodePath" ? "nodePath" : "string",
+          container: NO_CONTAINER,
+          span: expression.span,
+        };
       case "boolLiteral":
         return { kind: "boolLiteral", value: expression.value, type: "bool", container: NO_CONTAINER, span: expression.span };
       case "nullLiteral":

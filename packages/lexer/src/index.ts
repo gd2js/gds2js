@@ -5,6 +5,8 @@ export type TokenKind =
   | "intLiteral"
   | "floatLiteral"
   | "stringLiteral"
+  | "stringNameLiteral"
+  | "nodePathLiteral"
   | "operator"
   | "newline"
   | "indent"
@@ -454,6 +456,19 @@ export function tokenize(source: string): readonly Token[] {
         continue;
       }
       throw new UnsupportedError('unexpected character "\\\\"', { start, end: position() });
+    }
+
+    if ((char === "&" || char === "^") && (source[offset + 1] === '"' || source[offset + 1] === "'")) {
+      const literalKind = char === "&" ? "stringNameLiteral" : "nodePathLiteral";
+      advance();
+      const quote = source[offset] ?? '"';
+      const triple = source.startsWith(quote.repeat(3), offset);
+      for (let index = 0; index < (triple ? 3 : 1); index += 1) {
+        advance();
+      }
+      const value = readStringValue(quote, triple, false, start);
+      emit(literalKind, `string(${value.length})`, value, start, position());
+      continue;
     }
 
     if ((char === "r" || char === "R") && (source[offset + 1] === '"' || source[offset + 1] === "'")) {

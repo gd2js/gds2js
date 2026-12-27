@@ -41,6 +41,7 @@ export interface CstFloatLiteral {
 export interface CstStringLiteral {
   readonly kind: "stringLiteral";
   readonly value: string;
+  readonly stringKind: "string" | "stringName" | "nodePath";
   readonly span: SourceSpan;
 }
 
@@ -574,9 +575,11 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
       advance();
       return parsePostfix({ kind: "floatLiteral", value: token.value ?? token.text, span: token.span });
     }
-    if (token.kind === "stringLiteral") {
+    if (token.kind === "stringLiteral" || token.kind === "stringNameLiteral" || token.kind === "nodePathLiteral") {
       advance();
-      return parsePostfix({ kind: "stringLiteral", value: token.value ?? "", span: token.span });
+      const stringKind =
+        token.kind === "stringNameLiteral" ? "stringName" : token.kind === "nodePathLiteral" ? "nodePath" : "string";
+      return parsePostfix({ kind: "stringLiteral", value: token.value ?? "", stringKind, span: token.span });
     }
     if (token.kind === "identifier" && token.text === "func" && peek(1)?.kind === "operator" && peek(1)?.text === "(") {
       const start = advance();

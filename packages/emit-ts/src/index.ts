@@ -96,6 +96,8 @@ function emitType(type: IrType, container: ContainerTypeInfo): string {
     case "float":
       return "number";
     case "string":
+    case "stringName":
+    case "nodePath":
       return "string";
     case "bool":
       return "boolean";
@@ -204,6 +206,8 @@ function emitValueArgument(expression: IrExpression): string {
     case "null":
       return "gdFormatNull()";
     case "string":
+    case "stringName":
+    case "nodePath":
       return value;
     case "variant":
       return `variantToPrint(${value})`;
@@ -229,6 +233,8 @@ const TYPE_CODES: Record<IrType, number> = {
   int: 2,
   float: 3,
   string: 4,
+  stringName: 21,
+  nodePath: 22,
   bool: 1,
   null: 0,
   void: 0,
@@ -1225,7 +1231,7 @@ function emitMemberCall(expression: Extract<IrExpression, { kind: "memberCall" }
     const raw = `${object}.${emittedMethod}(${args.join(", ")})`;
     return expression.type === "void" ? raw : asType(raw, expression.type, expression.container);
   }
-  if (expression.object.type === "string") {
+  if (expression.object.type === "string" || expression.object.type === "stringName") {
     switch (method) {
       case "length":
         return `${object}.length`;
@@ -1706,6 +1712,10 @@ function godotTypeCode(type: IrType, container: ContainerTypeInfo): number | und
       return 3;
     case "string":
       return 4;
+    case "stringName":
+      return 21;
+    case "nodePath":
+      return 22;
     case "dict":
       return 27;
     case "array":
@@ -2471,7 +2481,7 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
       for (const argument of expression.args) {
         collectExpressionHelpers(argument, sets);
       }
-      if (expression.object.type === "string") {
+      if (expression.object.type === "string" || expression.object.type === "stringName") {
         const helpers: Record<string, string> = {
           to_upper: "gdStringUpper",
           to_lower: "gdStringLower",

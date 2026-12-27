@@ -1,0 +1,15 @@
+{
+  "id": "p61_stringname_nodepath",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "StringName literal",
+    "NodePath literal",
+    "StringName/NodePath type annotations",
+    "String to StringName/NodePath implicit conversion",
+    "StringName string methods",
+    "typeof StringName/NodePath"
+  ]
+}

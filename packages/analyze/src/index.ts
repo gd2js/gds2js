@@ -51,7 +51,7 @@ function checkExpression(expression: IrExpression, program: IrProgram): void {
         return;
       }
       const allowed: readonly string[] =
-        expression.object.type === "string"
+        expression.object.type === "string" || expression.object.type === "stringName"
           ? [
               "length",
               "to_upper",

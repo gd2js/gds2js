@@ -1951,3 +1951,24 @@ describe("P60 call argument empty container compiler slices", () => {
     expect(() => compileGd("func f(xs: Array[int]) -> void:\n\tpass\nf({})\n")).toThrow(UnsupportedError);
   });
 });
+
+describe("P61 StringName and NodePath compiler slices", () => {
+  it("compiles StringName/NodePath literals, annotations, typeof and string methods", () => {
+    const source = compileGd(
+      'var s: String = &"abc"\nvar sn: StringName = &"abc"\nvar ns: StringName = "def"\nvar np: NodePath = ^"a/b"\nvar np2: NodePath = "c/d"\nprint(&"a" == "a", &"a" + "b", &"abc".length(), typeof(&"a"), typeof(^"a"), s, sn, ns, np, np2)\nprint(&"a" is StringName, ^"a" is NodePath)\n',
+    );
+    expect(source).toContain('let s: string = "abc"');
+    expect(source).toContain('let sn: string = "abc"');
+    expect(source).toContain('let np: string = "a/b"');
+    expect(source).toContain("21");
+    expect(source).toContain("22");
+  });
+
+  it.each([
+    ["NodePath method call", 'print(^"a/b".get_name())\n'],
+    ["boxing StringName into Variant", 'var v: Variant = &"a"\n'],
+    ["StringName is String mismatch", 'var sn: StringName = &"a"\nprint(sn is String)\n'],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
