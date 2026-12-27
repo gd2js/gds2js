@@ -1681,3 +1681,33 @@ describe("P47 match statement compiler slices", () => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
   });
 });
+
+describe("P48 static members compiler slices", () => {
+  it("compiles static vars, static funcs and class-qualified access", () => {
+    const source = compileGd(
+      'class Counter:\n\tstatic var count: int = 0\n\tvar id: int = 0\n\tstatic func bump() -> int:\n\t\tcount += 1\n\t\treturn count\n\tfunc instance_bump() -> int:\n\t\tcount += 1\n\t\treturn count\n\tfunc set_id(v: int) -> void:\n\t\tid = v\nprint(Counter.bump(), Counter.count)\nCounter.count = 10\n',
+    );
+    expect(source).toContain("static count: number");
+    expect(source).toContain("static bump(host: Host)");
+    expect(source).toContain("Counter.bump(host)");
+    expect(source).toContain("Counter.count = 10");
+    expect(source).toContain("this.id = v");
+  });
+
+  it("routes static member access through an instance to the declaring class", () => {
+    const source = compileGd(
+      'class A:\n\tstatic var s: int = 1\n\tstatic func f() -> int:\n\t\treturn s\nvar a := A.new()\nprint(a.s, a.f())\na.s = 7\n',
+    );
+    expect(source).toContain("A.s");
+    expect(source).toContain("A.f(host)");
+    expect(source).toContain("A.s = 7");
+  });
+
+  it.each([
+    ["instance method call on class", "class A:\n\tfunc f() -> void:\n\t\tpass\nA.f()\n"],
+    ["instance field access on class", "class A:\n\tvar x: int = 1\nprint(A.x)\n"],
+    ["instance field in static method", "class A:\n\tvar x: int = 1\n\tstatic func f() -> int:\n\t\treturn x\n"],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});

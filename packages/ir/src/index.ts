@@ -107,6 +107,7 @@ export interface IrVariableRef extends IrExpressionBase {
   readonly kind: "variableRef";
   readonly name: string;
   readonly slot: number;
+  readonly staticOwner?: string;
 }
 
 export interface IrCall extends IrExpressionBase {
@@ -199,7 +200,7 @@ export interface IrTernary extends IrExpressionBase {
 }
 
 export type IrAssignmentTarget =
-  | { readonly kind: "variable"; readonly name: string; readonly slot: number }
+  | { readonly kind: "variable"; readonly name: string; readonly slot: number; readonly staticOwner?: string }
   | { readonly kind: "index"; readonly object: IrExpression; readonly index: IrExpression }
   | {
       readonly kind: "member";
@@ -324,6 +325,7 @@ export interface IrFunction {
   readonly returnContainer: ContainerTypeInfo;
   readonly body: readonly IrStatement[];
   readonly override?: boolean;
+  readonly static?: boolean;
   readonly span: SourceSpan;
 }
 
@@ -340,6 +342,7 @@ export interface IrFieldDecl {
   readonly type: IrType;
   readonly container: ContainerTypeInfo;
   readonly initializer: IrExpression | undefined;
+  readonly static?: boolean;
   readonly span: SourceSpan;
 }
 
@@ -610,6 +613,7 @@ interface Binding {
   readonly type: IrType;
   readonly container: ContainerTypeInfo;
   readonly constant: boolean;
+  readonly staticOwner?: string;
 }
 
 interface PatternBinding {
@@ -622,6 +626,7 @@ interface ClassInfo {
   readonly name: string;
   readonly extendsName: string | undefined;
   readonly fieldTypes: Map<string, ResolvedType>;
+  readonly staticFields: Set<string>;
   readonly methods: Map<string, IrFunction>;
   readonly cstFields: readonly CstVarDecl[];
   readonly cstMethods: readonly CstFuncDecl[];
@@ -869,6 +874,7 @@ class LowerContext {
   private readonly enumValues = new Map<string, IrEnumDecl>();
   private nextSlotId = 0;
   private matchCounter = 0;
+  private currentClass: string | undefined;
   private readonly expressionOverrides: Map<string, IrExpression>[] = [];
 
   private nextSlot(): number {
@@ -885,7 +891,15 @@ class LowerContext {
     this.scopes.pop();
   }
 
-  private bind(name: string, type: IrType, container: ContainerTypeInfo, constant: boolean, span: SourceSpan, slotOverride?: number): Binding {
+  private bind(
+    name: string,
+    type: IrType,
+    container: ContainerTypeInfo,
+    constant: boolean,
+    span: SourceSpan,
+    slotOverride?: number,
+    staticOwner?: string,
+  ): Binding {
     const scope = this.scopes[this.scopes.length - 1];
     if (scope === undefined) {
       throw new UnsupportedError("internal error: no active scope", span);
@@ -893,7 +907,10 @@ class LowerContext {
     if (scope.has(name)) {
       throw new UnsupportedError(`duplicate declaration of '${name}'`, span);
     }
-    const binding: Binding = { slot: slotOverride ?? this.nextSlot(), type, container, constant };
+    const binding: Binding =
+      staticOwner === undefined
+        ? { slot: slotOverride ?? this.nextSlot(), type, container, constant }
+        : { slot: slotOverride ?? this.nextSlot(), type, container, constant, staticOwner };
     scope.set(name, binding);
     return binding;
   }
@@ -3987,6 +4004,7 @@ class LowerContext {
           slot: binding.slot,
           type: binding.type,
           container: binding.container,
+          ...(binding.staticOwner === undefined ? {} : { staticOwner: binding.staticOwner }),
           span: expression.span,
         };
       }
@@ -4041,6 +4059,24 @@ class LowerContext {
         }
         const signature = this.signatures.get(name);
         if (!builtin && signature === undefined) {
+          const className = this.currentClass;
+          if (className !== undefined) {
+            const method = this.lookupMethod(className, name);
+            if (method !== undefined) {
+              const object =
+                method.static === true ? this.classReference(className, expression.span) : this.instanceReference(className, expression.span);
+              const result = this.memberCallResult(object, name, loweredArgs, expression.span);
+              return {
+                kind: "memberCall",
+                object,
+                method: name,
+                args: loweredArgs,
+                type: result.type,
+                container: result.container,
+                span: expression.span,
+              };
+            }
+          }
           throw new UnsupportedError(`unknown function '${name}'`, expression.span);
         }
         const args = builtin
@@ -4134,6 +4170,26 @@ class LowerContext {
             container: { elementType: undefined, keyType: undefined, valueType: undefined, className },
             span: expression.span,
           };
+        }
+        if (expression.object.kind === "identifier" && this.classInfos.has(expression.object.name)) {
+          const className = expression.object.name;
+          const resolved = this.lookupMethod(className, expression.method);
+          if (resolved !== undefined) {
+            if (resolved.static !== true) {
+              throw new UnsupportedError(`cannot call instance method '${expression.method}' on class '${className}'`, expression.span);
+            }
+            const object = this.classReference(className, expression.span);
+            const result = this.memberCallResult(object, expression.method, args, expression.span);
+            return {
+              kind: "memberCall",
+              object,
+              method: expression.method,
+              args,
+              type: result.type,
+              container: result.container,
+              span: expression.span,
+            };
+          }
         }
         if (expression.object.kind === "identifier" && expression.object.name === "Color") {
           const result = this.mathStaticResult(expression.method, args, expression.span);
@@ -4271,7 +4327,13 @@ class LowerContext {
             span: expression.span,
           };
         }
-        const object = this.lowerExpression(expression.object);
+        let object = this.lowerExpression(expression.object);
+        if (object.type === "class" && object.container.className !== undefined) {
+          const staticMethod = this.lookupMethod(object.container.className, expression.method);
+          if (staticMethod?.static === true) {
+            object = this.classReference(object.container.className, expression.span);
+          }
+        }
         const result = this.memberCallResult(object, expression.method, args, expression.span);
         if (object.type === "callable") {
           const expected = object.container.callableParams ?? [];
@@ -4309,6 +4371,25 @@ class LowerContext {
       }
       case "memberRef": {
         if (expression.object.kind === "identifier") {
+          const className = expression.object.name;
+          if (this.classInfos.has(className)) {
+            const resolved = this.lookupFieldType(className, expression.member);
+            if (resolved !== undefined) {
+              const owner = this.staticFieldOwner(className, expression.member);
+              if (owner === undefined) {
+                throw new UnsupportedError(`cannot access instance field '${expression.member}' on class '${className}'`, expression.span);
+              }
+              const object = this.classReference(owner, expression.span);
+              return {
+                kind: "memberRef",
+                object,
+                member: expression.member,
+                type: resolved.type,
+                container: resolved.container,
+                span: expression.span,
+              };
+            }
+          }
           const enumDecl = this.enumValues.get(expression.object.name);
           if (enumDecl !== undefined) {
             const entry = enumDecl.values.find((item) => item.name === expression.member);
@@ -4451,9 +4532,10 @@ class LowerContext {
           if (resolved === undefined) {
             throw new UnsupportedError(`class '${className}' has no field '${expression.member}'`, expression.span);
           }
+          const owner = this.staticFieldOwner(className, expression.member);
           return {
             kind: "memberRef",
-            object,
+            object: owner === undefined ? object : this.classReference(owner, expression.span),
             member: expression.member,
             type: resolved.type,
             container: resolved.container,
@@ -4749,55 +4831,90 @@ class LowerContext {
         case "assignment": {
           let target: IrAssignmentTarget;
           let targetType: ResolvedType;
-          if (statement.target.kind === "identifier") {
+          if (
+            statement.target.kind === "memberRef" &&
+            statement.target.object.kind === "identifier" &&
+            this.classInfos.has(statement.target.object.name)
+          ) {
+            const className = statement.target.object.name;
+            const owner = this.staticFieldOwner(className, statement.target.member);
+            if (owner === undefined) {
+              throw new UnsupportedError(`cannot assign instance field '${statement.target.member}' on class '${className}'`, statement.span);
+            }
+            const resolved = this.lookupFieldType(className, statement.target.member);
+            if (resolved === undefined) {
+              throw new UnsupportedError(`class '${className}' has no field '${statement.target.member}'`, statement.span);
+            }
+            target = { kind: "variable", name: statement.target.member, slot: -1, staticOwner: owner };
+            targetType = resolved;
+          } else if (statement.target.kind === "identifier") {
             const binding = this.lookup(statement.target.name, statement.span);
             if (binding.constant) {
               throw new UnsupportedError(`cannot assign to const '${statement.target.name}'`, statement.span);
             }
-            target = { kind: "variable", name: statement.target.name, slot: binding.slot };
+            target = {
+              kind: "variable",
+              name: statement.target.name,
+              slot: binding.slot,
+              ...(binding.staticOwner === undefined ? {} : { staticOwner: binding.staticOwner }),
+            };
             targetType = { type: binding.type, container: binding.container };
           } else if (statement.target.kind === "memberRef") {
             const object = this.lowerExpression(statement.target.object);
-            if (object.type !== "math") {
-              throw new UnsupportedError("member assignment is only supported on math value types", statement.span);
-            }
-            if (
-              object.kind === "memberRef" &&
-              object.object.type === "math" &&
-              object.object.container.mathKind !== undefined &&
-              isRectMathKind(object.object.container.mathKind)
-            ) {
-              const rectField = mathFields(object.object.container.mathKind)[object.member];
-              if (rectField === undefined) {
-                throw new UnsupportedError(`math value has no member '${object.member}'`, statement.span);
+            if (object.type === "class" && object.container.className !== undefined) {
+              const className = object.container.className;
+              const owner = this.staticFieldOwner(className, statement.target.member);
+              if (owner === undefined) {
+                throw new UnsupportedError("instance field assignment is not supported yet", statement.span);
               }
-              const componentKind = object.container.mathKind;
-              const componentField = componentKind === undefined ? undefined : mathFields(componentKind)[statement.target.member];
-              if (componentField === undefined) {
-                throw new UnsupportedError(`math value has no member '${statement.target.member}'`, statement.span);
+              const resolved = this.lookupFieldType(className, statement.target.member);
+              if (resolved === undefined) {
+                throw new UnsupportedError(`class '${className}' has no field '${statement.target.member}'`, statement.span);
               }
-              target = {
-                kind: "member",
-                object: object.object,
-                member: `${object.member}.${statement.target.member}`,
-                type: componentField.type,
-                container: componentField.container,
-              };
-              targetType = { type: componentField.type, container: componentField.container };
+              target = { kind: "variable", name: statement.target.member, slot: -1, staticOwner: owner };
+              targetType = resolved;
             } else {
-              const kind = object.container.mathKind;
-              const field = kind === undefined ? undefined : mathFields(kind)[statement.target.member];
-              if (field === undefined) {
-                throw new UnsupportedError(`math value has no member '${statement.target.member}'`, statement.span);
+              if (object.type !== "math") {
+                throw new UnsupportedError("member assignment is only supported on math value types", statement.span);
               }
-              target = {
-                kind: "member",
-                object,
-                member: statement.target.member,
-                type: field.type,
-                container: field.container,
-              };
-              targetType = { type: field.type, container: field.container };
+              if (
+                object.kind === "memberRef" &&
+                object.object.type === "math" &&
+                object.object.container.mathKind !== undefined &&
+                isRectMathKind(object.object.container.mathKind)
+              ) {
+                const rectField = mathFields(object.object.container.mathKind)[object.member];
+                if (rectField === undefined) {
+                  throw new UnsupportedError(`math value has no member '${object.member}'`, statement.span);
+                }
+                const componentKind = object.container.mathKind;
+                const componentField = componentKind === undefined ? undefined : mathFields(componentKind)[statement.target.member];
+                if (componentField === undefined) {
+                  throw new UnsupportedError(`math value has no member '${statement.target.member}'`, statement.span);
+                }
+                target = {
+                  kind: "member",
+                  object: object.object,
+                  member: `${object.member}.${statement.target.member}`,
+                  type: componentField.type,
+                  container: componentField.container,
+                };
+                targetType = { type: componentField.type, container: componentField.container };
+              } else {
+                const kind = object.container.mathKind;
+                const field = kind === undefined ? undefined : mathFields(kind)[statement.target.member];
+                if (field === undefined) {
+                  throw new UnsupportedError(`math value has no member '${statement.target.member}'`, statement.span);
+                }
+                target = {
+                  kind: "member",
+                  object,
+                  member: statement.target.member,
+                  type: field.type,
+                  container: field.container,
+                };
+                targetType = { type: field.type, container: field.container };
+              }
             }
           } else {
             const object = this.lowerExpression(statement.target.object);
@@ -5113,12 +5230,14 @@ class LowerContext {
           throw new UnsupportedError(`class member '${member.kind}' is outside P5`, member.span);
         }
       }
+      const cstFields = members.filter((member): member is CstVarDecl => member.kind === "varDecl");
       this.classInfos.set(name, {
         name,
         extendsName,
         fieldTypes: new Map(),
+        staticFields: new Set(cstFields.filter((field) => field.isStatic).map((field) => field.name)),
         methods: new Map(),
-        cstFields: members.filter((member): member is CstVarDecl => member.kind === "varDecl"),
+        cstFields,
         cstMethods: members.filter((member) => member.kind === "funcDecl") as CstFuncDecl[],
         cstEnums: members.filter((member): member is CstEnumDecl => member.kind === "enumDecl"),
         span,
@@ -5161,6 +5280,43 @@ class LowerContext {
         info.methods.set(method.name, this.lowerFunction(method, info.name, signature));
       }
     }
+  }
+
+  private classReference(className: string, span: SourceSpan): IrExpression {
+    return {
+      kind: "variableRef",
+      name: className,
+      slot: -2,
+      type: "class",
+      container: { elementType: undefined, keyType: undefined, valueType: undefined, className },
+      span,
+    };
+  }
+
+  private instanceReference(className: string, span: SourceSpan): IrExpression {
+    return {
+      kind: "variableRef",
+      name: "this",
+      slot: -2,
+      type: "class",
+      container: { elementType: undefined, keyType: undefined, valueType: undefined, className },
+      span,
+    };
+  }
+
+  private staticFieldOwner(className: string, field: string): string | undefined {
+    const seen = new Set<string>();
+    let current: string | undefined = className;
+    while (current !== undefined && !seen.has(current)) {
+      seen.add(current);
+      const info = this.classInfos.get(current);
+      if (info === undefined) return undefined;
+      if (info.fieldTypes.has(field)) {
+        return info.staticFields.has(field) ? info.name : undefined;
+      }
+      current = info.extendsName;
+    }
+    return undefined;
   }
 
   private lookupFieldType(className: string, field: string): ResolvedType | undefined {
@@ -5207,7 +5363,7 @@ class LowerContext {
     return this.lookupMethod(info.extendsName, method);
   }
 
-  private bindClassFields(className: string, span: SourceSpan): void {
+  private bindClassFields(className: string, span: SourceSpan, staticOnly = false): void {
     const seen = new Set<string>();
     const chain: ClassInfo[] = [];
     let current: string | undefined = className;
@@ -5222,10 +5378,14 @@ class LowerContext {
     }
     for (const info of chain) {
       for (const [name, resolved] of info.fieldTypes) {
+        const isStatic = info.staticFields.has(name);
+        if (staticOnly && !isStatic) {
+          continue;
+        }
         if (this.scopes[this.scopes.length - 1]?.has(name) === true) {
           continue;
         }
-        this.bind(name, resolved.type, resolved.container, false, span, -1);
+        this.bind(name, resolved.type, resolved.container, false, span, -1, isStatic ? info.name : undefined);
       }
     }
   }
@@ -5244,6 +5404,7 @@ class LowerContext {
           type: resolved.type,
           container: resolved.container,
           initializer: field.initializer === undefined ? undefined : valueCopy(this.lowerExpression(field.initializer), field.span),
+          ...(field.isStatic ? { static: true } : {}),
           span: field.span,
         };
       }),
@@ -5265,7 +5426,7 @@ class LowerContext {
     }
     this.pushScope();
     if (className !== undefined) {
-      this.bindClassFields(className, declaration.span);
+      this.bindClassFields(className, declaration.span, declaration.isStatic);
     }
     for (const param of signature.params) {
       const scope = this.scopes[this.scopes.length - 1];
@@ -5274,7 +5435,16 @@ class LowerContext {
       }
       this.bind(param.name, param.type, param.container, false, param.span);
     }
-    const body = this.lowerStatements(declaration.body, { type: signature.returnType, container: signature.returnContainer }, 0);
+    const previousClass = this.currentClass;
+    if (className !== undefined) {
+      this.currentClass = className;
+    }
+    let body: readonly IrStatement[];
+    try {
+      body = this.lowerStatements(declaration.body, { type: signature.returnType, container: signature.returnContainer }, 0);
+    } finally {
+      this.currentClass = previousClass;
+    }
     this.popScope();
     const isOverride = className !== undefined && this.lookupBaseMethod(className, declaration.name) !== undefined;
     return {
@@ -5285,6 +5455,7 @@ class LowerContext {
       returnContainer: signature.returnContainer,
       body,
       override: isOverride,
+      ...(declaration.isStatic ? { static: true } : {}),
       span: declaration.span,
     };
   }

@@ -1684,6 +1684,9 @@ function emitExpression(expression: IrExpression): string {
     case "nullLiteral":
       return "null";
     case "variableRef":
+      if (expression.staticOwner !== undefined) {
+        return `${expression.staticOwner}.${expression.name}`;
+      }
       return expression.slot === -1 ? `this.${expression.name}` : expression.name;
     case "call":
       return expression.builtin ? emitBuiltinCall(expression) : `${expression.callee}(host${expression.args.length === 0 ? "" : `, ${expression.args.map(emitExpression).join(", ")}`})`;
@@ -1824,7 +1827,13 @@ function emitStatements(statements: readonly IrStatement[], indent: string): str
       case "assignment": {
         const value = emitExpression(statement.value);
         if (statement.target.kind === "variable") {
-          lines.push(`${indent}${statement.target.name} = ${value};`);
+          if (statement.target.staticOwner !== undefined) {
+            lines.push(`${indent}${statement.target.staticOwner}.${statement.target.name} = ${value};`);
+          } else if (statement.target.slot === -1) {
+            lines.push(`${indent}this.${statement.target.name} = ${value};`);
+          } else {
+            lines.push(`${indent}${statement.target.name} = ${value};`);
+          }
         } else if (statement.target.kind === "member") {
           const object = emitExpression(statement.target.object);
           const objectKind = statement.target.object.type === "math" ? statement.target.object.container.mathKind : undefined;
@@ -1923,14 +1932,18 @@ function emitClass(declaration: IrClassDecl): string[] {
   const header = declaration.extendsName === undefined ? `class ${declaration.name} {` : `class ${declaration.name} extends ${declaration.extendsName} {`;
   const fields = declaration.fields.map((field) => {
     const type = emitType(field.type, field.container);
+    const modifier = field.static === true ? "static " : "";
     return field.initializer === undefined
-      ? `  ${field.name}: ${type};`
-      : `  ${field.name}: ${type} = ${emitExpression(field.initializer)};`;
+      ? `  ${modifier}${field.name}: ${type};`
+      : `  ${modifier}${field.name}: ${type} = ${emitExpression(field.initializer)};`;
   });
   const enums = declaration.enums.flatMap((item) => emitEnum(item, "  "));
-  const methods = declaration.methods.flatMap((method) =>
-    emitFunction(method, "", "  ", method.override === true ? "override" : ""),
-  );
+  const methods = declaration.methods.flatMap((method) => {
+    const modifiers = [method.static === true ? "static" : "", method.override === true ? "override" : ""].filter(
+      (item) => item !== "",
+    );
+    return emitFunction(method, "", "  ", modifiers.join(" "));
+  });
   return [header, ...enums, ...fields, ...methods, "}", ""];
 }
 

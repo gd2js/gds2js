@@ -1,0 +1,16 @@
+{
+  "id": "p48_static",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "static var",
+    "static func",
+    "static field access",
+    "static field assignment",
+    "instance field assignment",
+    "bare method call inside class",
+    "class-qualified static method call"
+  ]
+}

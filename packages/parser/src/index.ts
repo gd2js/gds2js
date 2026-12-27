@@ -233,6 +233,7 @@ export interface CstVarDecl {
   readonly name: string;
   readonly type: TypeAnnotation | undefined;
   readonly inferred: boolean;
+  readonly isStatic: boolean;
   readonly initializer: CstExpression | undefined;
   readonly span: SourceSpan;
 }
@@ -307,6 +308,7 @@ export interface CstFuncDecl {
   readonly name: string;
   readonly params: readonly CstParam[];
   readonly returnType: TypeAnnotation | undefined;
+  readonly isStatic: boolean;
   readonly body: readonly CstStatement[];
   readonly span: SourceSpan;
 }
@@ -837,7 +839,7 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
     return body;
   };
 
-  const parseVarDecl = (): CstStatement => {
+  const parseVarDecl = (isStatic = false): CstStatement => {
     const start = advance();
     const name = expectIdentifier(undefined);
     let type: TypeAnnotation | undefined;
@@ -860,7 +862,7 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
     }
     const end = initializer?.span.end ?? type?.span.end ?? name.span.end;
     expectEnd();
-    return { kind: "varDecl", name: name.text, type, inferred, initializer, span: { start: start.span.start, end } };
+    return { kind: "varDecl", name: name.text, type, inferred, isStatic, initializer, span: { start: start.span.start, end } };
   };
 
   const parseConstDecl = (): CstStatement => {
@@ -1091,7 +1093,7 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
     return { kind: "return", value, span: { start: token.span.start, end } };
   };
 
-  const parseFuncDecl = (): CstFuncDecl => {
+  const parseFuncDecl = (isStatic = false): CstFuncDecl => {
     const start = expectIdentifier("func");
     const name = expectIdentifier(undefined);
     const params = parseParamList();
@@ -1106,6 +1108,7 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
       name: name.text,
       params,
       returnType,
+      isStatic,
       body,
       span: { start: start.span.start, end: bodyEnd(body, name.span).end },
     };
@@ -1173,6 +1176,18 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
         case "enum":
           body.push(parseEnumDecl());
           break;
+        case "static": {
+          advance();
+          const next = peek();
+          if (next?.kind === "identifier" && next.text === "var") {
+            body.push(parseVarDecl(true));
+          } else if (next?.kind === "identifier" && next.text === "func") {
+            body.push(parseFuncDecl(true));
+          } else {
+            throw new UnsupportedError("static must be followed by var or func", next?.span);
+          }
+          break;
+        }
         default:
           throw new UnsupportedError(`unsupported class member '${token.text}'`, token.span);
       }
@@ -1267,7 +1282,17 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
       throw new UnsupportedError("unexpected indentation", peek()?.span);
     }
     parseAnnotations();
-    if (isIdentifier("class_name")) {
+    if (isIdentifier("static")) {
+      advance();
+      const next = peek();
+      if (next?.kind === "identifier" && next.text === "var") {
+        statements.push(parseVarDecl(true));
+      } else if (next?.kind === "identifier" && next.text === "func") {
+        functions.push(parseFuncDecl(true));
+      } else {
+        throw new UnsupportedError("static must be followed by var or func", next?.span);
+      }
+    } else if (isIdentifier("class_name")) {
       advance();
       className = expectIdentifier(undefined).text;
       expectEnd();
