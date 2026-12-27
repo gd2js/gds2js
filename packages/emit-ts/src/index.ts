@@ -358,7 +358,14 @@ function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call" }>): s
       if (argument === undefined) {
         throw new UnsupportedError("assert is missing its argument", expression.span);
       }
-      return `gdAssert(${emitExpression(argument)})`;
+      if (args.length === 1) {
+        return `gdAssert(${emitExpression(argument)})`;
+      }
+      const message = args[1];
+      if (message === undefined || args.length > 2) {
+        throw new UnsupportedError("assert expects a bool and an optional String message", expression.span);
+      }
+      return `(${emitExpression(argument)} || (() => { throw new Error(${emitExpression(message)}); })())`;
     }
     case "range": {
       if (args.length < 1 || args.length > 3 || !args.every((argument) => argument.type === "int")) {
@@ -2074,7 +2081,9 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
             }
             break;
           case "assert":
-            sets.runtimeValues.add("gdAssert");
+            if (expression.args.length === 1) {
+              sets.runtimeValues.add("gdAssert");
+            }
             break;
           case "range":
             sets.containerValues.add("gdRange");

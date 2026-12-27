@@ -270,6 +270,7 @@ export interface CstWhile {
 export interface CstFor {
   readonly kind: "for";
   readonly variable: string;
+  readonly variableType: TypeAnnotation | undefined;
   readonly iterable: CstExpression;
   readonly body: readonly CstStatement[];
   readonly span: SourceSpan;
@@ -918,12 +919,18 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
   const parseFor = (): CstStatement => {
     const start = expectIdentifier("for");
     const variable = expectIdentifier(undefined);
+    let variableType: TypeAnnotation | undefined;
+    if (isOperator(":")) {
+      advance();
+      variableType = parseTypeAnnotation();
+    }
     expectIdentifier("in");
     const iterable = parseExpression();
     const body = parseSuite();
     return {
       kind: "for",
       variable: variable.text,
+      variableType,
       iterable,
       body,
       span: { start: start.span.start, end: bodyEnd(body, iterable.span).end },

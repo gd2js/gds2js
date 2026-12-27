@@ -1,0 +1,12 @@
+{
+  "id": "p49_super",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "super() same-name parent call",
+    "super.method() parent method call",
+    "super in static methods"
+  ]
+}

@@ -1711,3 +1711,45 @@ describe("P48 static members compiler slices", () => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
   });
 });
+
+describe("P49 super calls compiler slices", () => {
+  it("compiles super() and super.method() in instance and static methods", () => {
+    const source = compileGd(
+      'class Animal:\n\tfunc speak() -> String:\n\t\treturn "a"\n\tstatic func kind() -> String:\n\t\treturn "a"\nclass Dog extends Animal:\n\tfunc speak() -> String:\n\t\treturn super() + "d"\n\tfunc parent_speak() -> String:\n\t\treturn super.speak()\n\tstatic func kind() -> String:\n\t\treturn super() + "d"\n\tstatic func parent_kind() -> String:\n\t\treturn super.kind()\n',
+    );
+    expect(source).toContain("super.speak(host)");
+    expect(source).toContain("super.kind(host)");
+  });
+
+  it.each([
+    ["super outside a class", "func f() -> void:\n\treturn super()\n"],
+    ["super without a base class", "class A:\n\tfunc f() -> void:\n\t\tsuper()\n"],
+    ["super without a base method", "class A:\n\tfunc f() -> void:\n\t\tpass\nclass B extends A:\n\tfunc g() -> void:\n\t\tsuper()\n"],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
+describe("P50 typed for and assert message compiler slices", () => {
+  it("compiles typed for loop variables", () => {
+    const source = compileGd(
+      'for i: int in range(3):\n\tprint(i)\nfor s: String in ["a", "b"]:\n\tprint(s)\nfor k: String in {"a": 1}:\n\tprint(k)\n',
+    );
+    expect(source).toContain("for (");
+    expect(source).toContain("gdArrayValues");
+  });
+
+  it("compiles assert with a message and keeps the failure message", () => {
+    const source = compileGd('assert(true, "boom")\n');
+    expect(source).toContain('throw new Error("boom")');
+  });
+
+  it.each([
+    ["typed for mismatch", 'for s: String in range(3):\n\tprint(s)\n'],
+    ["assert with non-bool", "assert(1)\n"],
+    ["assert with non-string message", "assert(true, 1)\n"],
+    ["assert with no args", "assert()\n"],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});

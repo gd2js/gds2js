@@ -875,6 +875,7 @@ class LowerContext {
   private nextSlotId = 0;
   private matchCounter = 0;
   private currentClass: string | undefined;
+  private currentMethod: string | undefined;
   private readonly expressionOverrides: Map<string, IrExpression>[] = [];
 
   private nextSlot(): number {
@@ -4057,6 +4058,32 @@ class LowerContext {
         } else {
           loweredArgs = expression.args.map((arg) => this.lowerExpression(arg));
         }
+        if (!builtin && name === "super") {
+          const className = this.currentClass;
+          const methodName = this.currentMethod;
+          if (className === undefined || methodName === undefined) {
+            throw new UnsupportedError("'super' is only valid inside a class method", expression.span);
+          }
+          const baseClass = this.classInfos.get(className)?.extendsName;
+          if (baseClass === undefined) {
+            throw new UnsupportedError(`class '${className}' has no base class for 'super'`, expression.span);
+          }
+          const baseMethod = this.lookupBaseMethod(className, methodName);
+          if (baseMethod === undefined) {
+            throw new UnsupportedError(`base class has no method '${methodName}' for 'super'`, expression.span);
+          }
+          const object = this.superReference(baseClass, expression.span);
+          const result = this.memberCallResult(object, methodName, loweredArgs, expression.span);
+          return {
+            kind: "memberCall",
+            object,
+            method: methodName,
+            args: loweredArgs,
+            type: result.type,
+            container: result.container,
+            span: expression.span,
+          };
+        }
         const signature = this.signatures.get(name);
         if (!builtin && signature === undefined) {
           const className = this.currentClass;
@@ -4156,6 +4183,27 @@ class LowerContext {
       }
       case "memberCall": {
         const args = expression.args.map((arg) => this.lowerExpression(arg));
+        if (expression.object.kind === "identifier" && expression.object.name === "super") {
+          const className = this.currentClass;
+          if (className === undefined) {
+            throw new UnsupportedError("'super' is only valid inside a class method", expression.span);
+          }
+          const baseClass = this.classInfos.get(className)?.extendsName;
+          if (baseClass === undefined) {
+            throw new UnsupportedError(`class '${className}' has no base class for 'super'`, expression.span);
+          }
+          const object = this.superReference(baseClass, expression.span);
+          const result = this.memberCallResult(object, expression.method, args, expression.span);
+          return {
+            kind: "memberCall",
+            object,
+            method: expression.method,
+            args,
+            type: result.type,
+            container: result.container,
+            span: expression.span,
+          };
+        }
         if (expression.object.kind === "identifier" && this.classInfos.has(expression.object.name) && expression.method === "new") {
           const className = expression.object.name;
           if (args.length !== 0) {
@@ -4999,6 +5047,14 @@ class LowerContext {
           } else {
             throw new UnsupportedError("for requires an int, Array or Dictionary", iterable.span);
           }
+          if (statement.variableType !== undefined) {
+            const annotated = this.resolveType(statement.variableType, statement.span);
+            if (annotated.type !== variableType) {
+              throw new UnsupportedError("for loop variable type does not match the iterable", statement.span);
+            }
+            variableType = annotated.type;
+            container = annotated.container;
+          }
           this.pushScope();
           const binding = this.bind(statement.variable, variableType, container, false, statement.span);
           const body = this.lowerStatements(statement.body, returnType, loopDepth + 1);
@@ -5304,6 +5360,17 @@ class LowerContext {
     };
   }
 
+  private superReference(className: string, span: SourceSpan): IrExpression {
+    return {
+      kind: "variableRef",
+      name: "super",
+      slot: -2,
+      type: "class",
+      container: { elementType: undefined, keyType: undefined, valueType: undefined, className },
+      span,
+    };
+  }
+
   private staticFieldOwner(className: string, field: string): string | undefined {
     const seen = new Set<string>();
     let current: string | undefined = className;
@@ -5436,14 +5503,17 @@ class LowerContext {
       this.bind(param.name, param.type, param.container, false, param.span);
     }
     const previousClass = this.currentClass;
+    const previousMethod = this.currentMethod;
     if (className !== undefined) {
       this.currentClass = className;
+      this.currentMethod = declaration.name;
     }
     let body: readonly IrStatement[];
     try {
       body = this.lowerStatements(declaration.body, { type: signature.returnType, container: signature.returnContainer }, 0);
     } finally {
       this.currentClass = previousClass;
+      this.currentMethod = previousMethod;
     }
     this.popScope();
     const isOverride = className !== undefined && this.lookupBaseMethod(className, declaration.name) !== undefined;

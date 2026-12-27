@@ -535,8 +535,14 @@ function checkExpression(expression: IrExpression, program: IrProgram): void {
         switch (expression.callee) {
           case "assert": {
             const argument = expression.args[0];
-            if (expression.args.length !== 1 || argument?.type !== "bool") {
-              throw new UnsupportedError("assert expects exactly one bool argument", expression.span);
+            const message = expression.args[1];
+            if (
+              expression.args.length < 1 ||
+              expression.args.length > 2 ||
+              argument?.type !== "bool" ||
+              (message !== undefined && message.type !== "string")
+            ) {
+              throw new UnsupportedError("assert expects a bool and an optional String message", expression.span);
             }
             break;
           }
