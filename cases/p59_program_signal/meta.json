@@ -1,0 +1,12 @@
+{
+  "id": "p59_program_signal",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "top-level signal without class_name",
+    "top-level function emitting a program signal",
+    "program signal connect/emit/disconnect"
+  ]
+}

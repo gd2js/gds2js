@@ -1903,7 +1903,6 @@ describe("P57 signal compiler slices", () => {
     ["signal emit wrong type", 'class A:\n\tsignal s(v: int)\n\tfunc f() -> void:\n\t\ts.emit("x")\n'],
     ["signal connect non-callable", "class A:\n\tsignal s\n\tfunc f() -> void:\n\t\ts.connect(1)\n"],
     ["untyped signal parameter", "class A:\n\tsignal s(v)\n"],
-    ["top-level signal without class_name", "signal s\n"],
   ])("rejects %s", (_name, source) => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
   });
@@ -1925,5 +1924,16 @@ describe("P58 abstract classes compiler slices", () => {
     ["abstract method with body", "@abstract\nclass A:\n\t@abstract func f() -> int:\n\t\treturn 1\n"],
   ])("rejects %s", (_name, source) => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
+describe("P59 program-level signals compiler slices", () => {
+  it("compiles top-level signals and exposes them to top-level functions and main", () => {
+    const source = compileGd(
+      'signal changed(value: int)\nfunc fire(v: int) -> void:\n\tchanged.emit(v)\nvar cb := func(v: int) -> void:\n\tprint(v)\nchanged.connect(cb)\nfire(5)\nprint(changed.is_connected(cb))\n',
+    );
+    expect(source).toContain("const changed: $GdSignal = new $GdSignal();");
+    expect(source).toContain("changed.emit((v as never))");
+    expect(source).toContain("changed.connect(cb as never)");
   });
 });

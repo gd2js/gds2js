@@ -379,6 +379,7 @@ export interface IrProgram {
   readonly classes: readonly IrClassDecl[];
   readonly enums: readonly IrEnumDecl[];
   readonly functions: readonly IrFunction[];
+  readonly signals: readonly IrSignalDecl[];
   readonly statements: readonly IrStatement[];
   readonly span: SourceSpan;
 }
@@ -6187,9 +6188,35 @@ class LowerContext {
     this.registerClasses(sources);
     const globalSources = sources.filter((source) => source.className === undefined);
     const globalFunctions = globalSources.flatMap((source) => source.functions);
+    const globalStatements = globalSources.flatMap((source) => source.statements);
     this.registerFunctions(globalFunctions);
+    const programSignals: IrSignalDecl[] = [];
+    for (const statement of globalStatements) {
+      if (statement.kind !== "signalDecl") continue;
+      const paramTypes = statement.params.map((param) => {
+        if (param.type === undefined) {
+          throw new UnsupportedError(`signal parameter '${param.name}' needs a type annotation`, param.span);
+        }
+        return this.resolveType(param.type, param.span).type;
+      });
+      if (this.scopes[0]?.has(statement.name) === true) {
+        throw new UnsupportedError(`duplicate declaration of '${statement.name}'`, statement.span);
+      }
+      this.bind(statement.name, "signal", {
+        elementType: undefined,
+        keyType: undefined,
+        valueType: undefined,
+        callableParams: paramTypes,
+        callableParamNames: statement.params.map((param) => param.name),
+      }, false, statement.span);
+      programSignals.push({ name: statement.name, span: statement.span });
+    }
     const functions = globalFunctions.map((declaration) => this.lowerFunction(declaration));
-    const statements = this.lowerStatements(globalSources.flatMap((source) => source.statements), undefined, 0);
+    const statements = this.lowerStatements(
+      globalStatements.filter((statement) => statement.kind !== "signalDecl"),
+      undefined,
+      0,
+    );
     const classes = this.buildClassDeclarations();
     const enums = [...this.enumValues.values()];
     const all = [...classes, ...enums, ...functions, ...statements];
@@ -6198,7 +6225,7 @@ class LowerContext {
       end: { line: 1, column: 1 },
     };
     const span = all.length === 0 ? fallback : { start: all[0]?.span.start ?? fallback.start, end: all[all.length - 1]?.span.end ?? fallback.end };
-    return { kind: "program", classes, enums, functions, statements, span };
+    return { kind: "program", classes, enums, functions, signals: programSignals, statements, span };
   }
 }
 

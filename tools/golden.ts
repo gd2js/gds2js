@@ -272,6 +272,7 @@ function readGodotSource(caseDir: string): string {
 function buildGodotWrapper(input: string): string {
   const lines = input.replace(/\r\n?/g, "\n").split("\n");
   const enumBlocks: string[] = [];
+  const signalBlocks: string[] = [];
   const classBlocks: string[] = [];
   const functionBlocks: string[] = [];
   const bodyLines: string[] = [];
@@ -301,6 +302,12 @@ function buildGodotWrapper(input: string): string {
     const line = lines[index] ?? "";
     if (/^@/.test(line)) {
       pendingAnnotations.push(line);
+      index += 1;
+      continue;
+    }
+    if (/^signal[ \t]/.test(line)) {
+      signalBlocks.push(...pendingAnnotations, line);
+      pendingAnnotations.length = 0;
       index += 1;
       continue;
     }
@@ -343,6 +350,7 @@ function buildGodotWrapper(input: string): string {
   return [
     "extends SceneTree",
     "",
+    ...signalBlocks,
     ...enumBlocks,
     ...classBlocks,
     ...functionBlocks,
