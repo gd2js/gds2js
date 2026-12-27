@@ -296,18 +296,27 @@ function buildGodotWrapper(input: string): string {
     return block;
   };
 
+  const pendingAnnotations: string[] = [];
   while (index < lines.length) {
     const line = lines[index] ?? "";
+    if (/^@/.test(line)) {
+      pendingAnnotations.push(line);
+      index += 1;
+      continue;
+    }
     if (/^class[ \t]/.test(line)) {
-      classBlocks.push(...takeBlock(), "");
+      classBlocks.push(...pendingAnnotations, ...takeBlock(), "");
+      pendingAnnotations.length = 0;
       continue;
     }
     if (/^func[ \t]/.test(line)) {
-      functionBlocks.push(...takeBlock(), "");
+      functionBlocks.push(...pendingAnnotations, ...takeBlock(), "");
+      pendingAnnotations.length = 0;
       continue;
     }
     if (/^enum[ \t]/.test(line)) {
-      const block: string[] = [line];
+      const block: string[] = [...pendingAnnotations, line];
+      pendingAnnotations.length = 0;
       index += 1;
       while (!block[block.length - 1]?.includes("}") && index < lines.length) {
         block.push(lines[index] ?? "");
@@ -316,8 +325,15 @@ function buildGodotWrapper(input: string): string {
       enumBlocks.push(...block, "");
       continue;
     }
+    if (pendingAnnotations.length > 0) {
+      bodyLines.push(...pendingAnnotations);
+      pendingAnnotations.length = 0;
+    }
     bodyLines.push(line);
     index += 1;
+  }
+  if (pendingAnnotations.length > 0) {
+    bodyLines.push(...pendingAnnotations);
   }
 
   while (bodyLines.length > 0 && (bodyLines[bodyLines.length - 1] ?? "").trim() === "") {

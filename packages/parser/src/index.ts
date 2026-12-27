@@ -326,6 +326,7 @@ export interface CstFuncDecl {
   readonly params: readonly CstParam[];
   readonly returnType: TypeAnnotation | undefined;
   readonly isStatic: boolean;
+  readonly isAbstract: boolean;
   readonly body: readonly CstStatement[];
   readonly span: SourceSpan;
 }
@@ -334,6 +335,7 @@ export interface CstClassDecl {
   readonly kind: "classDecl";
   readonly name: string;
   readonly extendsName: string | undefined;
+  readonly isAbstract: boolean;
   readonly members: readonly CstStatement[];
   readonly span: SourceSpan;
 }
@@ -498,15 +500,18 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
     return params;
   };
 
-  const parseAnnotations = (): void => {
+  const parseAnnotations = (): readonly string[] => {
+    const names: string[] = [];
     while (isOperator("@")) {
       advance();
-      expectIdentifier(undefined);
+      const name = expectIdentifier(undefined);
+      names.push(name.text);
       if (isOperator("(")) {
         parseArguments();
       }
       skipNewlines();
     }
+    return names;
   };
 
   const parsePostfix = (base: CstExpression): CstExpression => {
@@ -1193,7 +1198,7 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
     return { kind: "return", value, span: { start: token.span.start, end } };
   };
 
-  const parseFuncDecl = (isStatic = false): CstFuncDecl => {
+  const parseFuncDecl = (isStatic = false, isAbstract = false): CstFuncDecl => {
     const start = expectIdentifier("func");
     const name = expectIdentifier(undefined);
     const params = parseParamList();
@@ -1202,15 +1207,28 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
       advance();
       returnType = parseTypeAnnotation();
     }
-    const body = parseSuite();
+    let body: readonly CstStatement[];
+    let end: SourceSpan["end"];
+    if (isAbstract) {
+      if (isOperator(":")) {
+        throw new UnsupportedError("abstract methods cannot have a body", peek()?.span);
+      }
+      expectEnd();
+      body = [];
+      end = returnType?.span.end ?? name.span.end;
+    } else {
+      body = parseSuite();
+      end = bodyEnd(body, name.span).end;
+    }
     return {
       kind: "funcDecl",
       name: name.text,
       params,
       returnType,
       isStatic,
+      isAbstract,
       body,
-      span: { start: start.span.start, end: bodyEnd(body, name.span).end },
+      span: { start: start.span.start, end },
     };
   };
 
@@ -1267,7 +1285,8 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
     const body: CstStatement[] = [];
     skipNewlines();
     while (peek()?.kind !== "dedent" && peek()?.kind !== "eof") {
-      parseAnnotations();
+      const annotations = parseAnnotations();
+      const isAbstract = annotations.includes("abstract");
       const token = peek();
       if (token?.kind !== "identifier") {
         throw new UnsupportedError("unsupported class member", token?.span);
@@ -1280,10 +1299,10 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
           body.push(parseConstDecl());
           break;
         case "func":
-          body.push(parseFuncDecl());
+          body.push(parseFuncDecl(false, isAbstract));
           break;
         case "class":
-          body.push(parseClassDecl());
+          body.push(parseClassDecl(isAbstract));
           break;
         case "enum":
           body.push(parseEnumDecl());
@@ -1297,7 +1316,7 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
           if (next?.kind === "identifier" && next.text === "var") {
             body.push(parseVarDecl(true));
           } else if (next?.kind === "identifier" && next.text === "func") {
-            body.push(parseFuncDecl(true));
+            body.push(parseFuncDecl(true, isAbstract));
           } else {
             throw new UnsupportedError("static must be followed by var or func", next?.span);
           }
@@ -1319,7 +1338,7 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
     return body;
   };
 
-  const parseClassDecl = (): CstClassDecl => {
+  const parseClassDecl = (isAbstract = false): CstClassDecl => {
     const start = expectIdentifier("class");
     const name = expectIdentifier(undefined);
     let extendsName: string | undefined;
@@ -1332,6 +1351,7 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
       kind: "classDecl",
       name: name.text,
       extendsName,
+      isAbstract,
       members,
       span: { start: start.span.start, end: bodyEnd(members, name.span).end },
     };
@@ -1396,7 +1416,8 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
     if (peek()?.kind === "dedent" || peek()?.kind === "indent") {
       throw new UnsupportedError("unexpected indentation", peek()?.span);
     }
-    parseAnnotations();
+    const topAnnotations = parseAnnotations();
+    const topIsAbstract = topAnnotations.includes("abstract");
     if (isIdentifier("static")) {
       advance();
       const next = peek();
@@ -1416,12 +1437,15 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
       extendsName = expectIdentifier(undefined).text;
       expectEnd();
     } else if (isIdentifier("class")) {
-      classes.push(parseClassDecl());
+      classes.push(parseClassDecl(topIsAbstract));
     } else if (isIdentifier("enum")) {
       enums.push(parseEnumDecl());
     } else if (isIdentifier("signal")) {
       statements.push(parseSignalDecl());
     } else if (isIdentifier("func")) {
+      if (topIsAbstract) {
+        throw new UnsupportedError("abstract functions are only supported inside abstract classes", peek()?.span);
+      }
       functions.push(parseFuncDecl());
     } else {
       statements.push(parseStatement());

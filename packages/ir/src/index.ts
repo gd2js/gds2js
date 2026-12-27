@@ -329,6 +329,7 @@ export interface IrFunction {
   readonly body: readonly IrStatement[];
   readonly override?: boolean;
   readonly static?: boolean;
+  readonly abstract?: boolean;
   readonly span: SourceSpan;
 }
 
@@ -364,6 +365,7 @@ export interface IrSignalDecl {
 export interface IrClassDecl {
   readonly name: string;
   readonly extendsName: string | undefined;
+  readonly abstract?: boolean;
   readonly fields: readonly IrFieldDecl[];
   readonly methods: readonly IrFunction[];
   readonly enums: readonly IrEnumDecl[];
@@ -643,6 +645,7 @@ interface PatternBinding {
 interface ClassInfo {
   readonly name: string;
   readonly path: string;
+  readonly abstract: boolean;
   extendsName: string | undefined;
   readonly fieldTypes: Map<string, ResolvedType>;
   readonly staticFields: Set<string>;
@@ -4304,6 +4307,10 @@ class LowerContext {
             if (args.length !== 0) {
               throw new UnsupportedError(`${classRefName}.new takes no arguments`, expression.span);
             }
+            const classInfo = this.classInfos.get(classRefName);
+            if (classInfo?.abstract === true) {
+              throw new UnsupportedError(`cannot instantiate abstract class '${classInfo.path}'`, expression.span);
+            }
             return {
               kind: "call",
               callee: `${classRefName}.new`,
@@ -5617,6 +5624,7 @@ class LowerContext {
       extendsName: string | undefined,
       members: readonly CstStatement[],
       span: SourceSpan,
+      isAbstract: boolean,
       parentPath?: string,
     ): void => {
       const path = parentPath === undefined ? name : `${parentPath}.${name}`;
@@ -5644,6 +5652,7 @@ class LowerContext {
       this.classInfos.set(jsName, {
         name: jsName,
         path,
+        abstract: isAbstract,
         extendsName,
         fieldTypes: new Map(),
         staticFields: new Set(cstFields.filter((field) => field.isStatic).map((field) => field.name)),
@@ -5660,16 +5669,16 @@ class LowerContext {
       });
       for (const member of members) {
         if (member.kind === "classDecl") {
-          register(member.name, member.extendsName, member.members, member.span, path);
+          register(member.name, member.extendsName, member.members, member.span, member.isAbstract, path);
         }
       }
     };
     for (const source of sources) {
       if (source.className !== undefined) {
-        register(source.className, source.extendsName, [...source.statements, ...source.functions], source.span);
+        register(source.className, source.extendsName, [...source.statements, ...source.functions], source.span, false);
       }
       for (const declaration of source.classes) {
-        register(declaration.name, declaration.extendsName, declaration.members, declaration.span);
+        register(declaration.name, declaration.extendsName, declaration.members, declaration.span, declaration.isAbstract);
       }
       for (const declaration of source.enums) {
         this.enumValues.set(declaration.name, this.lowerEnum(declaration));
@@ -6093,6 +6102,7 @@ class LowerContext {
         return {
           name: info.name,
           extendsName: info.extendsName,
+          ...(info.abstract ? { abstract: true } : {}),
           fields,
           methods: [...info.methods.values()],
           enums: info.cstEnums.map((declaration) => this.lowerEnum(declaration)),
@@ -6114,6 +6124,25 @@ class LowerContext {
     const signature = signatureOverride ?? this.signatures.get(declaration.name);
     if (signature === undefined) {
       throw new UnsupportedError(`missing signature for '${declaration.name}'`, declaration.span);
+    }
+    if (declaration.isAbstract) {
+      if (className === undefined) {
+        throw new UnsupportedError("abstract functions are only supported inside abstract classes", declaration.span);
+      }
+      const info = this.classInfos.get(className);
+      if (info?.abstract !== true) {
+        throw new UnsupportedError(`class '${info?.path ?? className}' is not abstract but contains abstract methods`, declaration.span);
+      }
+      return {
+        kind: "function",
+        name: declaration.name,
+        params: signature.params,
+        returnType: signature.returnType,
+        returnContainer: signature.returnContainer,
+        body: [],
+        abstract: true,
+        span: declaration.span,
+      };
     }
     this.pushScope();
     if (className !== undefined) {

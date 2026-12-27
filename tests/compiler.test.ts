@@ -1908,3 +1908,22 @@ describe("P57 signal compiler slices", () => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
   });
 });
+
+describe("P58 abstract classes compiler slices", () => {
+  it("compiles abstract classes and abstract methods", () => {
+    const source = compileGd(
+      '@abstract\nclass Shape:\n\t@abstract func area() -> int\n\tfunc describe() -> String:\n\t\treturn "area=" + str(area())\nclass Square extends Shape:\n\tvar side: int = 3\n\tfunc area() -> int:\n\t\treturn side * side\nvar s := Square.new()\nprint(s.area(), s.describe())\n',
+    );
+    expect(source).toContain("abstract class Shape");
+    expect(source).toContain("abstract area(host: Host): number;");
+    expect(source).toContain("class Square extends Shape");
+  });
+
+  it.each([
+    ["abstract class instantiation", "@abstract\nclass A:\n\t@abstract func f() -> int\nvar a := A.new()\n"],
+    ["abstract method in concrete class", "class A:\n\t@abstract func f() -> int\n"],
+    ["abstract method with body", "@abstract\nclass A:\n\t@abstract func f() -> int:\n\t\treturn 1\n"],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});

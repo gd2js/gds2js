@@ -1,0 +1,13 @@
+{
+  "id": "p58_abstract",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "@abstract class",
+    "@abstract method",
+    "abstract method implementation",
+    "abstract class instantiation rejection"
+  ]
+}

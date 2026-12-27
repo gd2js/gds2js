@@ -2037,7 +2037,11 @@ function emitEnum(declaration: IrEnumDecl, indent = ""): string[] {
 }
 
 function emitClass(declaration: IrClassDecl): string[] {
-  const header = declaration.extendsName === undefined ? `class ${declaration.name} {` : `class ${declaration.name} extends ${declaration.extendsName} {`;
+  const classKeyword = declaration.abstract === true ? "abstract class" : "class";
+  const header =
+    declaration.extendsName === undefined
+      ? `${classKeyword} ${declaration.name} {`
+      : `${classKeyword} ${declaration.name} extends ${declaration.extendsName} {`;
   const fields = declaration.fields.map((field) => {
     const type = emitType(field.type, field.container);
     const modifier = field.constant === true ? "static readonly " : field.static === true ? "static " : "";
@@ -2060,6 +2064,21 @@ function emitClass(declaration: IrClassDecl): string[] {
   const enums = declaration.enums.flatMap((item) => emitEnum(item, "  "));
   const signals = declaration.signals.map((signal) => `  ${signal.name}: $GdSignal = new $GdSignal();`);
   const methods = declaration.methods.flatMap((method) => {
+    if (method.abstract === true) {
+      const modifiers = [
+        "abstract",
+        method.static === true ? "static" : "",
+        method.override === true ? "override" : "",
+      ].filter((item) => item !== "");
+      const params = [
+        "host: Host",
+        ...method.params.map((param) => {
+          const base = `${param.name}: ${emitType(param.type, param.container)}`;
+          return param.defaultValue === undefined ? base : `${base} = ${emitExpression(param.defaultValue)}`;
+        }),
+      ];
+      return [`  ${modifiers.join(" ")} ${method.name}(${params.join(", ")}): ${emitType(method.returnType, method.returnContainer)};`];
+    }
     const modifiers = [method.static === true ? "static" : "", method.override === true ? "override" : ""].filter(
       (item) => item !== "",
     );
