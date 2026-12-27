@@ -1,0 +1,12 @@
+{
+  "id": "p60_call_empty_containers",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "empty typed container argument to global function",
+    "empty typed container argument to instance method",
+    "empty typed container argument to static method"
+  ]
+}

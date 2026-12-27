@@ -1937,3 +1937,17 @@ describe("P59 program-level signals compiler slices", () => {
     expect(source).toContain("changed.connect(cb as never)");
   });
 });
+
+describe("P60 call argument empty container compiler slices", () => {
+  it("infers empty container types from function and method parameter types", () => {
+    const source = compileGd(
+      'func takes(xs: Array[int], d: Dictionary[String, int]) -> void:\n\tprint(xs, d)\ntakes([], {})\nclass C:\n\tfunc m(xs: Array[int]) -> void:\n\t\tprint(xs)\n\tstatic func s(xs: Array[int]) -> void:\n\t\tprint(xs)\nvar c := C.new()\nc.m([])\nC.s([])\n',
+    );
+    expect(source).toContain('new GdArray([], "int")');
+    expect(source).toContain('new GdDict([], "int")');
+  });
+
+  it("rejects empty containers that do not match parameter types", () => {
+    expect(() => compileGd("func f(xs: Array[int]) -> void:\n\tpass\nf({})\n")).toThrow(UnsupportedError);
+  });
+});

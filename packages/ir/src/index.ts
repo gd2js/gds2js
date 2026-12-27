@@ -4115,6 +4115,16 @@ class LowerContext {
         const packedKindForCtor = builtin ? PACKED_TYPE_NAMES[name] : undefined;
         const packedMathForCtor = packedKindForCtor === undefined ? undefined : packedMathKind(packedKindForCtor);
         const singleCstArg = expression.args.length === 1 ? expression.args[0] : undefined;
+        let expectedArgs: readonly { readonly type: IrType; readonly container: ContainerTypeInfo }[] | undefined;
+        if (!builtin) {
+          if (name === "super" && this.currentClass !== undefined && this.currentMethod !== undefined) {
+            expectedArgs = this.lookupBaseMethod(this.currentClass, this.currentMethod)?.params;
+          } else {
+            expectedArgs =
+              this.signatures.get(name)?.params ??
+              (this.currentClass === undefined ? undefined : this.lookupMethod(this.currentClass, name)?.params);
+          }
+        }
         let loweredArgs: IrExpression[];
         if (
           packedKindForCtor !== undefined &&
@@ -4153,7 +4163,10 @@ class LowerContext {
             ];
           }
         } else {
-          loweredArgs = expression.args.map((arg) => this.lowerExpression(arg));
+          loweredArgs = expression.args.map((arg, index) => {
+            const param = expectedArgs?.[index];
+            return this.lowerExpressionFor(arg, param === undefined ? undefined : { type: param.type, container: param.container });
+          });
         }
         if (!builtin && name === "super") {
           const className = this.currentClass;
@@ -4279,7 +4292,17 @@ class LowerContext {
         return { kind: "index", object, index, type: resolved.type, container: resolved.container, span: expression.span };
       }
       case "memberCall": {
-        const args = expression.args.map((arg) => this.lowerExpression(arg));
+        let loweredArgs: readonly IrExpression[] | undefined;
+        const getArgs = (
+          params?: readonly { readonly type: IrType; readonly container: ContainerTypeInfo }[],
+        ): readonly IrExpression[] => {
+          if (loweredArgs !== undefined) return loweredArgs;
+          loweredArgs = expression.args.map((arg, index) => {
+            const param = params?.[index];
+            return this.lowerExpressionFor(arg, param === undefined ? undefined : { type: param.type, container: param.container });
+          });
+          return loweredArgs;
+        };
         if (expression.object.kind === "identifier" && expression.object.name === "super") {
           const className = this.currentClass;
           if (className === undefined) {
@@ -4290,6 +4313,7 @@ class LowerContext {
             throw new UnsupportedError(`class '${className}' has no base class for 'super'`, expression.span);
           }
           const object = this.superReference(baseClass, expression.span);
+          const args = getArgs(this.lookupMethod(baseClass, expression.method)?.params);
           const result = this.memberCallResult(object, expression.method, args, expression.span);
           return {
             kind: "memberCall",
@@ -4305,6 +4329,7 @@ class LowerContext {
         const classRefName = classPath === undefined ? undefined : this.resolveClassPath(classPath);
         if (classRefName !== undefined) {
           if (expression.method === "new") {
+            const args = getArgs();
             if (args.length !== 0) {
               throw new UnsupportedError(`${classRefName}.new takes no arguments`, expression.span);
             }
@@ -4328,6 +4353,7 @@ class LowerContext {
               throw new UnsupportedError(`cannot call instance method '${expression.method}' on class '${classRefName}'`, expression.span);
             }
             const object = this.classReference(classRefName, expression.span);
+            const args = getArgs(resolved.params);
             const result = this.memberCallResult(object, expression.method, args, expression.span);
             return {
               kind: "memberCall",
@@ -4341,6 +4367,7 @@ class LowerContext {
           }
         }
         if (expression.object.kind === "identifier" && expression.object.name === "Color") {
+          const args = getArgs();
           const result = this.mathStaticResult(expression.method, args, expression.span);
           return {
             kind: "call",
@@ -4353,6 +4380,7 @@ class LowerContext {
           };
         }
         if (expression.object.kind === "identifier" && expression.object.name === "String") {
+          const args = getArgs();
           const staticMethod = expression.method;
           if (staticMethod === "chr") {
             if (args.length !== 1 || args[0]?.type !== "int") {
@@ -4403,6 +4431,7 @@ class LowerContext {
           };
         }
         if (expression.object.kind === "identifier" && expression.object.name === "Vector3") {
+          const args = getArgs();
           if (expression.method !== "octahedron_decode") {
             throw new UnsupportedError(`Vector3.${expression.method} is outside P27`, expression.span);
           }
@@ -4425,6 +4454,7 @@ class LowerContext {
           };
         }
         if (expression.object.kind === "identifier" && expression.object.name === "Vector2") {
+          const args = getArgs();
           if (expression.method !== "from_angle") {
             throw new UnsupportedError(`Vector2.${expression.method} is outside P26`, expression.span);
           }
@@ -4442,6 +4472,7 @@ class LowerContext {
           };
         }
         if (expression.object.kind === "identifier" && expression.object.name === "Quaternion") {
+          const args = getArgs();
           if (expression.method !== "from_euler") {
             throw new UnsupportedError(`Quaternion.${expression.method} is outside P25`, expression.span);
           }
@@ -4464,6 +4495,7 @@ class LowerContext {
           };
         }
         if (expression.object.kind === "identifier" && HOST_NAMESPACES.includes(expression.object.name)) {
+          const args = getArgs();
           const namespace = expression.object.name;
           const result = this.staticHostCallResult(namespace, expression.method, args, expression.span);
           return {
@@ -4477,12 +4509,15 @@ class LowerContext {
           };
         }
         let object = this.lowerExpression(expression.object);
+        let genericParams: readonly IrParam[] | undefined;
         if (object.type === "class" && object.container.className !== undefined) {
           const staticMethod = this.lookupMethod(object.container.className, expression.method);
+          genericParams = staticMethod?.params;
           if (staticMethod?.static === true) {
             object = this.classReference(object.container.className, expression.span);
           }
         }
+        const args = getArgs(genericParams);
         const result = this.memberCallResult(object, expression.method, args, expression.span);
         if (object.type === "callable") {
           const expected = object.container.callableParams ?? [];
