@@ -1,0 +1,15 @@
+{
+  "id": "p46_operator_ext",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "exponent operator",
+    "bitwise and/or/xor/not",
+    "shift operators",
+    "in operator",
+    "not in operator",
+    "compound bitwise/exponent assignment"
+  ]
+}

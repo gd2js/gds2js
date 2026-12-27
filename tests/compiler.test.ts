@@ -1625,3 +1625,33 @@ describe("P45 syntax surface compiler slices", () => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
   });
 });
+
+describe("P46 operator extension compiler slices", () => {
+  it("compiles exponent, shift, bitwise and membership operators", () => {
+    const source = compileGd(
+      'print(2 ** 3 ** 2, -2 ** 2, 2.0 ** 3, 1 << 2 + 1, 8 >> 1, 5 & 3, 5 | 2, 5 ^ 1, ~1)\nprint(1 in [1, 2], 3 not in [1, 2], "a" in "abc", "a" in {"a": 1})\n',
+    );
+    expect(source).toContain("gdIntFromFloat(Math.pow(");
+    expect(source).toContain("Math.pow(");
+    expect(source).toContain("BigInt(");
+    expect(source).toContain(".has(");
+    expect(source).toContain("gdStringContains(");
+  });
+
+  it("compiles compound bitwise and exponent assignments", () => {
+    const source = compileGd("var b := 5\nb &= 3\nb |= 8\nb ^= 1\nb <<= 2\nb >>= 1\nb **= 2\nprint(b)\n");
+    expect(source).toContain("BigInt(");
+    expect(source).toContain("gdIntFromFloat(Math.pow(");
+  });
+
+  it.each([
+    ["bitwise on String", 'print("a" & 1)\n'],
+    ["shift with float", "print(1 << 2.0)\n"],
+    ["exponent with String", 'print(2 ** "x")\n'],
+    ["membership in int", "print(1 in 2)\n"],
+    ["membership element mismatch", 'print("a" in [1])\n'],
+    ["membership String left on String container", "print(1 in \"abc\")\n"],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});

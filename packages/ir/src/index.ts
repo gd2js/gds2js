@@ -1052,6 +1052,12 @@ class LowerContext {
       }
       return { type: "bool", container: NO_CONTAINER };
     }
+    if (op === "~") {
+      if (operand.type !== "int") {
+        throw new UnsupportedError("'~' requires an int operand", span);
+      }
+      return { type: "int", container: NO_CONTAINER };
+    }
     if (operand.type === "math") {
       const kind = operand.container.mathKind;
       if (op !== "-" || kind === undefined || !supportsMathOperators(kind)) {
@@ -1081,11 +1087,57 @@ class LowerContext {
   }
 
   private inferBinary(op: string, left: IrExpression, right: IrExpression, span: SourceSpan): ResolvedType {
+    if (op === "in" || op === "not in") {
+      if (right.type === "array") {
+        const element = right.container.elementType;
+        if (element !== undefined && left.type !== element) {
+          throw new UnsupportedError(`'${op}' element type mismatch`, span);
+        }
+        return { type: "bool", container: NO_CONTAINER };
+      }
+      if (right.type === "dict") {
+        const key = right.container.keyType;
+        if (key !== undefined && left.type !== key) {
+          throw new UnsupportedError(`'${op}' key type mismatch`, span);
+        }
+        return { type: "bool", container: NO_CONTAINER };
+      }
+      if (right.type === "string") {
+        if (left.type !== "string") {
+          throw new UnsupportedError(`'${op}' requires a String left operand for String containers`, span);
+        }
+        return { type: "bool", container: NO_CONTAINER };
+      }
+      if (right.type === "packed") {
+        const kind = right.container.packedKind;
+        if (kind === undefined) {
+          throw new UnsupportedError("packed type is missing its kind", span);
+        }
+        const element = packedElementResolved(kind);
+        if (!sameType(left, element.type, element.container)) {
+          throw new UnsupportedError(`'${op}' element type mismatch`, span);
+        }
+        return { type: "bool", container: NO_CONTAINER };
+      }
+      throw new UnsupportedError(`'${op}' requires Array, Dictionary, String or packed array on the right`, span);
+    }
     if (left.type === "variant" || right.type === "variant") {
       if (op === "+") {
         return { type: "variant", container: NO_CONTAINER };
       }
       throw new UnsupportedError("only '+' is supported for Variant in P2", span);
+    }
+    if (op === "**") {
+      if (!isNumeric(left.type) || !isNumeric(right.type)) {
+        throw new UnsupportedError("'**' requires numeric operands", span);
+      }
+      return { type: left.type === "int" && right.type === "int" ? "int" : "float", container: NO_CONTAINER };
+    }
+    if (op === "&" || op === "|" || op === "^" || op === "<<" || op === ">>") {
+      if (left.type !== "int" || right.type !== "int") {
+        throw new UnsupportedError(`'${op}' requires int operands`, span);
+      }
+      return { type: "int", container: NO_CONTAINER };
     }
     const leftMath = left.type === "math" ? left.container.mathKind : undefined;
     const rightMath = right.type === "math" ? right.container.mathKind : undefined;

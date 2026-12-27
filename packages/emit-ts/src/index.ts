@@ -1727,6 +1727,9 @@ function emitExpression(expression: IrExpression): string {
       if (expression.op === "not") {
         return `(!${operand})`;
       }
+      if (expression.op === "~") {
+        return `gdIntFromFloat(Number(~BigInt(${operand})))`;
+      }
       if (expression.operand.type === "math") {
         if (expression.op === "-") {
           return `${operand}.negate()`;
@@ -1736,6 +1739,26 @@ function emitExpression(expression: IrExpression): string {
       return `(${expression.op}${operand})`;
     }
     case "binary": {
+      if (expression.op === "in" || expression.op === "not in") {
+        const left = emitExpression(expression.left);
+        const right = emitExpression(expression.right);
+        const membership =
+          expression.right.type === "string" ? `gdStringContains(${right}, ${left})` : `${right}.has(${left})`;
+        return expression.op === "in" ? membership : `(!${membership})`;
+      }
+      if (expression.op === "**") {
+        const left = emitExpression(expression.left);
+        const right = emitExpression(expression.right);
+        if (expression.left.type === "int" && expression.right.type === "int") {
+          return `gdIntFromFloat(Math.pow(${left}, ${right}))`;
+        }
+        return `Math.pow(${left}, ${right})`;
+      }
+      if (["&", "|", "^", "<<", ">>"].includes(expression.op)) {
+        const left = emitExpression(expression.left);
+        const right = emitExpression(expression.right);
+        return `gdIntFromFloat(Number(BigInt(${left}) ${expression.op} BigInt(${right})))`;
+      }
       if (expression.left.type === "math" || expression.right.type === "math") {
         return emitMathBinary(expression);
       }
@@ -2474,9 +2497,25 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
       collectExpressionHelpers(expression.value, sets);
       break;
     case "unary":
+      if (expression.op === "~") {
+        sets.runtimeValues.add("gdIntFromFloat");
+      }
       collectExpressionHelpers(expression.operand, sets);
       break;
     case "binary":
+      if ((expression.op === "in" || expression.op === "not in") && expression.right.type === "string") {
+        sets.runtimeValues.add("gdStringContains");
+      }
+      if (
+        (expression.op === "**" && expression.left.type === "int" && expression.right.type === "int") ||
+        expression.op === "&" ||
+        expression.op === "|" ||
+        expression.op === "^" ||
+        expression.op === "<<" ||
+        expression.op === ">>"
+      ) {
+        sets.runtimeValues.add("gdIntFromFloat");
+      }
       if (expression.type === "variant") {
         sets.containerValues.add("variantAdd");
         for (const operand of [expression.left, expression.right]) {

@@ -572,7 +572,7 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
 
   const parseUnary = (): CstExpression => {
     const token = peek();
-    if (token?.kind === "operator" && (token.text === "-" || token.text === "+")) {
+    if (token?.kind === "operator" && (token.text === "-" || token.text === "+" || token.text === "~")) {
       advance();
       const operand = parseUnary();
       return { kind: "unary", op: token.text, operand, span: { start: token.span.start, end: operand.span.end } };
@@ -580,11 +580,21 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
     return parsePrimary();
   };
 
-  const parseMultiplicative = (): CstExpression => {
+  const parsePower = (): CstExpression => {
     let left = parseUnary();
+    while (isOperator("**")) {
+      advance();
+      const right = parseUnary();
+      left = { kind: "binary", op: "**", left, right, span: { start: left.span.start, end: right.span.end } };
+    }
+    return left;
+  };
+
+  const parseMultiplicative = (): CstExpression => {
+    let left = parsePower();
     while (peek()?.kind === "operator" && ["*", "/", "%"].includes(peek()?.text ?? "")) {
       const op = advance();
-      const right = parseUnary();
+      const right = parsePower();
       left = { kind: "binary", op: op.text, left, right, span: { start: left.span.start, end: right.span.end } };
     }
     return left;
@@ -600,13 +610,59 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
     return left;
   };
 
-  const parseComparison = (): CstExpression => {
+  const parseShift = (): CstExpression => {
     let left = parseAdditive();
+    while (peek()?.kind === "operator" && (peek()?.text === "<<" || peek()?.text === ">>")) {
+      const op = advance();
+      const right = parseAdditive();
+      left = { kind: "binary", op: op.text, left, right, span: { start: left.span.start, end: right.span.end } };
+    }
+    return left;
+  };
+
+  const parseBitAnd = (): CstExpression => {
+    let left = parseShift();
+    while (isOperator("&")) {
+      advance();
+      const right = parseShift();
+      left = { kind: "binary", op: "&", left, right, span: { start: left.span.start, end: right.span.end } };
+    }
+    return left;
+  };
+
+  const parseBitXor = (): CstExpression => {
+    let left = parseBitAnd();
+    while (isOperator("^")) {
+      advance();
+      const right = parseBitAnd();
+      left = { kind: "binary", op: "^", left, right, span: { start: left.span.start, end: right.span.end } };
+    }
+    return left;
+  };
+
+  const parseBitOr = (): CstExpression => {
+    let left = parseBitXor();
+    while (isOperator("|")) {
+      advance();
+      const right = parseBitXor();
+      left = { kind: "binary", op: "|", left, right, span: { start: left.span.start, end: right.span.end } };
+    }
+    return left;
+  };
+
+  const parseComparison = (): CstExpression => {
+    let left = parseBitOr();
     for (;;) {
       const token = peek();
       const isComparison = token?.kind === "operator" && ["==", "!=", "<", "<=", ">", ">="].includes(token.text);
       const isTypeOperator = token?.kind === "identifier" && (token.text === "is" || token.text === "as");
-      if (!isComparison && !isTypeOperator) {
+      const isIn = token?.kind === "identifier" && token.text === "in";
+      const isNotIn =
+        token?.kind === "identifier" &&
+        token.text === "not" &&
+        peek(1)?.kind === "identifier" &&
+        peek(1)?.text === "in";
+      if (!isComparison && !isTypeOperator && !isIn && !isNotIn) {
         break;
       }
       const op = advance();
@@ -616,8 +672,17 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
         left = { kind: "binary", op: op.text, left, right: rightExpression, span: { start: left.span.start, end: rightExpression.span.end } };
         continue;
       }
-      const right = parseAdditive();
-      left = { kind: "binary", op: op.text, left, right, span: { start: left.span.start, end: right.span.end } };
+      if (isNotIn) {
+        advance();
+      }
+      const right = parseBitOr();
+      left = {
+        kind: "binary",
+        op: isNotIn ? "not in" : op.text,
+        left,
+        right,
+        span: { start: left.span.start, end: right.span.end },
+      };
     }
     return left;
   };
