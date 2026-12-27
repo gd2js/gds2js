@@ -1852,10 +1852,12 @@ function emitStatements(statements: readonly IrStatement[], indent: string): str
             lines.push(`${indent}${object}.${setter}(${value});`);
           } else {
             let stored = value;
-            if (statement.target.type === "float") {
-              stored = `gdFloat32(${value})`;
-            } else if (statement.target.type === "int") {
-              stored = `gdInt32(${value})`;
+            if (statement.target.object.type === "math") {
+              if (statement.target.type === "float") {
+                stored = `gdFloat32(${value})`;
+              } else if (statement.target.type === "int") {
+                stored = `gdInt32(${value})`;
+              }
             }
             lines.push(`${indent}${object}.${statement.target.member} = ${stored};`);
           }
@@ -1940,9 +1942,21 @@ function emitClass(declaration: IrClassDecl): string[] {
   const fields = declaration.fields.map((field) => {
     const type = emitType(field.type, field.container);
     const modifier = field.constant === true ? "static readonly " : field.static === true ? "static " : "";
-    return field.initializer === undefined
-      ? `  ${modifier}${field.name}: ${type};`
-      : `  ${modifier}${field.name}: ${type} = ${emitExpression(field.initializer)};`;
+    if (field.initializer !== undefined) {
+      return `  ${modifier}${field.name}: ${type} = ${emitExpression(field.initializer)};`;
+    }
+    const defaultValue =
+      field.type === "int" || field.type === "float"
+        ? "0"
+        : field.type === "bool"
+          ? "false"
+          : field.type === "string"
+            ? '""'
+            : undefined;
+    if (defaultValue === undefined) {
+      return `  ${modifier}${field.name}!: ${type};`;
+    }
+    return `  ${modifier}${field.name}: ${type} = ${defaultValue};`;
   });
   const enums = declaration.enums.flatMap((item) => emitEnum(item, "  "));
   const methods = declaration.methods.flatMap((method) => {

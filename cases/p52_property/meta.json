@@ -1,0 +1,16 @@
+{
+  "id": "p52_property",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "property getter",
+    "property setter",
+    "getter-only property",
+    "setter-only property",
+    "property access inside class",
+    "property access outside class",
+    "compound assignment through property"
+  ]
+}

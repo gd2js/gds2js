@@ -228,6 +228,12 @@ export interface CstAssignment {
   readonly span: SourceSpan;
 }
 
+export interface CstPropertySetter {
+  readonly param: string;
+  readonly body: readonly CstStatement[];
+  readonly span: SourceSpan;
+}
+
 export interface CstVarDecl {
   readonly kind: "varDecl";
   readonly name: string;
@@ -235,6 +241,8 @@ export interface CstVarDecl {
   readonly inferred: boolean;
   readonly isStatic: boolean;
   readonly initializer: CstExpression | undefined;
+  readonly getter: readonly CstStatement[] | undefined;
+  readonly setter: CstPropertySetter | undefined;
   readonly span: SourceSpan;
 }
 
@@ -861,9 +869,66 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
       advance();
       initializer = parseExpression();
     }
-    const end = initializer?.span.end ?? type?.span.end ?? name.span.end;
+    let getter: readonly CstStatement[] | undefined;
+    let setter: CstPropertySetter | undefined;
+    if (isOperator(":")) {
+      advance();
+      if (peek()?.kind !== "newline") {
+        throw new UnsupportedError("expected a newline after property ':'", peek()?.span);
+      }
+      advance();
+      if (peek()?.kind !== "indent") {
+        throw new UnsupportedError("expected an indented property block", peek()?.span);
+      }
+      advance();
+      skipNewlines();
+      while (peek()?.kind !== "dedent" && peek()?.kind !== "eof") {
+        const member = peek();
+        if (member?.kind === "identifier" && member.text === "get") {
+          advance();
+          if (isOperator("=")) {
+            throw new UnsupportedError("getter assignment form is not supported yet", member.span);
+          }
+          if (getter !== undefined) {
+            throw new UnsupportedError("duplicate getter", member.span);
+          }
+          getter = parseSuite();
+        } else if (member?.kind === "identifier" && member.text === "set") {
+          advance();
+          if (isOperator("=")) {
+            throw new UnsupportedError("setter assignment form is not supported yet", member.span);
+          }
+          expectOperator("(");
+          const param = expectIdentifier(undefined);
+          expectOperator(")");
+          if (setter !== undefined) {
+            throw new UnsupportedError("duplicate setter", member.span);
+          }
+          const body = parseSuite();
+          setter = {
+            param: param.text,
+            body,
+            span: { start: member.span.start, end: bodyEnd(body, param.span).end },
+          };
+        } else {
+          throw new UnsupportedError("expected 'get' or 'set' in property block", member?.span);
+        }
+        while (isOperator(";")) {
+          advance();
+          skipNewlines();
+        }
+        skipNewlines();
+      }
+      if (peek()?.kind !== "dedent") {
+        throw new UnsupportedError("expected a dedent to close the property block", peek()?.span);
+      }
+      advance();
+    }
+    const end =
+      setter?.span.end ??
+      (getter !== undefined ? bodyEnd(getter, name.span).end : initializer?.span.end ?? type?.span.end ?? name.span.end);
     expectEnd();
-    return { kind: "varDecl", name: name.text, type, inferred, isStatic, initializer, span: { start: start.span.start, end } };
+    return { kind: "varDecl", name: name.text, type, inferred, isStatic, initializer, getter, setter, span: { start: start.span.start, end } };
   };
 
   const parseConstDecl = (): CstStatement => {

@@ -496,7 +496,6 @@ describe("unsupported inputs", () => {
     ["Vector2 constructor with String", 'print(Vector2("a", 2.0))\n'],
     ["Vector2 constructor with one number", "print(Vector2(1.0))\n"],
     ["Vector2 indexing", "var v := Vector2(1.0, 2.0)\nprint(v[0])\n"],
-    ["class field member assignment", "class C:\n\tvar x: int = 1\nvar c = C.new()\nc.x = 2\n"],
     ["Vector2 for loop", "for x in Vector2(1.0, 2.0):\n\tprint(x)\n"],
     ["byte codec on PackedInt32Array", "var p := PackedInt32Array([1])\nprint(p.hex_encode())\n"],
     ["byte encode float value", "var b := PackedByteArray([1])\nb.encode_u16(0, 1.0)\n"],
@@ -1772,5 +1771,50 @@ describe("P51 class constants compiler slices", () => {
     ["assign to bare class const", "class A:\n\tconst K: int = 1\n\tfunc f() -> void:\n\t\tK = 2\n"],
   ])("rejects %s", (_name, source) => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
+describe("P52 property accessor compiler slices", () => {
+  it("compiles getter and setter accessors and routes property reads/writes", () => {
+    const source = compileGd(
+      'class A:\n\tvar x: int = 1:\n\t\tget:\n\t\t\treturn x + 10\n\t\tset(value):\n\t\t\tx = value\n\tfunc f() -> void:\n\t\tx = 5\n\t\tprint(x)\nvar a := A.new()\nprint(a.x)\na.x = 7\n',
+    );
+    expect(source).toContain("$get_x(host: Host)");
+    expect(source).toContain("$set_x(host: Host, value: number)");
+    expect(source).toContain("this.$get_x(host)");
+    expect(source).toContain("this.$set_x(host, 5)");
+    expect(source).toContain("a.$get_x(host)");
+    expect(source).toContain("a.$set_x(host, 7)");
+  });
+
+  it("compiles getter-only and setter-only properties", () => {
+    const source = compileGd(
+      'class A:\n\tvar x: int = 1:\n\t\tget:\n\t\t\treturn x + 10\n\tvar y: int = 1:\n\t\tset(value):\n\t\t\ty = value * 2\nvar a := A.new()\na.x = 5\na.y = 5\nprint(a.x, a.y)\n',
+    );
+    expect(source).toContain("$get_x(host: Host)");
+    expect(source).toContain("$set_y(host: Host, value: number)");
+  });
+
+  it("compiles compound assignment through a property setter", () => {
+    const source = compileGd(
+      'class C:\n\tvar _v: int = 0\n\tvar v: int:\n\t\tget:\n\t\t\treturn _v * 2\n\t\tset(value):\n\t\t\t_v = value + 1\n\tfunc bump() -> void:\n\t\tv += 1\n',
+    );
+    expect(source).toContain("this.$get_v(host)");
+    expect(source).toContain("this.$set_v(host,");
+  });
+
+  it.each([
+    ["local property accessor", "func f() -> void:\n\tvar x: int:\n\t\tget:\n\t\t\treturn 1\n"],
+    ["static property accessor", "class A:\n\tstatic var x: int:\n\t\tget:\n\t\t\treturn 1\n"],
+    ["getter assignment form", "class A:\n\tvar x: int:\n\t\tget = _get_x\n"],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
+describe("P52 instance field assignment", () => {
+  it("compiles class instance field assignment", () => {
+    const source = compileGd('class C:\n\tvar x: int = 1\nvar c := C.new()\nc.x = 2\nprint(c.x)\n');
+    expect(source).toContain("c.x = 2");
   });
 });

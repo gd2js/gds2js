@@ -616,6 +616,14 @@ interface Binding {
   readonly container: ContainerTypeInfo;
   readonly constant: boolean;
   readonly staticOwner?: string;
+  readonly propertyGetter?: string;
+  readonly propertySetter?: string;
+  readonly propertyOwner?: string;
+}
+
+interface PropertyAccessorInfo {
+  readonly getter?: string;
+  readonly setter?: string;
 }
 
 interface PatternBinding {
@@ -631,6 +639,7 @@ interface ClassInfo {
   readonly staticFields: Set<string>;
   readonly constFields: Set<string>;
   readonly constValues: Map<string, IrExpression>;
+  readonly propertyAccessors: Map<string, PropertyAccessorInfo>;
   readonly methods: Map<string, IrFunction>;
   readonly cstFields: readonly CstVarDecl[];
   readonly cstConsts: readonly CstConstDecl[];
@@ -905,6 +914,7 @@ class LowerContext {
     span: SourceSpan,
     slotOverride?: number,
     staticOwner?: string,
+    property?: PropertyAccessorInfo & { readonly owner: string },
   ): Binding {
     const scope = this.scopes[this.scopes.length - 1];
     if (scope === undefined) {
@@ -913,10 +923,20 @@ class LowerContext {
     if (scope.has(name)) {
       throw new UnsupportedError(`duplicate declaration of '${name}'`, span);
     }
-    const binding: Binding =
-      staticOwner === undefined
-        ? { slot: slotOverride ?? this.nextSlot(), type, container, constant }
-        : { slot: slotOverride ?? this.nextSlot(), type, container, constant, staticOwner };
+    const binding: Binding = {
+      slot: slotOverride ?? this.nextSlot(),
+      type,
+      container,
+      constant,
+      ...(staticOwner === undefined ? {} : { staticOwner }),
+      ...(property === undefined
+        ? {}
+        : {
+            ...(property.getter === undefined ? {} : { propertyGetter: property.getter }),
+            ...(property.setter === undefined ? {} : { propertySetter: property.setter }),
+            propertyOwner: property.owner,
+          }),
+    };
     scope.set(name, binding);
     return binding;
   }
@@ -4004,6 +4024,17 @@ class LowerContext {
           };
         }
         const binding = this.lookup(expression.name, expression.span);
+        if (binding.propertyGetter !== undefined && binding.propertyOwner !== undefined) {
+          return {
+            kind: "memberCall",
+            object: this.instanceReference(binding.propertyOwner, expression.span),
+            method: binding.propertyGetter,
+            args: [],
+            type: binding.type,
+            container: binding.container,
+            span: expression.span,
+          };
+        }
         return {
           kind: "variableRef",
           name: expression.name,
@@ -4586,9 +4617,31 @@ class LowerContext {
             throw new UnsupportedError(`class '${className}' has no field '${expression.member}'`, expression.span);
           }
           const owner = this.staticFieldOwner(className, expression.member);
+          if (owner !== undefined) {
+            return {
+              kind: "memberRef",
+              object: this.classReference(owner, expression.span),
+              member: expression.member,
+              type: resolved.type,
+              container: resolved.container,
+              span: expression.span,
+            };
+          }
+          const accessor = this.lookupPropertyAccessor(className, expression.member);
+          if (accessor?.getter !== undefined) {
+            return {
+              kind: "memberCall",
+              object,
+              method: accessor.getter,
+              args: [],
+              type: resolved.type,
+              container: resolved.container,
+              span: expression.span,
+            };
+          }
           return {
             kind: "memberRef",
-            object: owner === undefined ? object : this.classReference(owner, expression.span),
+            object,
             member: expression.member,
             type: resolved.type,
             container: resolved.container,
@@ -4838,11 +4891,81 @@ class LowerContext {
     }
   }
 
+  private propertyAssignmentStatement(
+    object: IrExpression,
+    fieldName: string,
+    getter: string | undefined,
+    setter: string,
+    propertyType: ResolvedType,
+    op: string,
+    valueExpression: CstExpression,
+    span: SourceSpan,
+  ): IrStatement {
+    const rawValue = this.lowerExpression(valueExpression);
+    let assigned: IrExpression;
+    if (op === "=") {
+      assigned = rawValue;
+    } else {
+      const compoundOps: Readonly<Record<string, string>> = {
+        "+=": "+",
+        "-=": "-",
+        "*=": "*",
+        "/=": "/",
+        "%=": "%",
+        "**=": "**",
+        "&=": "&",
+        "|=": "|",
+        "^=": "^",
+        "<<=": "<<",
+        ">>=": ">>",
+      };
+      const binaryOp = compoundOps[op];
+      if (binaryOp === undefined) {
+        throw new UnsupportedError(`unsupported compound assignment '${op}'`, span);
+      }
+      const read: IrExpression =
+        getter === undefined
+          ? {
+              kind: "memberRef",
+              object,
+              member: fieldName,
+              type: propertyType.type,
+              container: propertyType.container,
+              span,
+            }
+          : {
+              kind: "memberCall",
+              object,
+              method: getter,
+              args: [],
+              type: propertyType.type,
+              container: propertyType.container,
+              span,
+            };
+      const combined = this.inferBinary(binaryOp, read, rawValue, span);
+      assigned = { kind: "binary", op: binaryOp, left: read, right: rawValue, type: combined.type, container: combined.container, span };
+    }
+    const value = valueCopy(this.coerce(assigned, propertyType, span), span);
+    const call: IrExpression = {
+      kind: "memberCall",
+      object,
+      method: setter,
+      args: [value],
+      type: "void",
+      container: NO_CONTAINER,
+      span,
+    };
+    return { kind: "expressionStatement", expression: call, span };
+  }
+
   private lowerStatements(statements: readonly CstStatement[], returnType: ResolvedType | undefined, loopDepth: number): readonly IrStatement[] {
     const result: IrStatement[] = [];
     for (const statement of statements) {
       switch (statement.kind) {
         case "varDecl": {
+          if (statement.getter !== undefined || statement.setter !== undefined) {
+            throw new UnsupportedError("property accessors are only supported on class fields", statement.span);
+          }
           const initializer = statement.initializer === undefined ? undefined : this.lowerExpression(statement.initializer);
           let resolved: ResolvedType;
           if (statement.type !== undefined) {
@@ -4882,6 +5005,52 @@ class LowerContext {
           break;
         }
         case "assignment": {
+          if (statement.target.kind === "identifier") {
+            const binding = this.lookup(statement.target.name, statement.span);
+            if (binding.propertySetter !== undefined && binding.propertyOwner !== undefined) {
+              result.push(
+                this.propertyAssignmentStatement(
+                  this.instanceReference(binding.propertyOwner, statement.span),
+                  statement.target.name,
+                  binding.propertyGetter,
+                  binding.propertySetter,
+                  { type: binding.type, container: binding.container },
+                  statement.op,
+                  statement.value,
+                  statement.span,
+                ),
+              );
+              break;
+            }
+          } else if (
+            statement.target.kind === "memberRef" &&
+            !(statement.target.object.kind === "identifier" && this.classInfos.has(statement.target.object.name))
+          ) {
+            const object = this.lowerExpression(statement.target.object);
+            if (object.type === "class" && object.container.className !== undefined) {
+              const className = object.container.className;
+              const accessor = this.lookupPropertyAccessor(className, statement.target.member);
+              if (accessor?.setter !== undefined) {
+                const resolved = this.lookupFieldType(className, statement.target.member);
+                if (resolved === undefined) {
+                  throw new UnsupportedError(`class '${className}' has no field '${statement.target.member}'`, statement.span);
+                }
+                result.push(
+                  this.propertyAssignmentStatement(
+                    object,
+                    statement.target.member,
+                    accessor.getter,
+                    accessor.setter,
+                    resolved,
+                    statement.op,
+                    statement.value,
+                    statement.span,
+                  ),
+                );
+                break;
+              }
+            }
+          }
           let target: IrAssignmentTarget;
           let targetType: ResolvedType;
           if (
@@ -4922,15 +5091,22 @@ class LowerContext {
               if (this.isClassConst(className, statement.target.member)) {
                 throw new UnsupportedError(`cannot assign to const '${statement.target.member}'`, statement.span);
               }
-              const owner = this.staticFieldOwner(className, statement.target.member);
-              if (owner === undefined) {
-                throw new UnsupportedError("instance field assignment is not supported yet", statement.span);
-              }
               const resolved = this.lookupFieldType(className, statement.target.member);
               if (resolved === undefined) {
                 throw new UnsupportedError(`class '${className}' has no field '${statement.target.member}'`, statement.span);
               }
-              target = { kind: "variable", name: statement.target.member, slot: -1, staticOwner: owner };
+              const owner = this.staticFieldOwner(className, statement.target.member);
+              if (owner !== undefined) {
+                target = { kind: "variable", name: statement.target.member, slot: -1, staticOwner: owner };
+              } else {
+                target = {
+                  kind: "member",
+                  object,
+                  member: statement.target.member,
+                  type: resolved.type,
+                  container: resolved.container,
+                };
+              }
               targetType = resolved;
             } else {
               if (object.type !== "math") {
@@ -5305,6 +5481,7 @@ class LowerContext {
         staticFields: new Set(cstFields.filter((field) => field.isStatic).map((field) => field.name)),
         constFields: new Set(),
         constValues: new Map(),
+        propertyAccessors: new Map(),
         methods: new Map(),
         cstFields,
         cstConsts: members.filter((member): member is CstConstDecl => member.kind === "constDecl"),
@@ -5369,6 +5546,28 @@ class LowerContext {
           throw new UnsupportedError(`class field '${field.name}' needs a type or initializer`, field.span);
         }
         info.fieldTypes.set(field.name, resolved);
+      }
+      for (const field of info.cstFields) {
+        if (field.getter === undefined && field.setter === undefined) continue;
+        if (field.isStatic) {
+          throw new UnsupportedError("property accessors are not supported on static variables", field.span);
+        }
+        info.propertyAccessors.set(field.name, {
+          ...(field.getter === undefined ? {} : { getter: `$get_${field.name}` }),
+          ...(field.setter === undefined ? {} : { setter: `$set_${field.name}` }),
+        });
+      }
+      for (const field of info.cstFields) {
+        const accessor = info.propertyAccessors.get(field.name);
+        if (accessor === undefined) continue;
+        if (field.getter !== undefined) {
+          const method = this.lowerPropertyAccessor(info.name, field, "get", field.getter, undefined);
+          info.methods.set(method.name, method);
+        }
+        if (field.setter !== undefined) {
+          const method = this.lowerPropertyAccessor(info.name, field, "set", field.setter.body, field.setter.param);
+          info.methods.set(method.name, method);
+        }
       }
       for (const method of info.cstMethods) {
         const signature = this.buildSignature(method);
@@ -5438,6 +5637,81 @@ class LowerContext {
     return undefined;
   }
 
+  private lookupPropertyAccessor(className: string, field: string): PropertyAccessorInfo | undefined {
+    const seen = new Set<string>();
+    let current: string | undefined = className;
+    while (current !== undefined && !seen.has(current)) {
+      seen.add(current);
+      const info = this.classInfos.get(current);
+      if (info === undefined) return undefined;
+      const accessor = info.propertyAccessors.get(field);
+      if (accessor !== undefined) return accessor;
+      current = info.extendsName;
+    }
+    return undefined;
+  }
+
+  private lowerPropertyAccessor(
+    className: string,
+    field: CstVarDecl,
+    kind: "get" | "set",
+    body: readonly CstStatement[],
+    setterParam: string | undefined,
+  ): IrFunction {
+    const info = this.classInfos.get(className);
+    const resolved = info?.fieldTypes.get(field.name);
+    if (resolved === undefined) {
+      throw new UnsupportedError(`missing field type for property '${field.name}'`, field.span);
+    }
+    const methodName = kind === "get" ? `$get_${field.name}` : `$set_${field.name}`;
+    this.pushScope();
+    this.bindClassFields(className, field.span, false, field.name);
+    let params: readonly IrParam[] = [];
+    if (kind === "set") {
+      const paramName = setterParam ?? "value";
+      const scope = this.scopes[this.scopes.length - 1];
+      if (scope?.has(paramName) === true) {
+        scope.delete(paramName);
+      }
+      const binding = this.bind(paramName, resolved.type, resolved.container, false, field.span);
+      params = [
+        {
+          name: paramName,
+          slot: binding.slot,
+          type: resolved.type,
+          container: resolved.container,
+          defaultValue: undefined,
+          span: field.span,
+        },
+      ];
+    }
+    const previousClass = this.currentClass;
+    const previousMethod = this.currentMethod;
+    this.currentClass = className;
+    this.currentMethod = undefined;
+    let lowered: readonly IrStatement[];
+    try {
+      lowered = this.lowerStatements(
+        body,
+        kind === "get" ? resolved : { type: "void", container: NO_CONTAINER },
+        0,
+      );
+    } finally {
+      this.currentClass = previousClass;
+      this.currentMethod = previousMethod;
+    }
+    this.popScope();
+    return {
+      kind: "function",
+      name: methodName,
+      params,
+      returnType: kind === "get" ? resolved.type : "void",
+      returnContainer: kind === "get" ? resolved.container : NO_CONTAINER,
+      body: lowered,
+      span: field.span,
+    };
+  }
+
   private lookupFieldType(className: string, field: string): ResolvedType | undefined {
     const seen = new Set<string>();
     let current: string | undefined = className;
@@ -5482,7 +5756,7 @@ class LowerContext {
     return this.lookupMethod(info.extendsName, method);
   }
 
-  private bindClassFields(className: string, span: SourceSpan, staticOnly = false): void {
+  private bindClassFields(className: string, span: SourceSpan, staticOnly = false, directProperty?: string): void {
     const seen = new Set<string>();
     const chain: ClassInfo[] = [];
     let current: string | undefined = className;
@@ -5505,7 +5779,16 @@ class LowerContext {
         if (this.scopes[this.scopes.length - 1]?.has(name) === true) {
           continue;
         }
-        this.bind(name, resolved.type, resolved.container, isConst, span, -1, isStatic ? info.name : undefined);
+        if (isStatic) {
+          this.bind(name, resolved.type, resolved.container, isConst, span, -1, info.name);
+          continue;
+        }
+        const accessor = info.propertyAccessors.get(name);
+        if (accessor !== undefined && name !== directProperty) {
+          this.bind(name, resolved.type, resolved.container, false, span, -1, undefined, { ...accessor, owner: info.name });
+        } else {
+          this.bind(name, resolved.type, resolved.container, false, span, -1);
+        }
       }
     }
   }
