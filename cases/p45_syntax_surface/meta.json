@@ -1,0 +1,24 @@
+{
+  "id": "p45_syntax_surface",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "compound assignment",
+    "annotations",
+    "typed const",
+    "const inference",
+    "explicit enum values",
+    "inline suite",
+    "multi-line lambda",
+    "trailing comma",
+    "multi-line expression",
+    "line continuation",
+    "binary/hex/underscore/scientific literals",
+    "raw/triple strings",
+    "unicode escapes",
+    "logical aliases",
+    "breakpoint"
+  ]
+}

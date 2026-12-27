@@ -4522,14 +4522,15 @@ class LowerContext {
         }
         case "constDecl": {
           const raw = this.lowerExpression(statement.initializer);
-          const initializer = valueCopy(this.coerce(raw, { type: raw.type, container: raw.container }, statement.span), statement.span);
-          const binding = this.bind(statement.name, initializer.type, initializer.container, true, statement.span);
+          const resolved = statement.type === undefined ? { type: raw.type, container: raw.container } : this.resolveType(statement.type, statement.span);
+          const initializer = valueCopy(this.coerce(raw, resolved, statement.span), statement.span);
+          const binding = this.bind(statement.name, resolved.type, resolved.container, true, statement.span);
           result.push({
             kind: "constDecl",
             name: statement.name,
             slot: binding.slot,
-            type: initializer.type,
-            container: initializer.container,
+            type: resolved.type,
+            container: resolved.container,
             initializer,
             span: statement.span,
           });
@@ -4594,7 +4595,33 @@ class LowerContext {
             target = { kind: "index", object, index };
             targetType = this.indexResult(object, index, statement.span);
           }
-          const value = valueCopy(this.coerce(this.lowerExpression(statement.value), targetType, statement.span), statement.span);
+          const rawValue = this.lowerExpression(statement.value);
+          let assigned: IrExpression;
+          if (statement.op === "=") {
+            assigned = rawValue;
+          } else {
+            const compoundOps: Readonly<Record<string, string>> = {
+              "+=": "+",
+              "-=": "-",
+              "*=": "*",
+              "/=": "/",
+              "%=": "%",
+              "**=": "**",
+              "&=": "&",
+              "|=": "|",
+              "^=": "^",
+              "<<=": "<<",
+              ">>=": ">>",
+            };
+            const binaryOp = compoundOps[statement.op];
+            if (binaryOp === undefined) {
+              throw new UnsupportedError(`unsupported compound assignment '${statement.op}'`, statement.span);
+            }
+            const read = this.lowerExpression(statement.target);
+            const combined = this.inferBinary(binaryOp, read, rawValue, statement.span);
+            assigned = { kind: "binary", op: binaryOp, left: read, right: rawValue, type: combined.type, container: combined.container, span: statement.span };
+          }
+          const value = valueCopy(this.coerce(assigned, targetType, statement.span), statement.span);
           result.push({ kind: "assignment", target, value, span: statement.span });
           break;
         }
@@ -4698,10 +4725,93 @@ class LowerContext {
     return result;
   }
 
+  private evalEnumExpression(expression: CstExpression, values: ReadonlyMap<string, number>): number {
+    const ensureSafe = (value: number, span: SourceSpan): number => {
+      if (!Number.isSafeInteger(value)) {
+        throw new UnsupportedError("enum value is outside the safe integer range", span);
+      }
+      return value;
+    };
+    switch (expression.kind) {
+      case "intLiteral": {
+        const value = Number(expression.value);
+        return ensureSafe(value, expression.span);
+      }
+      case "unary": {
+        const operand = this.evalEnumExpression(expression.operand, values);
+        if (expression.op === "-") return ensureSafe(-operand, expression.span);
+        if (expression.op === "+") return operand;
+        throw new UnsupportedError(`unsupported unary operator '${expression.op}' in enum value`, expression.span);
+      }
+      case "binary": {
+        const left = this.evalEnumExpression(expression.left, values);
+        const right = this.evalEnumExpression(expression.right, values);
+        let result: number;
+        switch (expression.op) {
+          case "+":
+            result = left + right;
+            break;
+          case "-":
+            result = left - right;
+            break;
+          case "*":
+            result = left * right;
+            break;
+          case "/":
+            if (right === 0) throw new UnsupportedError("division by zero in enum value", expression.span);
+            result = Math.trunc(left / right);
+            break;
+          case "%":
+            if (right === 0) throw new UnsupportedError("division by zero in enum value", expression.span);
+            result = left % right;
+            break;
+          case "<<":
+            result = left << right;
+            break;
+          case ">>":
+            result = left >> right;
+            break;
+          case "&":
+            result = left & right;
+            break;
+          case "|":
+            result = left | right;
+            break;
+          case "^":
+            result = left ^ right;
+            break;
+          case "**":
+            result = left ** right;
+            break;
+          default:
+            throw new UnsupportedError(`unsupported operator '${expression.op}' in enum value`, expression.span);
+        }
+        return ensureSafe(result, expression.span);
+      }
+      case "identifier": {
+        const value = values.get(expression.name);
+        if (value === undefined) {
+          throw new UnsupportedError(`enum value references unknown member '${expression.name}'`, expression.span);
+        }
+        return value;
+      }
+      default:
+        throw new UnsupportedError("enum value must be an integer constant expression", expression.span);
+    }
+  }
+
   private lowerEnum(declaration: CstEnumDecl): IrEnumDecl {
+    const values = new Map<string, number>();
+    let nextValue = 0;
+    const entries = declaration.values.map((member) => {
+      const value = member.value === undefined ? nextValue : this.evalEnumExpression(member.value, values);
+      values.set(member.name, value);
+      nextValue = value + 1;
+      return { name: member.name, value };
+    });
     return {
       name: declaration.name,
-      values: declaration.values.map((name, index) => ({ name, value: index })),
+      values: entries,
       span: declaration.span,
     };
   }

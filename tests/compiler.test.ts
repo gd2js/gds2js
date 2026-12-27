@@ -90,8 +90,6 @@ describe("unsupported inputs", () => {
     ["randi_range with float", "print(randi_range(0.0, 1.0))\n"],
     ["randf_range with String", 'print(randf_range("x", 1.0))\n'],
     ["randomize with argument", "randomize(1)\n"],
-    ["compound assignment", "var x = 1\nx += 1\n"],
-    ["space indentation", 'if true:\n    print("x")\n'],
     ["untyped Array annotation", "var x: Array = []\n"],
     ["nested typed array", "var x: Array[Array[int]] = []\n"],
     ["dictionary key mismatch", 'var d: Dictionary[int, int] = {"a": 1}\n'],
@@ -1562,6 +1560,67 @@ describe("P12 JSON compiler slices", () => {
     ["parse_string with int", "print(JSON.parse_string(1))\n"],
     ["stringify with void", 'print(JSON.stringify(print("x")))\n'],
     ["stringify with int indent", 'var d: Dictionary[String, int] = {"a": 1}\nprint(JSON.stringify(d, 1))\n'],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
+describe("P45 syntax surface compiler slices", () => {
+  it("compiles space indentation", () => {
+    const source = compileGd('if true:\n    print("spaces")\n');
+    expect(source).toContain('gdPrint(host, ["spaces"])');
+  });
+
+  it("compiles compound assignment through the binary operator path", () => {
+    const source = compileGd("var x := 1\nx += 2\nx *= 3\nx %= 5\nprint(x)\n");
+    expect(source).toContain("gdIntAdd(x, 2)");
+    expect(source).toContain("gdIntMul(x, 3)");
+    expect(source).toContain("x % 5");
+  });
+
+  it("compiles inline suites, trailing commas and multi-line expressions", () => {
+    const source = compileGd(
+      'func add(a: int, b: int = 1,) -> int: return a + b\nif true: print(add(1,))\nelse: print("no")\nvar arr := [\n\t1,\n\t2,\n]\nprint(arr.size(),)\n',
+    );
+    expect(source).toContain("function add(");
+    expect(source).toContain("gdPrint(host, [");
+  });
+
+  it("compiles annotations, typed consts, explicit enum values and breakpoint", () => {
+    const source = compileGd(
+      '@warning_ignore("unused_variable")\n@export var exported := 1\nconst C: int = 3\nconst K := 2\nenum E { A = 10, B, C = 1 + 2 }\nbreakpoint\nprint(C, K, E.A, E.B, E.C, exported)\n',
+    );
+    expect(source).toContain("const C: number = 3;");
+    expect(source).toContain("const E = { A: 10, B: 11, C: 3 } as const;");
+  });
+
+  it("compiles modern literal forms and logical aliases", () => {
+    const source = compileGd(
+      'print(0b1010, 0xFF_FF, 1_000, 1e3, 1.5e-2, .5, 1.)\nprint(r"a\\nb", "|", """x\ny""", "|", "\\u0041", "|", "\\a\\b\\f\\v".length())\nprint(true && false, true || false, !false)\n',
+    );
+    expect(source).toContain("10");
+    expect(source).toContain("65535");
+    expect(source).toContain("1000");
+    expect(source).toContain("a\\\\nb");
+    expect(source).toContain('"A"');
+    expect(source).toContain("&&");
+    expect(source).toContain("||");
+  });
+
+  it("compiles multi-line lambdas and line continuations", () => {
+    const source = compileGd(
+      'var f := func(n: int) -> int:\n\tvar total := 0\n\tfor i in range(n):\n\t\ttotal += i\n\treturn total\nprint(f.call(4))\nprint(1 + \\\n\t2)\n',
+    );
+    expect(source).toContain("=> {");
+    expect(source).toContain("gdIntAdd(1, 2)");
+  });
+
+  it.each([
+    ["mixed indentation", "if true:\n\tprint(1)\n    print(2)\n"],
+    ["invalid binary literal", "print(0b102)\n"],
+    ["invalid numeric suffix", "print(123abc)\n"],
+    ["invalid unicode escape", 'print("\\u12")\n'],
+    ["unsupported escape", 'print("\\x41")\n'],
   ])("rejects %s", (_name, source) => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
   });

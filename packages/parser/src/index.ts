@@ -164,6 +164,7 @@ export interface CstExpressionStatement {
 export interface CstAssignment {
   readonly kind: "assignment";
   readonly target: CstAssignmentTarget;
+  readonly op: string;
   readonly value: CstExpression;
   readonly span: SourceSpan;
 }
@@ -180,6 +181,8 @@ export interface CstVarDecl {
 export interface CstConstDecl {
   readonly kind: "constDecl";
   readonly name: string;
+  readonly type: TypeAnnotation | undefined;
+  readonly inferred: boolean;
   readonly initializer: CstExpression;
   readonly span: SourceSpan;
 }
@@ -257,10 +260,16 @@ export interface CstClassDecl {
   readonly span: SourceSpan;
 }
 
+export interface CstEnumMember {
+  readonly name: string;
+  readonly value: CstExpression | undefined;
+  readonly span: SourceSpan;
+}
+
 export interface CstEnumDecl {
   readonly kind: "enumDecl";
   readonly name: string;
-  readonly values: readonly string[];
+  readonly values: readonly CstEnumMember[];
   readonly span: SourceSpan;
 }
 
@@ -321,6 +330,12 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
     if (token?.kind === "dedent" || token?.kind === "eof") {
       return;
     }
+    if (token?.kind === "operator" && token.text === ";") {
+      return;
+    }
+    if (index > 0 && tokens[index - 1]?.kind === "dedent") {
+      return;
+    }
     throw new UnsupportedError(`unexpected token '${token?.text ?? "<eof>"}' at end of statement`, token?.span);
   };
   const parseTypeAnnotation = (): TypeAnnotation => {
@@ -347,6 +362,9 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
         args.push(parseExpression());
         if (isOperator(",")) {
           advance();
+          if (isOperator(")")) {
+            break;
+          }
           continue;
         }
         break;
@@ -376,6 +394,9 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
         params.push({ name: paramName.text, type, defaultValue, span: { start: paramName.span.start, end } });
         if (isOperator(",")) {
           advance();
+          if (isOperator(")")) {
+            break;
+          }
           continue;
         }
         break;
@@ -383,6 +404,17 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
     }
     expectOperator(")");
     return params;
+  };
+
+  const parseAnnotations = (): void => {
+    while (isOperator("@")) {
+      advance();
+      expectIdentifier(undefined);
+      if (isOperator("(")) {
+        parseArguments();
+      }
+      skipNewlines();
+    }
   };
 
   const parsePostfix = (base: CstExpression): CstExpression => {
@@ -439,11 +471,11 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
     }
     if (token.kind === "intLiteral") {
       advance();
-      return parsePostfix({ kind: "intLiteral", value: token.text, span: token.span });
+      return parsePostfix({ kind: "intLiteral", value: token.value ?? token.text, span: token.span });
     }
     if (token.kind === "floatLiteral") {
       advance();
-      return parsePostfix({ kind: "floatLiteral", value: token.text, span: token.span });
+      return parsePostfix({ kind: "floatLiteral", value: token.value ?? token.text, span: token.span });
     }
     if (token.kind === "stringLiteral") {
       advance();
@@ -458,17 +490,22 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
         returnType = parseTypeAnnotation();
       }
       expectOperator(":");
-      const returnToken = expectIdentifier("return");
-      const value = parseExpression();
-      const body: CstStatement[] = [
-        { kind: "return", value, span: { start: returnToken.span.start, end: value.span.end } },
-      ];
+      let body: readonly CstStatement[];
+      if (peek()?.kind === "newline") {
+        advance();
+        body = parseIndentedBlock();
+      } else {
+        const returnToken = expectIdentifier("return");
+        const value = parseExpression();
+        body = [{ kind: "return", value, span: { start: returnToken.span.start, end: value.span.end } }];
+      }
+      const end = bodyEnd(body, token.span).end;
       return parsePostfix({
         kind: "lambda",
         params,
         returnType,
         body,
-        span: { start: start.span.start, end: value.span.end },
+        span: { start: start.span.start, end },
       });
     }
     if (token.kind === "identifier") {
@@ -497,6 +534,9 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
           items.push(parseExpression());
           if (isOperator(",")) {
             advance();
+            if (isOperator("]")) {
+              break;
+            }
             continue;
           }
           break;
@@ -516,6 +556,9 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
           entries.push({ key, value });
           if (isOperator(",")) {
             advance();
+            if (isOperator("}")) {
+              break;
+            }
             continue;
           }
           break;
@@ -580,7 +623,7 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
   };
 
   const parseNot = (): CstExpression => {
-    if (isIdentifier("not")) {
+    if (isIdentifier("not") || isOperator("!")) {
       const token = advance();
       const operand = parseNot();
       return { kind: "unary", op: "not", operand, span: { start: token.span.start, end: operand.span.end } };
@@ -590,7 +633,7 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
 
   const parseAnd = (): CstExpression => {
     let left = parseNot();
-    while (isIdentifier("and")) {
+    while (isIdentifier("and") || isOperator("&&")) {
       advance();
       const right = parseNot();
       left = { kind: "binary", op: "and", left, right, span: { start: left.span.start, end: right.span.end } };
@@ -600,7 +643,7 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
 
   const parseOr = (): CstExpression => {
     let left = parseAnd();
-    while (isIdentifier("or")) {
+    while (isIdentifier("or") || isOperator("||")) {
       advance();
       const right = parseAnd();
       left = { kind: "binary", op: "or", left, right, span: { start: left.span.start, end: right.span.end } };
@@ -626,12 +669,7 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
     return whenTrue;
   };
 
-  const parseBlock = (): readonly CstStatement[] => {
-    expectOperator(":");
-    if (peek()?.kind !== "newline") {
-      throw new UnsupportedError("expected a newline after ':'", peek()?.span);
-    }
-    advance();
+  const parseIndentedBlock = (): readonly CstStatement[] => {
     if (peek()?.kind !== "indent") {
       throw new UnsupportedError("expected an indented block", peek()?.span);
     }
@@ -640,12 +678,38 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
     skipNewlines();
     while (peek()?.kind !== "dedent" && peek()?.kind !== "eof") {
       body.push(parseStatement());
+      while (isOperator(";")) {
+        advance();
+        skipNewlines();
+      }
       skipNewlines();
     }
     if (peek()?.kind !== "dedent") {
       throw new UnsupportedError("expected a dedent to close the block", peek()?.span);
     }
     advance();
+    return body;
+  };
+
+  const parseSuite = (): readonly CstStatement[] => {
+    expectOperator(":");
+    if (peek()?.kind === "newline") {
+      advance();
+      return parseIndentedBlock();
+    }
+    const body: CstStatement[] = [];
+    for (;;) {
+      body.push(parseStatement());
+      if (isOperator(";")) {
+        advance();
+        const next = peek();
+        if (next?.kind === "newline" || next?.kind === "dedent" || next?.kind === "eof") {
+          break;
+        }
+        continue;
+      }
+      break;
+    }
     return body;
   };
 
@@ -678,30 +742,41 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
   const parseConstDecl = (): CstStatement => {
     const start = advance();
     const name = expectIdentifier(undefined);
-    expectOperator("=");
+    let type: TypeAnnotation | undefined;
+    let inferred = false;
+    if (isOperator(":=")) {
+      advance();
+      inferred = true;
+    } else if (isOperator(":")) {
+      advance();
+      type = parseTypeAnnotation();
+      expectOperator("=");
+    } else {
+      expectOperator("=");
+    }
     const initializer = parseExpression();
     const end = initializer.span.end;
     expectEnd();
-    return { kind: "constDecl", name: name.text, initializer, span: { start: start.span.start, end } };
+    return { kind: "constDecl", name: name.text, type, inferred, initializer, span: { start: start.span.start, end } };
   };
 
   const parseIf = (): CstStatement => {
     const start = expectIdentifier("if");
     const branches: CstIfBranch[] = [];
     let condition = parseExpression();
-    let body = parseBlock();
+    let body = parseSuite();
     branches.push({ condition, body, span: { start: start.span.start, end: bodyEnd(body, condition.span).end } });
     while (isIdentifier("elif")) {
       advance();
       condition = parseExpression();
-      body = parseBlock();
+      body = parseSuite();
       branches.push({ condition, body, span: { start: condition.span.start, end: bodyEnd(body, condition.span).end } });
     }
     let elseBody: readonly CstStatement[] | undefined;
     let end = bodyEnd(branches[branches.length - 1]?.body ?? [], condition.span).end;
     if (isIdentifier("else")) {
       advance();
-      elseBody = parseBlock();
+      elseBody = parseSuite();
       end = bodyEnd(elseBody, condition.span).end;
     }
     return { kind: "if", branches, elseBody, span: { start: start.span.start, end } };
@@ -710,7 +785,7 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
   const parseWhile = (): CstStatement => {
     const start = expectIdentifier("while");
     const condition = parseExpression();
-    const body = parseBlock();
+    const body = parseSuite();
     return { kind: "while", condition, body, span: { start: start.span.start, end: bodyEnd(body, condition.span).end } };
   };
 
@@ -719,7 +794,7 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
     const variable = expectIdentifier(undefined);
     expectIdentifier("in");
     const iterable = parseExpression();
-    const body = parseBlock();
+    const body = parseSuite();
     return {
       kind: "for",
       variable: variable.text,
@@ -739,6 +814,8 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
         return { kind: "continue", span: token.span };
       case "pass":
         return { kind: "pass", span: token.span };
+      case "breakpoint":
+        return { kind: "pass", span: token.span };
       default:
         throw new UnsupportedError(`unsupported statement '${token.text}'`, token.span);
     }
@@ -748,7 +825,7 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
     const token = advance();
     let value: CstExpression | undefined;
     const next = peek();
-    if (next?.kind !== "newline" && next?.kind !== "dedent" && next?.kind !== "eof") {
+    if (next?.kind !== "newline" && next?.kind !== "dedent" && next?.kind !== "eof" && !(next?.kind === "operator" && next.text === ";")) {
       value = parseExpression();
     }
     const end = value?.span.end ?? token.span.end;
@@ -759,44 +836,20 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
   const parseFuncDecl = (): CstFuncDecl => {
     const start = expectIdentifier("func");
     const name = expectIdentifier(undefined);
-    expectOperator("(");
-    const params: CstParam[] = [];
-    if (!isOperator(")")) {
-      for (;;) {
-        const paramName = expectIdentifier(undefined);
-        let type: TypeAnnotation | undefined;
-        let defaultValue: CstExpression | undefined;
-        if (isOperator(":")) {
-          advance();
-          type = parseTypeAnnotation();
-        }
-        if (isOperator("=")) {
-          advance();
-          defaultValue = parseExpression();
-        }
-        const end = defaultValue?.span.end ?? type?.span.end ?? paramName.span.end;
-        params.push({ name: paramName.text, type, defaultValue, span: { start: paramName.span.start, end } });
-        if (isOperator(",")) {
-          advance();
-          continue;
-        }
-        break;
-      }
-    }
-    const closing = expectOperator(")");
+    const params = parseParamList();
     let returnType: TypeAnnotation | undefined;
     if (isOperator("->")) {
       advance();
       returnType = parseTypeAnnotation();
     }
-    const body = parseBlock();
+    const body = parseSuite();
     return {
       kind: "funcDecl",
       name: name.text,
       params,
       returnType,
       body,
-      span: { start: start.span.start, end: bodyEnd(body, closing.span).end },
+      span: { start: start.span.start, end: bodyEnd(body, name.span).end },
     };
   };
 
@@ -804,11 +857,21 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
     const start = expectIdentifier("enum");
     const name = expectIdentifier(undefined);
     expectOperator("{");
-    const values: string[] = [];
+    const values: CstEnumMember[] = [];
     while (!isOperator("}")) {
-      values.push(expectIdentifier(undefined).text);
+      const memberName = expectIdentifier(undefined);
+      let value: CstExpression | undefined;
+      if (isOperator("=")) {
+        advance();
+        value = parseExpression();
+      }
+      const end = value?.span.end ?? memberName.span.end;
+      values.push({ name: memberName.text, value, span: { start: memberName.span.start, end } });
       if (isOperator(",")) {
         advance();
+        if (isOperator("}")) {
+          break;
+        }
         continue;
       }
       break;
@@ -831,6 +894,7 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
     const body: CstStatement[] = [];
     skipNewlines();
     while (peek()?.kind !== "dedent" && peek()?.kind !== "eof") {
+      parseAnnotations();
       const token = peek();
       if (token?.kind !== "identifier") {
         throw new UnsupportedError("unsupported class member", token?.span);
@@ -853,6 +917,10 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
           break;
         default:
           throw new UnsupportedError(`unsupported class member '${token.text}'`, token.span);
+      }
+      while (isOperator(";")) {
+        advance();
+        skipNewlines();
       }
       skipNewlines();
     }
@@ -882,6 +950,7 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
   };
 
   const parseStatement = (): CstStatement => {
+    parseAnnotations();
     const token = peek();
     if (token === undefined) {
       throw new UnsupportedError("expected a statement");
@@ -901,6 +970,7 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
         case "break":
         case "continue":
         case "pass":
+        case "breakpoint":
           return parseSimpleKeywordStatement();
         case "return":
           return parseReturn();
@@ -910,7 +980,8 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
     }
     const expression = parseExpression();
     const next = peek();
-    if (next?.kind === "operator" && next.text === "=") {
+    const assignmentOperators = ["=", "+=", "-=", "*=", "/=", "%=", "**=", "&=", "|=", "^=", "<<=", ">>="];
+    if (next?.kind === "operator" && assignmentOperators.includes(next.text)) {
       if (expression.kind !== "identifier" && expression.kind !== "index" && expression.kind !== "memberRef") {
         throw new UnsupportedError("assignment target must be an identifier, index or member reference", expression.span);
       }
@@ -918,10 +989,7 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
       const value = parseExpression();
       const end = value.span.end;
       expectEnd();
-      return { kind: "assignment", target: expression, value, span: { start: expression.span.start, end } };
-    }
-    if (next?.kind === "operator" && ["+=", "-=", "*=", "/="].includes(next.text)) {
-      throw new UnsupportedError("compound assignment is outside P1", next.span);
+      return { kind: "assignment", target: expression, op: next.text, value, span: { start: expression.span.start, end } };
     }
     expectEnd();
     return { kind: "expressionStatement", expression, span: expression.span };
@@ -938,6 +1006,7 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
     if (peek()?.kind === "dedent" || peek()?.kind === "indent") {
       throw new UnsupportedError("unexpected indentation", peek()?.span);
     }
+    parseAnnotations();
     if (isIdentifier("class_name")) {
       advance();
       className = expectIdentifier(undefined).text;
@@ -954,6 +1023,10 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
       functions.push(parseFuncDecl());
     } else {
       statements.push(parseStatement());
+    }
+    while (isOperator(";")) {
+      advance();
+      skipNewlines();
     }
     skipNewlines();
   }
