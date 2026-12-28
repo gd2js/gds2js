@@ -5743,7 +5743,13 @@ class LowerContext {
     };
     for (const source of sources) {
       if (source.className !== undefined) {
-        register(source.className, source.extendsName, [...source.statements, ...source.functions], source.span, false);
+        register(
+          source.className,
+          source.extendsName,
+          [...source.statements, ...source.functions],
+          source.span,
+          source.isAbstract,
+        );
       }
       for (const declaration of source.classes) {
         register(declaration.name, declaration.extendsName, declaration.members, declaration.span, declaration.isAbstract);

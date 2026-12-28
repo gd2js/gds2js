@@ -1,0 +1,13 @@
+{
+  "id": "p62_abstract_script",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "@abstract class_name script",
+    "@abstract top-level method",
+    "class_name with same-line extends",
+    "abstract script instantiation rejection"
+  ]
+}

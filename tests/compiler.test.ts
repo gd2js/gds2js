@@ -1972,3 +1972,20 @@ describe("P61 StringName and NodePath compiler slices", () => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
   });
 });
+
+describe("P62 abstract script classes compiler slices", () => {
+  const base =
+    '@abstract\nclass_name AbstractThing\n@abstract func value() -> int\nfunc label() -> String:\n\treturn "v=" + str(value())\n';
+  const concrete = 'class_name ConcreteThing extends AbstractThing\nfunc value() -> int:\n\treturn 7\n';
+
+  it("compiles @abstract class_name scripts and same-line extends", () => {
+    const source = compileGd('var c := ConcreteThing.new()\nprint(c.value(), c.label())\n', [base, concrete]);
+    expect(source).toContain("abstract class AbstractThing");
+    expect(source).toContain("abstract value(host: Host): number;");
+    expect(source).toContain("class ConcreteThing extends AbstractThing");
+  });
+
+  it("rejects instantiating an abstract script class", () => {
+    expect(() => compileGd("var a := AbstractThing.new()\n", [base])).toThrow(UnsupportedError);
+  });
+});

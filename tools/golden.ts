@@ -233,12 +233,20 @@ function transformClassFile(source: string): string {
   const lines = source.replace(/\r\n?/g, "\n").split("\n");
   let className: string | undefined;
   let extendsName: string | undefined;
+  let isAbstract = false;
   const body: string[] = [];
   for (const line of lines) {
-    const classMatch = /^class_name\s+([A-Za-z_][A-Za-z0-9_]*)/.exec(line);
+    if (line.trim() === "@abstract" && className === undefined && extendsName === undefined) {
+      isAbstract = true;
+      continue;
+    }
+    const classMatch = /^class_name\s+([A-Za-z_][A-Za-z0-9_]*)(?:\s+extends\s+([A-Za-z_][A-Za-z0-9_]*))?/.exec(line);
     const extendsMatch = /^extends\s+([A-Za-z_][A-Za-z0-9_]*)/.exec(line);
     if (classMatch !== null) {
       className = classMatch[1];
+      if (classMatch[2] !== undefined) {
+        extendsName = classMatch[2];
+      }
       continue;
     }
     if (extendsMatch !== null) {
@@ -250,7 +258,8 @@ function transformClassFile(source: string): string {
   if (className === undefined) {
     throw new Error("dependency file is missing class_name");
   }
-  const header = extendsName === undefined ? `class ${className}:` : `class ${className} extends ${extendsName}:`;
+  const classHeader = extendsName === undefined ? `class ${className}:` : `class ${className} extends ${extendsName}:`;
+  const header = isAbstract ? `@abstract\n${classHeader}` : classHeader;
   const indented = body.map((line) => (line === "" ? "" : `\t${line}`));
   return [header, ...indented].join("\n");
 }
