@@ -1,4 +1,4 @@
-import { UnsupportedError } from "@gd2js/common";
+import { UnsupportedError, type SourceSpan } from "@gd2js/common";
 import type {
   ContainerTypeInfo,
   IrClassDecl,
@@ -1808,6 +1808,202 @@ function godotTypeCode(type: IrType, container: ContainerTypeInfo): number | und
   }
 }
 
+interface FormatFlags {
+  readonly left: boolean;
+  readonly zero: boolean;
+  readonly plus: boolean;
+  readonly space: boolean;
+}
+
+type FormatSegment =
+  | { readonly kind: "literal"; readonly text: string }
+  | {
+      readonly kind: "spec";
+      readonly flags: FormatFlags;
+      readonly width?: number;
+      readonly precision?: number;
+      readonly conversion: string;
+    };
+
+function parseStringFormat(format: string, span: SourceSpan): readonly FormatSegment[] {
+  const segments: FormatSegment[] = [];
+  let literal = "";
+  let index = 0;
+  while (index < format.length) {
+    const char = format[index] ?? "";
+    if (char !== "%") {
+      literal += char;
+      index += 1;
+      continue;
+    }
+    if (format[index + 1] === "%") {
+      literal += "%";
+      index += 2;
+      continue;
+    }
+    if (literal !== "") {
+      segments.push({ kind: "literal", text: literal });
+      literal = "";
+    }
+    index += 1;
+    let left = false;
+    let zero = false;
+    let plus = false;
+    let space = false;
+    for (;;) {
+      const flag = format[index];
+      if (flag === "-") left = true;
+      else if (flag === "0") zero = true;
+      else if (flag === "+") plus = true;
+      else if (flag === " ") space = true;
+      else break;
+      index += 1;
+    }
+    let widthText = "";
+    while (/[0-9]/.test(format[index] ?? "")) {
+      widthText += format[index];
+      index += 1;
+    }
+    const width = widthText === "" ? undefined : Number(widthText);
+    let precision: number | undefined;
+    if (format[index] === ".") {
+      index += 1;
+      let precisionText = "";
+      while (/[0-9]/.test(format[index] ?? "")) {
+        precisionText += format[index];
+        index += 1;
+      }
+      if (precisionText === "") {
+        throw new UnsupportedError("invalid format precision", span);
+      }
+      precision = Number(precisionText);
+    }
+    const conversion = format[index];
+    if (conversion === undefined) {
+      throw new UnsupportedError("unterminated format specifier", span);
+    }
+    if (!["s", "d", "f", "x", "X", "o", "c"].includes(conversion)) {
+      throw new UnsupportedError(`unsupported format specifier '%${conversion}'`, span);
+    }
+    index += 1;
+    segments.push({
+      kind: "spec",
+      flags: { left, zero, plus, space },
+      ...(width === undefined ? {} : { width }),
+      ...(precision === undefined ? {} : { precision }),
+      conversion,
+    });
+  }
+  if (literal !== "") {
+    segments.push({ kind: "literal", text: literal });
+  }
+  return segments;
+}
+
+function formatArgumentExpressions(right: IrExpression, count: number, span: SourceSpan): readonly IrExpression[] {
+  if (right.type === "array") {
+    if (right.kind === "arrayLiteral") {
+      if (right.items.length !== count) {
+        throw new UnsupportedError(`format string expects ${String(count)} argument(s), got ${String(right.items.length)}`, span);
+      }
+      return right.items;
+    }
+    const elementType = right.container.elementType ?? "null";
+    const args: IrExpression[] = [];
+    for (let index = 0; index < count; index += 1) {
+      args.push({
+        kind: "index",
+        object: right,
+        index: { kind: "intLiteral", value: index, type: "int", container: EMPTY_CONTAINER, span },
+        type: elementType,
+        container: EMPTY_CONTAINER,
+        span,
+      });
+    }
+    return args;
+  }
+  if (count === 0) {
+    throw new UnsupportedError("format string has no conversions for a scalar argument", span);
+  }
+  if (count !== 1) {
+    throw new UnsupportedError(`format string expects ${String(count)} arguments; pass an Array`, span);
+  }
+  return [right];
+}
+
+function emitStringFormat(expression: Extract<IrExpression, { kind: "binary" }>, span: SourceSpan): string {
+  if (expression.left.kind !== "stringLiteral") {
+    throw new UnsupportedError("String % formatting requires a literal format string", span);
+  }
+  const segments = parseStringFormat(expression.left.value, span);
+  const specCount = segments.filter((segment) => segment.kind === "spec").length;
+  const args = formatArgumentExpressions(expression.right, specCount, span);
+  let argIndex = 0;
+  const parts: string[] = [];
+  for (const segment of segments) {
+    if (segment.kind === "literal") {
+      if (segment.text !== "") {
+        parts.push(JSON.stringify(segment.text));
+      }
+      continue;
+    }
+    const arg = args[argIndex];
+    argIndex += 1;
+    if (arg === undefined) {
+      throw new UnsupportedError("format string is missing an argument", span);
+    }
+    const emitted = emitExpression(arg);
+    const sign = segment.flags.plus ? '"+"' : segment.flags.space ? '" "' : '""';
+    let base: string;
+    switch (segment.conversion) {
+      case "s":
+        base = emitValueArgument(arg);
+        if (segment.precision !== undefined) {
+          base = `(${base}).slice(0, ${String(segment.precision)})`;
+        }
+        break;
+      case "d":
+        if (arg.type !== "int" && arg.type !== "float") {
+          throw new UnsupportedError("'%d' expects a numeric argument", span);
+        }
+        base = `$fmtInt(${emitted}, ${sign})`;
+        break;
+      case "f":
+        if (arg.type !== "int" && arg.type !== "float") {
+          throw new UnsupportedError("'%f' expects a numeric argument", span);
+        }
+        base = `$fmtFloat(${emitted}, ${String(segment.precision ?? 6)}, ${sign})`;
+        break;
+      case "x":
+      case "X":
+      case "o": {
+        if (arg.type !== "int" && arg.type !== "float") {
+          throw new UnsupportedError(`'%${segment.conversion}' expects a numeric argument`, span);
+        }
+        const radix = segment.conversion === "o" ? 8 : 16;
+        const upper = segment.conversion === "X" ? "true" : "false";
+        base = `$fmtRadix(${emitted}, ${String(radix)}, ${upper}, ${sign})`;
+        break;
+      }
+      case "c":
+        if (arg.type !== "int") {
+          throw new UnsupportedError("'%c' expects an int argument", span);
+        }
+        base = `$fmtChar(${emitted})`;
+        break;
+      default:
+        throw new UnsupportedError(`unsupported format specifier '%${segment.conversion}'`, span);
+    }
+    if (segment.width !== undefined) {
+      const zero = segment.conversion !== "s" && segment.flags.zero && !segment.flags.left ? "true" : "false";
+      const leftAlign = segment.flags.left ? "true" : "false";
+      base = `$fmtPad(${base}, ${String(segment.width)}, ${zero}, ${leftAlign})`;
+    }
+    parts.push(base);
+  }
+  return parts.length === 0 ? '""' : `(${parts.join(" + ")})`;
+}
+
 function emitExpression(expression: IrExpression): string {
   switch (expression.kind) {
     case "intLiteral":
@@ -1879,6 +2075,9 @@ function emitExpression(expression: IrExpression): string {
       return `(${expression.op}${operand})`;
     }
     case "binary": {
+      if (expression.op === "%" && (expression.left.type === "string" || expression.left.type === "stringName")) {
+        return emitStringFormat(expression, expression.span);
+      }
       if (expression.op === "in" || expression.op === "not in") {
         const left = emitExpression(expression.left);
         const right = emitExpression(expression.right);
@@ -2134,6 +2333,7 @@ interface ImportSets {
   readonly containerValues: Set<string>;
   readonly containerTypes: Set<string>;
   nodePathHelpers: boolean;
+  stringFormatHelpers: boolean;
 }
 
 function addTypeHelpers(type: IrType, container: ContainerTypeInfo, sets: ImportSets): void {
@@ -2703,6 +2903,31 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
       collectExpressionHelpers(expression.operand, sets);
       break;
     case "binary":
+      if (expression.op === "%" && (expression.left.type === "string" || expression.left.type === "stringName")) {
+        sets.stringFormatHelpers = true;
+        if (expression.left.kind === "stringLiteral") {
+          const segments = parseStringFormat(expression.left.value, expression.span);
+          const specs = segments.filter(
+            (segment): segment is Extract<FormatSegment, { kind: "spec" }> => segment.kind === "spec",
+          );
+          const args = formatArgumentExpressions(expression.right, specs.length, expression.span);
+          let argIndex = 0;
+          for (const spec of specs) {
+            const arg = args[argIndex];
+            argIndex += 1;
+            if (arg === undefined) {
+              continue;
+            }
+            if (spec.conversion === "s") {
+              addValueArgumentHelpers(arg, sets);
+            }
+            collectExpressionHelpers(arg, sets);
+          }
+        } else {
+          collectExpressionHelpers(expression.right, sets);
+        }
+        break;
+      }
       if ((expression.op === "is" || expression.op === "as") && expression.left.type === "variant" && expression.right.type !== "class") {
         sets.containerValues.add("variantTypeCode");
       }
@@ -2836,6 +3061,7 @@ export function emitTypeScript(program: IrProgram): string {
     containerValues: new Set<string>(),
     containerTypes: new Set<string>(),
     nodePathHelpers: false,
+    stringFormatHelpers: false,
   };
   for (const declaration of program.functions) {
     addTypeHelpers(declaration.returnType, declaration.returnContainer, sets);
@@ -2886,6 +3112,37 @@ export function emitTypeScript(program: IrProgram): string {
         "      listener(...args);",
         "    }",
         "  }",
+        "}",
+        "",
+      ]
+    : [];
+  const stringFormatHelpers = sets.stringFormatHelpers
+    ? [
+        "function $fmtInt(value: number, sign: string): string {",
+        "  const text = String(Math.trunc(value));",
+        "  return value >= 0 && sign !== \"\" ? sign + text : text;",
+        "}",
+        "function $fmtFloat(value: number, precision: number, sign: string): string {",
+        "  const text = value.toFixed(precision);",
+        "  return value >= 0 && sign !== \"\" ? sign + text : text;",
+        "}",
+        "function $fmtRadix(value: number, radix: number, upper: boolean, sign: string): string {",
+        "  const n = Math.trunc(value);",
+        "  let text = Math.abs(n).toString(radix);",
+        "  if (upper) text = text.toUpperCase();",
+        "  if (n < 0) return \"-\" + text;",
+        "  return sign === \"\" ? text : sign + text;",
+        "}",
+        "function $fmtChar(value: number): string { return String.fromCodePoint(Math.trunc(value)); }",
+        "function $fmtPad(text: string, width: number, zero: boolean, left: boolean): string {",
+        "  if (text.length >= width) return text;",
+        "  if (left) return text.padEnd(width, \" \");",
+        "  if (zero) {",
+        "    const sign = text.startsWith(\"-\") || text.startsWith(\"+\") || text.startsWith(\" \") ? text.slice(0, 1) : \"\";",
+        "    const body = sign === \"\" ? text : text.slice(1);",
+        "    return sign + body.padStart(width - sign.length, \"0\");",
+        "  }",
+        "  return text.padStart(width, \" \");",
         "}",
         "",
       ]
@@ -2954,6 +3211,7 @@ export function emitTypeScript(program: IrProgram): string {
     ...programSignals,
     ...(programSignals.length > 0 ? [""] : []),
     ...nodePathHelpers,
+    ...stringFormatHelpers,
     ...enums,
     ...classes,
     ...functions,

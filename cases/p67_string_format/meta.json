@@ -1,0 +1,15 @@
+{
+  "id": "p67_string_format",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "String % formatting operator",
+    "format specifiers %s %d %f %x %X %o %c %%",
+    "width/precision/flags",
+    "array argument list",
+    "scalar argument",
+    "empty array with %%"
+  ]
+}

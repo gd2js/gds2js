@@ -1285,8 +1285,14 @@ class LowerContext {
       throw new UnsupportedError(`operator '${op}' is not supported on plane values`, span);
     }
     if (op === "%") {
+      if (left.type === "string" || left.type === "stringName") {
+        if (right.type === "void") {
+          throw new UnsupportedError("'%' cannot format a void value", span);
+        }
+        return { type: "string", container: NO_CONTAINER };
+      }
       if (left.type !== "int" || right.type !== "int") {
-        throw new UnsupportedError("'%' requires int operands", span);
+        throw new UnsupportedError("'%' requires int operands or a String format string", span);
       }
       return { type: "int", container: NO_CONTAINER };
     }
@@ -5003,7 +5009,23 @@ class LowerContext {
           return { kind: "binary", op: "is", left, right, type: "bool", container: NO_CONTAINER, span: expression.span };
         }
         const left = this.lowerExpression(expression.left);
-        const right = this.lowerExpression(expression.right);
+        let right: IrExpression;
+        if (
+          expression.op === "%" &&
+          (left.type === "string" || left.type === "stringName") &&
+          expression.right.kind === "arrayLiteral" &&
+          expression.right.items.length === 0
+        ) {
+          right = {
+            kind: "arrayLiteral",
+            items: [],
+            type: "array",
+            container: { elementType: "variant", keyType: undefined, valueType: undefined },
+            span: expression.right.span,
+          };
+        } else {
+          right = this.lowerExpression(expression.right);
+        }
         const resolved = this.inferBinary(expression.op, left, right, expression.span);
         return { kind: "binary", op: expression.op, left, right, type: resolved.type, container: resolved.container, span: expression.span };
       }

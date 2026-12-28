@@ -2056,3 +2056,26 @@ describe("P66 untyped function/lambda/var compiler slices", () => {
     expect(source).toContain("= variantInt(1)");
   });
 });
+
+describe("P67 String % formatting compiler slices", () => {
+  it("compiles literal format strings with scalar and array arguments", () => {
+    const source = compileGd(
+      'print("Hello %s" % "world")\nprint("%d/%d" % [1, 2])\nprint("%.2f" % 1.234)\nprint("%05d" % 42)\nprint("%-4s" % "a")\nprint("%x %X %o %c %%" % [255, 255, 8, 65])\n',
+    );
+    expect(source).toContain("$fmtInt(");
+    expect(source).toContain("$fmtFloat(");
+    expect(source).toContain("$fmtPad(");
+    expect(source).toContain("Hello ");
+  });
+
+  it.each([
+    ["non-literal format string", 'var f := "%s"\nprint(f % "x")\n'],
+    ["format argument count mismatch", 'print("%d %d" % [1])\n'],
+    ["format argument count mismatch scalar", 'print("%d %d" % 1)\n'],
+    ["unsupported format specifier", 'print("%q" % 1)\n'],
+    ["numeric conversion with String", 'print("%d" % "x")\n'],
+    ["empty array with conversions", 'print("%d" % [])\n'],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
