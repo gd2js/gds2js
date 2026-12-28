@@ -2129,3 +2129,21 @@ describe("P70 Variant built-in cast compiler slices", () => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
   });
 });
+
+describe("P71 self expression compiler slices", () => {
+  it("compiles self field access, method call, property access and return self", () => {
+    const source = compileGd(
+      'class C:\n\tvar x: int = 1\n\tvar y: int = 2:\n\t\tget:\n\t\t\treturn y\n\t\tset(v):\n\t\t\ty = v\n\tfunc bump() -> int:\n\t\tself.x += 1\n\t\tself.y = self.x * 2\n\t\treturn self.x + self.y\n\tfunc me() -> C:\n\t\treturn self\nvar c := C.new()\nprint(c.bump(), c.me() == c)\n',
+    );
+    expect(source).toContain("this.x");
+    expect(source).toContain("this.$set_y(host");
+    expect(source).toContain("return this;");
+  });
+
+  it.each([
+    ["self outside a class", "func f() -> void:\n\tprint(self)\n"],
+    ["self in static method", "class A:\n\tstatic func f() -> void:\n\t\tprint(self)\n"],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});

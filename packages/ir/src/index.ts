@@ -914,6 +914,7 @@ class LowerContext {
   private matchCounter = 0;
   private currentClass: string | undefined;
   private currentMethod: string | undefined;
+  private currentStatic = false;
   private readonly expressionOverrides: Map<string, IrExpression>[] = [];
 
   private nextSlot(): number {
@@ -4215,6 +4216,16 @@ class LowerContext {
       case "nullLiteral":
         return { kind: "nullLiteral", type: "null", container: NO_CONTAINER, span: expression.span };
       case "identifier": {
+        if (expression.name === "self") {
+          const className = this.currentClass;
+          if (className === undefined) {
+            throw new UnsupportedError("'self' is only valid inside a class method", expression.span);
+          }
+          if (this.currentStatic) {
+            throw new UnsupportedError("'self' is not available in static contexts", expression.span);
+          }
+          return this.instanceReference(className, expression.span);
+        }
         for (let index = this.expressionOverrides.length - 1; index >= 0; index -= 1) {
           const override = this.expressionOverrides[index]?.get(expression.name);
           if (override !== undefined) {
@@ -6201,8 +6212,10 @@ class LowerContext {
     }
     const previousClass = this.currentClass;
     const previousMethod = this.currentMethod;
+    const previousStatic = this.currentStatic;
     this.currentClass = className;
     this.currentMethod = undefined;
+    this.currentStatic = field.isStatic;
     let lowered: readonly IrStatement[];
     try {
       lowered = this.lowerStatements(
@@ -6213,6 +6226,7 @@ class LowerContext {
     } finally {
       this.currentClass = previousClass;
       this.currentMethod = previousMethod;
+      this.currentStatic = previousStatic;
     }
     this.popScope();
     return {
@@ -6418,9 +6432,11 @@ class LowerContext {
     }
     const previousClass = this.currentClass;
     const previousMethod = this.currentMethod;
+    const previousStatic = this.currentStatic;
     if (className !== undefined) {
       this.currentClass = className;
       this.currentMethod = declaration.name;
+      this.currentStatic = declaration.isStatic;
     }
     let body: readonly IrStatement[];
     try {
@@ -6428,6 +6444,7 @@ class LowerContext {
     } finally {
       this.currentClass = previousClass;
       this.currentMethod = previousMethod;
+      this.currentStatic = previousStatic;
     }
     this.popScope();
     const isOverride = className !== undefined && this.lookupBaseMethod(className, declaration.name) !== undefined;

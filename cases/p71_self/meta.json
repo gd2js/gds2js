@@ -1,0 +1,14 @@
+{
+  "id": "p71_self",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "self field access",
+    "self method call",
+    "self property accessor",
+    "returning self",
+    "self in static context rejected"
+  ]
+}
