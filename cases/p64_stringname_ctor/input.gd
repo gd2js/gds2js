@@ -1,0 +1,6 @@
+var a := StringName("hello")
+var b := StringName()
+var c := NodePath("a/b")
+var d := NodePath()
+print(a, "|", typeof(a), "|", b, "|", typeof(b), "|", c, "|", typeof(c), "|", d, "|", typeof(d))
+print(&"x" == StringName("x"), "|", ^"a/b" == NodePath("a/b"))

@@ -387,6 +387,11 @@ function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call" }>): s
       }
       return `gdRange(${emitted.join(", ")})`;
     }
+    case "StringName":
+    case "NodePath": {
+      const argument = args[0];
+      return argument === undefined ? '""' : emitExpression(argument);
+    }
     case "str":
       return args.length === 0 ? '""' : args.map(emitValueArgument).join(" + ");
     case "int": {

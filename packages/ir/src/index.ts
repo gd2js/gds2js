@@ -391,6 +391,8 @@ export const GLOBAL_BUILTINS: readonly string[] = [
   "assert",
   "range",
   "str",
+  "StringName",
+  "NodePath",
   "int",
   "float",
   "typeof",
@@ -1611,6 +1613,21 @@ class LowerContext {
       }
       case "range":
         return { type: "array", container: { elementType: "int", keyType: undefined, valueType: undefined } };
+      case "StringName": {
+        if (args.length > 1 || (args[0] !== undefined && args[0].type !== "string" && args[0].type !== "stringName")) {
+          throw new UnsupportedError("StringName expects zero or one String argument", span);
+        }
+        return { type: "stringName", container: NO_CONTAINER };
+      }
+      case "NodePath": {
+        if (
+          args.length > 1 ||
+          (args[0] !== undefined && args[0].type !== "string" && args[0].type !== "stringName" && args[0].type !== "nodePath")
+        ) {
+          throw new UnsupportedError("NodePath expects zero or one String argument", span);
+        }
+        return { type: "nodePath", container: NO_CONTAINER };
+      }
       case "str":
         return { type: "string", container: NO_CONTAINER };
       case "int":

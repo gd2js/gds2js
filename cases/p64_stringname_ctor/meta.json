@@ -1,0 +1,12 @@
+{
+  "id": "p64_stringname_ctor",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "StringName constructor",
+    "NodePath constructor",
+    "empty StringName/NodePath constructors"
+  ]
+}

@@ -556,6 +556,25 @@ function checkExpression(expression: IrExpression, program: IrProgram): void {
               throw new UnsupportedError(`${expression.callee} cannot take a void value`, expression.span);
             }
             break;
+          case "StringName":
+            if (
+              expression.args.length > 1 ||
+              (expression.args[0] !== undefined && expression.args[0].type !== "string" && expression.args[0].type !== "stringName")
+            ) {
+              throw new UnsupportedError("StringName expects zero or one String argument", expression.span);
+            }
+            break;
+          case "NodePath":
+            if (
+              expression.args.length > 1 ||
+              (expression.args[0] !== undefined &&
+                expression.args[0].type !== "string" &&
+                expression.args[0].type !== "stringName" &&
+                expression.args[0].type !== "nodePath")
+            ) {
+              throw new UnsupportedError("NodePath expects zero or one String argument", expression.span);
+            }
+            break;
           case "range":
             if (expression.args.length < 1 || expression.args.length > 3 || expression.args.some((argument) => argument.type !== "int")) {
               throw new UnsupportedError("range expects one to three int arguments", expression.span);

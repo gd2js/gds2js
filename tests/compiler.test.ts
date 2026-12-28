@@ -2000,3 +2000,22 @@ describe("P63 bracketed multi-statement lambda compiler slices", () => {
     expect(source).toContain("return");
   });
 });
+
+describe("P64 StringName and NodePath constructors compiler slices", () => {
+  it("compiles StringName() and NodePath() constructors", () => {
+    const source = compileGd('var a := StringName("hello")\nvar b := StringName()\nvar c := NodePath("a/b")\nprint(a, typeof(a), b, c, typeof(c))\n');
+    expect(source).toContain('"hello"');
+    expect(source).toContain('"a/b"');
+    expect(source).toContain("21");
+    expect(source).toContain("22");
+  });
+
+  it.each([
+    ["StringName with int", "print(StringName(1))\n"],
+    ["NodePath with int", "print(NodePath(1))\n"],
+    ["StringName with two args", 'print(StringName("a", "b"))\n'],
+    ["NodePath with two args", 'print(NodePath("a", "b"))\n'],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
