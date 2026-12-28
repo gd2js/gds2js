@@ -1,0 +1,14 @@
+{
+  "id": "p76_variant_as_containers",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "Variant as Array",
+    "Variant as Array[T]",
+    "Variant as Dictionary",
+    "Variant as Dictionary[K, V]",
+    "invalid Variant container cast runtime errors"
+  ]
+}

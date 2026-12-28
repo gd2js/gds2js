@@ -2261,6 +2261,10 @@ function emitExpression(expression: IrExpression): string {
               return `$variantAsString(${value})`;
             case "bool":
               return `$variantAsBool(${value})`;
+            case "array":
+              return `$variantAsArray(${value})`;
+            case "dict":
+              return `$variantAsDictionary(${value})`;
           }
         }
         throw new UnsupportedError("cannot emit this built-in type operator", expression.span);
@@ -3188,11 +3192,20 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
           }
           if (typedContainer) {
             sets.variantContainerHelpers = true;
+            sets.containerValues.add("GdArray");
+            sets.containerValues.add("GdDict");
           } else {
             sets.containerValues.add("variantTypeCode");
           }
         } else {
-          sets.variantCastHelpers = true;
+          const target = expression.right;
+          if (target.type === "array" || target.type === "dict") {
+            sets.variantContainerHelpers = true;
+            sets.containerValues.add("GdArray");
+            sets.containerValues.add("GdDict");
+          } else {
+            sets.variantCastHelpers = true;
+          }
         }
       }
       if ((expression.op === "in" || expression.op === "not in") && expression.right.type === "string") {
@@ -3520,6 +3533,14 @@ export function emitTypeScript(program: IrProgram): string {
         "}",
         "function $variantIsTypedDict(value: Variant, kind: string): boolean {",
         "  return value.kind === \"dict\" && value.value.valueKind === kind;",
+        "}",
+        "function $variantAsArray(value: Variant): GdArray {",
+        "  if (value.kind === \"array\") return value.value;",
+        "  throw new Error(\"Invalid cast to Array\");",
+        "}",
+        "function $variantAsDictionary(value: Variant): GdDict {",
+        "  if (value.kind === \"dict\") return value.value;",
+        "  throw new Error(\"Invalid cast to Dictionary\");",
         "}",
         "",
       ]

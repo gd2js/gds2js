@@ -5100,7 +5100,7 @@ class LowerContext {
             return left;
           }
           if (expression.op === "as") {
-            if (!["int", "float", "string", "bool"].includes(target.type)) {
+            if (!["int", "float", "string", "bool", "array", "dict"].includes(target.type)) {
               throw new UnsupportedError(`'as ${target.type}' on Variant is not supported yet`, expression.span);
             }
           }
@@ -5118,7 +5118,7 @@ class LowerContext {
             left,
             right,
             type: expression.op === "is" ? "bool" : target.type,
-            container: NO_CONTAINER,
+            container: expression.op === "is" ? NO_CONTAINER : target.container,
             span: expression.span,
           };
         }

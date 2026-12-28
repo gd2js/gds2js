@@ -2114,8 +2114,6 @@ describe("P70 Variant built-in cast compiler slices", () => {
   });
 
   it.each([
-    ["Variant as Array", "var v: Variant = []\nprint(v as Array)\n"],
-    ["Variant as Dictionary", "var v: Variant = {}\nprint(v as Dictionary)\n"],
     ["Variant as StringName", 'var v: Variant = &"a"\nprint(v as StringName)\n'],
   ])("rejects %s", (_name, source) => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
@@ -2211,5 +2209,22 @@ describe("P75 Variant container boxing and is checks compiler slices", () => {
   it("still rejects boxing StringName and NodePath into Variant", () => {
     expect(() => compileGd('var v: Variant = &"a"\n')).toThrow(UnsupportedError);
     expect(() => compileGd('var v: Variant = ^"a"\n')).toThrow(UnsupportedError);
+  });
+});
+
+describe("P76 Variant container cast compiler slices", () => {
+  it("compiles Variant as Array/Array[T]/Dictionary/Dictionary[K, V]", () => {
+    const source = compileGd(
+      'var a: Array[int] = [1, 2]\nvar v: Variant = a\nvar u: Array[int] = v as Array[int]\nprint(u is Array[int], u)\nvar e: Array = []\nvar w: Variant = e\nvar u2: Array = w as Array\nprint(u2, u2[0])\nvar d: Dictionary = {"a": 1}\nvar x: Variant = d\nvar du: Dictionary = x as Dictionary\nprint(du["a"], du.get("b"))\nvar d2: Dictionary[String, int] = {"b": 2}\nvar y: Variant = d2\nvar du2: Dictionary[String, int] = y as Dictionary[String, int]\nprint(du2["b"], du2.size())\n',
+    );
+    expect(source).toContain("$variantAsArray(");
+    expect(source).toContain("$variantAsDictionary(");
+  });
+
+  it.each([
+    ["Variant as StringName", 'var v: Variant = &"a"\nprint(v as StringName)\n'],
+    ["Variant as NodePath", 'var v: Variant = ^"a"\nprint(v as NodePath)\n'],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
   });
 });
