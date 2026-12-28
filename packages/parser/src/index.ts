@@ -380,6 +380,7 @@ function bodyEnd(body: readonly CstStatement[], fallback: SourceSpan): SourceSpa
 
 export function parse(tokens: readonly Token[]): CstSourceFile {
   let index = 0;
+  let inlineStatementMode = 0;
   const peek = (offset = 0): Token | undefined => tokens[index + offset];
   const advance = (): Token => {
     const token = tokens[index];
@@ -410,8 +411,36 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
     }
     return advance();
   };
+  const canStartStatement = (token: Token): boolean => {
+    if (
+      token.kind === "identifier" ||
+      token.kind === "intLiteral" ||
+      token.kind === "floatLiteral" ||
+      token.kind === "stringLiteral" ||
+      token.kind === "stringNameLiteral" ||
+      token.kind === "nodePathLiteral"
+    ) {
+      return true;
+    }
+    return token.kind === "operator" && ["(", "[", "{", "-", "+", "~", "!", "@"].includes(token.text);
+  };
   const expectEnd = (): void => {
     const token = peek();
+    if (inlineStatementMode > 0) {
+      if (token === undefined) {
+        return;
+      }
+      if (token.kind === "newline" || token.kind === "dedent" || token.kind === "eof") {
+        return;
+      }
+      if (token.kind === "operator" && [";", ")", "]", "}", ","].includes(token.text)) {
+        return;
+      }
+      if (canStartStatement(token)) {
+        return;
+      }
+      throw new UnsupportedError(`unexpected token '${token.text}' at end of statement`, token.span);
+    }
     if (token?.kind === "newline") {
       advance();
       return;
@@ -596,9 +625,32 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
         advance();
         body = parseIndentedBlock();
       } else {
-        const returnToken = expectIdentifier("return");
-        const value = parseExpression();
-        body = [{ kind: "return", value, span: { start: returnToken.span.start, end: value.span.end } }];
+        inlineStatementMode += 1;
+        const statements: CstStatement[] = [];
+        try {
+          for (;;) {
+            const next = peek();
+            if (next === undefined) {
+              break;
+            }
+            if (next.kind === "newline" || next.kind === "dedent" || next.kind === "eof") {
+              break;
+            }
+            if (next.kind === "operator" && [")", "]", "}", ","].includes(next.text)) {
+              break;
+            }
+            statements.push(parseStatement());
+            while (isOperator(";")) {
+              advance();
+            }
+          }
+        } finally {
+          inlineStatementMode -= 1;
+        }
+        if (statements.length === 0) {
+          throw new UnsupportedError("expected a lambda body", start.span);
+        }
+        body = statements;
       }
       const end = bodyEnd(body, token.span).end;
       return parsePostfix({
@@ -1194,7 +1246,15 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
     const token = advance();
     let value: CstExpression | undefined;
     const next = peek();
-    if (next?.kind !== "newline" && next?.kind !== "dedent" && next?.kind !== "eof" && !(next?.kind === "operator" && next.text === ";")) {
+    const inlineTerminator =
+      inlineStatementMode > 0 && next?.kind === "operator" && [")", "]", "}", ","].includes(next.text);
+    if (
+      next?.kind !== "newline" &&
+      next?.kind !== "dedent" &&
+      next?.kind !== "eof" &&
+      !(next?.kind === "operator" && next.text === ";") &&
+      !inlineTerminator
+    ) {
       value = parseExpression();
     }
     const end = value?.span.end ?? token.span.end;

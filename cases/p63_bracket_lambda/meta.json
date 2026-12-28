@@ -1,0 +1,12 @@
+{
+  "id": "p63_bracket_lambda",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "multi-statement lambda inside parentheses",
+    "multi-statement lambda as call argument",
+    "multi-statement lambda as Array method argument"
+  ]
+}

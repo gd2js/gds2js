@@ -1989,3 +1989,14 @@ describe("P62 abstract script classes compiler slices", () => {
     expect(() => compileGd("var a := AbstractThing.new()\n", [base])).toThrow(UnsupportedError);
   });
 });
+
+describe("P63 bracketed multi-statement lambda compiler slices", () => {
+  it("compiles multi-statement lambdas inside parentheses and call arguments", () => {
+    const source = compileGd(
+      'print((func(x: int) -> int:\n\tvar y := x + 1\n\treturn y * 2).call(3))\nvar arr: Array[int] = [1, 2, 3]\nvar out := arr.map(func(x: int) -> int:\n\tvar y := x + 1\n\treturn y * 2)\nprint(out)\n',
+    );
+    expect(source).toContain(".map(");
+    expect(source).toContain("gdIntAdd");
+    expect(source).toContain("return");
+  });
+});
