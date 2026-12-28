@@ -4121,7 +4121,12 @@ class LowerContext {
           for (let index = 0; index < args.length; index += 1) {
             const expected = params[index];
             const actual = args[index];
-            if (expected === undefined || actual === undefined || !sameType(actual, expected, NO_CONTAINER)) {
+            if (
+              expected === undefined ||
+              actual === undefined ||
+              actual.type === "void" ||
+              (expected !== "variant" && !sameType(actual, expected, NO_CONTAINER))
+            ) {
               throw new UnsupportedError(`signal emit argument ${String(index + 1)} has the wrong type`, span);
             }
           }
@@ -6054,8 +6059,11 @@ class LowerContext {
       }
       for (const signal of info.cstSignals) {
         const paramTypes = signal.params.map((param) => {
+          if (param.defaultValue !== undefined) {
+            throw new UnsupportedError("signal parameters cannot have default values", param.span);
+          }
           if (param.type === undefined) {
-            throw new UnsupportedError(`signal parameter '${param.name}' needs a type annotation`, param.span);
+            return "variant" as IrType;
           }
           return this.resolveType(param.type, param.span).type;
         });
@@ -6446,6 +6454,9 @@ class LowerContext {
       throw new UnsupportedError(`missing signature for '${declaration.name}'`, declaration.span);
     }
     if (declaration.isAbstract) {
+      if (declaration.isStatic) {
+        throw new UnsupportedError("@abstract cannot be applied to static functions", declaration.span);
+      }
       if (className === undefined) {
         throw new UnsupportedError("abstract functions are only supported inside abstract classes", declaration.span);
       }
@@ -6516,8 +6527,11 @@ class LowerContext {
     for (const statement of globalStatements) {
       if (statement.kind !== "signalDecl") continue;
       const paramTypes = statement.params.map((param) => {
+        if (param.defaultValue !== undefined) {
+          throw new UnsupportedError("signal parameters cannot have default values", param.span);
+        }
         if (param.type === undefined) {
-          throw new UnsupportedError(`signal parameter '${param.name}' needs a type annotation`, param.span);
+          return "variant" as IrType;
         }
         return this.resolveType(param.type, param.span).type;
       });

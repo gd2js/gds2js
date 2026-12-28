@@ -1627,8 +1627,17 @@ function emitMemberCall(expression: Extract<IrExpression, { kind: "memberCall" }
   }
   if (expression.object.type === "signal") {
     switch (method) {
-      case "emit":
-        return `${object}.emit(${args.map((argument) => `(${argument} as never)`).join(", ")})`;
+      case "emit": {
+        const params = expression.object.container.callableParams ?? [];
+        const emittedArgs = expression.args.map((argument, index) => {
+          const value =
+            params[index] === "variant" && argument.type !== "variant"
+              ? emitVariantOperand(argument)
+              : emitExpression(argument);
+          return `(${value} as never)`;
+        });
+        return `${object}.emit(${emittedArgs.join(", ")})`;
+      }
       case "connect":
       case "disconnect":
       case "is_connected":
@@ -2915,6 +2924,15 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
           sets.variantArrayHelpers = true;
           sets.containerTypes.add("Variant");
           sets.containerValues.add("GdArray");
+        }
+      }
+      if (expression.object.type === "signal" && expression.method === "emit") {
+        const params = expression.object.container.callableParams ?? [];
+        for (let index = 0; index < expression.args.length; index += 1) {
+          const argument = expression.args[index];
+          if (argument !== undefined && params[index] === "variant" && argument.type !== "variant") {
+            addBoxHelper(argument.type, sets);
+          }
         }
       }
       if (expression.object.type === "dict") {

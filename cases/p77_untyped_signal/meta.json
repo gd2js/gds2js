@@ -1,0 +1,14 @@
+{
+  "id": "p77_untyped_signal",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "untyped signal parameters",
+    "signal emit boxing Variant arguments",
+    "untyped lambda signal callbacks",
+    "signal default parameter rejection",
+    "abstract static method rejection"
+  ]
+}

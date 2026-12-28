@@ -1891,7 +1891,6 @@ describe("P57 signal compiler slices", () => {
     ["signal emit wrong arity", "class A:\n\tsignal s(v: int)\n\tfunc f() -> void:\n\t\ts.emit()\n"],
     ["signal emit wrong type", 'class A:\n\tsignal s(v: int)\n\tfunc f() -> void:\n\t\ts.emit("x")\n'],
     ["signal connect non-callable", "class A:\n\tsignal s\n\tfunc f() -> void:\n\t\ts.connect(1)\n"],
-    ["untyped signal parameter", "class A:\n\tsignal s(v)\n"],
   ])("rejects %s", (_name, source) => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
   });
@@ -2224,6 +2223,24 @@ describe("P76 Variant container cast compiler slices", () => {
   it.each([
     ["Variant as StringName", 'var v: Variant = &"a"\nprint(v as StringName)\n'],
     ["Variant as NodePath", 'var v: Variant = ^"a"\nprint(v as NodePath)\n'],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
+describe("P77 untyped signals compiler slices", () => {
+  it("compiles untyped signal parameters and boxes emitted arguments", () => {
+    const source = compileGd(
+      'class E:\n\tsignal changed(value)\n\tfunc fire() -> void:\n\t\tchanged.emit(42)\nvar e := E.new()\ne.changed.connect(func(value):\n\tprint(value, typeof(value)))\ne.fire()\n',
+    );
+    expect(source).toContain("variantInt(42)");
+    expect(source).toContain(".emit(");
+  });
+
+  it.each([
+    ["signal default parameter", 'class A:\n\tsignal s(v: int = 1)\n'],
+    ["program signal default parameter", 'signal s(v: int = 1)\n'],
+    ["abstract static method", '@abstract\nclass A:\n\t@abstract static func f() -> void\n'],
   ])("rejects %s", (_name, source) => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
   });
