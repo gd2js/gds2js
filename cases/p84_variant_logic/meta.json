@@ -1,0 +1,12 @@
+{
+  "id": "p84_variant_logic",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "Variant and/or logical operators",
+    "Variant truthiness in logical expressions",
+    "short-circuit evaluation"
+  ]
+}

@@ -1235,7 +1235,10 @@ class LowerContext {
       if (op === "==" || op === "!=" || op === "<" || op === "<=" || op === ">" || op === ">=") {
         return { type: "bool", container: NO_CONTAINER };
       }
-      throw new UnsupportedError(`only '+' and comparisons are supported for Variant, got '${op}'`, span);
+      if (op === "and" || op === "or") {
+        return { type: "bool", container: NO_CONTAINER };
+      }
+      throw new UnsupportedError(`only '+', comparisons, and/or are supported for Variant, got '${op}'`, span);
     }
     if (op === "**") {
       if (!isNumeric(left.type) || !isNumeric(right.type)) {

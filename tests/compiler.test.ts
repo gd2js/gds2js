@@ -2341,3 +2341,14 @@ describe("P83 Variant truthiness compiler slices", () => {
     expect(() => compileGd("var v: Variant = 1\nprint(~v)\n")).toThrow(UnsupportedError);
   });
 });
+
+describe("P84 Variant logical operators compiler slices", () => {
+  it("compiles Variant and/or with truthiness helpers", () => {
+    const source = compileGd(
+      'var a: Variant = 1\nvar b: Variant = 0\nprint(a and b, a or b, typeof(a and b))\nif a and b:\n\tprint("yes")\nif a or b:\n\tprint("or")\n',
+    );
+    expect(source).toContain("$variantToBool(");
+    expect(source).toContain("&&");
+    expect(source).toContain("||");
+  });
+});

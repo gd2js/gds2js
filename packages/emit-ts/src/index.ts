@@ -2246,6 +2246,14 @@ function emitExpression(expression: IrExpression): string {
         if (expression.op === ">") return `(${compare} > 0)`;
         return `(${compare} >= 0)`;
       }
+      if (
+        (expression.op === "and" || expression.op === "or") &&
+        (expression.left.type === "variant" || expression.right.type === "variant")
+      ) {
+        const left = emitCondition(expression.left);
+        const right = emitCondition(expression.right);
+        return `((${left}) ${expression.op === "and" ? "&&" : "||"} (${right}))`;
+      }
       if (expression.op === "in" || expression.op === "not in") {
         const left = emitExpression(expression.left);
         const right = emitExpression(expression.right);
@@ -3285,6 +3293,15 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
         }
         if (expression.right.type !== "variant") {
           addBoxHelper(expression.right.type, sets);
+        }
+      }
+      if (
+        (expression.op === "and" || expression.op === "or") &&
+        (expression.left.type === "variant" || expression.right.type === "variant")
+      ) {
+        if (expression.left.type === "variant" || expression.right.type === "variant") {
+          sets.variantTruthHelpers = true;
+          sets.containerTypes.add("Variant");
         }
       }
       if ((expression.op === "is" || expression.op === "as") && expression.left.type === "variant" && expression.right.type !== "class") {
