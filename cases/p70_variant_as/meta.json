@@ -1,0 +1,14 @@
+{
+  "id": "p70_variant_as",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "Variant as int",
+    "Variant as float",
+    "Variant as String",
+    "Variant as bool",
+    "numeric conversion from bool/String"
+  ]
+}

@@ -1846,7 +1846,6 @@ describe("P54 built-in is/as compiler slices", () => {
   it.each([
     ["incompatible static is", "var i: int = 1\nprint(i is float)\n"],
     ["incompatible static array is", "var a: Array[int] = [1]\nprint(a is Array[float])\n"],
-    ["as with built-in on Variant", "var v: Variant = 2\nprint(v as int)\n"],
     ["is typed array on Variant", "var v: Variant = [1]\nprint(v is Array[int])\n"],
   ])("rejects %s", (_name, source) => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
@@ -2106,6 +2105,26 @@ describe("P69 untyped Array compiler slices", () => {
     ["unsupported untyped Array method", "var a: Array = []\nprint(a.has(1))\n"],
     ["boxing unsupported element in untyped Array", "var a: Array = [Vector2(1, 2)]\n"],
     ["boxing nested array in untyped Array", "var a: Array = [[1]]\n"],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
+describe("P70 Variant built-in cast compiler slices", () => {
+  it("compiles Variant as int/float/String/bool", () => {
+    const source = compileGd(
+      'var v: Variant = 2\nprint(v as int, v as float)\nv = "12"\nprint(v as int, v as float)\nv = true\nprint(v as int, v as float, v as bool)\nv = "hi"\nprint(v as String)\n',
+    );
+    expect(source).toContain("$variantAsInt(");
+    expect(source).toContain("$variantAsFloat(");
+    expect(source).toContain("$variantAsString(");
+    expect(source).toContain("$variantAsBool(");
+  });
+
+  it.each([
+    ["Variant as Array", "var v: Variant = []\nprint(v as Array)\n"],
+    ["Variant as Dictionary", "var v: Variant = {}\nprint(v as Dictionary)\n"],
+    ["Variant as StringName", 'var v: Variant = &"a"\nprint(v as StringName)\n'],
   ])("rejects %s", (_name, source) => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
   });

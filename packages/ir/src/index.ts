@@ -5042,9 +5042,10 @@ class LowerContext {
             return left;
           }
           if (expression.op === "as") {
-            throw new UnsupportedError("'as' with built-in types on Variant is not supported yet", expression.span);
-          }
-          if (target.type === "array" || target.type === "dict") {
+            if (!["int", "float", "string", "bool"].includes(target.type)) {
+              throw new UnsupportedError(`'as ${target.type}' on Variant is not supported yet`, expression.span);
+            }
+          } else if (target.type === "array" || target.type === "dict") {
             throw new UnsupportedError("'is' with collections on Variant is not supported yet", expression.span);
           }
           const right: IrExpression = {
@@ -5055,7 +5056,15 @@ class LowerContext {
             container: target.container,
             span: expression.right.span,
           };
-          return { kind: "binary", op: "is", left, right, type: "bool", container: NO_CONTAINER, span: expression.span };
+          return {
+            kind: "binary",
+            op: expression.op,
+            left,
+            right,
+            type: expression.op === "is" ? "bool" : target.type,
+            container: NO_CONTAINER,
+            span: expression.span,
+          };
         }
         const left = this.lowerExpression(expression.left);
         let right: IrExpression;

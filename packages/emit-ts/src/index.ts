@@ -2149,6 +2149,18 @@ function emitExpression(expression: IrExpression): string {
           }
           return `(variantTypeCode(${value}) === ${String(code)})`;
         }
+        if (expression.op === "as" && expression.left.type === "variant") {
+          switch (expression.right.type) {
+            case "int":
+              return `$variantAsInt(${value})`;
+            case "float":
+              return `$variantAsFloat(${value})`;
+            case "string":
+              return `$variantAsString(${value})`;
+            case "bool":
+              return `$variantAsBool(${value})`;
+          }
+        }
         throw new UnsupportedError("cannot emit this built-in type operator", expression.span);
       }
       if (expression.type === "variant") {
@@ -2366,6 +2378,7 @@ interface ImportSets {
   readonly containerTypes: Set<string>;
   nodePathHelpers: boolean;
   stringFormatHelpers: boolean;
+  variantCastHelpers: boolean;
 }
 
 function addTypeHelpers(type: IrType, container: ContainerTypeInfo, sets: ImportSets): void {
@@ -2987,7 +3000,12 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
         break;
       }
       if ((expression.op === "is" || expression.op === "as") && expression.left.type === "variant" && expression.right.type !== "class") {
-        sets.containerValues.add("variantTypeCode");
+        sets.containerTypes.add("Variant");
+        if (expression.op === "is") {
+          sets.containerValues.add("variantTypeCode");
+        } else {
+          sets.variantCastHelpers = true;
+        }
       }
       if ((expression.op === "in" || expression.op === "not in") && expression.right.type === "string") {
         sets.runtimeValues.add("gdStringContains");
@@ -3120,6 +3138,7 @@ export function emitTypeScript(program: IrProgram): string {
     containerTypes: new Set<string>(),
     nodePathHelpers: false,
     stringFormatHelpers: false,
+    variantCastHelpers: false,
   };
   for (const declaration of program.functions) {
     addTypeHelpers(declaration.returnType, declaration.returnContainer, sets);
@@ -3170,6 +3189,37 @@ export function emitTypeScript(program: IrProgram): string {
         "      listener(...args);",
         "    }",
         "  }",
+        "}",
+        "",
+      ]
+    : [];
+  const variantCastHelpers = sets.variantCastHelpers
+    ? [
+        "function $variantAsInt(value: Variant): number {",
+        "  if (value.kind === \"int\" || value.kind === \"float\") return Math.trunc(value.value);",
+        "  if (value.kind === \"bool\") return value.value ? 1 : 0;",
+        "  if (value.kind === \"string\") {",
+        "    const parsed = Number(value.value.trim());",
+        "    return Number.isNaN(parsed) ? 0 : Math.trunc(parsed);",
+        "  }",
+        "  throw new Error(\"Invalid cast to int\");",
+        "}",
+        "function $variantAsFloat(value: Variant): number {",
+        "  if (value.kind === \"int\" || value.kind === \"float\") return value.value;",
+        "  if (value.kind === \"bool\") return value.value ? 1 : 0;",
+        "  if (value.kind === \"string\") {",
+        "    const parsed = Number(value.value.trim());",
+        "    return Number.isNaN(parsed) ? 0 : parsed;",
+        "  }",
+        "  throw new Error(\"Invalid cast to float\");",
+        "}",
+        "function $variantAsString(value: Variant): string {",
+        "  if (value.kind === \"string\") return value.value;",
+        "  throw new Error(\"Invalid cast to String\");",
+        "}",
+        "function $variantAsBool(value: Variant): boolean {",
+        "  if (value.kind === \"bool\") return value.value;",
+        "  throw new Error(\"Invalid cast to bool\");",
         "}",
         "",
       ]
@@ -3270,6 +3320,7 @@ export function emitTypeScript(program: IrProgram): string {
     ...(programSignals.length > 0 ? [""] : []),
     ...nodePathHelpers,
     ...stringFormatHelpers,
+    ...variantCastHelpers,
     ...enums,
     ...classes,
     ...functions,
