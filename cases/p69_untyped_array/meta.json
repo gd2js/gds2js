@@ -1,0 +1,15 @@
+{
+  "id": "p69_untyped_array",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "untyped Array annotation",
+    "untyped empty array literal",
+    "mixed-type untyped array literal",
+    "untyped array append/push_front/insert/pop_back/front",
+    "untyped array indexing and typeof",
+    "iteration over untyped array"
+  ]
+}

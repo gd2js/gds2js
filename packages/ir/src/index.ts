@@ -993,6 +993,12 @@ class LowerContext {
         return { type: mapped, container: NO_CONTAINER };
       }
       case "Array": {
+        if (annotation.args.length === 0) {
+          return {
+            type: "array",
+            container: { elementType: "variant", keyType: undefined, valueType: undefined },
+          };
+        }
         const element = annotation.args[0];
         if (element === undefined || annotation.args.length !== 1) {
           throw new UnsupportedError("Array needs exactly one element type", annotation.span);
@@ -2712,18 +2718,43 @@ class LowerContext {
     }
     if (object.type === "array") {
       const elementType = object.container.elementType ?? "null";
+      const untypedElement = object.container.elementType === "variant";
       const matchesElement = (): boolean => {
         const argument = args[0];
-        return argument !== undefined && sameType(argument, elementType, NO_CONTAINER);
+        return argument !== undefined && argument.type !== "void" && (untypedElement || sameType(argument, elementType, NO_CONTAINER));
       };
       const matchesElementAt = (index: number): boolean => {
         const argument = args[index];
-        return argument !== undefined && sameType(argument, elementType, NO_CONTAINER);
+        return argument !== undefined && argument.type !== "void" && (untypedElement || sameType(argument, elementType, NO_CONTAINER));
       };
       const arrayOfElement = (argument: IrExpression | undefined): boolean =>
-        argument !== undefined && argument.type === "array" && argument.container.elementType === elementType;
+        argument !== undefined &&
+        argument.type === "array" &&
+        (untypedElement || argument.container.elementType === elementType);
       const callableInfo = (argument: IrExpression | undefined) =>
         argument?.type === "callable" ? argument.container : undefined;
+      if (
+        untypedElement &&
+        [
+          "has",
+          "erase",
+          "count",
+          "rfind",
+          "bsearch",
+          "bsearch_custom",
+          "sort",
+          "min",
+          "max",
+          "all",
+          "any",
+          "filter",
+          "map",
+          "reduce",
+          "sort_custom",
+        ].includes(method)
+      ) {
+        throw new UnsupportedError(`Array.${method} on an untyped Array is not supported yet`, span);
+      }
       const predicateReturningBool = (argument: IrExpression | undefined): boolean => {
         const info = callableInfo(argument);
         return info !== undefined && info.callableParams?.length === 1 && info.callableParams[0] === elementType && info.callableReturn === "bool";
@@ -4139,8 +4170,20 @@ class LowerContext {
   }
 
   private lowerExpressionFor(expression: CstExpression, expected: ResolvedType | undefined): IrExpression {
-    if (expected !== undefined && expression.kind === "arrayLiteral" && expression.items.length === 0 && expected.type === "array") {
-      return { kind: "arrayLiteral", items: [], type: "array", container: expected.container, span: expression.span };
+    if (expected !== undefined && expression.kind === "arrayLiteral" && expected.type === "array") {
+      if (expression.items.length === 0) {
+        return { kind: "arrayLiteral", items: [], type: "array", container: expected.container, span: expression.span };
+      }
+      if (expected.container.elementType === "variant") {
+        const items = expression.items.map((item) => {
+          const lowered = this.lowerExpression(item);
+          if (!["int", "float", "string", "bool", "null", "variant"].includes(lowered.type)) {
+            throw new UnsupportedError(`untyped Array literal elements of type '${lowered.type}' are not supported yet`, item.span);
+          }
+          return lowered;
+        });
+        return { kind: "arrayLiteral", items, type: "array", container: expected.container, span: expression.span };
+      }
     }
     if (expected !== undefined && expression.kind === "dictLiteral" && expression.entries.length === 0 && expected.type === "dict") {
       return { kind: "dictLiteral", entries: [], type: "dict", container: expected.container, span: expression.span };
@@ -4353,7 +4396,13 @@ class LowerContext {
         const items = expression.items.map((item) => this.lowerExpression(item));
         const first = items[0];
         if (first === undefined) {
-          throw new UnsupportedError("empty array literals need a type annotation", expression.span);
+          return {
+            kind: "arrayLiteral",
+            items: [],
+            type: "array",
+            container: { elementType: "variant", keyType: undefined, valueType: undefined },
+            span: expression.span,
+          };
         }
         if (!items.every((item) => item.type === first.type)) {
           throw new UnsupportedError("array elements must have the same type", expression.span);

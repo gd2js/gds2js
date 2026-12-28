@@ -1484,6 +1484,26 @@ function emitMemberCall(expression: Extract<IrExpression, { kind: "memberCall" }
     }
   }
   if (expression.object.type === "array") {
+    const elementPositions: Readonly<Record<string, readonly number[]>> = {
+      append: [0],
+      push_front: [0],
+      insert: [1],
+      fill: [0],
+      has: [0],
+      erase: [0],
+      count: [0],
+      rfind: [0],
+      bsearch: [0],
+      bsearch_custom: [0],
+    };
+    const untyped = expression.object.container.elementType === "variant";
+    const elementArgs = elementPositions[method];
+    const arrayArgs = expression.args.map((argument, index) => {
+      if (untyped && elementArgs !== undefined && elementArgs.includes(index) && argument.type !== "variant") {
+        return emitVariantOperand(argument);
+      }
+      return emitExpression(argument);
+    });
     const methodMap: Readonly<Record<string, string>> = {
       append: "append",
       size: "size",
@@ -1521,7 +1541,7 @@ function emitMemberCall(expression: Extract<IrExpression, { kind: "memberCall" }
     };
     const emittedMethod = methodMap[method];
     if (emittedMethod !== undefined) {
-      const raw = `${object}.${emittedMethod}(${args.join(", ")})`;
+      const raw = `${object}.${emittedMethod}(${arrayArgs.join(", ")})`;
       return expression.type === "void" ? raw : asType(raw, expression.type, expression.container);
     }
   }
@@ -2023,8 +2043,13 @@ function emitExpression(expression: IrExpression): string {
       return expression.slot === -1 ? `this.${expression.name}` : expression.name;
     case "call":
       return expression.builtin ? emitBuiltinCall(expression) : `${expression.callee}(host${expression.args.length === 0 ? "" : `, ${expression.args.map(emitExpression).join(", ")}`})`;
-    case "arrayLiteral":
-      return `new GdArray([${expression.items.map(emitExpression).join(", ")}], "${elementKind(expression.container.elementType)}")`;
+    case "arrayLiteral": {
+      const items =
+        expression.container.elementType === "variant"
+          ? expression.items.map((item) => (item.type === "variant" ? emitExpression(item) : emitVariantOperand(item)))
+          : expression.items.map(emitExpression);
+      return `new GdArray([${items.join(", ")}], "${elementKind(expression.container.elementType)}")`;
+    }
     case "mathList":
       return `[${expression.items.map(emitExpression).join(", ")}]`;
     case "dictLiteral": {
@@ -2695,6 +2720,9 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
     case "arrayLiteral":
       sets.containerValues.add("GdArray");
       for (const item of expression.items) {
+        if (expression.container.elementType === "variant" && item.type !== "variant") {
+          addBoxHelper(item.type, sets);
+        }
         collectExpressionHelpers(item, sets);
       }
       break;
@@ -2719,6 +2747,29 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
       collectExpressionHelpers(expression.object, sets);
       for (const argument of expression.args) {
         collectExpressionHelpers(argument, sets);
+      }
+      if (expression.object.type === "array" && expression.object.container.elementType === "variant") {
+        const positions: Readonly<Record<string, readonly number[]>> = {
+          append: [0],
+          push_front: [0],
+          insert: [1],
+          fill: [0],
+          has: [0],
+          erase: [0],
+          count: [0],
+          rfind: [0],
+          bsearch: [0],
+          bsearch_custom: [0],
+        };
+        const elementPositions = positions[expression.method];
+        if (elementPositions !== undefined) {
+          for (const index of elementPositions) {
+            const argument = expression.args[index];
+            if (argument !== undefined && argument.type !== "variant") {
+              addBoxHelper(argument.type, sets);
+            }
+          }
+        }
       }
       if (expression.object.type === "nodePath") {
         sets.nodePathHelpers = true;

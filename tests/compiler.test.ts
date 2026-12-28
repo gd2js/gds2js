@@ -90,7 +90,6 @@ describe("unsupported inputs", () => {
     ["randi_range with float", "print(randi_range(0.0, 1.0))\n"],
     ["randf_range with String", 'print(randf_range("x", 1.0))\n'],
     ["randomize with argument", "randomize(1)\n"],
-    ["untyped Array annotation", "var x: Array = []\n"],
     ["nested typed array", "var x: Array[Array[int]] = []\n"],
     ["dictionary key mismatch", 'var d: Dictionary[int, int] = {"a": 1}\n'],
     ["typed array append mismatch", 'var a: Array[int] = [1]\na.append("x")\n'],
@@ -1876,7 +1875,6 @@ describe("P56 empty typed container compiler slices", () => {
   });
 
   it.each([
-    ["untyped empty array", "var a = []\n"],
     ["untyped empty dictionary", "var d = {}\n"],
     ["mismatched empty dictionary", "var a: Array[int] = {}\n"],
   ])("rejects %s", (_name, source) => {
@@ -2091,5 +2089,24 @@ describe("P68 for iterable compiler slices", () => {
   it("compiles typed for variables over packed arrays", () => {
     const source = compileGd('for n: int in PackedInt32Array([1, 2]):\n\tprint(n)\nfor v: Vector2 in PackedVector2Array([Vector2(1, 2)]):\n\tprint(v)\n');
     expect(source).toContain("for (const n of");
+  });
+});
+
+describe("P69 untyped Array compiler slices", () => {
+  it("compiles untyped array declarations, literals, indexing, methods and iteration", () => {
+    const source = compileGd(
+      'var a: Array = []\nvar b = []\na.append(1)\na.append("x")\na.push_front("start")\na.insert(1, 9)\nprint(a, a.size(), a[0], typeof(a[0]), a[1])\nvar c: Array = [1, "x", true]\nprint(c)\nfor item in a:\n\tprint(typeof(item))\n',
+    );
+    expect(source).toContain('new GdArray([], "Variant")');
+    expect(source).toContain("variantInt(1)");
+    expect(source).toContain("variantString('x')".replace(/'/g, '"'));
+  });
+
+  it.each([
+    ["unsupported untyped Array method", "var a: Array = []\nprint(a.has(1))\n"],
+    ["boxing unsupported element in untyped Array", "var a: Array = [Vector2(1, 2)]\n"],
+    ["boxing nested array in untyped Array", "var a: Array = [[1]]\n"],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
   });
 });
