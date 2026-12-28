@@ -2312,3 +2312,17 @@ describe("P81 class constructor compiler slices", () => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
   });
 });
+
+describe("P82 dotted extends compiler slices", () => {
+  it("compiles nested and top-level dotted extends names", () => {
+    const source = compileGd(
+      'class Base:\n\tfunc f() -> int:\n\t\treturn 1\nclass Outer:\n\tclass Inner extends Base:\n\t\tfunc g() -> int:\n\t\t\treturn super.f() + 10\n\tclass Inner2 extends Outer.Inner:\n\t\tfunc h() -> int:\n\t\t\treturn super.g() + 100\nclass Child extends Outer.Inner2:\n\tfunc k() -> int:\n\t\treturn super.h() + 1000\nvar x := Outer.Inner2.new()\nprint(x.h(), Child.new().k())\n',
+    );
+    expect(source).toContain("class Outer__Inner2 extends Outer__Inner");
+    expect(source).toContain("class Child extends Outer__Inner2");
+  });
+
+  it("rejects unknown dotted base class", () => {
+    expect(() => compileGd("class A extends Missing.Base:\n\tpass\n")).toThrow(UnsupportedError);
+  });
+});

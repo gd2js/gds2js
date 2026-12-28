@@ -1402,13 +1402,22 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
     return body;
   };
 
+  const parseDottedName = (): string => {
+    let name = expectIdentifier(undefined).text;
+    while (isOperator(".")) {
+      advance();
+      name += "." + expectIdentifier(undefined).text;
+    }
+    return name;
+  };
+
   const parseClassDecl = (isAbstract = false): CstClassDecl => {
     const start = expectIdentifier("class");
     const name = expectIdentifier(undefined);
     let extendsName: string | undefined;
     if (isIdentifier("extends")) {
       advance();
-      extendsName = expectIdentifier(undefined).text;
+      extendsName = parseDottedName();
     }
     const members = parseClassBody();
     return {
@@ -1504,12 +1513,12 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
       className = expectIdentifier(undefined).text;
       if (isIdentifier("extends")) {
         advance();
-        extendsName = expectIdentifier(undefined).text;
+        extendsName = parseDottedName();
       }
       expectEnd();
     } else if (isIdentifier("extends")) {
       advance();
-      extendsName = expectIdentifier(undefined).text;
+      extendsName = parseDottedName();
       expectEnd();
     } else if (isIdentifier("class")) {
       classes.push(parseClassDecl(topIsAbstract));
