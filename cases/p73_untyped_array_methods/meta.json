@@ -1,0 +1,14 @@
+{
+  "id": "p73_untyped_array_methods",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "untyped Array.has",
+    "untyped Array.erase",
+    "untyped Array.count",
+    "untyped Array.rfind",
+    "Variant value equality"
+  ]
+}

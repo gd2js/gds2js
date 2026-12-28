@@ -1504,6 +1504,22 @@ function emitMemberCall(expression: Extract<IrExpression, { kind: "memberCall" }
       }
       return emitExpression(argument);
     });
+    if (untyped && (method === "has" || method === "erase" || method === "count" || method === "rfind")) {
+      const valueArg = arrayArgs[0];
+      if (valueArg === undefined) {
+        throw new UnsupportedError(`Array.${method} is missing its element argument`, expression.span);
+      }
+      switch (method) {
+        case "has":
+          return `$variantArrayHas(${object}, ${valueArg})`;
+        case "erase":
+          return `$variantArrayErase(${object}, ${valueArg})`;
+        case "count":
+          return `$variantArrayCount(${object}, ${valueArg})`;
+        case "rfind":
+          return `$variantArrayRfind(${object}, ${valueArg}, ${arrayArgs[1] ?? "undefined"})`;
+      }
+    }
     const methodMap: Readonly<Record<string, string>> = {
       append: "append",
       size: "size",
@@ -2400,6 +2416,7 @@ interface ImportSets {
   stringFormatHelpers: boolean;
   variantCastHelpers: boolean;
   variantFormatHelpers: boolean;
+  variantArrayHelpers: boolean;
 }
 
 function addTypeHelpers(type: IrType, container: ContainerTypeInfo, sets: ImportSets): void {
@@ -2804,6 +2821,16 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
             }
           }
         }
+        if (
+          expression.method === "has" ||
+          expression.method === "erase" ||
+          expression.method === "count" ||
+          expression.method === "rfind"
+        ) {
+          sets.variantArrayHelpers = true;
+          sets.containerTypes.add("Variant");
+          sets.containerValues.add("GdArray");
+        }
       }
       if (expression.object.type === "nodePath") {
         sets.nodePathHelpers = true;
@@ -3185,6 +3212,7 @@ export function emitTypeScript(program: IrProgram): string {
     stringFormatHelpers: false,
     variantCastHelpers: false,
     variantFormatHelpers: false,
+    variantArrayHelpers: false,
   };
   for (const declaration of program.functions) {
     addTypeHelpers(declaration.returnType, declaration.returnContainer, sets);
@@ -3361,6 +3389,62 @@ export function emitTypeScript(program: IrProgram): string {
         "",
       ]
     : [];
+  const variantArrayHelpers = sets.variantArrayHelpers
+    ? [
+        "function $isVariant(value: object | number | string | boolean | null): value is Variant {",
+        "  return typeof value === \"object\" && value !== null && \"kind\" in value;",
+        "}",
+        "function $variantEquals(left: Variant, right: Variant): boolean {",
+        "  const kind = left.kind;",
+        "  if (kind !== right.kind) return false;",
+        "  if (kind === \"int\" || kind === \"float\") {",
+        "    return (left as { kind: \"int\" | \"float\"; value: number }).value === (right as { kind: \"int\" | \"float\"; value: number }).value;",
+        "  }",
+        "  if (kind === \"string\") {",
+        "    return (left as { kind: \"string\"; value: string }).value === (right as { kind: \"string\"; value: string }).value;",
+        "  }",
+        "  if (kind === \"bool\") {",
+        "    return (left as { kind: \"bool\"; value: boolean }).value === (right as { kind: \"bool\"; value: boolean }).value;",
+        "  }",
+        "  if (kind === \"null\") return true;",
+        "  return left === right;",
+        "}",
+        "function $variantArrayHas(array: GdArray, value: Variant): boolean {",
+        "  for (const item of array.values()) {",
+        "    if ($isVariant(item) && $variantEquals(item, value)) return true;",
+        "  }",
+        "  return false;",
+        "}",
+        "function $variantArrayErase(array: GdArray, value: Variant): void {",
+        "  const values = array.values();",
+        "  for (let index = 0; index < values.length; index += 1) {",
+        "    const item = values[index];",
+        "    if ($isVariant(item) && $variantEquals(item, value)) {",
+        "      array.removeAt(index);",
+        "      return;",
+        "    }",
+        "  }",
+        "}",
+        "function $variantArrayCount(array: GdArray, value: Variant): number {",
+        "  let count = 0;",
+        "  for (const item of array.values()) {",
+        "    if ($isVariant(item) && $variantEquals(item, value)) count += 1;",
+        "  }",
+        "  return count;",
+        "}",
+        "function $variantArrayRfind(array: GdArray, value: Variant, from: number | undefined): number {",
+        "  const values = array.values();",
+        "  let start = from === undefined ? values.length - 1 : from < 0 ? values.length + from : from;",
+        "  if (start >= values.length) start = values.length - 1;",
+        "  for (let index = start; index >= 0; index -= 1) {",
+        "    const item = values[index];",
+        "    if ($isVariant(item) && $variantEquals(item, value)) return index;",
+        "  }",
+        "  return -1;",
+        "}",
+        "",
+      ]
+    : [];
   const variantCastHelpers = sets.variantCastHelpers
     ? [
         "function $variantAsInt(value: Variant): number {",
@@ -3488,6 +3572,7 @@ export function emitTypeScript(program: IrProgram): string {
     ...(programSignals.length > 0 ? [""] : []),
     ...nodePathHelpers,
     ...stringFormatHelpers,
+    ...variantArrayHelpers,
     ...variantCastHelpers,
     ...variantFormatHelpers,
     ...enums,

@@ -2737,10 +2737,6 @@ class LowerContext {
       if (
         untypedElement &&
         [
-          "has",
-          "erase",
-          "count",
-          "rfind",
           "bsearch",
           "bsearch_custom",
           "sort",

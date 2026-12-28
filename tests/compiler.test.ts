@@ -2101,7 +2101,7 @@ describe("P69 untyped Array compiler slices", () => {
   });
 
   it.each([
-    ["unsupported untyped Array method", "var a: Array = []\nprint(a.has(1))\n"],
+    ["unsupported untyped Array sort", "var a: Array = [1, 2]\nprint(a.sort())\n"],
     ["boxing unsupported element in untyped Array", "var a: Array = [Vector2(1, 2)]\n"],
     ["boxing nested array in untyped Array", "var a: Array = [[1]]\n"],
   ])("rejects %s", (_name, source) => {
@@ -2156,5 +2156,27 @@ describe("P72 dynamic String format compiler slices", () => {
     expect(source).toContain("$toVariantArray(");
     expect(source).toContain("$fmtInt(");
     expect(source).toContain("$fmtPad(");
+  });
+});
+
+describe("P73 untyped Array value methods compiler slices", () => {
+  it("compiles has/erase/count/rfind on untyped Arrays", () => {
+    const source = compileGd(
+      'var a: Array = [1, 2, 1, "x"]\nprint(a.has(2), a.count(1), a.rfind("x"))\na.erase(1)\nprint(a)\n',
+    );
+    expect(source).toContain("$variantArrayHas(");
+    expect(source).toContain("$variantArrayErase(");
+    expect(source).toContain("$variantArrayCount(");
+    expect(source).toContain("$variantArrayRfind(");
+    expect(source).toContain("$variantEquals(");
+  });
+
+  it.each([
+    ["sort on untyped Array", "var a: Array = [1, 2]\na.sort()\n"],
+    ["min on untyped Array", "var a: Array = [1, 2]\nprint(a.min())\n"],
+    ["bsearch on untyped Array", "var a: Array = [1, 2]\nprint(a.bsearch(1))\n"],
+    ["filter on untyped Array", "var a: Array = [1, 2]\nprint(a.filter(func(x): return true))\n"],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
   });
 });
