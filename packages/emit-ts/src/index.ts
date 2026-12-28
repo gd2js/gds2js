@@ -1562,6 +1562,21 @@ function emitMemberCall(expression: Extract<IrExpression, { kind: "memberCall" }
     }
   }
   if (expression.object.type === "dict") {
+    const untypedKey = expression.object.container.keyType === "variant";
+    const untypedValue = expression.object.container.valueType === "variant";
+    const dictArgs = expression.args.map((argument, index) => {
+      if (untypedValue && method === "get" && index === 1 && argument.type !== "variant") {
+        return emitVariantOperand(argument);
+      }
+      return emitExpression(argument);
+    });
+    if (untypedValue && method === "get") {
+      const keyArg = dictArgs[0];
+      if (keyArg === undefined) {
+        throw new UnsupportedError("Dictionary.get is missing its key", expression.span);
+      }
+      return `$dictGetVariant(${object}, ${keyArg}, ${dictArgs[1] ?? "undefined"})`;
+    }
     const methodMap: Readonly<Record<string, string>> = {
       keys: "keys",
       has: "has",
@@ -1582,8 +1597,11 @@ function emitMemberCall(expression: Extract<IrExpression, { kind: "memberCall" }
     };
     const emittedMethod = methodMap[method];
     if (emittedMethod !== undefined) {
-      const raw = `${object}.${emittedMethod}(${args.join(", ")})`;
+      const raw = `${object}.${emittedMethod}(${dictArgs.join(", ")})`;
       if (method === "keys") {
+        if (untypedKey) {
+          return `new GdArray((${raw}).map((key) => $boxDictKey(key)), "Variant")`;
+        }
         return `new GdArray(${raw}, "${elementKind(expression.container.elementType)}")`;
       }
       return expression.type === "void" ? raw : asType(raw, expression.type, expression.container);
@@ -1679,6 +1697,9 @@ function emitComparand(expression: IrExpression): string {
 }
 
 function emitIndex(expression: IrIndex): string {
+  if (expression.object.type === "dict" && expression.object.container.valueType === "variant") {
+    return `$dictGetVariant(${emitExpression(expression.object)}, ${emitExpression(expression.index)}, undefined)`;
+  }
   return asType(`${emitExpression(expression.object)}.get(${emitExpression(expression.index)})`, expression.type, expression.container);
 }
 
@@ -2086,7 +2107,14 @@ function emitExpression(expression: IrExpression): string {
     case "mathList":
       return `[${expression.items.map(emitExpression).join(", ")}]`;
     case "dictLiteral": {
-      const entries = expression.entries.map((entry) => `[${emitExpression(entry.key)}, ${emitExpression(entry.value)}]`).join(", ");
+      const valuesBoxed = expression.container.valueType === "variant";
+      const entries = expression.entries
+        .map((entry) => {
+          const value =
+            valuesBoxed && entry.value.type !== "variant" ? emitVariantOperand(entry.value) : emitExpression(entry.value);
+          return `[${emitExpression(entry.key)}, ${value}]`;
+        })
+        .join(", ");
       return `new GdDict([${entries}], "${elementKind(expression.container.valueType)}")`;
     }
     case "index":
@@ -2306,7 +2334,9 @@ function emitStatements(statements: readonly IrStatement[], indent: string): str
         } else {
           const raw =
             statement.iterable.type === "dict"
-              ? `gdDictKeys(${iterable})`
+              ? statement.iterable.container.keyType === "variant"
+                ? `gdDictKeys(${iterable}).map((key) => $boxDictKey(key))`
+                : `gdDictKeys(${iterable})`
               : statement.iterable.type === "packed"
                 ? `(${iterable}).values()`
                 : `gdArrayValues(${iterable})`;
@@ -2417,6 +2447,7 @@ interface ImportSets {
   variantCastHelpers: boolean;
   variantFormatHelpers: boolean;
   variantArrayHelpers: boolean;
+  variantDictHelpers: boolean;
 }
 
 function addTypeHelpers(type: IrType, container: ContainerTypeInfo, sets: ImportSets): void {
@@ -2786,6 +2817,9 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
       sets.containerValues.add("GdDict");
       for (const entry of expression.entries) {
         collectExpressionHelpers(entry.key, sets);
+        if (expression.container.valueType === "variant" && entry.value.type !== "variant") {
+          addBoxHelper(entry.value.type, sets);
+        }
         collectExpressionHelpers(entry.value, sets);
       }
       break;
@@ -2793,6 +2827,14 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
       addTypeHelpers(expression.type, expression.container, sets);
       collectExpressionHelpers(expression.object, sets);
       collectExpressionHelpers(expression.index, sets);
+      if (expression.object.type === "dict" && expression.object.container.valueType === "variant") {
+        sets.variantDictHelpers = true;
+        sets.containerValues.add("GdDict");
+        sets.containerTypes.add("Variant");
+        sets.containerValues.add("variantInt");
+        sets.containerValues.add("variantString");
+        sets.containerValues.add("variantNull");
+      }
       break;
     case "memberCall":
       collectExpressionHelpers(expression.object, sets);
@@ -2830,6 +2872,28 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
           sets.variantArrayHelpers = true;
           sets.containerTypes.add("Variant");
           sets.containerValues.add("GdArray");
+        }
+      }
+      if (expression.object.type === "dict") {
+        const untypedKey = expression.object.container.keyType === "variant";
+        const untypedValue = expression.object.container.valueType === "variant";
+        if (untypedKey && expression.method === "keys") {
+          sets.variantDictHelpers = true;
+          sets.containerTypes.add("Variant");
+          sets.containerValues.add("variantInt");
+          sets.containerValues.add("variantString");
+        }
+        if (untypedValue && expression.method === "get") {
+          sets.variantDictHelpers = true;
+          sets.containerTypes.add("Variant");
+          sets.containerValues.add("GdDict");
+          sets.containerValues.add("variantInt");
+          sets.containerValues.add("variantString");
+          sets.containerValues.add("variantNull");
+          const fallback = expression.args[1];
+          if (fallback !== undefined && fallback.type !== "variant") {
+            addBoxHelper(fallback.type, sets);
+          }
         }
       }
       if (expression.object.type === "nodePath") {
@@ -3177,6 +3241,12 @@ function collectStatementHelpers(statements: readonly IrStatement[], sets: Impor
           sets.containerValues.add("gdArrayValues");
         } else if (statement.iterable.type === "dict") {
           sets.containerValues.add("gdDictKeys");
+          if (statement.iterable.container.keyType === "variant") {
+            sets.variantDictHelpers = true;
+            sets.containerTypes.add("Variant");
+            sets.containerValues.add("variantInt");
+            sets.containerValues.add("variantString");
+          }
         }
         collectStatementHelpers(statement.body, sets);
         break;
@@ -3213,6 +3283,7 @@ export function emitTypeScript(program: IrProgram): string {
     variantCastHelpers: false,
     variantFormatHelpers: false,
     variantArrayHelpers: false,
+    variantDictHelpers: false,
   };
   for (const declaration of program.functions) {
     addTypeHelpers(declaration.returnType, declaration.returnContainer, sets);
@@ -3385,6 +3456,18 @@ export function emitTypeScript(program: IrProgram): string {
         "    throw new Error(\"Not all arguments converted during string formatting\");",
         "  }",
         "  return result;",
+        "}",
+        "",
+      ]
+    : [];
+  const variantDictHelpers = sets.variantDictHelpers
+    ? [
+        "function $boxDictKey(key: number | string): Variant {",
+        "  return typeof key === \"string\" ? variantString(key) : variantInt(key);",
+        "}",
+        "function $dictGetVariant(dict: GdDict, key: number | string, fallback: Variant | undefined): Variant {",
+        "  if (dict.has(key)) return dict.get(key) as Variant;",
+        "  return fallback === undefined ? variantNull() : fallback;",
         "}",
         "",
       ]
@@ -3572,6 +3655,7 @@ export function emitTypeScript(program: IrProgram): string {
     ...(programSignals.length > 0 ? [""] : []),
     ...nodePathHelpers,
     ...stringFormatHelpers,
+    ...variantDictHelpers,
     ...variantArrayHelpers,
     ...variantCastHelpers,
     ...variantFormatHelpers,

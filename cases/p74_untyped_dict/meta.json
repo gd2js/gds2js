@@ -1,0 +1,14 @@
+{
+  "id": "p74_untyped_dict",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "untyped Dictionary annotation",
+    "untyped empty dictionary literal",
+    "mixed key/value untyped dictionary literal",
+    "untyped Dictionary indexing, get, has, erase, keys, iteration",
+    "boxed Variant dictionary values"
+  ]
+}

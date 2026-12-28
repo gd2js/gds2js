@@ -1874,7 +1874,6 @@ describe("P56 empty typed container compiler slices", () => {
   });
 
   it.each([
-    ["untyped empty dictionary", "var d = {}\n"],
     ["mismatched empty dictionary", "var a: Array[int] = {}\n"],
   ])("rejects %s", (_name, source) => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
@@ -2176,6 +2175,27 @@ describe("P73 untyped Array value methods compiler slices", () => {
     ["min on untyped Array", "var a: Array = [1, 2]\nprint(a.min())\n"],
     ["bsearch on untyped Array", "var a: Array = [1, 2]\nprint(a.bsearch(1))\n"],
     ["filter on untyped Array", "var a: Array = [1, 2]\nprint(a.filter(func(x): return true))\n"],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
+describe("P74 untyped Dictionary compiler slices", () => {
+  it("compiles untyped Dictionary literals, indexing, methods and iteration", () => {
+    const source = compileGd(
+      'var d: Dictionary = {}\nd["a"] = 1\nd["b"] = "x"\nprint(d.size(), d.has("a"), d.get("a"), d.get("z"), d["a"])\nvar e := {}\ne["k"] = 2.5\nprint(e, e["k"])\nvar keys := d.keys()\nprint(keys.size(), keys.has("a"))\nfor k in d:\n\tprint(typeof(k), k)\nd.erase("a")\nprint(d.has("a"), d.size())\n',
+    );
+    expect(source).toContain("new GdDict(");
+    expect(source).toContain("$dictGetVariant(");
+    expect(source).toContain("$boxDictKey(");
+    expect(source).toContain("variantInt(1)");
+  });
+
+  it.each([
+    ["merge on untyped Dictionary", 'var d: Dictionary = {}\nd.merge({"a": 1})\n'],
+    ["find_key on untyped Dictionary", 'var d: Dictionary = {}\nprint(d.find_key(1))\n'],
+    ["unsupported untyped Dictionary key", "var d: Dictionary = {Vector2(1, 2): 1}\n"],
+    ["unsupported untyped Dictionary value", 'var d: Dictionary = {"a": Vector2(1, 2)}\n'],
   ])("rejects %s", (_name, source) => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
   });

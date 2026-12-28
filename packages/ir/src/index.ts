@@ -1011,6 +1011,12 @@ class LowerContext {
         return { type: "array", container: { elementType: resolved.type, keyType: undefined, valueType: undefined } };
       }
       case "Dictionary": {
+        if (annotation.args.length === 0) {
+          return {
+            type: "dict",
+            container: { elementType: undefined, keyType: "variant", valueType: "variant" },
+          };
+        }
         const key = annotation.args[0];
         const value = annotation.args[1];
         if (key === undefined || value === undefined || annotation.args.length !== 2) {
@@ -1392,7 +1398,12 @@ class LowerContext {
       return { type: elementType, container: NO_CONTAINER };
     }
     if (object.type === "dict") {
-      if (index.type !== object.container.keyType) {
+      const keyType = object.container.keyType ?? "null";
+      if (keyType === "variant") {
+        if (!["int", "string", "stringName", "nodePath"].includes(index.type)) {
+          throw new UnsupportedError("untyped Dictionary keys must be int or String", span);
+        }
+      } else if (index.type !== keyType) {
         throw new UnsupportedError("dictionary key type mismatch", span);
       }
       const valueType = object.container.valueType ?? "null";
@@ -2941,12 +2952,33 @@ class LowerContext {
     if (object.type === "dict") {
       const keyType = object.container.keyType ?? "null";
       const valueType = object.container.valueType ?? "null";
+      const untypedKey = keyType === "variant";
+      const untypedValue = valueType === "variant";
+      if (
+        (untypedKey || untypedValue) &&
+        ["merge", "has_all", "find_key", "get_or_add", "merged", "recursive_equal", "duplicate_deep"].includes(method)
+      ) {
+        throw new UnsupportedError(`Dictionary.${method} on an untyped Dictionary is not supported yet`, span);
+      }
       const matchesKey = (): boolean => {
         const argument = args[0];
-        return argument !== undefined && sameType(argument, keyType, NO_CONTAINER);
+        if (argument === undefined) {
+          return false;
+        }
+        if (untypedKey) {
+          return ["int", "string", "stringName", "nodePath"].includes(argument.type);
+        }
+        return sameType(argument, keyType, NO_CONTAINER);
       };
-      const matchesValue = (argument: IrExpression | undefined): boolean =>
-        argument !== undefined && sameType(argument, valueType, NO_CONTAINER);
+      const matchesValue = (argument: IrExpression | undefined): boolean => {
+        if (argument === undefined) {
+          return false;
+        }
+        if (untypedValue) {
+          return ["int", "float", "string", "bool", "null", "variant"].includes(argument.type);
+        }
+        return sameType(argument, valueType, NO_CONTAINER);
+      };
       const arrayOfKeys = (argument: IrExpression | undefined): boolean =>
         argument !== undefined && argument.type === "array" && argument.container.elementType === keyType;
       const sameDictionary = (argument: IrExpression | undefined): boolean =>
@@ -4182,8 +4214,27 @@ class LowerContext {
         return { kind: "arrayLiteral", items, type: "array", container: expected.container, span: expression.span };
       }
     }
-    if (expected !== undefined && expression.kind === "dictLiteral" && expression.entries.length === 0 && expected.type === "dict") {
-      return { kind: "dictLiteral", entries: [], type: "dict", container: expected.container, span: expression.span };
+    if (expected !== undefined && expression.kind === "dictLiteral" && expected.type === "dict") {
+      if (expression.entries.length === 0) {
+        return { kind: "dictLiteral", entries: [], type: "dict", container: expected.container, span: expression.span };
+      }
+      if (expected.container.keyType === "variant" && expected.container.valueType === "variant") {
+        const entries = expression.entries.map((entry) => {
+          const key = this.lowerExpression(entry.key);
+          if (!["int", "string", "stringName", "nodePath"].includes(key.type)) {
+            throw new UnsupportedError("untyped Dictionary keys must be int or String", entry.key.span);
+          }
+          const value = this.lowerExpression(entry.value);
+          if (!["int", "float", "string", "bool", "null", "variant"].includes(value.type)) {
+            throw new UnsupportedError(
+              `untyped Dictionary values of type '${value.type}' are not supported yet`,
+              entry.value.span,
+            );
+          }
+          return { key, value };
+        });
+        return { kind: "dictLiteral", entries, type: "dict", container: expected.container, span: expression.span };
+      }
     }
     return this.lowerExpression(expression);
   }
@@ -4432,7 +4483,13 @@ class LowerContext {
         }));
         const first = entries[0];
         if (first === undefined) {
-          throw new UnsupportedError("empty dictionary literals need a type annotation", expression.span);
+          return {
+            kind: "dictLiteral",
+            entries: [],
+            type: "dict",
+            container: { elementType: undefined, keyType: "variant", valueType: "variant" },
+            span: expression.span,
+          };
         }
         if (!entries.every((entry) => entry.key.type === first.key.type && entry.value.type === first.value.type)) {
           throw new UnsupportedError("dictionary entries must have uniform key/value types", expression.span);

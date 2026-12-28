@@ -1,0 +1,9 @@
+3|true|false|1|<null>
+1|x|true|2|4
+{ "k": 2.5 }|2.5
+{ "x": 1, "y": "z", 2: false }
+3|true
+4|a
+4|b
+2|3
+false|2
