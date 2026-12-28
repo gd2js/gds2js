@@ -4539,17 +4539,46 @@ class LowerContext {
         const classRefName = classPath === undefined ? undefined : this.resolveClassPath(classPath);
         if (classRefName !== undefined) {
           if (expression.method === "new") {
-            const args = getArgs();
-            if (args.length !== 0) {
-              throw new UnsupportedError(`${classRefName}.new takes no arguments`, expression.span);
-            }
             const classInfo = this.classInfos.get(classRefName);
             if (classInfo?.abstract === true) {
               throw new UnsupportedError(`cannot instantiate abstract class '${classInfo.path}'`, expression.span);
             }
+            const constructor = this.lookupMethod(classRefName, "_init");
+            if (constructor?.static === true) {
+              throw new UnsupportedError(`${classRefName}._init cannot be static`, expression.span);
+            }
+            const expectedArgs = constructor?.params;
+            const rawArgs = expression.args.map((arg, index) => {
+              const param = expectedArgs?.[index];
+              return this.lowerExpressionFor(arg, param === undefined ? undefined : { type: param.type, container: param.container });
+            });
+            if (constructor === undefined) {
+              if (rawArgs.length !== 0) {
+                throw new UnsupportedError(`${classRefName}.new takes no arguments`, expression.span);
+              }
+            } else {
+              const params = constructor.params;
+              if (rawArgs.length > params.length) {
+                throw new UnsupportedError(`${classRefName}._init expects ${String(params.length)} arguments`, expression.span);
+              }
+              for (let index = 0; index < params.length; index += 1) {
+                const param = params[index];
+                if (param === undefined) continue;
+                if (index >= rawArgs.length) {
+                  if (param.defaultValue === undefined) {
+                    throw new UnsupportedError(`${classRefName}._init expects ${String(params.length)} arguments`, expression.span);
+                  }
+                  continue;
+                }
+                const arg = rawArgs[index];
+                if (arg === undefined) continue;
+                rawArgs[index] = valueCopy(this.coerce(arg, { type: param.type, container: param.container }, arg.span), arg.span);
+              }
+            }
+            const args = rawArgs;
             return {
               kind: "call",
-              callee: `${classRefName}.new`,
+              callee: `${classRefName}.${constructor === undefined ? "new" : "new_init"}`,
               args,
               builtin: true,
               type: "class",

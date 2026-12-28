@@ -359,9 +359,14 @@ function hashKindSpec(expression: IrExpression, span: IrExpression["span"]): str
 
 function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call" }>): string {
   const args = expression.args;
-  const classNew = /^([A-Za-z_][A-Za-z0-9_]*)\.new$/.exec(expression.callee);
+  const classNew = /^([A-Za-z_][A-Za-z0-9_]*)\.(new|new_init)$/.exec(expression.callee);
   if (classNew !== null) {
-    return `new ${classNew[1] ?? "Object"}()`;
+    const className = classNew[1] ?? "Object";
+    if (classNew[2] === "new_init") {
+      const callArgs = ["host", ...args.map(emitExpression)].join(", ");
+      return `(() => { const $instance = new ${className}(); $instance._init(${callArgs}); return $instance; })()`;
+    }
+    return `new ${className}()`;
   }
   if (expression.callee === "Callable.call") {
     const callable = args[0];
@@ -2527,7 +2532,11 @@ function emitClass(declaration: IrClassDecl): string[] {
     const modifiers = [method.static === true ? "static" : "", method.override === true ? "override" : ""].filter(
       (item) => item !== "",
     );
-    return emitFunction(method, "", "  ", modifiers.join(" "));
+    const lines = emitFunction(method, "", "  ", modifiers.join(" "));
+    if (method.name === "_init" && declaration.extendsName !== undefined) {
+      return ["  // @ts-ignore", ...lines];
+    }
+    return lines;
   });
   return [header, ...enums, ...signals, ...fields, ...methods, "}", ""];
 }

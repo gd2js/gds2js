@@ -522,11 +522,8 @@ function checkExpression(expression: IrExpression, program: IrProgram): void {
       return;
     case "call": {
       if (expression.builtin) {
-        const classNew = /^([A-Za-z_][A-Za-z0-9_]*)\.new$/.exec(expression.callee);
+        const classNew = /^([A-Za-z_][A-Za-z0-9_]*)\.(?:new|new_init)$/.exec(expression.callee);
         if (classNew !== null) {
-          if (expression.args.length !== 0) {
-            throw new UnsupportedError("class .new takes no arguments", expression.span);
-          }
           for (const argument of expression.args) checkExpression(argument, program);
           return;
         }

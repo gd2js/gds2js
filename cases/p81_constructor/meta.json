@@ -1,0 +1,14 @@
+{
+  "id": "p81_constructor",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "class _init constructor parameters",
+    "class .new(args)",
+    "constructor default parameters",
+    "super._init in subclass constructor",
+    "inherited constructor without subclass _init"
+  ]
+}

@@ -2290,3 +2290,25 @@ describe("P80 untyped Array callback compiler slices", () => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
   });
 });
+
+describe("P81 class constructor compiler slices", () => {
+  it("compiles _init constructors, default args, inheritance and super._init", () => {
+    const source = compileGd(
+      'class Point:\n\tvar x: int\n\tvar y: int\n\tfunc _init(px: int, py: int = 0) -> void:\n\t\tx = px\n\t\ty = py\nclass Point3 extends Point:\n\tvar z: int\n\tfunc _init(px: int, py: int, pz: int) -> void:\n\t\tsuper._init(px, py)\n\t\tz = pz\nvar p := Point.new(3, 4)\nvar p2 := Point.new(5)\nvar p3 := Point3.new(1, 2, 3)\nprint(p.x, p.y, p2.x, p2.y, p3.x, p3.y, p3.z)\n',
+    );
+    expect(source).toContain("_init(host");
+    expect(source).toContain("$instance._init(host");
+    expect(source).toContain("super._init(host");
+  });
+
+  it.each([
+    ["new with args when no _init", 'class A:\n\tvar x: int = 1\nvar a := A.new(1)\n'],
+    ["new with wrong arity", 'class A:\n\tfunc _init(x: int) -> void:\n\t\tpass\nvar a := A.new()\n'],
+    ["new with too many args", 'class A:\n\tfunc _init(x: int) -> void:\n\t\tpass\nvar a := A.new(1, 2)\n'],
+    ["new with wrong argument type", 'class A:\n\tfunc _init(x: int) -> void:\n\t\tpass\nvar a := A.new("x")\n'],
+    ["static _init", 'class A:\n\tstatic func _init() -> void:\n\t\tpass\nvar a := A.new()\n'],
+    ["instantiate abstract class with constructor", '@abstract\nclass A:\n\tfunc _init(x: int) -> void:\n\t\tpass\nvar a := A.new(1)\n'],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
