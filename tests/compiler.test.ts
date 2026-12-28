@@ -104,7 +104,6 @@ describe("unsupported inputs", () => {
     ["packed array element type mismatch", 'var p := PackedInt32Array([1])\np.append("x")\n'],
     ["packed array constructor arity", "var p := PackedInt32Array([1], [2])\n"],
     ["PackedStringArray element mismatch", 'var q := PackedStringArray([1])\nprint(q)\n'],
-    ["packed array boxing into Variant", "var p := PackedInt32Array([1])\nvar v: Variant = p\nprint(v)\n"],
     ["packed array stored in Array", "var p := PackedInt32Array([1])\nvar a := [p]\nprint(a)\n"],
     ["PackedByteArray to_byte_array", "var b := PackedByteArray([1])\nprint(b.to_byte_array())\n"],
     ["packed array ordering comparison", "var p := PackedInt32Array([1])\nprint(p < p)\n"],
@@ -121,7 +120,6 @@ describe("unsupported inputs", () => {
     ["Vector3i snappedi on Vector3", "print(Vector3(1.0, 2.0, 3.0).snappedi(2.0))\n"],
     ["unknown Vector3i member", "var i := Vector3i(1, 2, 3)\nprint(i.w)\n"],
     ["Vector3i clampi non-int bounds", "print(Vector3i(1, 2, 3).clampi(0, 1.0))\n"],
-    ["Vector3 boxed into Variant", "var v := Vector3(1.0, 2.0, 3.0)\nvar x: Variant = v\nprint(x)\n"],
     ["unknown Rect2 method", "var r := Rect2(1.0, 2.0, 3.0, 4.0)\nprint(r.merge_self())\n"],
     ["unknown Rect2 member", "var r := Rect2(1.0, 2.0, 3.0, 4.0)\nprint(r.width)\n"],
     ["Rect2 arithmetic", "var r := Rect2(1.0, 2.0, 3.0, 4.0)\nprint(r + r)\n"],
@@ -133,7 +131,6 @@ describe("unsupported inputs", () => {
     ["Rect2 three args", "print(Rect2(1.0, 2.0, 3.0))\n"],
     ["Rect2i intersects include_borders", "print(Rect2i(0, 0, 1, 1).intersects(Rect2i(0, 0, 1, 1), true))\n"],
     ["rect method on Vector2", "print(Vector2(1.0, 2.0).merge(Vector2(3.0, 4.0)))\n"],
-    ["Rect2 boxed into Variant", "var r := Rect2(1.0, 2.0, 3.0, 4.0)\nvar x: Variant = r\nprint(x)\n"],
     ["Rect2 end component type mismatch", "var r := Rect2(1.0, 2.0, 3.0, 4.0)\nr.end.x = 1\n"],
     ["Color ordering comparison", "var c := Color(1, 0, 0)\nprint(c < c)\n"],
     ["unknown Color method", "var c := Color(1, 0, 0)\nprint(c.gamma())\n"],
@@ -152,7 +149,6 @@ describe("unsupported inputs", () => {
     ["Color.blend non-Color", "print(Color(1, 0, 0).blend(1))\n"],
     ["Color.lerp wrong weight", 'print(Color(1, 0, 0).lerp(Color(0, 0, 1), "x"))\n'],
     ["Color.to_html non-bool", "print(Color(1, 0, 0).to_html(1))\n"],
-    ["Color boxed into Variant", "var c := Color(1, 0, 0)\nvar v: Variant = c\nprint(v)\n"],
     ["Color stored in Array", "var c := Color(1, 0, 0)\nprint([c])\n"],
     ["hex literal outside safe range", "print(0x20000000000000)\n"],
     ["hex literal without digits", "print(0x)\n"],
@@ -488,7 +484,6 @@ describe("unsupported inputs", () => {
     ["Vector2 scalar addition", "var v := Vector2(1.0, 2.0)\nprint(v + 1.0)\n"],
     ["scalar divided by Vector2", "var v := Vector2(1.0, 2.0)\nprint(1.0 / v)\n"],
     ["Vector2 stored in Array", "var v := Vector2(1.0, 2.0)\nprint([v])\n"],
-    ["Vector2 boxed into Variant", "var v := Vector2(1.0, 2.0)\nvar x: Variant = v\nprint(x)\n"],
     ["Vector2 clamp arity", "var v := Vector2(1.0, 2.0)\nprint(v.clamp(Vector2(0.0, 0.0)))\n"],
     ["Vector2i-only snappedi on Vector2", "var v := Vector2(1.0, 2.0)\nprint(v.snappedi(2.0))\n"],
     ["Vector2 constructor with String", 'print(Vector2("a", 2.0))\n'],
@@ -1846,7 +1841,6 @@ describe("P54 built-in is/as compiler slices", () => {
   it.each([
     ["incompatible static is", "var i: int = 1\nprint(i is float)\n"],
     ["incompatible static array is", "var a: Array[int] = [1]\nprint(a is Array[float])\n"],
-    ["is typed array on Variant", "var v: Variant = [1]\nprint(v is Array[int])\n"],
   ])("rejects %s", (_name, source) => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
   });
@@ -2198,5 +2192,24 @@ describe("P74 untyped Dictionary compiler slices", () => {
     ["unsupported untyped Dictionary value", 'var d: Dictionary = {"a": Vector2(1, 2)}\n'],
   ])("rejects %s", (_name, source) => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
+describe("P75 Variant container boxing and is checks compiler slices", () => {
+  it("boxes arrays, dictionaries, math values and packed arrays into Variant", () => {
+    const source = compileGd(
+      'var a: Array[int] = [1, 2]\nvar v: Variant = a\nprint(typeof(v), v is Array, v is Array[int], v is Array[float], v is Dictionary)\nvar d: Dictionary[String, int] = {"a": 1}\nvar w: Variant = d\nprint(w is Dictionary, w is Dictionary[String, int], w is Dictionary[String, float])\nvar m: Variant = Vector2(1, 2)\nprint(m is Vector2, m is Vector3)\nvar p: Variant = PackedInt32Array([3, 4])\nprint(p is PackedInt32Array, p is PackedFloat64Array)\n',
+    );
+    expect(source).toContain('kind: "array"');
+    expect(source).toContain('kind: "dict"');
+    expect(source).toContain('kind: "vector2"');
+    expect(source).toContain('packedKind: "int32"');
+    expect(source).toContain("$variantIsTypedArray(");
+    expect(source).toContain("$variantIsTypedDict(");
+  });
+
+  it("still rejects boxing StringName and NodePath into Variant", () => {
+    expect(() => compileGd('var v: Variant = &"a"\n')).toThrow(UnsupportedError);
+    expect(() => compileGd('var v: Variant = ^"a"\n')).toThrow(UnsupportedError);
   });
 });

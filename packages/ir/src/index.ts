@@ -1087,12 +1087,6 @@ class LowerContext {
       throw new UnsupportedError("a void expression cannot be used as a value", span);
     }
     if (target.type === "variant" && value.type !== "variant") {
-      if (value.type === "packed") {
-        throw new UnsupportedError("packed arrays cannot be boxed into Variant", span);
-      }
-      if (value.type === "math") {
-        throw new UnsupportedError("math value types cannot be boxed into Variant", span);
-      }
       if (value.type === "stringName" || value.type === "nodePath") {
         throw new UnsupportedError("StringName and NodePath cannot be boxed into Variant", span);
       }
@@ -5109,8 +5103,6 @@ class LowerContext {
             if (!["int", "float", "string", "bool"].includes(target.type)) {
               throw new UnsupportedError(`'as ${target.type}' on Variant is not supported yet`, expression.span);
             }
-          } else if (target.type === "array" || target.type === "dict") {
-            throw new UnsupportedError("'is' with collections on Variant is not supported yet", expression.span);
           }
           const right: IrExpression = {
             kind: "variableRef",

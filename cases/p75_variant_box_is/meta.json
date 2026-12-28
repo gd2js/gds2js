@@ -1,0 +1,12 @@
+{
+  "id": "p75_variant_box_is",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "boxing Array/Dictionary/math values/packed arrays into Variant",
+    "Variant is Array/Dictionary (typed and untyped)",
+    "Variant is math and packed types"
+  ]
+}

@@ -1,0 +1,6 @@
+28|true|true|false|false
+[1, 2]
+27|true|true|false|false
+{ "a": 1 }
+5|true|false|(1.0, 2.0)
+30|true|false|[3, 4]

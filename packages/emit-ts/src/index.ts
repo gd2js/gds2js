@@ -183,6 +183,24 @@ function emitBox(expression: IrExpression): string {
       return "variantNull()";
     case "variant":
       return value;
+    case "array":
+      return `({ kind: "array" as const, value: ${value} })`;
+    case "dict":
+      return `({ kind: "dict" as const, value: ${value} })`;
+    case "math": {
+      const kind = expression.value.container.mathKind;
+      if (kind === undefined) {
+        throw new UnsupportedError("math value is missing its kind", expression.span);
+      }
+      return `({ kind: "${kind}" as const, value: ${value} })`;
+    }
+    case "packed": {
+      const kind = expression.value.container.packedKind;
+      if (kind === undefined) {
+        throw new UnsupportedError("packed value is missing its kind", expression.span);
+      }
+      return `({ kind: "packed" as const, packedKind: "${kind}", value: ${value} })`;
+    }
     default:
       throw new UnsupportedError(`cannot box '${expression.sourceType}' into Variant`, expression.span);
   }
@@ -2187,7 +2205,7 @@ function emitExpression(expression: IrExpression): string {
         const right = emitExpression(expression.right);
         return `gdIntFromFloat(Number(BigInt(${left}) ${expression.op} BigInt(${right})))`;
       }
-      if (expression.left.type === "math" || expression.right.type === "math") {
+      if (expression.op !== "is" && expression.op !== "as" && (expression.left.type === "math" || expression.right.type === "math")) {
         return emitMathBinary(expression);
       }
       if (expression.left.type === "packed" && (expression.op === "==" || expression.op === "!=")) {
@@ -2207,6 +2225,26 @@ function emitExpression(expression: IrExpression): string {
           return expression.op === "is" ? `(${value} instanceof ${className})` : `(${value} as ${className})`;
         }
         if (expression.op === "is" && expression.left.type === "variant") {
+          if (expression.right.type === "array") {
+            const elementType = expression.right.container.elementType;
+            if (elementType === undefined || elementType === "variant") {
+              return `(variantTypeCode(${value}) === 28)`;
+            }
+            return `$variantIsTypedArray(${value}, "${elementKind(elementType)}")`;
+          }
+          if (expression.right.type === "dict") {
+            const keyType = expression.right.container.keyType;
+            const valueType = expression.right.container.valueType;
+            const untypedKey = keyType === undefined || keyType === "variant";
+            const untypedValue = valueType === undefined || valueType === "variant";
+            if (untypedKey && untypedValue) {
+              return `(variantTypeCode(${value}) === 27)`;
+            }
+            if (!untypedValue && valueType !== undefined) {
+              return `$variantIsTypedDict(${value}, "${elementKind(valueType)}")`;
+            }
+            return `(variantTypeCode(${value}) === 27)`;
+          }
           const code = godotTypeCode(expression.right.type, expression.right.container);
           if (code === undefined) {
             throw new UnsupportedError("cannot emit built-in type test for this type", expression.span);
@@ -2448,6 +2486,7 @@ interface ImportSets {
   variantFormatHelpers: boolean;
   variantArrayHelpers: boolean;
   variantDictHelpers: boolean;
+  variantContainerHelpers: boolean;
 }
 
 function addTypeHelpers(type: IrType, container: ContainerTypeInfo, sets: ImportSets): void {
@@ -3138,7 +3177,20 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
       if ((expression.op === "is" || expression.op === "as") && expression.left.type === "variant" && expression.right.type !== "class") {
         sets.containerTypes.add("Variant");
         if (expression.op === "is") {
-          sets.containerValues.add("variantTypeCode");
+          const target = expression.right;
+          let typedContainer = false;
+          if (target.type === "array") {
+            const elementType = target.container.elementType;
+            typedContainer = elementType !== undefined && elementType !== "variant";
+          } else if (target.type === "dict") {
+            const valueType = target.container.valueType;
+            typedContainer = valueType !== undefined && valueType !== "variant";
+          }
+          if (typedContainer) {
+            sets.variantContainerHelpers = true;
+          } else {
+            sets.containerValues.add("variantTypeCode");
+          }
         } else {
           sets.variantCastHelpers = true;
         }
@@ -3284,6 +3336,7 @@ export function emitTypeScript(program: IrProgram): string {
     variantFormatHelpers: false,
     variantArrayHelpers: false,
     variantDictHelpers: false,
+    variantContainerHelpers: false,
   };
   for (const declaration of program.functions) {
     addTypeHelpers(declaration.returnType, declaration.returnContainer, sets);
@@ -3456,6 +3509,17 @@ export function emitTypeScript(program: IrProgram): string {
         "    throw new Error(\"Not all arguments converted during string formatting\");",
         "  }",
         "  return result;",
+        "}",
+        "",
+      ]
+    : [];
+  const variantContainerHelpers = sets.variantContainerHelpers
+    ? [
+        "function $variantIsTypedArray(value: Variant, kind: string): boolean {",
+        "  return value.kind === \"array\" && value.value.elementKind === kind;",
+        "}",
+        "function $variantIsTypedDict(value: Variant, kind: string): boolean {",
+        "  return value.kind === \"dict\" && value.value.valueKind === kind;",
         "}",
         "",
       ]
@@ -3655,6 +3719,7 @@ export function emitTypeScript(program: IrProgram): string {
     ...(programSignals.length > 0 ? [""] : []),
     ...nodePathHelpers,
     ...stringFormatHelpers,
+    ...variantContainerHelpers,
     ...variantDictHelpers,
     ...variantArrayHelpers,
     ...variantCastHelpers,
