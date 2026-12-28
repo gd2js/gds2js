@@ -47,7 +47,12 @@ function checkExpression(expression: IrExpression, program: IrProgram): void {
       for (const argument of expression.args) {
         checkExpression(argument, program);
       }
-      if (expression.object.type === "class" || expression.object.type === "callable" || expression.object.type === "signal") {
+      if (
+        expression.object.type === "class" ||
+        expression.object.type === "callable" ||
+        expression.object.type === "signal" ||
+        expression.object.type === "nodePath"
+      ) {
         return;
       }
       const allowed: readonly string[] =

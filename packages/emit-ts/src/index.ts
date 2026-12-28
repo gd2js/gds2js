@@ -1236,6 +1236,32 @@ function emitMemberCall(expression: Extract<IrExpression, { kind: "memberCall" }
     const raw = `${object}.${emittedMethod}(${args.join(", ")})`;
     return expression.type === "void" ? raw : asType(raw, expression.type, expression.container);
   }
+  if (expression.object.type === "nodePath") {
+    switch (method) {
+      case "get_name":
+        return `$npName(${object}, ${first})`;
+      case "get_name_count":
+        return `$npNameCount(${object})`;
+      case "get_subname":
+        return `$npSubname(${object}, ${first})`;
+      case "get_subname_count":
+        return `$npSubnameCount(${object})`;
+      case "get_concatenated_names":
+        return `$npConcatenatedNames(${object})`;
+      case "get_concatenated_subnames":
+        return `$npConcatenatedSubnames(${object})`;
+      case "is_absolute":
+        return `$npIsAbsolute(${object})`;
+      case "is_empty":
+        return `$npIsEmpty(${object})`;
+      case "slice":
+        return args.length >= 2 ? `$npSlice(${object}, ${first}, ${second})` : `$npSlice(${object}, ${first}, 2147483647)`;
+      case "get_as_property_path":
+        return `$npPropertyPath(${object})`;
+      default:
+        throw new UnsupportedError(`cannot emit NodePath method '${method}'`, expression.span);
+    }
+  }
   if (expression.object.type === "string" || expression.object.type === "stringName") {
     switch (method) {
       case "length":
@@ -2107,6 +2133,7 @@ interface ImportSets {
   readonly runtimeTypes: Set<string>;
   readonly containerValues: Set<string>;
   readonly containerTypes: Set<string>;
+  nodePathHelpers: boolean;
 }
 
 function addTypeHelpers(type: IrType, container: ContainerTypeInfo, sets: ImportSets): void {
@@ -2486,6 +2513,9 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
       for (const argument of expression.args) {
         collectExpressionHelpers(argument, sets);
       }
+      if (expression.object.type === "nodePath") {
+        sets.nodePathHelpers = true;
+      }
       if (expression.object.type === "string" || expression.object.type === "stringName") {
         const helpers: Record<string, string> = {
           to_upper: "gdStringUpper",
@@ -2805,6 +2835,7 @@ export function emitTypeScript(program: IrProgram): string {
     runtimeTypes: new Set<string>(["Host"]),
     containerValues: new Set<string>(),
     containerTypes: new Set<string>(),
+    nodePathHelpers: false,
   };
   for (const declaration of program.functions) {
     addTypeHelpers(declaration.returnType, declaration.returnContainer, sets);
@@ -2859,6 +2890,60 @@ export function emitTypeScript(program: IrProgram): string {
         "",
       ]
     : [];
+  const nodePathHelpers = sets.nodePathHelpers
+    ? [
+        "function $npParse(path: string): { names: string[]; subnames: string[]; absolute: boolean } {",
+        "  const absolute = path.startsWith(\"/\");",
+        "  const colon = path.indexOf(\":\");",
+        "  const namePart = colon < 0 ? path : path.slice(0, colon);",
+        "  const subPart = colon < 0 ? \"\" : path.slice(colon + 1);",
+        "  const names = namePart.split(\"/\").filter((item) => item !== \"\");",
+        "  const subnames = subPart === \"\" ? [] : subPart.split(\":\").filter((item) => item !== \"\");",
+        "  return { names, subnames, absolute };",
+        "}",
+        "function $npNameCount(path: string): number { return $npParse(path).names.length; }",
+        "function $npSubnameCount(path: string): number { return $npParse(path).subnames.length; }",
+        "function $npName(path: string, index: number): string {",
+        "  const names = $npParse(path).names;",
+        "  return index >= 0 && index < names.length ? (names[index] ?? \"\") : \"\";",
+        "}",
+        "function $npSubname(path: string, index: number): string {",
+        "  const subnames = $npParse(path).subnames;",
+        "  return index >= 0 && index < subnames.length ? (subnames[index] ?? \"\") : \"\";",
+        "}",
+        "function $npConcatenatedNames(path: string): string { return $npParse(path).names.join(\"/\"); }",
+        "function $npConcatenatedSubnames(path: string): string { return $npParse(path).subnames.join(\":\"); }",
+        "function $npIsAbsolute(path: string): boolean { return path.startsWith(\"/\"); }",
+        "function $npIsEmpty(path: string): boolean {",
+        "  const parsed = $npParse(path);",
+        "  return parsed.names.length === 0 && parsed.subnames.length === 0;",
+        "}",
+        "function $npSlice(path: string, begin: number, end: number): string {",
+        "  const parsed = $npParse(path);",
+        "  const names = parsed.names;",
+        "  const subnames = parsed.subnames;",
+        "  const total = names.length + subnames.length;",
+        "  const normalize = (index: number): number => (index < 0 ? total + index : index);",
+        "  const start = Math.max(0, Math.min(total, normalize(begin)));",
+        "  const stop = Math.max(start, Math.min(total, normalize(end)));",
+        "  const selected = [...names, ...subnames].slice(start, stop);",
+        "  const nameCountInSlice = Math.max(0, Math.min(stop, names.length) - start);",
+        "  const selectedNames = nameCountInSlice > 0 ? selected.slice(0, nameCountInSlice) : [];",
+        "  const selectedSubs = selected.slice(nameCountInSlice);",
+        "  const prefix = parsed.absolute && start === 0 && selectedNames.length > 0 ? \"/\" : \"\";",
+        "  const namePart = prefix + selectedNames.join(\"/\");",
+        "  const subPart = selectedSubs.join(\":\");",
+        "  if (subPart === \"\") return namePart;",
+        "  return `${namePart}:${subPart}`;",
+        "}",
+        "function $npPropertyPath(path: string): string {",
+        "  if (path === \"\") return \"\";",
+        "  if (path.startsWith(\":\")) return path;",
+        "  return \":\" + path.replace(/^\\/+/, \"\");",
+        "}",
+        "",
+      ]
+    : [];
   const programSignals = program.signals.map((signal) => `const ${signal.name}: $GdSignal = new $GdSignal();`);
   return [
     "// generated by gds2js; do not edit",
@@ -2868,6 +2953,7 @@ export function emitTypeScript(program: IrProgram): string {
     ...signalHelper,
     ...programSignals,
     ...(programSignals.length > 0 ? [""] : []),
+    ...nodePathHelpers,
     ...enums,
     ...classes,
     ...functions,

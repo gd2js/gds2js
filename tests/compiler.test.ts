@@ -2019,3 +2019,24 @@ describe("P64 StringName and NodePath constructors compiler slices", () => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
   });
 });
+
+describe("P65 NodePath methods compiler slices", () => {
+  it("compiles NodePath path and subname accessors", () => {
+    const source = compileGd(
+      'var p := ^"a/b/c:d:e"\nprint(p.get_name_count(), p.get_name(0), p.get_subname_count(), p.get_subname(0))\nprint(p.get_concatenated_names(), p.get_concatenated_subnames(), p.is_absolute(), p.is_empty())\nprint(p.slice(1), p.slice(1, 2), p.get_as_property_path())\n',
+    );
+    expect(source).toContain("$npName(");
+    expect(source).toContain("$npSubname(");
+    expect(source).toContain("$npSlice(");
+    expect(source).toContain("$npPropertyPath(");
+  });
+
+  it.each([
+    ["unknown NodePath method", 'print(^"a".unknown_method())\n'],
+    ["get_name with String", 'print(^"a".get_name("x"))\n'],
+    ["slice with no args", 'print(^"a".slice())\n'],
+    ["is_empty with arg", 'print(^"a".is_empty(1))\n'],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});

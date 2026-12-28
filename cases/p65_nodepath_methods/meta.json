@@ -1,0 +1,15 @@
+{
+  "id": "p65_nodepath_methods",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "NodePath.get_name/get_name_count",
+    "NodePath.get_subname/get_subname_count",
+    "NodePath.get_concatenated_names/get_concatenated_subnames",
+    "NodePath.is_absolute/is_empty",
+    "NodePath.slice",
+    "NodePath.get_as_property_path"
+  ]
+}
