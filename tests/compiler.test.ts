@@ -93,7 +93,6 @@ describe("unsupported inputs", () => {
     ["nested typed array", "var x: Array[Array[int]] = []\n"],
     ["dictionary key mismatch", 'var d: Dictionary[int, int] = {"a": 1}\n'],
     ["typed array append mismatch", 'var a: Array[int] = [1]\na.append("x")\n'],
-    ["variant subtraction", "var v: Variant = 1\nprint(v - 1)\n"],
     ["nested function", "if true:\n\tfunc bad() -> void:\n\t\tpass\n"],
     ["const assignment", "const C = 1\nC = 2\n"],
     ["mismatched ternary", 'print(1 if true else "x")\n'],
@@ -2336,8 +2335,7 @@ describe("P83 Variant truthiness compiler slices", () => {
     expect(source).toContain("(!$variantToBool(");
   });
 
-  it("still rejects other Variant unary operators", () => {
-    expect(() => compileGd("var v: Variant = 1\nprint(-v)\n")).toThrow(UnsupportedError);
+  it("still rejects bitwise not on Variant", () => {
     expect(() => compileGd("var v: Variant = 1\nprint(~v)\n")).toThrow(UnsupportedError);
   });
 });
@@ -2360,5 +2358,25 @@ describe("P85 Variant in operator compiler slices", () => {
     );
     expect(source).toContain("$variantIn(");
     expect(source).toContain("$variantInEquals(");
+  });
+});
+
+describe("P86 Variant arithmetic compiler slices", () => {
+  it("compiles Variant arithmetic and unary minus", () => {
+    const source = compileGd(
+      'var a: Variant = 7\nvar b: Variant = 2\nvar f: Variant = 2.5\nprint(a + b, a - b, a * b, a / b, a % b, -a)\nprint(a + f, typeof(a / b), typeof(f * b))\n',
+    );
+    expect(source).toContain("$variantSub(");
+    expect(source).toContain("$variantMul(");
+    expect(source).toContain("$variantDiv(");
+    expect(source).toContain("$variantMod(");
+    expect(source).toContain("$variantNeg(");
+  });
+
+  it.each([
+    ["Variant exponent", "var a: Variant = 2\nprint(a ** 2)\n"],
+    ["hash on Variant", "var a: Variant = 2\nprint(a >> 1)\n"],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
   });
 });

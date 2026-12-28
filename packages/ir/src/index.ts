@@ -1151,7 +1151,10 @@ class LowerContext {
       if (op === "not") {
         return { type: "bool", container: NO_CONTAINER };
       }
-      throw new UnsupportedError("only 'not' is supported for Variant unary operators", span);
+      if (op === "-") {
+        return { type: "variant", container: NO_CONTAINER };
+      }
+      throw new UnsupportedError("only 'not' and '-' are supported for Variant unary operators", span);
     }
     if (op === "not") {
       if (operand.type !== "bool") {
@@ -1235,7 +1238,7 @@ class LowerContext {
       throw new UnsupportedError(`'${op}' requires Array, Dictionary, String or packed array on the right`, span);
     }
     if (left.type === "variant" || right.type === "variant") {
-      if (op === "+") {
+      if (op === "+" || op === "-" || op === "*" || op === "/" || op === "%") {
         return { type: "variant", container: NO_CONTAINER };
       }
       if (op === "==" || op === "!=" || op === "<" || op === "<=" || op === ">" || op === ">=") {

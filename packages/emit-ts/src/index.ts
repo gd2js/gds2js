@@ -2217,6 +2217,9 @@ function emitExpression(expression: IrExpression): string {
       if (expression.op === "~") {
         return `gdIntFromFloat(Number(~BigInt(${operand})))`;
       }
+      if (expression.operand.type === "variant" && expression.op === "-") {
+        return `$variantNeg(${operand})`;
+      }
       if (expression.operand.type === "math") {
         if (expression.op === "-") {
           return `${operand}.negate()`;
@@ -2348,7 +2351,22 @@ function emitExpression(expression: IrExpression): string {
         throw new UnsupportedError("cannot emit this built-in type operator", expression.span);
       }
       if (expression.type === "variant") {
-        return `variantAdd(${emitVariantOperand(expression.left)}, ${emitVariantOperand(expression.right)})`;
+        const left = emitVariantOperand(expression.left);
+        const right = emitVariantOperand(expression.right);
+        switch (expression.op) {
+          case "+":
+            return `variantAdd(${left}, ${right})`;
+          case "-":
+            return `$variantSub(${left}, ${right})`;
+          case "*":
+            return `$variantMul(${left}, ${right})`;
+          case "/":
+            return `$variantDiv(${left}, ${right})`;
+          case "%":
+            return `$variantMod(${left}, ${right})`;
+          default:
+            throw new UnsupportedError(`unsupported Variant binary operator '${expression.op}'`, expression.span);
+        }
       }
       if (COMPARISON_OPS.includes(expression.op)) {
         const left = emitComparand(expression.left);
@@ -2581,6 +2599,7 @@ interface ImportSets {
   variantCompareHelpers: boolean;
   variantTruthHelpers: boolean;
   variantInHelpers: boolean;
+  variantArithHelpers: boolean;
 }
 
 function addTypeHelpers(type: IrType, container: ContainerTypeInfo, sets: ImportSets): void {
@@ -3236,9 +3255,16 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
       if (expression.op === "~") {
         sets.runtimeValues.add("gdIntFromFloat");
       }
-      if (expression.op === "not" && expression.operand.type === "variant") {
-        sets.variantTruthHelpers = true;
-        sets.containerTypes.add("Variant");
+      if (expression.operand.type === "variant") {
+        if (expression.op === "not") {
+          sets.variantTruthHelpers = true;
+          sets.containerTypes.add("Variant");
+        } else if (expression.op === "-") {
+          sets.variantArithHelpers = true;
+          sets.containerTypes.add("Variant");
+          sets.containerValues.add("variantInt");
+          sets.containerValues.add("variantFloat");
+        }
       }
       collectExpressionHelpers(expression.operand, sets);
       break;
@@ -3371,7 +3397,14 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
         sets.runtimeValues.add("gdIntFromFloat");
       }
       if (expression.type === "variant") {
-        sets.containerValues.add("variantAdd");
+        if (expression.op === "+") {
+          sets.containerValues.add("variantAdd");
+        } else if (expression.op === "-" || expression.op === "*" || expression.op === "/" || expression.op === "%") {
+          sets.variantArithHelpers = true;
+          sets.containerTypes.add("Variant");
+          sets.containerValues.add("variantInt");
+          sets.containerValues.add("variantFloat");
+        }
         for (const operand of [expression.left, expression.right]) {
           if (operand.type !== "variant") {
             addBoxHelper(operand.type, sets);
@@ -3514,6 +3547,7 @@ export function emitTypeScript(program: IrProgram): string {
     variantCompareHelpers: false,
     variantTruthHelpers: false,
     variantInHelpers: false,
+    variantArithHelpers: false,
   };
   for (const declaration of program.functions) {
     addTypeHelpers(declaration.returnType, declaration.returnContainer, sets);
@@ -3686,6 +3720,44 @@ export function emitTypeScript(program: IrProgram): string {
         "    throw new Error(\"Not all arguments converted during string formatting\");",
         "  }",
         "  return result;",
+        "}",
+        "",
+      ]
+    : [];
+  const variantArithHelpers = sets.variantArithHelpers
+    ? [
+        "function $variantNumber(value: Variant): number {",
+        "  if (value.kind === \"int\" || value.kind === \"float\") return value.value;",
+        "  throw new Error(\"Variant arithmetic requires numeric operands\");",
+        "}",
+        "function $variantSub(left: Variant, right: Variant): Variant {",
+        "  const result = $variantNumber(left) - $variantNumber(right);",
+        "  return left.kind === \"int\" && right.kind === \"int\" ? variantInt(result) : variantFloat(result);",
+        "}",
+        "function $variantMul(left: Variant, right: Variant): Variant {",
+        "  const result = $variantNumber(left) * $variantNumber(right);",
+        "  return left.kind === \"int\" && right.kind === \"int\" ? variantInt(result) : variantFloat(result);",
+        "}",
+        "function $variantDiv(left: Variant, right: Variant): Variant {",
+        "  const dividend = $variantNumber(left);",
+        "  const divisor = $variantNumber(right);",
+        "  if (left.kind === \"int\" && right.kind === \"int\") {",
+        "    if (divisor === 0) throw new Error(\"Division by zero\");",
+        "    return variantInt(Math.trunc(dividend / divisor));",
+        "  }",
+        "  return variantFloat(dividend / divisor);",
+        "}",
+        "function $variantMod(left: Variant, right: Variant): Variant {",
+        "  if (left.kind === \"int\" && right.kind === \"int\") {",
+        "    if (right.value === 0) throw new Error(\"Division by zero\");",
+        "    return variantInt(left.value % right.value);",
+        "  }",
+        "  throw new Error(\"Variant % requires int operands\");",
+        "}",
+        "function $variantNeg(value: Variant): Variant {",
+        "  if (value.kind === \"int\") return variantInt(-value.value);",
+        "  if (value.kind === \"float\") return variantFloat(-value.value);",
+        "  throw new Error(\"Variant unary minus requires numeric operand\");",
         "}",
         "",
       ]
@@ -4074,6 +4146,7 @@ export function emitTypeScript(program: IrProgram): string {
     ...(programSignals.length > 0 ? [""] : []),
     ...nodePathHelpers,
     ...stringFormatHelpers,
+    ...variantArithHelpers,
     ...variantInHelpers,
     ...variantTruthHelpers,
     ...variantCompareHelpers,

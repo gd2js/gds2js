@@ -1,0 +1,13 @@
+{
+  "id": "p86_variant_arith",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "Variant addition/subtraction/multiplication/division/modulo",
+    "Variant unary minus",
+    "numeric int/float Variant arithmetic",
+    "typeof on Variant arithmetic results"
+  ]
+}
