@@ -107,7 +107,6 @@ describe("unsupported inputs", () => {
     ["PackedStringArray element mismatch", 'var q := PackedStringArray([1])\nprint(q)\n'],
     ["packed array boxing into Variant", "var p := PackedInt32Array([1])\nvar v: Variant = p\nprint(v)\n"],
     ["packed array stored in Array", "var p := PackedInt32Array([1])\nvar a := [p]\nprint(a)\n"],
-    ["packed array iteration", "var p := PackedInt32Array([1])\nfor x in p:\n\tprint(x)\n"],
     ["PackedByteArray to_byte_array", "var b := PackedByteArray([1])\nprint(b.to_byte_array())\n"],
     ["packed array ordering comparison", "var p := PackedInt32Array([1])\nprint(p < p)\n"],
     ["mixed packed array comparison", "var a := PackedInt32Array([1])\nvar b := PackedFloat32Array([1.0])\nprint(a == b)\n"],
@@ -2077,5 +2076,20 @@ describe("P67 String % formatting compiler slices", () => {
     ["empty array with conversions", 'print("%d" % [])\n'],
   ])("rejects %s", (_name, source) => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
+describe("P68 for iterable compiler slices", () => {
+  it("compiles for loops over String and packed arrays", () => {
+    const source = compileGd(
+      'for c in "abc":\n\tprint(c)\nfor n in PackedInt32Array([1, 2]):\n\tprint(n)\nfor v in PackedVector2Array([Vector2(1, 2)]):\n\tprint(v)\n',
+    );
+    expect(source).toContain("for (const c of (");
+    expect(source).toContain(".values()");
+  });
+
+  it("compiles typed for variables over packed arrays", () => {
+    const source = compileGd('for n: int in PackedInt32Array([1, 2]):\n\tprint(n)\nfor v: Vector2 in PackedVector2Array([Vector2(1, 2)]):\n\tprint(v)\n');
+    expect(source).toContain("for (const n of");
   });
 });

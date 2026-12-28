@@ -2228,8 +2228,15 @@ function emitStatements(statements: readonly IrStatement[], indent: string): str
         const iterable = emitExpression(statement.iterable);
         if (statement.iterable.type === "int") {
           lines.push(`${indent}for (let ${statement.variable} = 0; ${statement.variable} < (${iterable}); ${statement.variable}++) {`);
+        } else if (statement.iterable.type === "string") {
+          lines.push(`${indent}for (const ${statement.variable} of (${iterable})) {`);
         } else {
-          const raw = statement.iterable.type === "dict" ? `gdDictKeys(${iterable})` : `gdArrayValues(${iterable})`;
+          const raw =
+            statement.iterable.type === "dict"
+              ? `gdDictKeys(${iterable})`
+              : statement.iterable.type === "packed"
+                ? `(${iterable}).values()`
+                : `gdArrayValues(${iterable})`;
           const cast = `(${raw} as readonly ${emitType(statement.variableType, statement.container)}[])`;
           lines.push(`${indent}for (const ${statement.variable} of ${cast}) {`);
         }

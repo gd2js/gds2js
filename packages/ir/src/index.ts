@@ -5571,8 +5571,18 @@ class LowerContext {
             variableType = iterable.container.elementType ?? "null";
           } else if (iterable.type === "dict") {
             variableType = iterable.container.keyType ?? "null";
+          } else if (iterable.type === "string") {
+            variableType = "string";
+          } else if (iterable.type === "packed") {
+            const kind = iterable.container.packedKind;
+            if (kind === undefined) {
+              throw new UnsupportedError("packed type is missing its kind", iterable.span);
+            }
+            const element = packedElementResolved(kind);
+            variableType = element.type;
+            container = element.container;
           } else {
-            throw new UnsupportedError("for requires an int, Array or Dictionary", iterable.span);
+            throw new UnsupportedError("for requires an int, String, Array, Dictionary or packed array", iterable.span);
           }
           if (statement.variableType !== undefined) {
             const annotated = this.resolveType(statement.variableType, statement.span);

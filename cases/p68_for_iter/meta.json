@@ -1,0 +1,12 @@
+{
+  "id": "p68_for_iter",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "for over String",
+    "for over packed arrays",
+    "for over packed vector arrays"
+  ]
+}
