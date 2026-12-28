@@ -2209,6 +2209,9 @@ function emitExpression(expression: IrExpression): string {
     case "unary": {
       const operand = emitExpression(expression.operand);
       if (expression.op === "not") {
+        if (expression.operand.type === "variant") {
+          return `(!$variantToBool(${operand}))`;
+        }
         return `(!${operand})`;
       }
       if (expression.op === "~") {
@@ -2349,8 +2352,13 @@ function emitExpression(expression: IrExpression): string {
       return `(${left} ${operator} ${right})`;
     }
     case "ternary":
-      return `(${emitExpression(expression.condition)} ? ${emitExpression(expression.whenTrue)} : ${emitExpression(expression.whenFalse)})`;
+      return `(${emitCondition(expression.condition)} ? ${emitExpression(expression.whenTrue)} : ${emitExpression(expression.whenFalse)})`;
   }
+}
+
+function emitCondition(expression: IrExpression): string {
+  const value = emitExpression(expression);
+  return expression.type === "variant" ? `$variantToBool(${value})` : value;
 }
 
 function emitStatements(statements: readonly IrStatement[], indent: string): string[] {
@@ -2409,7 +2417,7 @@ function emitStatements(statements: readonly IrStatement[], indent: string): str
       case "if": {
         statement.branches.forEach((branch, index) => {
           const keyword = index === 0 ? "if" : "else if";
-          lines.push(`${indent}${keyword} (${emitExpression(branch.condition)}) {`);
+          lines.push(`${indent}${keyword} (${emitCondition(branch.condition)}) {`);
           lines.push(...emitStatements(branch.body, inner));
           lines.push(`${indent}}`);
         });
@@ -2421,7 +2429,7 @@ function emitStatements(statements: readonly IrStatement[], indent: string): str
         break;
       }
       case "while":
-        lines.push(`${indent}while (${emitExpression(statement.condition)}) {`);
+        lines.push(`${indent}while (${emitCondition(statement.condition)}) {`);
         lines.push(...emitStatements(statement.body, inner));
         lines.push(`${indent}}`);
         break;
@@ -2554,6 +2562,7 @@ interface ImportSets {
   variantDictHelpers: boolean;
   variantContainerHelpers: boolean;
   variantCompareHelpers: boolean;
+  variantTruthHelpers: boolean;
 }
 
 function addTypeHelpers(type: IrType, container: ContainerTypeInfo, sets: ImportSets): void {
@@ -3209,6 +3218,10 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
       if (expression.op === "~") {
         sets.runtimeValues.add("gdIntFromFloat");
       }
+      if (expression.op === "not" && expression.operand.type === "variant") {
+        sets.variantTruthHelpers = true;
+        sets.containerTypes.add("Variant");
+      }
       collectExpressionHelpers(expression.operand, sets);
       break;
     case "binary":
@@ -3338,6 +3351,10 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
       }
       break;
     case "ternary":
+      if (expression.condition.type === "variant") {
+        sets.variantTruthHelpers = true;
+        sets.containerTypes.add("Variant");
+      }
       collectExpressionHelpers(expression.condition, sets);
       collectExpressionHelpers(expression.whenTrue, sets);
       collectExpressionHelpers(expression.whenFalse, sets);
@@ -3384,6 +3401,10 @@ function collectStatementHelpers(statements: readonly IrStatement[], sets: Impor
         break;
       case "if":
         for (const branch of statement.branches) {
+          if (branch.condition.type === "variant") {
+            sets.variantTruthHelpers = true;
+            sets.containerTypes.add("Variant");
+          }
           collectExpressionHelpers(branch.condition, sets);
           collectStatementHelpers(branch.body, sets);
         }
@@ -3392,6 +3413,10 @@ function collectStatementHelpers(statements: readonly IrStatement[], sets: Impor
         }
         break;
       case "while":
+        if (statement.condition.type === "variant") {
+          sets.variantTruthHelpers = true;
+          sets.containerTypes.add("Variant");
+        }
         collectExpressionHelpers(statement.condition, sets);
         collectStatementHelpers(statement.body, sets);
         break;
@@ -3447,6 +3472,7 @@ export function emitTypeScript(program: IrProgram): string {
     variantDictHelpers: false,
     variantContainerHelpers: false,
     variantCompareHelpers: false,
+    variantTruthHelpers: false,
   };
   for (const declaration of program.functions) {
     addTypeHelpers(declaration.returnType, declaration.returnContainer, sets);
@@ -3619,6 +3645,23 @@ export function emitTypeScript(program: IrProgram): string {
         "    throw new Error(\"Not all arguments converted during string formatting\");",
         "  }",
         "  return result;",
+        "}",
+        "",
+      ]
+    : [];
+  const variantTruthHelpers = sets.variantTruthHelpers
+    ? [
+        "function $variantToBool(value: Variant): boolean {",
+        "  if (value.kind === \"null\") return false;",
+        "  if (value.kind === \"bool\") return value.value;",
+        "  if (value.kind === \"int\" || value.kind === \"float\") return value.value !== 0;",
+        "  if (value.kind === \"string\") return value.value !== \"\";",
+        "  if (value.kind === \"array\") return !value.value.isEmpty();",
+        "  if (value.kind === \"dict\") return value.value.size() > 0;",
+        "  if (value.kind === \"vector2\" || value.kind === \"vector2i\") return value.value.x !== 0 || value.value.y !== 0;",
+        "  if (value.kind === \"vector3\" || value.kind === \"vector3i\") return value.value.x !== 0 || value.value.y !== 0 || value.value.z !== 0;",
+        "  if (value.kind === \"vector4\" || value.kind === \"vector4i\") return value.value.x !== 0 || value.value.y !== 0 || value.value.z !== 0 || value.value.w !== 0;",
+        "  return true;",
         "}",
         "",
       ]
@@ -3929,6 +3972,7 @@ export function emitTypeScript(program: IrProgram): string {
     ...(programSignals.length > 0 ? [""] : []),
     ...nodePathHelpers,
     ...stringFormatHelpers,
+    ...variantTruthHelpers,
     ...variantCompareHelpers,
     ...variantContainerHelpers,
     ...variantDictHelpers,

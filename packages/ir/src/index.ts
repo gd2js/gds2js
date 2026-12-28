@@ -1148,7 +1148,10 @@ class LowerContext {
 
   private inferUnary(op: string, operand: IrExpression, span: SourceSpan): ResolvedType {
     if (operand.type === "variant") {
-      throw new UnsupportedError("unary operators on Variant are outside P2", span);
+      if (op === "not") {
+        return { type: "bool", container: NO_CONTAINER };
+      }
+      throw new UnsupportedError("only 'not' is supported for Variant unary operators", span);
     }
     if (op === "not") {
       if (operand.type !== "bool") {
@@ -5167,8 +5170,8 @@ class LowerContext {
         throw new UnsupportedError("a type expression is only valid on the right side of 'is' or 'as'", expression.span);
       case "ternary": {
         const condition = this.lowerExpression(expression.condition);
-        if (condition.type !== "bool") {
-          throw new UnsupportedError("ternary condition must be bool", condition.span);
+        if (condition.type !== "bool" && condition.type !== "variant") {
+          throw new UnsupportedError("ternary condition must be bool or Variant", condition.span);
         }
         const whenTrue = this.lowerExpression(expression.whenTrue);
         const whenFalse = this.lowerExpression(expression.whenFalse);
@@ -5667,8 +5670,8 @@ class LowerContext {
         case "if": {
           const branches = statement.branches.map((branch) => {
             const condition = this.lowerExpression(branch.condition);
-            if (condition.type !== "bool") {
-              throw new UnsupportedError("if condition must be bool", condition.span);
+            if (condition.type !== "bool" && condition.type !== "variant") {
+              throw new UnsupportedError("if condition must be bool or Variant", condition.span);
             }
             this.pushScope();
             const body = this.lowerStatements(branch.body, returnType, loopDepth);
@@ -5686,8 +5689,8 @@ class LowerContext {
         }
         case "while": {
           const condition = this.lowerExpression(statement.condition);
-          if (condition.type !== "bool") {
-            throw new UnsupportedError("while condition must be bool", condition.span);
+          if (condition.type !== "bool" && condition.type !== "variant") {
+            throw new UnsupportedError("while condition must be bool or Variant", condition.span);
           }
           this.pushScope();
           const body = this.lowerStatements(statement.body, returnType, loopDepth + 1);

@@ -1,0 +1,4 @@
+T|F|F|T|F|T
+F|T|F|T|F|T|F
+false|yes
+3

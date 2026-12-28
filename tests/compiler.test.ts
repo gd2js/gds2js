@@ -2326,3 +2326,18 @@ describe("P82 dotted extends compiler slices", () => {
     expect(() => compileGd("class A extends Missing.Base:\n\tpass\n")).toThrow(UnsupportedError);
   });
 });
+
+describe("P83 Variant truthiness compiler slices", () => {
+  it("compiles Variant if/while/ternary conditions and not", () => {
+    const source = compileGd(
+      'func truth(v: Variant) -> String:\n\tif v:\n\t\treturn "T"\n\treturn "F"\nvar v: Variant = 1\nprint(truth(v), not v, "yes" if v else "no")\nwhile v:\n\tv = 0\nprint(v)\n',
+    );
+    expect(source).toContain("$variantToBool(");
+    expect(source).toContain("(!$variantToBool(");
+  });
+
+  it("still rejects other Variant unary operators", () => {
+    expect(() => compileGd("var v: Variant = 1\nprint(-v)\n")).toThrow(UnsupportedError);
+    expect(() => compileGd("var v: Variant = 1\nprint(~v)\n")).toThrow(UnsupportedError);
+  });
+});

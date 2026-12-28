@@ -1,0 +1,14 @@
+{
+  "id": "p83_variant_truth",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "Variant truthiness in if conditions",
+    "Variant truthiness in while conditions",
+    "Variant truthiness in ternary conditions",
+    "Variant unary not",
+    "truthiness for null/bool/int/float/String/Array/Dictionary"
+  ]
+}
