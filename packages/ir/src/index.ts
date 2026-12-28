@@ -894,6 +894,11 @@ function hasValueReturn(body: readonly CstStatement[]): boolean {
           return true;
         }
         break;
+      case "match":
+        if (statement.branches.some((branch) => hasValueReturn(branch.body))) {
+          return true;
+        }
+        break;
     }
   }
   return false;
@@ -1097,7 +1102,10 @@ class LowerContext {
 
   private buildSignature(declaration: CstFuncDecl): IrFunctionSignature {
     const params: IrParam[] = declaration.params.map((param: CstParam) => {
-      const resolved = this.resolveType(param.type, param.span);
+      const resolved: ResolvedType =
+        param.type === undefined
+          ? { type: "variant", container: NO_CONTAINER }
+          : this.resolveType(param.type, param.span);
       const defaultValue = param.defaultValue === undefined ? undefined : this.coerce(this.lowerExpression(param.defaultValue), resolved, param.span);
       return {
         name: param.name,
@@ -1115,7 +1123,7 @@ class LowerContext {
       returnType = resolved.type;
       returnContainer = resolved.container;
     } else if (hasValueReturn(declaration.body)) {
-      throw new UnsupportedError(`function '${declaration.name}' needs an explicit return type`, declaration.span);
+      returnType = "variant";
     } else {
       returnType = "void";
     }
@@ -4104,13 +4112,24 @@ class LowerContext {
         throw new UnsupportedError(`Callable.call expects ${String(expected.length)} arguments`, span);
       }
       for (let index = 0; index < args.length; index += 1) {
-        if (args[index]?.type !== expected[index]) {
+        if (expected[index] !== "variant" && args[index]?.type !== expected[index]) {
           throw new UnsupportedError(`argument ${String(index + 1)} has the wrong type for Callable.call`, span);
         }
       }
       return { type: object.container.callableReturn ?? "void", container: NO_CONTAINER };
     }
     throw new UnsupportedError(`member calls on '${object.type}' are outside P5`, span);
+  }
+
+  private variantNull(span: SourceSpan): IrExpression {
+    return {
+      kind: "box",
+      value: { kind: "nullLiteral", type: "null", container: NO_CONTAINER, span },
+      sourceType: "null",
+      type: "variant",
+      container: NO_CONTAINER,
+      span,
+    };
   }
 
   private lowerExpressionFor(expression: CstExpression, expected: ResolvedType | undefined): IrExpression {
@@ -4608,7 +4627,13 @@ class LowerContext {
         const result = this.memberCallResult(object, expression.method, args, expression.span);
         if (object.type === "callable") {
           const expected = object.container.callableParams ?? [];
-          const callArgs = args.map((argument, index) => (expected[index] === "math" ? valueCopy(argument, argument.span) : argument));
+          const callArgs = args.map((argument, index) => {
+            const expectedType = expected[index];
+            if (expectedType === "variant") {
+              return valueCopy(this.coerce(argument, { type: "variant", container: NO_CONTAINER }, argument.span), argument.span);
+            }
+            return expectedType === "math" ? valueCopy(argument, argument.span) : argument;
+          });
           return {
             kind: "call",
             callee: "Callable.call",
@@ -4863,18 +4888,29 @@ class LowerContext {
       }
       case "lambda": {
         const params: IrParam[] = expression.params.map((param) => {
-          const resolved = this.resolveType(param.type, param.span);
+          const resolved: ResolvedType =
+            param.type === undefined
+              ? { type: "variant", container: NO_CONTAINER }
+              : this.resolveType(param.type, param.span);
+          const defaultValue =
+            param.defaultValue === undefined
+              ? undefined
+              : this.coerce(this.lowerExpression(param.defaultValue), resolved, param.span);
           return {
             name: param.name,
             slot: this.nextSlot(),
             type: resolved.type,
             container: resolved.container,
-            defaultValue: undefined,
+            defaultValue,
             span: param.span,
           };
         });
-        const returnResolved =
-          expression.returnType === undefined ? { type: "void" as IrType, container: NO_CONTAINER } : this.resolveType(expression.returnType, expression.span);
+        const returnResolved: ResolvedType =
+          expression.returnType !== undefined
+            ? this.resolveType(expression.returnType, expression.span)
+            : hasValueReturn(expression.body)
+              ? { type: "variant", container: NO_CONTAINER }
+              : { type: "void", container: NO_CONTAINER };
         this.pushScope();
         for (const param of params) {
           this.bind(param.name, param.type, param.container, false, param.span);
@@ -5216,13 +5252,19 @@ class LowerContext {
           }
           let resolved: ResolvedType | undefined =
             statement.type === undefined ? undefined : this.resolveType(statement.type, statement.span);
-          const initializer = statement.initializer === undefined ? undefined : this.lowerExpressionFor(statement.initializer, resolved);
+          if (resolved === undefined && statement.initializer === undefined) {
+            resolved = { type: "variant", container: NO_CONTAINER };
+          }
+          let initializer = statement.initializer === undefined ? undefined : this.lowerExpressionFor(statement.initializer, resolved);
           if (resolved === undefined) {
             if (initializer !== undefined) {
               resolved = { type: initializer.type, container: initializer.container };
             } else {
               throw new UnsupportedError("variable needs a type or initializer", statement.span);
             }
+          }
+          if (initializer === undefined && resolved.type === "variant") {
+            initializer = this.variantNull(statement.span);
           }
           const coerced = initializer === undefined ? undefined : valueCopy(this.coerce(initializer, resolved, statement.span), statement.span);
           const binding = this.bind(statement.name, resolved.type, resolved.container, false, statement.span);

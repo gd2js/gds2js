@@ -1,0 +1,13 @@
+{
+  "id": "p66_untyped",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "untyped function parameters",
+    "untyped function return values",
+    "untyped lambda parameters and return values",
+    "untyped variable declaration"
+  ]
+}

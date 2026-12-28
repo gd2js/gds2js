@@ -2040,3 +2040,19 @@ describe("P65 NodePath methods compiler slices", () => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
   });
 });
+
+describe("P66 untyped function/lambda/var compiler slices", () => {
+  it("compiles untyped parameters, returns, lambdas and variable declarations", () => {
+    const source = compileGd(
+      'func add(a, b):\n\treturn a + b\nfunc f():\n\treturn 1\nvar x\nvar l = func(v):\n\treturn v + 1\nprint(add(2, 3), f(), l.call(4), x)\n',
+    );
+    expect(source).toContain("Variant");
+    expect(source).toContain("variantAdd");
+    expect(source).toContain("variantNull");
+  });
+
+  it("compiles untyped default parameter values", () => {
+    const source = compileGd('func f(a = 1):\n\treturn a\nprint(f(), f(2))\n');
+    expect(source).toContain("= variantInt(1)");
+  });
+});
