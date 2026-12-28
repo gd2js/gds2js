@@ -1229,7 +1229,10 @@ class LowerContext {
       if (op === "+") {
         return { type: "variant", container: NO_CONTAINER };
       }
-      throw new UnsupportedError("only '+' is supported for Variant in P2", span);
+      if (op === "==" || op === "!=" || op === "<" || op === "<=" || op === ">" || op === ">=") {
+        return { type: "bool", container: NO_CONTAINER };
+      }
+      throw new UnsupportedError(`only '+' and comparisons are supported for Variant, got '${op}'`, span);
     }
     if (op === "**") {
       if (!isNumeric(left.type) || !isNumeric(right.type)) {
@@ -2739,20 +2742,7 @@ class LowerContext {
         (untypedElement || argument.container.elementType === elementType);
       const callableInfo = (argument: IrExpression | undefined) =>
         argument?.type === "callable" ? argument.container : undefined;
-      if (
-        untypedElement &&
-        [
-          "bsearch_custom",
-          "all",
-          "any",
-          "filter",
-          "map",
-          "reduce",
-          "sort_custom",
-        ].includes(method)
-      ) {
-        throw new UnsupportedError(`Array.${method} on an untyped Array is not supported yet`, span);
-      }
+
       const predicateReturningBool = (argument: IrExpression | undefined): boolean => {
         const info = callableInfo(argument);
         return info !== undefined && info.callableParams?.length === 1 && info.callableParams[0] === elementType && info.callableReturn === "bool";

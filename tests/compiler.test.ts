@@ -2256,3 +2256,37 @@ describe("P78 untyped Array sort/search compiler slices", () => {
     expect(source).toContain("$variantCompare(");
   });
 });
+
+describe("P79 Variant comparison compiler slices", () => {
+  it("compiles Variant ==/!= and ordering comparisons", () => {
+    const source = compileGd(
+      'var a: Variant = 2\nvar b: Variant = 3.5\nvar n: Variant = null\nprint(a == 2, a != 3, n == null, n == 0)\nprint(a < b, a <= 2, b > a, b >= 3)\nvar s: Variant = "a"\nprint(s < "b")\nvar t: Variant = true\nprint(t == true, t > false)\n',
+    );
+    expect(source).toContain("$variantEqualsValue(");
+    expect(source).toContain("$variantOrder(");
+  });
+
+  it("rejects unsupported mixed Variant comparison at runtime compilation is allowed", () => {
+    const source = compileGd('var a: Variant = 2\nprint(a < "3")\n');
+    expect(source).toContain("$variantOrder(");
+  });
+});
+
+describe("P80 untyped Array callback compiler slices", () => {
+  it("compiles typed callbacks for filter/map/all/any/reduce/sort_custom/bsearch_custom", () => {
+    const source = compileGd(
+      'var a: Array = [1, 2, 3]\nprint(a.filter(func(x: Variant) -> bool: return x > 1))\nprint(a.map(func(x: Variant) -> int: return 10))\nprint(a.all(func(x: Variant) -> bool: return x > 0), a.any(func(x: Variant) -> bool: return x > 2))\nprint(a.reduce(func(acc: int, x: Variant) -> int: return acc + (x as int), 0))\na.sort_custom(func(x: Variant, y: Variant) -> bool: return x > y)\nprint(a.bsearch_custom(2, func(x: Variant, y: Variant) -> bool: return x < y))\n',
+    );
+    expect(source).toContain("new GdArray(");
+    expect(source).toContain(".reduce(");
+    expect(source).toContain(".sortCustom(");
+    expect(source).toContain(".bsearchCustom(");
+  });
+
+  it.each([
+    ["filter with untyped lambda", "var a: Array = [1]\nprint(a.filter(func(x): return true))\n"],
+    ["sort_custom with untyped lambda", "var a: Array = [1]\na.sort_custom(func(x, y): return true)\n"],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});

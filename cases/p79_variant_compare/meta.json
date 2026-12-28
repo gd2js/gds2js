@@ -1,0 +1,13 @@
+{
+  "id": "p79_variant_compare",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "Variant equality operators",
+    "Variant ordering operators",
+    "numeric int/float Variant comparison",
+    "String and bool Variant comparison"
+  ]
+}

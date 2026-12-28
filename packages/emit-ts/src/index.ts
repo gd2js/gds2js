@@ -1593,6 +1593,19 @@ function emitMemberCall(expression: Extract<IrExpression, { kind: "memberCall" }
     const emittedMethod = methodMap[method];
     if (emittedMethod !== undefined) {
       const raw = `${object}.${emittedMethod}(${arrayArgs.join(", ")})`;
+      if (method === "reduce") {
+        const callback = arrayArgs[0];
+        const initial = arrayArgs[1];
+        if (callback !== undefined && initial !== undefined) {
+          return `(${object}.reduce((${callback} as never), ${initial}) as ${emitType(expression.type, expression.container)})`;
+        }
+      }
+      if (method === "map") {
+        const elementType = expression.container.elementType;
+        if (elementType !== undefined && ["int", "float", "string", "bool", "null", "variant"].includes(elementType)) {
+          return `new GdArray((${raw}).values(), "${elementKind(elementType)}")`;
+        }
+      }
       return expression.type === "void" ? raw : asType(raw, expression.type, expression.container);
     }
   }
@@ -2211,6 +2224,20 @@ function emitExpression(expression: IrExpression): string {
         }
         return emitDynamicStringFormat(expression);
       }
+      if (
+        COMPARISON_OPS.includes(expression.op) &&
+        (expression.left.type === "variant" || expression.right.type === "variant")
+      ) {
+        const left = emitVariantOperand(expression.left);
+        const right = emitVariantOperand(expression.right);
+        if (expression.op === "==") return `$variantEqualsValue(${left}, ${right})`;
+        if (expression.op === "!=") return `(!$variantEqualsValue(${left}, ${right}))`;
+        const compare = `$variantOrder(${left}, ${right})`;
+        if (expression.op === "<") return `(${compare} < 0)`;
+        if (expression.op === "<=") return `(${compare} <= 0)`;
+        if (expression.op === ">") return `(${compare} > 0)`;
+        return `(${compare} >= 0)`;
+      }
       if (expression.op === "in" || expression.op === "not in") {
         const left = emitExpression(expression.left);
         const right = emitExpression(expression.right);
@@ -2517,6 +2544,7 @@ interface ImportSets {
   variantArrayHelpers: boolean;
   variantDictHelpers: boolean;
   variantContainerHelpers: boolean;
+  variantCompareHelpers: boolean;
 }
 
 function addTypeHelpers(type: IrType, container: ContainerTypeInfo, sets: ImportSets): void {
@@ -2947,6 +2975,12 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
           sets.containerValues.add("GdArray");
           sets.containerValues.add("variantNull");
         }
+        if (expression.method === "map") {
+          const elementType = expression.container.elementType;
+          if (elementType !== undefined && ["int", "float", "string", "bool", "null", "variant"].includes(elementType)) {
+            sets.containerValues.add("GdArray");
+          }
+        }
       }
       if (expression.object.type === "signal" && expression.method === "emit") {
         const params = expression.object.container.callableParams ?? [];
@@ -3218,6 +3252,19 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
         }
         break;
       }
+      if (
+        ["==", "!=", "<", "<=", ">", ">="].includes(expression.op) &&
+        (expression.left.type === "variant" || expression.right.type === "variant")
+      ) {
+        sets.variantCompareHelpers = true;
+        sets.containerTypes.add("Variant");
+        if (expression.left.type !== "variant") {
+          addBoxHelper(expression.left.type, sets);
+        }
+        if (expression.right.type !== "variant") {
+          addBoxHelper(expression.right.type, sets);
+        }
+      }
       if ((expression.op === "is" || expression.op === "as") && expression.left.type === "variant" && expression.right.type !== "class") {
         sets.containerTypes.add("Variant");
         if (expression.op === "is") {
@@ -3390,6 +3437,7 @@ export function emitTypeScript(program: IrProgram): string {
     variantArrayHelpers: false,
     variantDictHelpers: false,
     variantContainerHelpers: false,
+    variantCompareHelpers: false,
   };
   for (const declaration of program.functions) {
     addTypeHelpers(declaration.returnType, declaration.returnContainer, sets);
@@ -3562,6 +3610,39 @@ export function emitTypeScript(program: IrProgram): string {
         "    throw new Error(\"Not all arguments converted during string formatting\");",
         "  }",
         "  return result;",
+        "}",
+        "",
+      ]
+    : [];
+  const variantCompareHelpers = sets.variantCompareHelpers
+    ? [
+        "function $variantEqualsValue(left: Variant, right: Variant): boolean {",
+        "  if ((left.kind === \"int\" || left.kind === \"float\") && (right.kind === \"int\" || right.kind === \"float\")) {",
+        "    return left.value === right.value;",
+        "  }",
+        "  if (left.kind === \"null\" || right.kind === \"null\") return left.kind === right.kind;",
+        "  if (left.kind !== right.kind) throw new Error(\"Invalid operands in Variant comparison\");",
+        "  const kind = left.kind;",
+        "  if (kind === \"string\") {",
+        "    return (left as { kind: \"string\"; value: string }).value === (right as { kind: \"string\"; value: string }).value;",
+        "  }",
+        "  if (kind === \"bool\") {",
+        "    return (left as { kind: \"bool\"; value: boolean }).value === (right as { kind: \"bool\"; value: boolean }).value;",
+        "  }",
+        "  return left === right;",
+        "}",
+        "function $variantOrder(left: Variant, right: Variant): number {",
+        "  if ((left.kind === \"int\" || left.kind === \"float\") && (right.kind === \"int\" || right.kind === \"float\")) {",
+        "    return left.value < right.value ? -1 : left.value > right.value ? 1 : 0;",
+        "  }",
+        "  if (left.kind === \"string\" && right.kind === \"string\") {",
+        "    return left.value < right.value ? -1 : left.value > right.value ? 1 : 0;",
+        "  }",
+        "  if (left.kind === \"bool\" && right.kind === \"bool\") {",
+        "    return left.value === right.value ? 0 : left.value ? 1 : -1;",
+        "  }",
+        "  if (left.kind === \"null\" && right.kind === \"null\") return 0;",
+        "  throw new Error(\"Cannot compare Variants of different types\");",
         "}",
         "",
       ]
@@ -3839,6 +3920,7 @@ export function emitTypeScript(program: IrProgram): string {
     ...(programSignals.length > 0 ? [""] : []),
     ...nodePathHelpers,
     ...stringFormatHelpers,
+    ...variantCompareHelpers,
     ...variantContainerHelpers,
     ...variantDictHelpers,
     ...variantArrayHelpers,

@@ -1,0 +1,14 @@
+{
+  "id": "p80_untyped_callbacks",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "untyped Array.filter/all/any",
+    "untyped Array.map with element kind preservation",
+    "untyped Array.sort_custom",
+    "untyped Array.reduce",
+    "untyped Array.bsearch_custom"
+  ]
+}
