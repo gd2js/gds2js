@@ -1,0 +1,15 @@
+{
+  "id": "p88_callable_refs",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "global function reference as Callable",
+    "instance method reference as Callable",
+    "static method reference as Callable",
+    "self/bare method reference as Callable",
+    "bound receiver capture semantics",
+    "passing function/method references to Array.map"
+  ]
+}

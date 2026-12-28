@@ -73,6 +73,7 @@ export type IrExpression =
   | IrMemberCall
   | IrMemberRef
   | IrLambda
+  | IrCallableRef
   | IrBox
   | IrCopy
   | IrUnary
@@ -170,6 +171,16 @@ export interface IrLambda extends IrExpressionBase {
   readonly params: readonly IrParam[];
   readonly returnType: IrType;
   readonly body: readonly IrStatement[];
+}
+
+export interface IrCallableRef extends IrExpressionBase {
+  readonly kind: "callableRef";
+  readonly name: string;
+  readonly params: readonly IrParam[];
+  readonly returnType: IrType;
+  readonly className?: string;
+  readonly receiver?: IrExpression;
+  readonly type: "callable";
 }
 
 export interface IrBox extends IrExpressionBase {
@@ -967,6 +978,14 @@ class LowerContext {
   }
 
   private lookup(name: string, span: SourceSpan): Binding {
+    const binding = this.findBinding(name);
+    if (binding !== undefined) {
+      return binding;
+    }
+    throw new UnsupportedError(`unknown identifier '${name}'`, span);
+  }
+
+  private findBinding(name: string): Binding | undefined {
     for (let index = this.scopes.length - 1; index >= 0; index -= 1) {
       const scope = this.scopes[index];
       const binding = scope?.get(name);
@@ -974,7 +993,33 @@ class LowerContext {
         return binding;
       }
     }
-    throw new UnsupportedError(`unknown identifier '${name}'`, span);
+    return undefined;
+  }
+
+  private callableRef(
+    name: string,
+    fn: { readonly params: readonly IrParam[]; readonly returnType: IrType; readonly returnContainer: ContainerTypeInfo },
+    span: SourceSpan,
+    options?: { readonly className?: string; readonly receiver?: IrExpression },
+  ): IrCallableRef {
+    return {
+      kind: "callableRef",
+      name,
+      params: fn.params,
+      returnType: fn.returnType,
+      ...(options?.className === undefined ? {} : { className: options.className }),
+      ...(options?.receiver === undefined ? {} : { receiver: options.receiver }),
+      type: "callable",
+      container: {
+        elementType: undefined,
+        keyType: undefined,
+        valueType: undefined,
+        callableParams: fn.params.map((param) => param.type),
+        callableParamNames: fn.params.map((param) => param.name),
+        callableReturn: fn.returnType,
+      },
+      span,
+    };
   }
 
   private resolveType(annotation: TypeAnnotation | undefined, span: SourceSpan): ResolvedType {
@@ -4294,30 +4339,51 @@ class LowerContext {
             span: expression.span,
           };
         }
-        const binding = this.lookup(expression.name, expression.span);
-        if (binding.propertyGetter !== undefined && binding.propertyOwner !== undefined) {
+        const binding = this.findBinding(expression.name);
+        if (binding !== undefined) {
+          if (binding.propertyGetter !== undefined && binding.propertyOwner !== undefined) {
+            return {
+              kind: "memberCall",
+              object:
+                binding.staticOwner !== undefined
+                  ? this.classReference(binding.staticOwner, expression.span)
+                  : this.instanceReference(binding.propertyOwner, expression.span),
+              method: binding.propertyGetter,
+              args: [],
+              type: binding.type,
+              container: binding.container,
+              span: expression.span,
+            };
+          }
           return {
-            kind: "memberCall",
-            object:
-              binding.staticOwner !== undefined
-                ? this.classReference(binding.staticOwner, expression.span)
-                : this.instanceReference(binding.propertyOwner, expression.span),
-            method: binding.propertyGetter,
-            args: [],
+            kind: "variableRef",
+            name: expression.name,
+            slot: binding.slot,
             type: binding.type,
             container: binding.container,
+            ...(binding.staticOwner === undefined ? {} : { staticOwner: binding.staticOwner }),
             span: expression.span,
           };
         }
-        return {
-          kind: "variableRef",
-          name: expression.name,
-          slot: binding.slot,
-          type: binding.type,
-          container: binding.container,
-          ...(binding.staticOwner === undefined ? {} : { staticOwner: binding.staticOwner }),
-          span: expression.span,
-        };
+        if (this.currentClass !== undefined) {
+          const method = this.lookupMethod(this.currentClass, expression.name);
+          if (method !== undefined) {
+            if (method.static === true) {
+              return this.callableRef(expression.name, method, expression.span, { className: this.currentClass });
+            }
+            if (this.currentStatic) {
+              throw new UnsupportedError(`instance method '${expression.name}' cannot be referenced from a static context`, expression.span);
+            }
+            return this.callableRef(expression.name, method, expression.span, {
+              receiver: this.instanceReference(this.currentClass, expression.span),
+            });
+          }
+        }
+        const signature = this.signatures.get(expression.name);
+        if (signature !== undefined) {
+          return this.callableRef(expression.name, signature, expression.span);
+        }
+        throw new UnsupportedError(`unknown identifier '${expression.name}'`, expression.span);
       }
       case "call": {
         if (expression.callee.kind !== "identifier") {
@@ -4817,6 +4883,16 @@ class LowerContext {
         const objectClassPath = this.cstClassPath(expression.object);
         const objectClassName = objectClassPath === undefined ? undefined : this.resolveClassPath(objectClassPath);
         if (objectClassName !== undefined) {
+          const classMethod = this.lookupMethod(objectClassName, expression.member);
+          if (classMethod !== undefined) {
+            if (classMethod.static !== true) {
+              throw new UnsupportedError(
+                `cannot reference instance method '${expression.member}' on class '${objectClassName}'`,
+                expression.span,
+              );
+            }
+            return this.callableRef(expression.member, classMethod, expression.span, { className: objectClassName });
+          }
           const resolved = this.lookupFieldType(objectClassName, expression.member);
           if (resolved !== undefined) {
             const owner = this.staticFieldOwner(objectClassName, expression.member);
@@ -4984,6 +5060,13 @@ class LowerContext {
           const className = object.container.className;
           if (className === undefined) {
             throw new UnsupportedError("class type is missing its name", expression.span);
+          }
+          const method = this.lookupMethod(className, expression.member);
+          if (method !== undefined) {
+            if (method.static === true) {
+              return this.callableRef(expression.member, method, expression.span, { className });
+            }
+            return this.callableRef(expression.member, method, expression.span, { receiver: object });
           }
           const resolved = this.lookupFieldType(className, expression.member);
           if (resolved === undefined) {

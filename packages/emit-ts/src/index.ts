@@ -2202,6 +2202,17 @@ function emitExpression(expression: IrExpression): string {
         `})`,
       ].join("\n");
     }
+    case "callableRef": {
+      const paramText = expression.params.map((param) => `${param.name}: ${emitType(param.type, param.container)}`).join(", ");
+      const callArgs = ["host", ...expression.params.map((param) => param.name)].join(", ");
+      if (expression.receiver === undefined) {
+        const target = expression.className === undefined ? expression.name : `${expression.className}.${expression.name}`;
+        return `((${paramText}) => ${target}(${callArgs}))`;
+      }
+      const receiver = emitExpression(expression.receiver);
+      const receiverType = emitType(expression.receiver.type, expression.receiver.container);
+      return `(($receiver: ${receiverType}) => ((${paramText}) => $receiver.${expression.name}(${callArgs})))(${receiver})`;
+    }
     case "box":
       return emitBox(expression);
     case "copy":
@@ -3254,6 +3265,14 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
         addTypeHelpers(param.type, param.container, sets);
       }
       collectStatementHelpers(expression.body, sets);
+      break;
+    case "callableRef":
+      if (expression.receiver !== undefined) {
+        collectExpressionHelpers(expression.receiver, sets);
+      }
+      for (const param of expression.params) {
+        addTypeHelpers(param.type, param.container, sets);
+      }
       break;
     case "box":
       addBoxHelper(expression.sourceType, sets);

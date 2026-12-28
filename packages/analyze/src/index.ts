@@ -505,6 +505,11 @@ function checkExpression(expression: IrExpression, program: IrProgram): void {
     case "lambda":
       checkStatements(expression.body, program);
       return;
+    case "callableRef":
+      if (expression.receiver !== undefined) {
+        checkExpression(expression.receiver, program);
+      }
+      return;
     case "box":
       checkExpression(expression.value, program);
       return;

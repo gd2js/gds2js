@@ -2382,3 +2382,14 @@ describe("P87 Variant bitwise and exponent compiler slices", () => {
     expect(source).toContain("$variantPow(");
   });
 });
+
+describe("P88 callable references compiler slices", () => {
+  it("compiles global, static, instance, self and bare method references", () => {
+    const source = compileGd(
+      'func double(x: int) -> int:\n\treturn x * 2\nclass C:\n\tstatic func sd(x: int) -> int:\n\t\treturn x * 2\n\tfunc triple(x: int) -> int:\n\t\treturn x * 3\n\tfunc self_ref(x: int) -> int:\n\t\tvar f := self.triple\n\t\treturn f.call(x)\n\tfunc bare_ref(x: int) -> int:\n\t\tvar f := triple\n\t\treturn f.call(x)\nvar a: Array[int] = [1, 2]\nprint(a.map(double))\nvar c := C.new()\nprint(a.map(c.triple), c.self_ref(2), c.bare_ref(3), C.sd(4))\n',
+    );
+    expect(source).toContain("=> double(host");
+    expect(source).toContain("$receiver.triple(host");
+    expect(source).toContain("C.sd(host");
+  });
+});
