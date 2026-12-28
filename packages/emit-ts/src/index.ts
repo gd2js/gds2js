@@ -2214,11 +2214,14 @@ function emitExpression(expression: IrExpression): string {
         }
         return `(!${operand})`;
       }
-      if (expression.op === "~") {
+      if (expression.op === "~" && expression.operand.type !== "variant") {
         return `gdIntFromFloat(Number(~BigInt(${operand})))`;
       }
       if (expression.operand.type === "variant" && expression.op === "-") {
         return `$variantNeg(${operand})`;
+      }
+      if (expression.operand.type === "variant" && expression.op === "~") {
+        return `$variantBitNot(${operand})`;
       }
       if (expression.operand.type === "math") {
         if (expression.op === "-") {
@@ -2273,7 +2276,7 @@ function emitExpression(expression: IrExpression): string {
           expression.right.type === "string" ? `gdStringContains(${right}, ${left})` : `${right}.has(${left})`;
         return expression.op === "in" ? membership : `(!${membership})`;
       }
-      if (expression.op === "**") {
+      if (expression.op === "**" && expression.type !== "variant") {
         const left = emitExpression(expression.left);
         const right = emitExpression(expression.right);
         if (expression.left.type === "int" && expression.right.type === "int") {
@@ -2281,7 +2284,7 @@ function emitExpression(expression: IrExpression): string {
         }
         return `Math.pow(${left}, ${right})`;
       }
-      if (["&", "|", "^", "<<", ">>"].includes(expression.op)) {
+      if (["&", "|", "^", "<<", ">>"].includes(expression.op) && expression.type !== "variant") {
         const left = emitExpression(expression.left);
         const right = emitExpression(expression.right);
         return `gdIntFromFloat(Number(BigInt(${left}) ${expression.op} BigInt(${right})))`;
@@ -2364,6 +2367,14 @@ function emitExpression(expression: IrExpression): string {
             return `$variantDiv(${left}, ${right})`;
           case "%":
             return `$variantMod(${left}, ${right})`;
+          case "**":
+            return `$variantPow(${left}, ${right})`;
+          case "&":
+          case "|":
+          case "^":
+          case "<<":
+          case ">>":
+            return `$variantBitwise(${left}, ${right}, "${expression.op}")`;
           default:
             throw new UnsupportedError(`unsupported Variant binary operator '${expression.op}'`, expression.span);
         }
@@ -3259,7 +3270,7 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
         if (expression.op === "not") {
           sets.variantTruthHelpers = true;
           sets.containerTypes.add("Variant");
-        } else if (expression.op === "-") {
+        } else if (expression.op === "-" || expression.op === "~") {
           sets.variantArithHelpers = true;
           sets.containerTypes.add("Variant");
           sets.containerValues.add("variantInt");
@@ -3388,18 +3399,30 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
       }
       if (
         (expression.op === "**" && expression.left.type === "int" && expression.right.type === "int") ||
-        expression.op === "&" ||
-        expression.op === "|" ||
-        expression.op === "^" ||
-        expression.op === "<<" ||
-        expression.op === ">>"
+        ((expression.op === "&" ||
+          expression.op === "|" ||
+          expression.op === "^" ||
+          expression.op === "<<" ||
+          expression.op === ">>") &&
+          expression.type !== "variant")
       ) {
         sets.runtimeValues.add("gdIntFromFloat");
       }
       if (expression.type === "variant") {
         if (expression.op === "+") {
           sets.containerValues.add("variantAdd");
-        } else if (expression.op === "-" || expression.op === "*" || expression.op === "/" || expression.op === "%") {
+        } else if (
+          expression.op === "-" ||
+          expression.op === "*" ||
+          expression.op === "/" ||
+          expression.op === "%" ||
+          expression.op === "**" ||
+          expression.op === "&" ||
+          expression.op === "|" ||
+          expression.op === "^" ||
+          expression.op === "<<" ||
+          expression.op === ">>"
+        ) {
           sets.variantArithHelpers = true;
           sets.containerTypes.add("Variant");
           sets.containerValues.add("variantInt");
@@ -3758,6 +3781,26 @@ export function emitTypeScript(program: IrProgram): string {
         "  if (value.kind === \"int\") return variantInt(-value.value);",
         "  if (value.kind === \"float\") return variantFloat(-value.value);",
         "  throw new Error(\"Variant unary minus requires numeric operand\");",
+        "}",
+        "function $variantPow(left: Variant, right: Variant): Variant {",
+        "  const base = $variantNumber(left);",
+        "  const exponent = $variantNumber(right);",
+        "  const result = Math.pow(base, exponent);",
+        "  return left.kind === \"int\" && right.kind === \"int\" ? variantInt(result) : variantFloat(result);",
+        "}",
+        "function $variantBitwise(left: Variant, right: Variant, operator: string): Variant {",
+        "  if (left.kind !== \"int\" || right.kind !== \"int\") throw new Error(\"Variant bitwise operators require int operands\");",
+        "  const first = BigInt(left.value);",
+        "  const second = BigInt(right.value);",
+        "  if (operator === \"&\") return variantInt(Number(first & second));",
+        "  if (operator === \"|\") return variantInt(Number(first | second));",
+        "  if (operator === \"^\") return variantInt(Number(first ^ second));",
+        "  if (operator === \"<<\") return variantInt(Number(first << second));",
+        "  return variantInt(Number(first >> second));",
+        "}",
+        "function $variantBitNot(value: Variant): Variant {",
+        "  if (value.kind !== \"int\") throw new Error(\"Variant bitwise not requires an int operand\");",
+        "  return variantInt(Number(~BigInt(value.value)));",
         "}",
         "",
       ]

@@ -1,0 +1,13 @@
+{
+  "id": "p87_variant_bitwise",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "Variant bitwise & | ^ << >>",
+    "Variant unary ~",
+    "Variant exponent **",
+    "Variant int/float exponent result types"
+  ]
+}

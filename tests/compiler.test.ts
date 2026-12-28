@@ -2335,9 +2335,6 @@ describe("P83 Variant truthiness compiler slices", () => {
     expect(source).toContain("(!$variantToBool(");
   });
 
-  it("still rejects bitwise not on Variant", () => {
-    expect(() => compileGd("var v: Variant = 1\nprint(~v)\n")).toThrow(UnsupportedError);
-  });
 });
 
 describe("P84 Variant logical operators compiler slices", () => {
@@ -2373,10 +2370,15 @@ describe("P86 Variant arithmetic compiler slices", () => {
     expect(source).toContain("$variantNeg(");
   });
 
-  it.each([
-    ["Variant exponent", "var a: Variant = 2\nprint(a ** 2)\n"],
-    ["hash on Variant", "var a: Variant = 2\nprint(a >> 1)\n"],
-  ])("rejects %s", (_name, source) => {
-    expect(() => compileGd(source)).toThrow(UnsupportedError);
+});
+
+describe("P87 Variant bitwise and exponent compiler slices", () => {
+  it("compiles Variant bitwise, unary not and exponent operators", () => {
+    const source = compileGd(
+      'var a: Variant = 5\nvar b: Variant = 2\nvar f: Variant = 2.0\nprint(a & b, a | b, a ^ b, a << b, a >> b, ~a)\nprint(a ** b, f ** b, typeof(a ** b), typeof(f ** b))\n',
+    );
+    expect(source).toContain("$variantBitwise(");
+    expect(source).toContain("$variantBitNot(");
+    expect(source).toContain("$variantPow(");
   });
 });
