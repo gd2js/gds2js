@@ -2065,7 +2065,6 @@ describe("P67 String % formatting compiler slices", () => {
   });
 
   it.each([
-    ["non-literal format string", 'var f := "%s"\nprint(f % "x")\n'],
     ["format argument count mismatch", 'print("%d %d" % [1])\n'],
     ["format argument count mismatch scalar", 'print("%d %d" % 1)\n'],
     ["unsupported format specifier", 'print("%q" % 1)\n'],
@@ -2145,5 +2144,17 @@ describe("P71 self expression compiler slices", () => {
     ["self in static method", "class A:\n\tstatic func f() -> void:\n\t\tprint(self)\n"],
   ])("rejects %s", (_name, source) => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
+describe("P72 dynamic String format compiler slices", () => {
+  it("compiles dynamic format templates with scalar and array arguments", () => {
+    const source = compileGd(
+      'var fmt := "Hello %s"\nprint(fmt % "world")\nvar fmt2 := "%s=%d"\nvar pair: Array = ["a", 3]\nprint(fmt2 % pair)\nvar nums: Array[int] = [1, 2]\nvar fmt3 := "%d-%d"\nprint(fmt3 % nums)\n',
+    );
+    expect(source).toContain("$formatPercent(");
+    expect(source).toContain("$toVariantArray(");
+    expect(source).toContain("$fmtInt(");
+    expect(source).toContain("$fmtPad(");
   });
 });

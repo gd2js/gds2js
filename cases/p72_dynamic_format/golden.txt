@@ -1,0 +1,6 @@
+Hello world
+a=3
+1.23 00042 ff FF 10 A %
+dynamic has 7
+100%
+2 items

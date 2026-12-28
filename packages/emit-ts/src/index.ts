@@ -2024,6 +2024,23 @@ function emitStringFormat(expression: Extract<IrExpression, { kind: "binary" }>,
   return parts.length === 0 ? '""' : `(${parts.join(" + ")})`;
 }
 
+function emitDynamicStringFormat(expression: Extract<IrExpression, { kind: "binary" }>): string {
+  const format = emitExpression(expression.left);
+  const right = expression.right;
+  let args: string;
+  if (right.type === "array") {
+    if (right.kind === "arrayLiteral") {
+      const items = right.items.map((item) => (item.type === "variant" ? emitExpression(item) : emitVariantOperand(item)));
+      args = `[${items.join(", ")}]`;
+    } else {
+      args = `$toVariantArray(${emitExpression(right)})`;
+    }
+  } else {
+    args = `[${right.type === "variant" ? emitExpression(right) : emitVariantOperand(right)}]`;
+  }
+  return `$formatPercent(${format}, ${args})`;
+}
+
 function emitExpression(expression: IrExpression): string {
   switch (expression.kind) {
     case "intLiteral":
@@ -2101,7 +2118,10 @@ function emitExpression(expression: IrExpression): string {
     }
     case "binary": {
       if (expression.op === "%" && (expression.left.type === "string" || expression.left.type === "stringName")) {
-        return emitStringFormat(expression, expression.span);
+        if (expression.left.kind === "stringLiteral") {
+          return emitStringFormat(expression, expression.span);
+        }
+        return emitDynamicStringFormat(expression);
       }
       if (expression.op === "in" || expression.op === "not in") {
         const left = emitExpression(expression.left);
@@ -2379,6 +2399,7 @@ interface ImportSets {
   nodePathHelpers: boolean;
   stringFormatHelpers: boolean;
   variantCastHelpers: boolean;
+  variantFormatHelpers: boolean;
 }
 
 function addTypeHelpers(type: IrType, container: ContainerTypeInfo, sets: ImportSets): void {
@@ -2995,7 +3016,31 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
             collectExpressionHelpers(arg, sets);
           }
         } else {
-          collectExpressionHelpers(expression.right, sets);
+          sets.variantFormatHelpers = true;
+          sets.containerTypes.add("Variant");
+          sets.containerValues.add("variantToPrint");
+          sets.containerValues.add("GdArray");
+          sets.containerValues.add("variantInt");
+          sets.containerValues.add("variantFloat");
+          sets.containerValues.add("variantString");
+          sets.containerValues.add("variantBool");
+          sets.containerValues.add("variantNull");
+          const right = expression.right;
+          if (right.type === "array" && right.kind === "arrayLiteral") {
+            for (const item of right.items) {
+              if (item.type !== "variant") {
+                addBoxHelper(item.type, sets);
+              }
+              collectExpressionHelpers(item, sets);
+            }
+          } else if (right.type !== "array") {
+            if (right.type !== "variant") {
+              addBoxHelper(right.type, sets);
+            }
+            collectExpressionHelpers(right, sets);
+          } else {
+            collectExpressionHelpers(right, sets);
+          }
         }
         break;
       }
@@ -3139,6 +3184,7 @@ export function emitTypeScript(program: IrProgram): string {
     nodePathHelpers: false,
     stringFormatHelpers: false,
     variantCastHelpers: false,
+    variantFormatHelpers: false,
   };
   for (const declaration of program.functions) {
     addTypeHelpers(declaration.returnType, declaration.returnContainer, sets);
@@ -3189,6 +3235,128 @@ export function emitTypeScript(program: IrProgram): string {
         "      listener(...args);",
         "    }",
         "  }",
+        "}",
+        "",
+      ]
+    : [];
+  const variantFormatHelpers = sets.variantFormatHelpers
+    ? [
+        "function $toVariantArray(array: GdArray): Variant[] {",
+        "  const kind = array.elementKind;",
+        "  const values = array.values();",
+        "  if (kind === \"Variant\") return values.map((item) => item as Variant);",
+        "  if (kind === \"int\") return values.map((item) => variantInt(Number(item)));",
+        "  if (kind === \"float\") return values.map((item) => variantFloat(Number(item)));",
+        "  if (kind === \"String\") return values.map((item) => variantString(String(item)));",
+        "  if (kind === \"bool\") return values.map((item) => variantBool(Boolean(item)));",
+        "  if (kind === \"null\") return values.map(() => variantNull());",
+        "  throw new Error(\"Unsupported array element kind for string formatting\");",
+        "}",
+        "function $fmtVariantNumber(value: Variant, truncate: boolean): number {",
+        "  let number: number;",
+        "  if (value.kind === \"int\" || value.kind === \"float\") {",
+        "    number = value.value;",
+        "  } else if (value.kind === \"bool\") {",
+        "    number = value.value ? 1 : 0;",
+        "  } else if (value.kind === \"string\") {",
+        "    const parsed = Number(value.value.trim());",
+        "    number = Number.isNaN(parsed) ? 0 : parsed;",
+        "  } else {",
+        "    throw new Error(\"Invalid numeric argument for format string\");",
+        "  }",
+        "  return truncate ? Math.trunc(number) : number;",
+        "}",
+        "function $formatPercent(format: string, args: readonly Variant[]): string {",
+        "  let result = \"\";",
+        "  let index = 0;",
+        "  let argIndex = 0;",
+        "  while (index < format.length) {",
+        "    const char = format.charAt(index);",
+        "    if (char !== \"%\") {",
+        "      result += char;",
+        "      index += 1;",
+        "      continue;",
+        "    }",
+        "    if (format.charAt(index + 1) === \"%\") {",
+        "      result += \"%\";",
+        "      index += 2;",
+        "      continue;",
+        "    }",
+        "    index += 1;",
+        "    let left = false;",
+        "    let zero = false;",
+        "    let plus = false;",
+        "    let space = false;",
+        "    for (;;) {",
+        "      const flag = format.charAt(index);",
+        "      if (flag === \"-\") left = true;",
+        "      else if (flag === \"0\") zero = true;",
+        "      else if (flag === \"+\") plus = true;",
+        "      else if (flag === \" \") space = true;",
+        "      else break;",
+        "      index += 1;",
+        "    }",
+        "    let widthText = \"\";",
+        "    while (/[0-9]/.test(format.charAt(index))) {",
+        "      widthText += format.charAt(index);",
+        "      index += 1;",
+        "    }",
+        "    const width = widthText === \"\" ? 0 : Number(widthText);",
+        "    let precision: number | undefined;",
+        "    if (format.charAt(index) === \".\") {",
+        "      index += 1;",
+        "      let precisionText = \"\";",
+        "      while (/[0-9]/.test(format.charAt(index))) {",
+        "        precisionText += format.charAt(index);",
+        "        index += 1;",
+        "      }",
+        "      precision = precisionText === \"\" ? 0 : Number(precisionText);",
+        "    }",
+        "    const conversion = format.charAt(index);",
+        "    if (conversion === \"\") {",
+        "      throw new Error(\"Unterminated format specifier\");",
+        "    }",
+        "    index += 1;",
+        "    const arg = args[argIndex];",
+        "    argIndex += 1;",
+        "    if (arg === undefined) {",
+        "      throw new Error(\"Not enough arguments for format string\");",
+        "    }",
+        "    const sign = plus ? \"+\" : space ? \" \" : \"\";",
+        "    let text: string;",
+        "    switch (conversion) {",
+        "      case \"s\":",
+        "        text = variantToPrint(arg);",
+        "        if (precision !== undefined) text = text.slice(0, precision);",
+        "        break;",
+        "      case \"d\":",
+        "        text = $fmtInt($fmtVariantNumber(arg, true), sign);",
+        "        break;",
+        "      case \"f\":",
+        "        text = $fmtFloat($fmtVariantNumber(arg, false), precision ?? 6, sign);",
+        "        break;",
+        "      case \"x\":",
+        "      case \"X\":",
+        "      case \"o\": {",
+        "        const radix = conversion === \"o\" ? 8 : 16;",
+        "        text = $fmtRadix($fmtVariantNumber(arg, true), radix, conversion === \"X\", sign);",
+        "        break;",
+        "      }",
+        "      case \"c\":",
+        "        text = $fmtChar($fmtVariantNumber(arg, true));",
+        "        break;",
+        "      default:",
+        "        throw new Error(\"Unsupported format conversion: \" + conversion);",
+        "    }",
+        "    if (width > 0) {",
+        "      text = $fmtPad(text, width, zero && !left && conversion !== \"s\", left);",
+        "    }",
+        "    result += text;",
+        "  }",
+        "  if (argIndex !== args.length) {",
+        "    throw new Error(\"Not all arguments converted during string formatting\");",
+        "  }",
+        "  return result;",
         "}",
         "",
       ]
@@ -3321,6 +3489,7 @@ export function emitTypeScript(program: IrProgram): string {
     ...nodePathHelpers,
     ...stringFormatHelpers,
     ...variantCastHelpers,
+    ...variantFormatHelpers,
     ...enums,
     ...classes,
     ...functions,
