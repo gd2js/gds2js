@@ -2254,6 +2254,15 @@ function emitExpression(expression: IrExpression): string {
         const right = emitCondition(expression.right);
         return `((${left}) ${expression.op === "and" ? "&&" : "||"} (${right}))`;
       }
+      if (
+        (expression.op === "in" || expression.op === "not in") &&
+        (expression.left.type === "variant" || expression.right.type === "variant")
+      ) {
+        const container = emitVariantOperand(expression.right);
+        const value = emitVariantOperand(expression.left);
+        const membership = `$variantIn(${container}, ${value})`;
+        return expression.op === "in" ? membership : `(!${membership})`;
+      }
       if (expression.op === "in" || expression.op === "not in") {
         const left = emitExpression(expression.left);
         const right = emitExpression(expression.right);
@@ -2571,6 +2580,7 @@ interface ImportSets {
   variantContainerHelpers: boolean;
   variantCompareHelpers: boolean;
   variantTruthHelpers: boolean;
+  variantInHelpers: boolean;
 }
 
 function addTypeHelpers(type: IrType, container: ContainerTypeInfo, sets: ImportSets): void {
@@ -3304,6 +3314,19 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
           sets.containerTypes.add("Variant");
         }
       }
+      if (
+        (expression.op === "in" || expression.op === "not in") &&
+        (expression.left.type === "variant" || expression.right.type === "variant")
+      ) {
+        sets.variantInHelpers = true;
+        sets.containerTypes.add("Variant");
+        if (expression.left.type !== "variant") {
+          addBoxHelper(expression.left.type, sets);
+        }
+        if (expression.right.type !== "variant") {
+          addBoxHelper(expression.right.type, sets);
+        }
+      }
       if ((expression.op === "is" || expression.op === "as") && expression.left.type === "variant" && expression.right.type !== "class") {
         sets.containerTypes.add("Variant");
         if (expression.op === "is") {
@@ -3490,6 +3513,7 @@ export function emitTypeScript(program: IrProgram): string {
     variantContainerHelpers: false,
     variantCompareHelpers: false,
     variantTruthHelpers: false,
+    variantInHelpers: false,
   };
   for (const declaration of program.functions) {
     addTypeHelpers(declaration.returnType, declaration.returnContainer, sets);
@@ -3662,6 +3686,67 @@ export function emitTypeScript(program: IrProgram): string {
         "    throw new Error(\"Not all arguments converted during string formatting\");",
         "  }",
         "  return result;",
+        "}",
+        "",
+      ]
+    : [];
+  const variantInHelpers = sets.variantInHelpers
+    ? [
+        "function $variantInEquals(left: Variant, right: Variant): boolean {",
+        "  if ((left.kind === \"int\" || left.kind === \"float\") && (right.kind === \"int\" || right.kind === \"float\")) {",
+        "    return left.value === right.value;",
+        "  }",
+        "  if (left.kind !== right.kind) return false;",
+        "  if (left.kind === \"string\") {",
+        "    return (left as { kind: \"string\"; value: string }).value === (right as { kind: \"string\"; value: string }).value;",
+        "  }",
+        "  if (left.kind === \"bool\") {",
+        "    return (left as { kind: \"bool\"; value: boolean }).value === (right as { kind: \"bool\"; value: boolean }).value;",
+        "  }",
+        "  if (left.kind === \"null\") return true;",
+        "  return left === right;",
+        "}",
+        "function $variantIn(container: Variant, value: Variant): boolean {",
+        "  if (container.kind === \"array\") {",
+        "    for (const item of container.value.values()) {",
+        "      if (item === null) {",
+        "        if (value.kind === \"null\") return true;",
+        "      } else if (typeof item === \"number\") {",
+        "        if ((value.kind === \"int\" || value.kind === \"float\") && value.value === item) return true;",
+        "      } else if (typeof item === \"string\") {",
+        "        if (value.kind === \"string\" && value.value === item) return true;",
+        "      } else if (typeof item === \"boolean\") {",
+        "        if (value.kind === \"bool\" && value.value === item) return true;",
+        "      } else if (\"kind\" in item) {",
+        "        if ($variantInEquals(item as Variant, value)) return true;",
+        "      }",
+        "    }",
+        "    return false;",
+        "  }",
+        "  if (container.kind === \"dict\") {",
+        "    for (const key of container.value.keys()) {",
+        "      if (typeof key === \"string\") {",
+        "        if (value.kind === \"string\" && value.value === key) return true;",
+        "      } else if ((value.kind === \"int\" || value.kind === \"float\") && value.value === key) {",
+        "        return true;",
+        "      }",
+        "    }",
+        "    return false;",
+        "  }",
+        "  if (container.kind === \"string\") {",
+        "    return value.kind === \"string\" && container.value.includes(value.value);",
+        "  }",
+        "  if (container.kind === \"packed\") {",
+        "    for (const item of container.value.values()) {",
+        "      if (typeof item === \"number\") {",
+        "        if ((value.kind === \"int\" || value.kind === \"float\") && value.value === item) return true;",
+        "      } else if (typeof item === \"string\") {",
+        "        if (value.kind === \"string\" && value.value === item) return true;",
+        "      }",
+        "    }",
+        "    return false;",
+        "  }",
+        "  throw new Error(\"'in' requires an Array, Dictionary, String or packed array\");",
         "}",
         "",
       ]
@@ -3989,6 +4074,7 @@ export function emitTypeScript(program: IrProgram): string {
     ...(programSignals.length > 0 ? [""] : []),
     ...nodePathHelpers,
     ...stringFormatHelpers,
+    ...variantInHelpers,
     ...variantTruthHelpers,
     ...variantCompareHelpers,
     ...variantContainerHelpers,

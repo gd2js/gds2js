@@ -1,0 +1,14 @@
+{
+  "id": "p85_variant_in",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "Variant in/not in Array",
+    "Variant in/not in typed Array",
+    "Variant in/not in Dictionary",
+    "Variant in/not in String",
+    "Variant container membership"
+  ]
+}

@@ -1195,6 +1195,12 @@ class LowerContext {
 
   private inferBinary(op: string, left: IrExpression, right: IrExpression, span: SourceSpan): ResolvedType {
     if (op === "in" || op === "not in") {
+      if (left.type === "variant" || right.type === "variant") {
+        if (left.type === "void" || right.type === "void") {
+          throw new UnsupportedError(`'${op}' cannot use a void value`, span);
+        }
+        return { type: "bool", container: NO_CONTAINER };
+      }
       if (right.type === "array") {
         const element = right.container.elementType;
         if (element !== undefined && left.type !== element) {

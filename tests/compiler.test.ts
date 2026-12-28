@@ -2352,3 +2352,13 @@ describe("P84 Variant logical operators compiler slices", () => {
     expect(source).toContain("||");
   });
 });
+
+describe("P85 Variant in operator compiler slices", () => {
+  it("compiles in/not in with Variant operands and containers", () => {
+    const source = compileGd(
+      'var arr: Array = [1, "x"]\nvar v: Variant = 1\nprint(v in arr, v not in arr)\nvar d: Variant = {"a": 1}\nprint("a" in d, "b" not in d)\nvar s: Variant = "hello"\nprint("ell" in s)\nvar boxed: Variant = [1, 2]\nprint(1 in boxed)\n',
+    );
+    expect(source).toContain("$variantIn(");
+    expect(source).toContain("$variantInEquals(");
+  });
+});
