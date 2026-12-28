@@ -1,0 +1,14 @@
+{
+  "id": "p78_untyped_array_sort",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "untyped Array.sort",
+    "untyped Array.min/max",
+    "untyped Array.bsearch with before flag",
+    "Variant comparison for int/float/String/bool",
+    "mixed incomparable sort/min/max behavior"
+  ]
+}

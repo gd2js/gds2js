@@ -2093,7 +2093,7 @@ describe("P69 untyped Array compiler slices", () => {
   });
 
   it.each([
-    ["unsupported untyped Array sort", "var a: Array = [1, 2]\nprint(a.sort())\n"],
+    ["unsupported untyped Array filter", "var a: Array = [1, 2]\nprint(a.filter(func(x): return true))\n"],
     ["boxing unsupported element in untyped Array", "var a: Array = [Vector2(1, 2)]\n"],
     ["boxing nested array in untyped Array", "var a: Array = [[1]]\n"],
   ])("rejects %s", (_name, source) => {
@@ -2162,10 +2162,9 @@ describe("P73 untyped Array value methods compiler slices", () => {
   });
 
   it.each([
-    ["sort on untyped Array", "var a: Array = [1, 2]\na.sort()\n"],
-    ["min on untyped Array", "var a: Array = [1, 2]\nprint(a.min())\n"],
-    ["bsearch on untyped Array", "var a: Array = [1, 2]\nprint(a.bsearch(1))\n"],
     ["filter on untyped Array", "var a: Array = [1, 2]\nprint(a.filter(func(x): return true))\n"],
+    ["sort_custom on untyped Array", "var a: Array = [1, 2]\na.sort_custom(func(x, y): return true)\n"],
+    ["bsearch_custom on untyped Array", "var a: Array = [1, 2]\nprint(a.bsearch_custom(1, func(x, y): return true))\n"],
   ])("rejects %s", (_name, source) => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
   });
@@ -2243,5 +2242,17 @@ describe("P77 untyped signals compiler slices", () => {
     ["abstract static method", '@abstract\nclass A:\n\t@abstract static func f() -> void\n'],
   ])("rejects %s", (_name, source) => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
+describe("P78 untyped Array sort/search compiler slices", () => {
+  it("compiles sort/min/max/bsearch on untyped Arrays", () => {
+    const source = compileGd(
+      'var a: Array = [3, 1, 2]\na.sort()\nprint(a, a.min(), a.max(), a.bsearch(2), a.bsearch(2, false))\nvar b: Array = ["b", "a", "c"]\nb.sort()\nprint(b, b.min(), b.max())\n',
+    );
+    expect(source).toContain("$variantArraySort(");
+    expect(source).toContain("$variantArrayMin(");
+    expect(source).toContain("$variantArrayBsearch(");
+    expect(source).toContain("$variantCompare(");
   });
 });

@@ -1538,6 +1538,23 @@ function emitMemberCall(expression: Extract<IrExpression, { kind: "memberCall" }
           return `$variantArrayRfind(${object}, ${valueArg}, ${arrayArgs[1] ?? "undefined"})`;
       }
     }
+    if (untyped && (method === "sort" || method === "min" || method === "max" || method === "bsearch")) {
+      switch (method) {
+        case "sort":
+          return `$variantArraySort(${object})`;
+        case "min":
+          return `$variantArrayMin(${object}, false)`;
+        case "max":
+          return `$variantArrayMin(${object}, true)`;
+        case "bsearch": {
+          const valueArg = arrayArgs[0];
+          if (valueArg === undefined) {
+            throw new UnsupportedError("Array.bsearch is missing its element argument", expression.span);
+          }
+          return `$variantArrayBsearch(${object}, ${valueArg}, ${arrayArgs[1] ?? "true"})`;
+        }
+      }
+    }
     const methodMap: Readonly<Record<string, string>> = {
       append: "append",
       size: "size",
@@ -2919,11 +2936,16 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
           expression.method === "has" ||
           expression.method === "erase" ||
           expression.method === "count" ||
-          expression.method === "rfind"
+          expression.method === "rfind" ||
+          expression.method === "sort" ||
+          expression.method === "min" ||
+          expression.method === "max" ||
+          expression.method === "bsearch"
         ) {
           sets.variantArrayHelpers = true;
           sets.containerTypes.add("Variant");
           sets.containerValues.add("GdArray");
+          sets.containerValues.add("variantNull");
         }
       }
       if (expression.object.type === "signal" && expression.method === "emit") {
@@ -3627,6 +3649,65 @@ export function emitTypeScript(program: IrProgram): string {
         "    if ($isVariant(item) && $variantEquals(item, value)) return index;",
         "  }",
         "  return -1;",
+        "}",
+        "function $variantCompare(left: Variant, right: Variant): number | undefined {",
+        "  if ((left.kind === \"int\" || left.kind === \"float\") && (right.kind === \"int\" || right.kind === \"float\")) {",
+        "    return left.value < right.value ? -1 : left.value > right.value ? 1 : 0;",
+        "  }",
+        "  if (left.kind === \"string\" && right.kind === \"string\") {",
+        "    return left.value < right.value ? -1 : left.value > right.value ? 1 : 0;",
+        "  }",
+        "  if (left.kind === \"bool\" && right.kind === \"bool\") {",
+        "    return left.value === right.value ? 0 : left.value ? 1 : -1;",
+        "  }",
+        "  if (left.kind === \"null\" && right.kind === \"null\") return 0;",
+        "  return undefined;",
+        "}",
+        "function $variantArraySort(array: GdArray): void {",
+        "  const values = array.values().slice();",
+        "  for (let i = 0; i < values.length; i += 1) {",
+        "    for (let j = i + 1; j < values.length; j += 1) {",
+        "      const left = values[i];",
+        "      const right = values[j];",
+        "      if (!$isVariant(left) || !$isVariant(right) || $variantCompare(left, right) === undefined) return;",
+        "    }",
+        "  }",
+        "  values.sort((left, right) => (($isVariant(left) && $isVariant(right) ? $variantCompare(left, right) : undefined) ?? 0));",
+        "  for (let i = 0; i < values.length; i += 1) {",
+        "    const value = values[i];",
+        "    if (value !== undefined) array.set(i, value);",
+        "  }",
+        "}",
+        "function $variantArrayMin(array: GdArray, maximum: boolean): Variant {",
+        "  const values = array.values();",
+        "  if (values.length === 0) throw new RangeError(\"array is empty\");",
+        "  let best: Variant | undefined;",
+        "  for (const item of values) {",
+        "    if (!$isVariant(item)) return variantNull();",
+        "    if (best === undefined) {",
+        "      best = item;",
+        "      continue;",
+        "    }",
+        "    const cmp = $variantCompare(item, best);",
+        "    if (cmp === undefined) return variantNull();",
+        "    if (maximum ? cmp > 0 : cmp < 0) best = item;",
+        "  }",
+        "  return best ?? variantNull();",
+        "}",
+        "function $variantArrayBsearch(array: GdArray, value: Variant, before: boolean): number {",
+        "  const values = array.values();",
+        "  let lo = 0;",
+        "  let hi = values.length;",
+        "  while (lo < hi) {",
+        "    const mid = Math.floor((lo + hi) / 2);",
+        "    const item = values[mid];",
+        "    if (item === undefined) break;",
+        "    const cmp = $isVariant(item) ? $variantCompare(item, value) : undefined;",
+        "    if (cmp === undefined) throw new Error(\"Cannot compare values in bsearch\");",
+        "    if (before ? cmp < 0 : cmp <= 0) lo = mid + 1;",
+        "    else hi = mid;",
+        "  }",
+        "  return lo;",
         "}",
         "",
       ]

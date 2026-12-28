@@ -2742,11 +2742,7 @@ class LowerContext {
       if (
         untypedElement &&
         [
-          "bsearch",
           "bsearch_custom",
-          "sort",
-          "min",
-          "max",
           "all",
           "any",
           "filter",
