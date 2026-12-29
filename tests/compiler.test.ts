@@ -2748,3 +2748,12 @@ describe("P110 Unicode identifiers compiler slices", () => {
     expect(source).toContain("function 加一(host: Host, 值: number): number");
   });
 });
+
+describe("P111 mixed untyped container literals compiler slices", () => {
+  it("compiles mixed-type untyped array and dictionary literals", () => {
+    const source = compileGd('var a := [1, "x", true]\nvar d := {"key": "value", 2: 3}\nprint(a, a.size(), a[1])\nprint(d, d["key"], d[2])\n');
+    expect(source).toContain('new GdArray([variantInt(1), variantString("x"), variantBool(true)], "Variant")');
+    expect(source).toContain('new GdDict([["key", variantString("value")], [2, variantInt(3)]], "Variant")');
+    expect(source).toContain("gdValueToPrint(a)");
+  });
+});

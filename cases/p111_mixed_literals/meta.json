@@ -1,0 +1,11 @@
+{
+  "id": "p111_mixed_literals",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "mixed untyped array literals",
+    "mixed-key mixed-value untyped dictionary literals"
+  ]
+}

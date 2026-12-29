@@ -4796,7 +4796,18 @@ class LowerContext {
           };
         }
         if (!items.every((item) => item.type === first.type)) {
-          throw new UnsupportedError("array elements must have the same type", expression.span);
+          for (const item of items) {
+            if (!["int", "float", "string", "bool", "null", "variant", "array", "dict", "math", "packed"].includes(item.type)) {
+              throw new UnsupportedError(`array elements of type '${item.type}' cannot be boxed into Variant`, item.span);
+            }
+          }
+          return {
+            kind: "arrayLiteral",
+            items,
+            type: "array",
+            container: { elementType: "variant", keyType: undefined, valueType: undefined },
+            span: expression.span,
+          };
         }
         if (first.type === "packed" || first.type === "math") {
           throw new UnsupportedError("arrays of value types are outside P13", expression.span);
@@ -4825,7 +4836,24 @@ class LowerContext {
           };
         }
         if (!entries.every((entry) => entry.key.type === first.key.type && entry.value.type === first.value.type)) {
-          throw new UnsupportedError("dictionary entries must have uniform key/value types", expression.span);
+          for (const entry of entries) {
+            if (!["int", "string", "stringName", "nodePath"].includes(entry.key.type)) {
+              throw new UnsupportedError("untyped Dictionary keys must be int or String", entry.key.span);
+            }
+            if (!["int", "float", "string", "bool", "null", "variant", "array", "dict", "math", "packed"].includes(entry.value.type)) {
+              throw new UnsupportedError(
+                `untyped Dictionary values of type '${entry.value.type}' cannot be boxed into Variant`,
+                entry.value.span,
+              );
+            }
+          }
+          return {
+            kind: "dictLiteral",
+            entries,
+            type: "dict",
+            container: { elementType: undefined, keyType: "variant", valueType: "variant" },
+            span: expression.span,
+          };
         }
         if (
           first.key.type === "packed" ||
