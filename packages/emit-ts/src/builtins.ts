@@ -839,6 +839,13 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       }
       return `gdQuaternionFromEuler(${emitExpression(euler)})`;
     }
+    case "Basis.from_scale": {
+      const scale = args[0];
+      if (scale === undefined) {
+        throw new UnsupportedError("Basis.from_scale is missing its scale", expression.span);
+      }
+      return `$GdBasis.fromScale(${emitExpression(scale)})`;
+    }
     case "FileAccess.open": {
       const path = args[0];
       const mode = args[1];

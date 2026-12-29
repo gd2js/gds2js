@@ -543,6 +543,15 @@ export function checkCall(
               throw new UnsupportedError("Quaternion.from_euler expects one Vector3 argument", expression.span);
             }
             break;
+          case "Basis.from_scale":
+            if (
+              expression.args.length !== 1 ||
+              expression.args[0]?.type !== "math" ||
+              expression.args[0]?.container.mathKind !== "vector3"
+            ) {
+              throw new UnsupportedError("Basis.from_scale expects one Vector3 argument", expression.span);
+            }
+            break;
           case "Plane": {
             const mathKindAt = (index: number): string | undefined => {
               const argument = expression.args[index];

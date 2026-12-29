@@ -1,0 +1,15 @@
+func run() -> void:
+	var b := Basis(Vector3(1, 0, 0), Vector3(0, 2, 0), Vector3(0, 0, 3))
+	var t := Transform3D(b, Vector3(10, 20, 30))
+	print(t.rotated(Vector3(0, 0, 1), 0.5))
+	print(t.rotated_local(Vector3(0, 0, 1), 0.5))
+	print(t.scaled(Vector3(2, 2, 2)))
+	print(t.scaled_local(Vector3(2, 2, 2)))
+	print(t.translated(Vector3(1, 2, 3)))
+	print(t.translated_local(Vector3(1, 2, 3)))
+	print(b.get_scale(), "|", Basis.from_scale(Vector3(2, 3, 4)))
+	print(b.is_equal_approx(Basis(Vector3(1, 0, 0), Vector3(0, 2, 0), Vector3(0, 0, 3))), "|", b.is_equal_approx(Basis()), "|", b.is_finite(), "|", Basis.from_scale(Vector3(0, 1, 1)).is_finite())
+	var a := AABB(Vector3(1, 2, 3), Vector3(4, 5, 6))
+	print(a.is_equal_approx(AABB(Vector3(1, 2, 3), Vector3(4, 5, 6))), "|", a.is_equal_approx(AABB()), "|", a.is_finite(), "|", AABB(Vector3(0, 0, 0), Vector3(1, 1, 1)).is_finite())
+
+run()

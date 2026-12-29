@@ -332,6 +332,20 @@ export function memberCallMath(
           case "orthonormalized":
             expectCount(0);
             return returnsSelf;
+          case "get_scale":
+            expectCount(0);
+            return { type: "math", container: mathContainer("vector3") };
+          case "is_finite":
+            expectCount(0);
+            return { type: "bool", container: NO_CONTAINER };
+          case "is_equal_approx": {
+            expectCount(1);
+            const argument = args[0];
+            if (argument === undefined || argument.type !== "math" || argument.container.mathKind !== "basis") {
+              throw new UnsupportedError("Basis.is_equal_approx expects a Basis argument", span);
+            }
+            return { type: "bool", container: NO_CONTAINER };
+          }
           case "scaled":
             expectCount(1);
             expectVector3(0);
@@ -380,6 +394,23 @@ export function memberCallMath(
           case "is_finite":
             expectCount(0);
             return { type: "bool", container: NO_CONTAINER };
+          case "rotated":
+          case "rotated_local":
+            if (args.length !== 2) {
+              throw new UnsupportedError(`Transform3D.${method} expects a Vector3 axis and a numeric angle`, span);
+            }
+            expectVector3(0);
+            if (args[1] === undefined || !isNumeric(args[1].type)) {
+              throw new UnsupportedError(`Transform3D.${method} expects a numeric angle`, span);
+            }
+            return returnsSelf;
+          case "scaled":
+          case "scaled_local":
+          case "translated":
+          case "translated_local":
+            expectCount(1);
+            expectVector3(0);
+            return returnsSelf;
           default:
             throw new UnsupportedError(`Transform3D method '${method}' is outside Transform3D`, span);
         }
@@ -437,6 +468,17 @@ export function memberCallMath(
               throw new UnsupportedError("AABB.grow expects a numeric amount", span);
             }
             return returnsSelf;
+          case "is_equal_approx": {
+            expectCount(1);
+            const argument = args[0];
+            if (argument === undefined || argument.type !== "math" || argument.container.mathKind !== "aabb") {
+              throw new UnsupportedError("AABB.is_equal_approx expects an AABB argument", span);
+            }
+            return { type: "bool", container: NO_CONTAINER };
+          }
+          case "is_finite":
+            expectCount(0);
+            return { type: "bool", container: NO_CONTAINER };
           default:
             throw new UnsupportedError(`AABB method '${method}' is outside AABB`, span);
         }

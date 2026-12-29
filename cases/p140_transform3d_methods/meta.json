@@ -1,0 +1,12 @@
+{
+  "id": "p140_transform3d_methods",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "Transform3D rotated, rotated_local, scaled, scaled_local, translated and translated_local",
+    "Basis get_scale, from_scale, is_equal_approx and is_finite",
+    "AABB is_equal_approx and is_finite"
+  ]
+}

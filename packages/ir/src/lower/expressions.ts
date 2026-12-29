@@ -1063,6 +1063,29 @@ export abstract class ExpressionLowering extends MemberCallsLowering {
             span: expression.span,
           };
         }
+        if (expression.object.kind === "identifier" && expression.object.name === "Basis") {
+          const args = getArgs();
+          if (expression.method !== "from_scale") {
+            throw new UnsupportedError(`Basis.${expression.method} is outside Basis`, expression.span);
+          }
+          if (
+            args.length !== 1 ||
+            args[0] === undefined ||
+            args[0].type !== "math" ||
+            args[0].container.mathKind !== "vector3"
+          ) {
+            throw new UnsupportedError("Basis.from_scale expects one Vector3", expression.span);
+          }
+          return {
+            kind: "call",
+            callee: "Basis.from_scale",
+            args,
+            builtin: true,
+            type: "math",
+            container: mathContainer("basis"),
+            span: expression.span,
+          };
+        }
         if (expression.object.kind === "identifier" && expression.object.name === "Quaternion") {
           const args = getArgs();
           if (expression.method !== "from_euler") {

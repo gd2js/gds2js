@@ -579,6 +579,9 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.containerValues.add("gdQuaternionFromEuler");
             sets.containerValues.add("GdQuaternion");
             break;
+          case "Basis.from_scale":
+            sets.customMathKinds.add("basis");
+            break;
           case "Color.hex":
           case "Color.hex64":
           case "Color.html":

@@ -300,11 +300,11 @@ export function checkExpression(expression: IrExpression, program: IrProgram): v
                       "project",
                     ]
                   : expression.object.container.mathKind === "basis"
-                  ? ["determinant", "transposed", "inverse", "orthonormalized", "scaled", "rotated"]
+                  ? ["determinant", "transposed", "inverse", "orthonormalized", "scaled", "rotated", "get_scale", "is_equal_approx", "is_finite"]
                   : expression.object.container.mathKind === "transform3d"
-                  ? ["inverse", "affine_inverse", "orthonormalized", "basis_xform", "basis_xform_inv", "is_equal_approx", "is_finite"]
+                  ? ["inverse", "affine_inverse", "orthonormalized", "basis_xform", "basis_xform_inv", "is_equal_approx", "is_finite", "rotated", "rotated_local", "scaled", "scaled_local", "translated", "translated_local"]
                   : expression.object.container.mathKind === "aabb"
-                  ? ["abs", "get_center", "get_volume", "has_point", "encloses", "intersects", "merge", "intersection", "expand", "grow"]
+                  ? ["abs", "get_center", "get_volume", "has_point", "encloses", "intersects", "merge", "intersection", "expand", "grow", "is_equal_approx", "is_finite"]
                   : expression.object.container.mathKind === "projection"
                   ? ["determinant"]
                   : expression.object.container.mathKind === "transform2d"

@@ -3287,6 +3287,27 @@ describe("P125 Variant callables and dictionary boundary compiler slices", () =>
   });
 });
 
+describe("P140 Transform3D/Basis/AABB extra methods compiler slices", () => {
+  it("compiles Transform3D rotation, scale and translation helpers plus Basis/AABB predicates", () => {
+    const source = compileGd(
+      'var b := Basis(Vector3(1, 0, 0), Vector3(0, 2, 0), Vector3(0, 0, 3))\nvar t := Transform3D(b, Vector3(10, 20, 30))\nprint(t.rotated(Vector3(0, 0, 1), 0.5), t.rotated_local(Vector3(0, 0, 1), 0.5))\nprint(t.scaled(Vector3(2, 2, 2)), t.scaled_local(Vector3(2, 2, 2)), t.translated(Vector3(1, 2, 3)), t.translated_local(Vector3(1, 2, 3)))\nprint(b.get_scale(), Basis.from_scale(Vector3(2, 3, 4)), b.is_equal_approx(Basis()), b.is_finite())\nvar a := AABB(Vector3(1, 2, 3), Vector3(4, 5, 6))\nprint(a.is_equal_approx(a), a.is_finite())\n',
+    );
+    expect(source).toContain(".rotatedLocal(");
+    expect(source).toContain(".translatedLocal(");
+    expect(source).toContain("$GdBasis.fromScale(");
+    expect(source).toContain(".isEqualApprox(");
+    expect(source).toContain(".isFinite(");
+  });
+
+  it.each([
+    ["Basis.from_scale non-vector", "print(Basis.from_scale(1))\n"],
+    ["Transform3D rotated missing angle", "var t := Transform3D()\nprint(t.rotated(Vector3(0, 1, 0)))\n"],
+    ["AABB.is_equal_approx non-AABB", "var a := AABB()\nprint(a.is_equal_approx(1))\n"],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
 describe("P139 Array remaining methods and read-only guards compiler slices", () => {
   it("compiles Array push_back, reverse, assign, duplicate_deep and custom finders", () => {
     const source = compileGd(
