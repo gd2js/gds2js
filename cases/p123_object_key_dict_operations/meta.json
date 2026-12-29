@@ -1,0 +1,13 @@
+{
+  "id": "p123_object_key_dict_operations",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "duplicate, merge, merged, get_or_add, find_key and has_all on object key dictionaries",
+    "duplicate, merge, merged, find_key and has_all on Callable key dictionaries",
+    "duplicate, merge, merged, find_key and has_all on Signal key dictionaries",
+    "printing Callable-key dictionaries"
+  ]
+}

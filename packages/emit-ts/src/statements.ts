@@ -247,7 +247,9 @@ export function emitClass(declaration: IrClassDecl): string[] {
     return `  ${modifier}${field.name}: ${type} = ${defaultValue};`;
   });
   const enums = declaration.enums.flatMap((item) => emitEnum(item, "  ", "static readonly "));
-  const signals = declaration.signals.map((signal) => `  ${signal.name}: $GdSignal = new $GdSignal();`);
+  const signals = declaration.signals.map(
+    (signal) => `  ${signal.name}: $GdSignal = new $GdSignal(${JSON.stringify(signal.name)});`,
+  );
   const methods = declaration.methods.flatMap((method) => {
     if (method.abstract === true) {
       const modifiers = [

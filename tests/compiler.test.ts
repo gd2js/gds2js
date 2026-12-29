@@ -1879,7 +1879,7 @@ describe("P57 signal compiler slices", () => {
       'class Emitter:\n\tsignal fired(value: int)\n\tfunc run() -> void:\n\t\tfired.emit(7)\nvar e := Emitter.new()\nvar cb := func(v: int) -> void:\n\tprint(v)\ne.fired.connect(cb)\nprint(e.fired.is_connected(cb))\ne.run()\ne.fired.disconnect(cb)\n',
     );
     expect(source).toContain("class $GdSignal");
-    expect(source).toContain("fired: $GdSignal = new $GdSignal()");
+    expect(source).toContain('fired: $GdSignal = new $GdSignal("fired")');
     expect(source).toContain(".emit((7 as never))");
     expect(source).toContain(".connect(cb as never)");
     expect(source).toContain(".is_connected(cb as never)");
@@ -1919,7 +1919,7 @@ describe("P59 program-level signals compiler slices", () => {
     const source = compileGd(
       'signal changed(value: int)\nfunc fire(v: int) -> void:\n\tchanged.emit(v)\nvar cb := func(v: int) -> void:\n\tprint(v)\nchanged.connect(cb)\nfire(5)\nprint(changed.is_connected(cb))\n',
     );
-    expect(source).toContain("const changed: $GdSignal = new $GdSignal();");
+    expect(source).toContain('const changed: $GdSignal = new $GdSignal("changed");');
     expect(source).toContain("changed.emit((v as never))");
     expect(source).toContain("changed.connect(cb as never)");
   });
@@ -2925,6 +2925,38 @@ describe("P122 complex typed Array callbacks compiler slices", () => {
     [
       "reduce with wrong accumulator container",
       "var a: Array[Vector2] = [Vector2(1, 2)]\nprint(a.reduce(func(acc: Vector3, v: Vector2) -> Vector3: return acc, Vector2.ZERO))\n",
+    ],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
+describe("P123 object key dictionary operations compiler slices", () => {
+  it("compiles duplicate, merge, merged, find_key, get_or_add, has_all and printing on object keys", () => {
+    const source = compileGd(
+      'signal changed(v: int)\nclass K:\n\tvar id: int\n\tfunc _init(i: int) -> void:\n\t\tid = i\nvar k1 := K.new(1)\nvar k2 := K.new(2)\nvar d: Dictionary[K, int] = {k1: 10, k2: 20}\nvar dup := d.duplicate()\nd.merge({k1: 5}, true)\nvar merged := d.merged(dup, true)\nprint(dup[k1], d[k1], merged[k1], d.find_key(20).id, d.find_key(99) == null)\nprint(dup)\nprint(d.has_all([k1, k2]))\nvar got: int = d.get_or_add(K.new(3), 7)\nprint(got)\nvar cb := func(x: int) -> int: return x + 1\nvar dc: Dictionary[Callable, int] = {cb: 1}\nprint(dc)\nvar ds: Dictionary[Signal, int] = {changed: 2}\nprint(ds)\n',
+    );
+    expect(source).toContain("$printObjectKeyDict_class_K_int");
+    expect(source).toContain("$formatDictKey_class_K");
+    expect(source).toContain("$formatDictKey_callable");
+    expect(source).toContain("$formatDictKey_signal");
+    expect(source).toContain(".merge(");
+    expect(source).toContain(".merged(");
+    expect(source).toContain(".findKey(");
+  });
+
+  it.each([
+    [
+      "has_all with wrong object key array",
+      "class K:\n\tvar id: int\nvar k := K.new()\nvar d: Dictionary[K, int] = {k: 1}\nprint(d.has_all([k, 1]))\n",
+    ],
+    [
+      "merge with different math key container",
+      "var d: Dictionary[Vector2, int] = {}\nvar e: Dictionary[Vector2i, int] = {}\nd.merge(e)\n",
+    ],
+    [
+      "find_key with wrong value type",
+      "var d: Dictionary[Vector2, int] = {Vector2.ZERO: 1}\nprint(d.find_key(\"x\"))\n",
     ],
   ])("rejects %s", (_name, source) => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);

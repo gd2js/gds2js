@@ -1,5 +1,5 @@
 import { formatArgumentExpressions, parseStringFormat } from "../format.ts";
-import { EMPTY_CONTAINER, dictValueFormatKind, mathClass, packedClass } from "../type-mapping.ts";
+import { EMPTY_CONTAINER, dictKeyClassName, dictValueFormatKind, mathClass, packedClass } from "../type-mapping.ts";
 import { collectStatementHelpers } from "./statements.ts";
 import type { FormatSegment } from "../format.ts";
 import type { ImportSets } from "./types.ts";
@@ -62,6 +62,26 @@ export function addBoxHelper(sourceType: IrType, sets: ImportSets): void {
   }
 }
 
+function addDictPrintValueImports(formatKind: string, sets: ImportSets): void {
+  switch (formatKind) {
+    case "int":
+      sets.runtimeValues.add("gdFormatInt");
+      break;
+    case "float":
+      sets.runtimeValues.add("gdFormatFloat");
+      break;
+    case "bool":
+      sets.runtimeValues.add("gdFormatBool");
+      break;
+    case "boxed":
+      sets.containerValues.add("variantToPrint");
+      sets.containerTypes.add("Variant");
+      break;
+    default:
+      break;
+  }
+}
+
 export function addValueArgumentHelpers(argument: IrExpression, sets: ImportSets): void {
   if (argument.type === "dict" && argument.container.keyType === "math") {
     const keyContainer = argument.container.keyContainer;
@@ -72,24 +92,23 @@ export function addValueArgumentHelpers(argument: IrExpression, sets: ImportSets
       sets.dictMathKeyDecodeKinds.add(keyKind);
       sets.containerValues.add(mathClass(keyKind));
       sets.containerTypes.add("GdDict");
-      switch (formatKind) {
-        case "int":
-          sets.runtimeValues.add("gdFormatInt");
-          break;
-        case "float":
-          sets.runtimeValues.add("gdFormatFloat");
-          break;
-        case "bool":
-          sets.runtimeValues.add("gdFormatBool");
-          break;
-        case "boxed":
-          sets.containerValues.add("variantToPrint");
-          sets.containerTypes.add("Variant");
-          break;
-        default:
-          break;
-      }
+      addDictPrintValueImports(formatKind, sets);
     }
+    return;
+  }
+  if (
+    argument.type === "dict" &&
+    (argument.container.keyType === "class" ||
+      argument.container.keyType === "callable" ||
+      argument.container.keyType === "signal")
+  ) {
+    const keyKind = argument.container.keyType;
+    const className = keyKind === "class" ? dictKeyClassName(argument.container.keyContainer) : "";
+    const formatKind = dictValueFormatKind(argument.container.valueType);
+    sets.objectKeyDictPrintSpecs.add(`${keyKind}|${className}|${formatKind}`);
+    sets.containerTypes.add("GdDict");
+    if (keyKind === "signal") sets.signalType = true;
+    addDictPrintValueImports(formatKind, sets);
     return;
   }
   switch (argument.type) {

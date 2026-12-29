@@ -1,0 +1,13 @@
+2|10|false
+3|10|20|30
+3|10|99|30
+2|true
+true|false
+30|7|4
+{ <anonymous lambda>(lambda): 10, <anonymous lambda>(lambda): 20 }
+2|10|10|7
+true|false
+5|20
+1|7|2|7|8
+true|true
+1|8

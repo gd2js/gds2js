@@ -189,6 +189,17 @@ export function elementKind(type: IrType | undefined): string {
   }
 }
 
+export function dictKeyClassName(container: ContainerTypeInfo | undefined): string {
+  return container?.className ?? "Object";
+}
+
+export function dictObjectPrintHelperName(keyKind: string, className: string | undefined, formatKind: string): string {
+  if (keyKind === "class") {
+    return `$printObjectKeyDict_class_${className ?? "Object"}_${formatKind}`;
+  }
+  return `$printObjectKeyDict_${keyKind}_${formatKind}`;
+}
+
 export function dictValueFormatKind(type: IrType | undefined): string {
   switch (type) {
     case "int":

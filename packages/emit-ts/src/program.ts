@@ -3,7 +3,7 @@ import { importClause } from "./collect/index.ts";
 import { collectStatementHelpers } from "./collect/statements.ts";
 import { emitExpression } from "./expressions.ts";
 import { emitClass, emitEnum, emitFunction, emitStatements } from "./statements.ts";
-import { emitType, mathClass, packedClass } from "./type-mapping.ts";
+import { dictObjectPrintHelperName, emitType, mathClass, packedClass } from "./type-mapping.ts";
 import type { ImportSets } from "./collect/types.ts";
 import type { IrProgram } from "@gd2js/ir";
 export function emitTypeScript(program: IrProgram): string {
@@ -26,6 +26,7 @@ export function emitTypeScript(program: IrProgram): string {
     dictMathKeyEncodeKinds: new Set<string>(),
     dictMathKeyDecodeKinds: new Set<string>(),
     mathKeyDictPrintSpecs: new Set<string>(),
+    objectKeyDictPrintSpecs: new Set<string>(),
     callableResultHelper: false,
     variantFormatHelpers: false,
     variantArrayHelpers: false,
@@ -93,7 +94,11 @@ export function emitTypeScript(program: IrProgram): string {
   const signalHelper = hasSignals
     ? [
         "class $GdSignal {",
+        "  readonly $name: string;",
         "  private $listeners: Array<(...args: never[]) => void> = [];",
+        "  constructor($name = \"\") {",
+        "    this.$name = $name;",
+        "  }",
         "  connect(callable: (...args: never[]) => void): void {",
         "    this.$listeners.push(callable);",
         "  }",
@@ -874,7 +879,13 @@ export function emitTypeScript(program: IrProgram): string {
     const [keyKind = "", formatKind = "boxed"] = spec.split("|");
     return { keyKind, formatKind };
   });
-  const needsQuotedVariantPrint = mathKeyDictPrintSpecs.some((spec) => spec.formatKind === "boxed");
+  const objectKeyDictPrintSpecs = [...sets.objectKeyDictPrintSpecs].map((spec) => {
+    const [keyKind = "", className = "", formatKind = "boxed"] = spec.split("|");
+    return { keyKind, className, formatKind };
+  });
+  const needsQuotedVariantPrint = [...mathKeyDictPrintSpecs, ...objectKeyDictPrintSpecs].some(
+    (spec) => spec.formatKind === "boxed",
+  );
   const quotedVariantPrintHelper = needsQuotedVariantPrint
     ? [
         "function $formatQuotedDictVariant(value: Variant): string {",
@@ -885,28 +896,88 @@ export function emitTypeScript(program: IrProgram): string {
         "",
       ]
     : [];
+  const dictPrintValueExpr = (formatKind: string): string => {
+    switch (formatKind) {
+      case "int":
+        return "gdFormatInt(dict.get(key) as number)";
+      case "float":
+        return "gdFormatFloat(dict.get(key) as number)";
+      case "bool":
+        return "gdFormatBool(dict.get(key) as boolean)";
+      case "null":
+        return "\"null\"";
+      case "string":
+        return "JSON.stringify(dict.get(key))";
+      default:
+        return "$formatQuotedDictVariant(dict.get(key) as Variant)";
+    }
+  };
   const mathKeyDictPrintHelpers = mathKeyDictPrintSpecs.flatMap(({ keyKind, formatKind }) => {
-    const valueExpr = (() => {
-      switch (formatKind) {
-        case "int":
-          return "gdFormatInt(dict.get(key) as number)";
-        case "float":
-          return "gdFormatFloat(dict.get(key) as number)";
-        case "bool":
-          return "gdFormatBool(dict.get(key) as boolean)";
-        case "null":
-          return "\"null\"";
-        case "string":
-          return "JSON.stringify(dict.get(key))";
-        default:
-          return "$formatQuotedDictVariant(dict.get(key) as Variant)";
-      }
-    })();
+    const valueExpr = dictPrintValueExpr(formatKind);
     return [
       `function $printMathKeyDict_${keyKind}_${formatKind}(dict: GdDict): string {`,
       "  const keys = dict.keys();",
       "  if (keys.length === 0) return \"{  }\";",
       `  return \"{ \" + keys.map((key) => $decodeDictKey_${keyKind}(String(key)).toPrintString() + \": \" + ${valueExpr}).join(\", \") + \" }\";`,
+      "}",
+      "",
+    ];
+  });
+  const classKeyNames = [
+    ...new Set(
+      objectKeyDictPrintSpecs
+        .filter((spec) => spec.keyKind === "class")
+        .map((spec) => (spec.className === "" ? "Object" : spec.className)),
+    ),
+  ];
+  const needsCallableKeyFormatter = objectKeyDictPrintSpecs.some((spec) => spec.keyKind === "callable");
+  const needsSignalKeyFormatter = objectKeyDictPrintSpecs.some((spec) => spec.keyKind === "signal");
+  const objectKeyFormatHelpers = [
+    ...(classKeyNames.length > 0
+      ? ["const $dictObjectKeyIds = new Map<object, number>();", "let $dictObjectKeyNext = 1;", ""]
+      : []),
+    ...classKeyNames.flatMap((className) => [
+      `function $formatDictKey_class_${className}(key: ${className}): string {`,
+      "  let id = $dictObjectKeyIds.get(key);",
+      "  if (id === undefined) {",
+      "    id = $dictObjectKeyNext;",
+      "    $dictObjectKeyNext += 1;",
+      "    $dictObjectKeyIds.set(key, id);",
+      "  }",
+      `  return "<${className}#" + String(id) + ">";`,
+      "}",
+      "",
+    ]),
+    ...(needsCallableKeyFormatter
+      ? [
+          "function $formatDictKey_callable(key: object): string {",
+          "  void key;",
+          "  return \"<anonymous lambda>(lambda)\";",
+          "}",
+          "",
+        ]
+      : []),
+    ...(needsSignalKeyFormatter
+      ? [
+          "function $formatDictKey_signal(key: $GdSignal): string {",
+          "  return \"[signal]\" + key.$name;",
+          "}",
+          "",
+        ]
+      : []),
+  ];
+  const objectKeyDictPrintHelpers = objectKeyDictPrintSpecs.flatMap(({ keyKind, className, formatKind }) => {
+    const keyExpr =
+      keyKind === "class"
+        ? `$formatDictKey_class_${className}(key as never as ${className})`
+        : keyKind === "callable"
+          ? "$formatDictKey_callable(key as never as object)"
+          : "$formatDictKey_signal(key as never as $GdSignal)";
+    return [
+      `function ${dictObjectPrintHelperName(keyKind, className, formatKind)}(dict: GdDict): string {`,
+      "  const keys = dict.keys();",
+      "  if (keys.length === 0) return \"{  }\";",
+      `  return \"{ \" + keys.map((key) => ${keyExpr} + \": \" + ${dictPrintValueExpr(formatKind)}).join(\", \") + \" }\";`,
       "}",
       "",
     ];
@@ -996,7 +1067,9 @@ export function emitTypeScript(program: IrProgram): string {
         "",
       ]
     : [];
-  const programSignals = program.signals.map((signal) => `const ${signal.name}: $GdSignal = new $GdSignal();`);
+  const programSignals = program.signals.map(
+    (signal) => `const ${signal.name}: $GdSignal = new $GdSignal(${JSON.stringify(signal.name)});`,
+  );
   const scriptVarDeclarations = (program.scriptVars ?? []).map(
     (variable) => `let ${variable.name}: ${emitType(variable.type, variable.container)};`,
   );
@@ -1059,6 +1132,8 @@ export function emitTypeScript(program: IrProgram): string {
     ...dictMathKeyDecodeHelpers,
     ...quotedVariantPrintHelper,
     ...mathKeyDictPrintHelpers,
+    ...objectKeyFormatHelpers,
+    ...objectKeyDictPrintHelpers,
     ...variantFormatHelpers,
     ...scriptVarDeclarations,
     ...(scriptVarDeclarations.length > 0 ? [""] : []),

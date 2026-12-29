@@ -406,6 +406,17 @@ export function emitExpression(expression: IrExpression): string {
             throw new UnsupportedError(`unsupported Variant binary operator '${expression.op}'`, expression.span);
         }
       }
+      if (
+        (expression.op === "==" || expression.op === "!=") &&
+        ((expression.left.type === "null" &&
+          ["class", "callable", "signal", "file", "dir"].includes(expression.right.type)) ||
+          (expression.right.type === "null" &&
+            ["class", "callable", "signal", "file", "dir"].includes(expression.left.type)))
+      ) {
+        const other = expression.left.type === "null" ? expression.right : expression.left;
+        const operator = expression.op === "==" ? "===" : "!==";
+        return `((( ${emitExpression(other)} ) as object | null) ${operator} null)`;
+      }
       if (COMPARISON_OPS.includes(expression.op)) {
         const left = emitComparand(expression.left);
         const right = emitComparand(expression.right);

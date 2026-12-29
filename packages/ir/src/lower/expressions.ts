@@ -580,7 +580,14 @@ export abstract class ExpressionLowering extends MemberCallsLowering {
           kind: "arrayLiteral",
           items,
           type: "array",
-          container: { elementType: first.type, keyType: undefined, valueType: undefined },
+          container: {
+            elementType: first.type,
+            keyType: undefined,
+            valueType: undefined,
+            ...(["class", "array", "dict", "callable", "signal"].includes(first.type)
+              ? { elementContainer: first.container }
+              : {}),
+          },
           span: expression.span,
         };
       }
@@ -631,7 +638,17 @@ export abstract class ExpressionLowering extends MemberCallsLowering {
           kind: "dictLiteral",
           entries,
           type: "dict",
-          container: { elementType: undefined, keyType: first.key.type, valueType: first.value.type },
+          container: {
+            elementType: undefined,
+            keyType: first.key.type,
+            valueType: first.value.type,
+            ...(["math", "class", "callable", "signal"].includes(first.key.type)
+              ? { keyContainer: first.key.container }
+              : {}),
+            ...(["math", "packed", "class", "array", "dict"].includes(first.value.type)
+              ? { valueContainer: first.value.container }
+              : {}),
+          },
           span: expression.span,
         };
       }
@@ -915,15 +932,19 @@ export abstract class ExpressionLowering extends MemberCallsLowering {
           object.type === "dict" &&
           expression.method === "has_all" &&
           expression.args.length === 1 &&
-          object.container.keyType === "math"
+          (object.container.keyType === "math" ||
+            object.container.keyType === "class" ||
+            object.container.keyType === "callable" ||
+            object.container.keyType === "signal")
         ) {
           const keyArg = expression.args[0];
           if (keyArg !== undefined) {
+            const keyType = object.container.keyType;
             const keyContainer = object.container.keyContainer ?? NO_CONTAINER;
             const expected: ResolvedType = {
               type: "array",
               container: {
-                elementType: "math",
+                elementType: keyType,
                 keyType: undefined,
                 valueType: undefined,
                 elementContainer: keyContainer,

@@ -485,13 +485,23 @@ export abstract class TypeLowering extends LowerCore {
       const fileNull =
         ((left.type === "file" || left.type === "dir") && right.type === "null") ||
         (left.type === "null" && (right.type === "file" || right.type === "dir"));
+      const nullableObject = (type: IrType): boolean =>
+        type === "class" || type === "callable" || type === "signal" || type === "file" || type === "dir";
+      const objectNull =
+        (op === "==" || op === "!=") &&
+        ((nullableObject(left.type) && right.type === "null") ||
+          (left.type === "null" && nullableObject(right.type)));
       const packedComparable = left.type === "packed" && right.type === "packed" && left.container.packedKind === right.container.packedKind;
       const sameTypeComparable = left.type === right.type && (left.type !== "packed" || packedComparable);
       const stringLikeComparable =
         (left.type === "string" || left.type === "stringName") &&
         (right.type === "string" || right.type === "stringName");
       const comparable =
-        (isNumeric(left.type) && isNumeric(right.type)) || sameTypeComparable || stringLikeComparable || fileNull;
+        (isNumeric(left.type) && isNumeric(right.type)) ||
+        sameTypeComparable ||
+        stringLikeComparable ||
+        fileNull ||
+        objectNull;
       if (!comparable) {
         throw new UnsupportedError(`incompatible operands for '${op}'`, span);
       }

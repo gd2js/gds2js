@@ -57,7 +57,11 @@ export function memberCallDict(
         return sameType(argument, valueType, valueContainer);
       };
       const arrayOfKeys = (argument: IrExpression | undefined): boolean =>
-        argument !== undefined && argument.type === "array" && argument.container.elementType === keyType;
+        argument !== undefined &&
+        argument.type === "array" &&
+        argument.container.elementType === keyType &&
+        (argument.container.elementContainer === undefined ||
+          sameContainerDetails(argument.container.elementContainer, object.container.keyContainer));
       const sameDictionary = (argument: IrExpression | undefined): boolean =>
         argument !== undefined &&
         argument.type === "dict" &&
@@ -135,7 +139,7 @@ export function memberCallDict(
           if (args.length !== 1 || !matchesValue(args[0])) {
             throw new UnsupportedError("Dictionary.find_key expects one value of the dictionary value type", span);
           }
-          return { type: keyType, container: NO_CONTAINER };
+          return { type: keyType, container: keyContainer };
         case "duplicate":
           if (args.length > 1 || args.some((argument) => argument.type !== "bool")) {
             throw new UnsupportedError("Dictionary.duplicate expects an optional bool", span);
