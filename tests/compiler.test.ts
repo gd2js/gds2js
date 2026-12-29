@@ -2413,3 +2413,16 @@ describe("P89 Callable bind/callv compiler slices", () => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
   });
 });
+
+describe("P90 Variant match patterns compiler slices", () => {
+  it("compiles array/dictionary patterns, bindings and guards on Variant", () => {
+    const source = compileGd(
+      'var a: Array = [1, 2]\nvar v: Variant = a\nmatch v:\n\t[1, 2]:\n\t\tprint("array")\n\t_:\n\t\tprint("no")\nvar d: Dictionary = {"a": 1}\nvar dv: Variant = d\nmatch dv:\n\t{"a": var x} when x == 1:\n\t\tprint(x)\n\t_:\n\t\tprint("no")\nvar guard: Variant = 1\nmatch 1:\n\t1 when guard:\n\t\tprint("guard")\n',
+    );
+    expect(source).toContain("$variantArraySize(");
+    expect(source).toContain("$variantArrayElementAt(");
+    expect(source).toContain("$variantDictSize(");
+    expect(source).toContain("$variantDictHas(");
+    expect(source).toContain("$variantDictGet(");
+  });
+});

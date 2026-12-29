@@ -543,6 +543,10 @@ function checkExpression(expression: IrExpression, program: IrProgram): void {
           for (const argument of expression.args) checkExpression(argument, program);
           return;
         }
+        if (expression.callee.startsWith("Variant.")) {
+          for (const argument of expression.args) checkExpression(argument, program);
+          return;
+        }
         switch (expression.callee) {
           case "assert": {
             const argument = expression.args[0];

@@ -415,6 +415,22 @@ function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call" }>): s
     const resultType = emitType(expression.type, expression.container);
     return `((((${emitExpression(callable)}) as never) as (...args: never[]) => ${resultType})(...(((${emitExpression(values)}).values()) as never[])))`;
   }
+  if (expression.callee.startsWith("Variant.")) {
+    switch (expression.callee) {
+      case "Variant.arraySize":
+        return `$variantArraySize(${args.map(emitExpression).join(", ")})`;
+      case "Variant.arrayElement":
+        return `$variantArrayElementAt(${args.map(emitExpression).join(", ")})`;
+      case "Variant.dictSize":
+        return `$variantDictSize(${args.map(emitExpression).join(", ")})`;
+      case "Variant.dictHas":
+        return `$variantDictHas(${args.map(emitExpression).join(", ")})`;
+      case "Variant.dictGet":
+        return `$variantDictGet(${args.map(emitExpression).join(", ")})`;
+      default:
+        throw new UnsupportedError(`unknown internal function '${expression.callee}'`, expression.span);
+    }
+  }
   switch (expression.callee) {
     case "print":
       return `gdPrint(host, [${args.map(emitValueArgument).join(", ")}])`;
@@ -2662,6 +2678,7 @@ interface ImportSets {
   variantTruthHelpers: boolean;
   variantInHelpers: boolean;
   variantArithHelpers: boolean;
+  variantMatchHelpers: boolean;
 }
 
 function addTypeHelpers(type: IrType, container: ContainerTypeInfo, sets: ImportSets): void {
@@ -2757,6 +2774,15 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
         }
       }
       if (expression.builtin) {
+        if (expression.callee.startsWith("Variant.")) {
+          sets.variantMatchHelpers = true;
+          sets.containerTypes.add("Variant");
+          sets.containerValues.add("variantInt");
+          sets.containerValues.add("variantFloat");
+          sets.containerValues.add("variantString");
+          sets.containerValues.add("variantBool");
+          sets.containerValues.add("variantNull");
+        }
         switch (expression.callee) {
           case "print":
           case "printerr":
@@ -3630,6 +3656,7 @@ export function emitTypeScript(program: IrProgram): string {
     variantTruthHelpers: false,
     variantInHelpers: false,
     variantArithHelpers: false,
+    variantMatchHelpers: false,
   };
   for (const declaration of program.functions) {
     addTypeHelpers(declaration.returnType, declaration.returnContainer, sets);
@@ -3802,6 +3829,48 @@ export function emitTypeScript(program: IrProgram): string {
         "    throw new Error(\"Not all arguments converted during string formatting\");",
         "  }",
         "  return result;",
+        "}",
+        "",
+      ]
+    : [];
+  const variantMatchHelpers = sets.variantMatchHelpers
+    ? [
+        "function $variantBoxMatchValue(item: number | string | boolean | null | Variant | object, kind: string | undefined): Variant {",
+        "  if (item === null) return variantNull();",
+        "  if (typeof item === \"number\") {",
+        "    if (kind === \"float\") return variantFloat(item);",
+        "    if (kind === \"int\") return variantInt(item);",
+        "    return Number.isInteger(item) ? variantInt(item) : variantFloat(item);",
+        "  }",
+        "  if (typeof item === \"string\") return variantString(item);",
+        "  if (typeof item === \"boolean\") return variantBool(item);",
+        "  if (\"kind\" in item) return item as Variant;",
+        "  throw new Error(\"Cannot convert match value to Variant\");",
+        "}",
+        "function $variantArraySize(value: Variant): number {",
+        "  if (value.kind !== \"array\") throw new Error(\"Expected Array\");",
+        "  return value.value.size();",
+        "}",
+        "function $variantArrayElementAt(value: Variant, index: number): Variant {",
+        "  if (value.kind !== \"array\") throw new Error(\"Expected Array\");",
+        "  return $variantBoxMatchValue(value.value.get(index), value.value.elementKind);",
+        "}",
+        "function $variantDictSize(value: Variant): number {",
+        "  if (value.kind !== \"dict\") throw new Error(\"Expected Dictionary\");",
+        "  return value.value.size();",
+        "}",
+        "function $variantDictRawKey(key: Variant): number | string {",
+        "  if (key.kind === \"string\") return key.value;",
+        "  if (key.kind === \"int\" || key.kind === \"float\") return key.value;",
+        "  throw new Error(\"Dictionary match key must be int or String\");",
+        "}",
+        "function $variantDictHas(value: Variant, key: Variant): boolean {",
+        "  if (value.kind !== \"dict\") throw new Error(\"Expected Dictionary\");",
+        "  return value.value.has($variantDictRawKey(key));",
+        "}",
+        "function $variantDictGet(value: Variant, key: Variant): Variant {",
+        "  if (value.kind !== \"dict\") throw new Error(\"Expected Dictionary\");",
+        "  return $variantBoxMatchValue(value.value.get($variantDictRawKey(key)), value.value.valueKind);",
         "}",
         "",
       ]
@@ -4248,6 +4317,7 @@ export function emitTypeScript(program: IrProgram): string {
     ...(programSignals.length > 0 ? [""] : []),
     ...nodePathHelpers,
     ...stringFormatHelpers,
+    ...variantMatchHelpers,
     ...variantArithHelpers,
     ...variantInHelpers,
     ...variantTruthHelpers,

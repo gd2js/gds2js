@@ -5371,20 +5371,49 @@ class LowerContext {
         return { conditions: [condition], bindings: [] };
       }
       case "array": {
-        if (subject.type !== "array") {
+        if (subject.type !== "array" && subject.type !== "variant") {
           throw new UnsupportedError("array match pattern requires an Array subject", pattern.span);
         }
+        const variantSubject = subject.type === "variant";
         const conditions: IrExpression[] = [];
         const bindings: PatternBinding[] = [];
-        const sizeCall: IrExpression = {
-          kind: "memberCall",
-          object: subject,
-          method: "size",
-          args: [],
-          type: "int",
-          container: NO_CONTAINER,
-          span: pattern.span,
-        };
+        if (variantSubject) {
+          conditions.push({
+            kind: "binary",
+            op: "is",
+            left: subject,
+            right: {
+              kind: "variableRef",
+              name: "",
+              slot: -2,
+              type: "array",
+              container: { elementType: "variant", keyType: undefined, valueType: undefined },
+              span: pattern.span,
+            },
+            type: "bool",
+            container: NO_CONTAINER,
+            span: pattern.span,
+          });
+        }
+        const sizeCall: IrExpression = variantSubject
+          ? {
+              kind: "call",
+              callee: "Variant.arraySize",
+              args: [subject],
+              builtin: true,
+              type: "int",
+              container: NO_CONTAINER,
+              span: pattern.span,
+            }
+          : {
+              kind: "memberCall",
+              object: subject,
+              method: "size",
+              args: [],
+              type: "int",
+              container: NO_CONTAINER,
+              span: pattern.span,
+            };
         const count: IrExpression = { kind: "intLiteral", value: pattern.items.length, type: "int", container: NO_CONTAINER, span: pattern.span };
         const sizeOp = pattern.rest ? ">=" : "==";
         const sizeResolved = this.inferBinary(sizeOp, sizeCall, count, pattern.span);
@@ -5399,15 +5428,28 @@ class LowerContext {
         });
         pattern.items.forEach((item, index) => {
           const indexExpression: IrExpression = { kind: "intLiteral", value: index, type: "int", container: NO_CONTAINER, span: item.span };
-          const resolved = this.indexResult(subject, indexExpression, item.span);
-          const element: IrExpression = {
-            kind: "index",
-            object: subject,
-            index: indexExpression,
-            type: resolved.type,
-            container: resolved.container,
-            span: item.span,
-          };
+          let element: IrExpression;
+          if (variantSubject) {
+            element = {
+              kind: "call",
+              callee: "Variant.arrayElement",
+              args: [subject, indexExpression],
+              builtin: true,
+              type: "variant",
+              container: NO_CONTAINER,
+              span: item.span,
+            };
+          } else {
+            const resolved = this.indexResult(subject, indexExpression, item.span);
+            element = {
+              kind: "index",
+              object: subject,
+              index: indexExpression,
+              type: resolved.type,
+              container: resolved.container,
+              span: item.span,
+            };
+          }
           const nested = this.lowerMatchPattern(item, element);
           conditions.push(...nested.conditions);
           bindings.push(...nested.bindings);
@@ -5415,20 +5457,49 @@ class LowerContext {
         return { conditions, bindings };
       }
       case "dict": {
-        if (subject.type !== "dict") {
+        if (subject.type !== "dict" && subject.type !== "variant") {
           throw new UnsupportedError("dictionary match pattern requires a Dictionary subject", pattern.span);
         }
+        const variantSubject = subject.type === "variant";
         const conditions: IrExpression[] = [];
         const bindings: PatternBinding[] = [];
-        const sizeCall: IrExpression = {
-          kind: "memberCall",
-          object: subject,
-          method: "size",
-          args: [],
-          type: "int",
-          container: NO_CONTAINER,
-          span: pattern.span,
-        };
+        if (variantSubject) {
+          conditions.push({
+            kind: "binary",
+            op: "is",
+            left: subject,
+            right: {
+              kind: "variableRef",
+              name: "",
+              slot: -2,
+              type: "dict",
+              container: { elementType: undefined, keyType: "variant", valueType: "variant" },
+              span: pattern.span,
+            },
+            type: "bool",
+            container: NO_CONTAINER,
+            span: pattern.span,
+          });
+        }
+        const sizeCall: IrExpression = variantSubject
+          ? {
+              kind: "call",
+              callee: "Variant.dictSize",
+              args: [subject],
+              builtin: true,
+              type: "int",
+              container: NO_CONTAINER,
+              span: pattern.span,
+            }
+          : {
+              kind: "memberCall",
+              object: subject,
+              method: "size",
+              args: [],
+              type: "int",
+              container: NO_CONTAINER,
+              span: pattern.span,
+            };
         const count: IrExpression = { kind: "intLiteral", value: pattern.entries.length, type: "int", container: NO_CONTAINER, span: pattern.span };
         const sizeOp = pattern.rest ? ">=" : "==";
         const sizeResolved = this.inferBinary(sizeOp, sizeCall, count, pattern.span);
@@ -5443,25 +5514,49 @@ class LowerContext {
         });
         for (const entry of pattern.entries) {
           const key = this.lowerExpression(entry.key);
-          const hasCall: IrExpression = {
-            kind: "memberCall",
-            object: subject,
-            method: "has",
-            args: [key],
-            type: "bool",
-            container: NO_CONTAINER,
-            span: entry.span,
-          };
+          let hasCall: IrExpression;
+          let valueExpression: IrExpression;
+          if (variantSubject) {
+            const boxedKey = this.coerce(key, { type: "variant", container: NO_CONTAINER }, key.span);
+            hasCall = {
+              kind: "call",
+              callee: "Variant.dictHas",
+              args: [subject, boxedKey],
+              builtin: true,
+              type: "bool",
+              container: NO_CONTAINER,
+              span: entry.span,
+            };
+            valueExpression = {
+              kind: "call",
+              callee: "Variant.dictGet",
+              args: [subject, boxedKey],
+              builtin: true,
+              type: "variant",
+              container: NO_CONTAINER,
+              span: entry.span,
+            };
+          } else {
+            hasCall = {
+              kind: "memberCall",
+              object: subject,
+              method: "has",
+              args: [key],
+              type: "bool",
+              container: NO_CONTAINER,
+              span: entry.span,
+            };
+            const resolved = this.indexResult(subject, key, entry.span);
+            valueExpression = {
+              kind: "index",
+              object: subject,
+              index: key,
+              type: resolved.type,
+              container: resolved.container,
+              span: entry.span,
+            };
+          }
           conditions.push(hasCall);
-          const resolved = this.indexResult(subject, key, entry.span);
-          const valueExpression: IrExpression = {
-            kind: "index",
-            object: subject,
-            index: key,
-            type: resolved.type,
-            container: resolved.container,
-            span: entry.span,
-          };
           const nested = this.lowerMatchPattern(entry.value, valueExpression);
           conditions.push(...nested.conditions);
           bindings.push(...nested.bindings);
@@ -5931,8 +6026,8 @@ class LowerContext {
               } finally {
                 this.expressionOverrides.pop();
               }
-              if (guard.type !== "bool") {
-                throw new UnsupportedError("match guard must be bool", guard.span);
+              if (guard.type !== "bool" && guard.type !== "variant") {
+                throw new UnsupportedError("match guard must be bool or Variant", guard.span);
               }
               condition = this.andConditions([condition, guard], branch.span);
             }

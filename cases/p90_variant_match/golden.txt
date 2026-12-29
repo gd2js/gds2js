@@ -1,0 +1,5 @@
+array
+typed array
+dict guard:x
+not array
+variant guard

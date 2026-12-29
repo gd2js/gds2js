@@ -1,0 +1,14 @@
+{
+  "id": "p90_variant_match",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "match array patterns on Variant subjects",
+    "match dictionary patterns on Variant subjects",
+    "match bindings and guards on Variant patterns",
+    "Variant match guards",
+    "non-matching Variant pattern safety"
+  ]
+}
