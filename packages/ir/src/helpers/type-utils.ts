@@ -17,15 +17,34 @@ export function isPrimitive(type: IrType): boolean {
   );
 }
 
+export function sameContainerDetails(left: ContainerTypeInfo | undefined, right: ContainerTypeInfo | undefined): boolean {
+  if (left === undefined || right === undefined) {
+    return left === right;
+  }
+  return (
+    left.className === right.className &&
+    left.packedKind === right.packedKind &&
+    left.mathKind === right.mathKind &&
+    left.enumName === right.enumName
+  );
+}
+
 export function sameType(left: IrExpression, rightType: IrType, rightContainer: ContainerTypeInfo): boolean {
   if (left.type !== rightType) {
     return false;
   }
   if (rightType === "array") {
-    return left.container.elementType === rightContainer.elementType;
+    return (
+      left.container.elementType === rightContainer.elementType &&
+      sameContainerDetails(left.container.elementContainer, rightContainer.elementContainer)
+    );
   }
   if (rightType === "dict") {
-    return left.container.keyType === rightContainer.keyType && left.container.valueType === rightContainer.valueType;
+    return (
+      left.container.keyType === rightContainer.keyType &&
+      left.container.valueType === rightContainer.valueType &&
+      sameContainerDetails(left.container.valueContainer, rightContainer.valueContainer)
+    );
   }
   if (rightType === "packed") {
     return left.container.packedKind === rightContainer.packedKind;

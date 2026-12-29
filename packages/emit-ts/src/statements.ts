@@ -1,4 +1,5 @@
 import { emitExpression } from "./expressions.ts";
+import { emitVariantOperand } from "./values.ts";
 import { rectSetterName } from "./math.ts";
 import { elementKind, emitType } from "./type-mapping.ts";
 import { UnsupportedError } from "@gd2js/common";
@@ -63,7 +64,22 @@ export function emitStatements(statements: readonly IrStatement[], indent: strin
             lines.push(`${indent}${object}.${statement.target.member} = ${stored};`);
           }
         } else {
-          lines.push(`${indent}${emitExpression(statement.target.object)}.set(${emitExpression(statement.target.index)}, ${value});`);
+          const targetObject = statement.target.object;
+          const targetType = targetObject.container;
+          const targetIsClass =
+            (targetObject.type === "array" && targetType.elementType === "class") ||
+            (targetObject.type === "dict" && targetType.valueType === "class");
+          const boxedValue =
+            ((targetObject.type === "array" &&
+              (targetType.elementType === "math" || targetType.elementType === "packed")) ||
+              (targetObject.type === "dict" &&
+                (targetType.valueType === "math" || targetType.valueType === "packed"))) &&
+            statement.value.type !== "variant"
+              ? emitVariantOperand(statement.value)
+              : targetIsClass
+                ? `(${value} as never)`
+                : value;
+          lines.push(`${indent}${emitExpression(targetObject)}.set(${emitExpression(statement.target.index)}, ${boxedValue});`);
         }
         break;
       }
@@ -103,8 +119,22 @@ export function emitStatements(statements: readonly IrStatement[], indent: strin
                 : statement.iterable.type === "variant"
                   ? `$variantIterable(${iterable})`
                   : `gdArrayValues(${iterable})`;
-          const cast = `(${raw} as readonly ${emitType(statement.variableType, statement.container)}[])`;
-          lines.push(`${indent}for (const ${statement.variable} of ${cast}) {`);
+          const arrayElementType = statement.iterable.type === "array" ? statement.iterable.container.elementType : undefined;
+          if (arrayElementType === "math" || arrayElementType === "packed") {
+            const helper =
+              arrayElementType === "math"
+                ? `$variantAsMath_${statement.container.mathKind ?? ""}`
+                : `$variantAsPacked_${statement.container.packedKind ?? ""}`;
+            lines.push(
+              `${indent}for (const ${statement.variable} of (${raw}).map((item) => ${helper}(item as Variant))) {`,
+            );
+          } else {
+            const cast =
+              statement.variableType === "class"
+                ? `(${raw} as never as readonly ${emitType(statement.variableType, statement.container)}[])`
+                : `(${raw} as readonly ${emitType(statement.variableType, statement.container)}[])`;
+            lines.push(`${indent}for (const ${statement.variable} of ${cast}) {`);
+          }
         }
         lines.push(...emitStatements(statement.body, inner));
         lines.push(`${indent}}`);

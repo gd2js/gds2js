@@ -57,10 +57,18 @@ export function collectStatementHelpers(statements: readonly IrStatement[], sets
         collectExpressionHelpers(statement.iterable, sets);
         if (statement.iterable.type === "array") {
           sets.containerValues.add("gdArrayValues");
+          if (statement.iterable.container.elementType === "math" && statement.container.mathKind !== undefined) {
+            sets.variantAsMathKinds.add(statement.container.mathKind);
+            sets.containerTypes.add("Variant");
+          }
+          if (statement.iterable.container.elementType === "packed" && statement.container.packedKind !== undefined) {
+            sets.variantAsPackedKinds.add(statement.container.packedKind);
+            sets.containerTypes.add("Variant");
+          }
         } else if (statement.iterable.type === "dict") {
           sets.containerValues.add("gdDictKeys");
           if (statement.iterable.container.keyType === "variant") {
-            sets.variantDictHelpers = true;
+            sets.boxDictKeyHelper = true;
             sets.containerTypes.add("Variant");
             sets.containerValues.add("variantInt");
             sets.containerValues.add("variantString");

@@ -2875,3 +2875,21 @@ describe("P117 default values compiler slices", () => {
     expect(source).toContain('text: string = "";');
   });
 });
+
+describe("P118 typed math and class containers compiler slices", () => {
+  it("compiles Array and Dictionary with math, packed and class value types", () => {
+    const source = compileGd(
+      'class C:\n\tvar x: int = 1\nvar a: Array[Vector2] = [Vector2(1, 2)]\nvar d: Dictionary[String, Vector2] = {"a": Vector2(3, 4)}\nvar p: Array[PackedInt32Array] = [PackedInt32Array([1])]\nvar cs: Array[C] = [C.new()]\nvar dc: Dictionary[String, C] = {"c": C.new()}\nprint(a[0], d["a"], p[0].size(), cs.size(), dc.size())\n',
+    );
+    expect(source).toContain("$variantAsMath_vector2");
+    expect(source).toContain("$variantAsPacked_int32");
+    expect(source).toContain('new GdArray([({ kind: "vector2" as const');
+  });
+
+  it.each([
+    ["math array mismatch", "var a: Array[Vector2] = [Vector3(1.0, 2.0, 3.0)]\n"],
+    ["math dict mismatch", 'var d: Dictionary[String, Vector2] = {"a": Vector3(1.0, 2.0, 3.0)}\n'],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});

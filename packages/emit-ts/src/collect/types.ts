@@ -14,7 +14,8 @@ export interface ImportSets {
   callableResultHelper: boolean;
   variantFormatHelpers: boolean;
   variantArrayHelpers: boolean;
-  variantDictHelpers: boolean;
+  boxDictKeyHelper: boolean;
+  dictGetVariantHelper: boolean;
   variantContainerHelpers: boolean;
   variantCompareHelpers: boolean;
   variantTruthHelpers: boolean;

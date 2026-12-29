@@ -503,6 +503,7 @@ export abstract class BindingLowering extends ExpressionLowering {
             variableType = "int";
           } else if (iterable.type === "array") {
             variableType = iterable.container.elementType ?? "null";
+            container = iterable.container.elementContainer ?? NO_CONTAINER;
           } else if (iterable.type === "dict") {
             variableType = iterable.container.keyType ?? "null";
           } else if (iterable.type === "string") {

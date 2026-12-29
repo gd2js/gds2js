@@ -1,4 +1,4 @@
-import { sameType } from "../../helpers/type-utils.ts";
+import { sameContainerDetails, sameType } from "../../helpers/type-utils.ts";
 import { NO_CONTAINER } from "../../types.ts";
 import { UnsupportedError } from "@gd2js/common";
 import type { IrExpression } from "../../types.ts";
@@ -13,8 +13,20 @@ export function memberCallDict(
     if (object.type === "dict") {
       const keyType = object.container.keyType ?? "null";
       const valueType = object.container.valueType ?? "null";
+      const valueContainer = object.container.valueContainer ?? NO_CONTAINER;
       const untypedKey = keyType === "variant";
       const untypedValue = valueType === "variant";
+      const withValueContainer = (): {
+        elementType: undefined;
+        keyType: typeof keyType;
+        valueType: typeof valueType;
+        valueContainer?: typeof valueContainer;
+      } => ({
+        elementType: undefined,
+        keyType,
+        valueType,
+        ...(object.container.valueContainer === undefined ? {} : { valueContainer: object.container.valueContainer }),
+      });
       if (
         (untypedKey || untypedValue) &&
         ["merge", "has_all", "find_key", "get_or_add", "merged", "recursive_equal", "duplicate_deep"].includes(method)
@@ -36,9 +48,9 @@ export function memberCallDict(
           return false;
         }
         if (untypedValue) {
-          return ["int", "float", "string", "bool", "null", "variant"].includes(argument.type);
+          return ["int", "float", "string", "bool", "null", "variant", "math", "packed", "array", "dict"].includes(argument.type);
         }
-        return sameType(argument, valueType, NO_CONTAINER);
+        return sameType(argument, valueType, valueContainer);
       };
       const arrayOfKeys = (argument: IrExpression | undefined): boolean =>
         argument !== undefined && argument.type === "array" && argument.container.elementType === keyType;
@@ -46,14 +58,25 @@ export function memberCallDict(
         argument !== undefined &&
         argument.type === "dict" &&
         argument.container.keyType === keyType &&
-        argument.container.valueType === valueType;
+        argument.container.valueType === valueType &&
+        sameContainerDetails(argument.container.valueContainer, object.container.valueContainer);
       switch (method) {
         case "keys":
           if (args.length !== 0) throw new UnsupportedError("Dictionary.keys takes no arguments", span);
           return { type: "array", container: { elementType: keyType, keyType: undefined, valueType: undefined } };
         case "values":
           if (args.length !== 0) throw new UnsupportedError("Dictionary.values takes no arguments", span);
-          return { type: "array", container: { elementType: valueType, keyType: undefined, valueType: undefined } };
+          return {
+            type: "array",
+            container: {
+              elementType: valueType,
+              keyType: undefined,
+              valueType: undefined,
+              ...(object.container.valueContainer === undefined
+                ? {}
+                : { elementContainer: object.container.valueContainer }),
+            },
+          };
         case "has":
           if (args.length !== 1 || !matchesKey()) {
             throw new UnsupportedError("Dictionary.has expects one key", span);
@@ -68,7 +91,7 @@ export function memberCallDict(
           ) {
             throw new UnsupportedError("Dictionary.get expects one key and an optional default value", span);
           }
-          return { type: valueType, container: NO_CONTAINER };
+          return { type: valueType, container: valueContainer };
         case "erase":
           if (args.length !== 1 || !matchesKey()) {
             throw new UnsupportedError("Dictionary.erase expects one key", span);
@@ -104,7 +127,7 @@ export function memberCallDict(
           if (args.length > 1 || args.some((argument) => argument.type !== "bool")) {
             throw new UnsupportedError("Dictionary.duplicate expects an optional bool", span);
           }
-          return { type: "dict", container: { elementType: undefined, keyType, valueType } };
+          return { type: "dict", container: withValueContainer() };
         case "clear":
           if (args.length !== 0) throw new UnsupportedError("Dictionary.clear takes no arguments", span);
           return { type: "void", container: NO_CONTAINER };
@@ -118,7 +141,7 @@ export function memberCallDict(
           ) {
             throw new UnsupportedError("Dictionary.get_or_add expects a key and a default value of the dictionary value type", span);
           }
-          return { type: valueType, container: NO_CONTAINER };
+          return { type: valueType, container: valueContainer };
         case "merged":
           if (
             args.length < 1 ||
@@ -128,7 +151,7 @@ export function memberCallDict(
           ) {
             throw new UnsupportedError("Dictionary.merged expects a Dictionary and an optional bool", span);
           }
-          return { type: "dict", container: { elementType: undefined, keyType, valueType } };
+          return { type: "dict", container: withValueContainer() };
         case "recursive_equal":
           if (args.length !== 2 || !sameDictionary(args[0]) || args[1]?.type !== "int") {
             throw new UnsupportedError("Dictionary.recursive_equal expects a Dictionary and an int recursion count", span);
@@ -138,7 +161,7 @@ export function memberCallDict(
           if (args.length > 1 || (args[0] !== undefined && args[0].type !== "int")) {
             throw new UnsupportedError("Dictionary.duplicate_deep expects an optional int argument", span);
           }
-          return { type: "dict", container: { elementType: undefined, keyType, valueType } };
+          return { type: "dict", container: withValueContainer() };
         default:
           throw new UnsupportedError(`Dictionary method '${method}' is outside P3/P12/P15`, span);
       }

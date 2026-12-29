@@ -3,7 +3,19 @@ import { emitExpression } from "./expressions.ts";
 import { asType, elementKind, emitType } from "./type-mapping.ts";
 import { emitVariantOperand } from "./values.ts";
 import { UnsupportedError } from "@gd2js/common";
-import type { IrExpression } from "@gd2js/ir";
+import type { ContainerTypeInfo, IrExpression, IrType } from "@gd2js/ir";
+function unboxVariantValue(raw: string, type: IrType, container: ContainerTypeInfo): string {
+  if (type === "math") {
+    return `$variantAsMath_${container.mathKind ?? ""}((${raw}) as Variant)`;
+  }
+  if (type === "packed") {
+    return `$variantAsPacked_${container.packedKind ?? ""}((${raw}) as Variant)`;
+  }
+  if (type === "class") {
+    return `((${raw}) as never as ${emitType(type, container)})`;
+  }
+  return asType(raw, type, container);
+}
 export function emitMemberCall(expression: Extract<IrExpression, { kind: "memberCall" }>): string {
   const object = emitExpression(expression.object);
   const args = expression.args.map(emitExpression);
@@ -456,13 +468,18 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
       bsearch: [0],
       bsearch_custom: [0],
     };
-    const untyped = expression.object.container.elementType === "variant";
+    const elementType = expression.object.container.elementType;
+    const untyped = elementType === "variant";
+    const boxedElements = untyped || elementType === "math" || elementType === "packed";
     const callbackArg = method === "bsearch_custom" ? expression.args[1] : expression.args[0];
     const callbackReturnsVariant =
       untyped && callbackArg?.type === "callable" && callbackArg.container.callableReturn === "variant";
     const elementArgs = elementPositions[method];
     const arrayArgs = expression.args.map((argument, index) => {
-      if (untyped && elementArgs !== undefined && elementArgs.includes(index) && argument.type !== "variant") {
+      if (elementType === "class" && elementArgs !== undefined && elementArgs.includes(index)) {
+        return `(${emitExpression(argument)} as never)`;
+      }
+      if (boxedElements && elementArgs !== undefined && elementArgs.includes(index) && argument.type !== "variant") {
         return emitVariantOperand(argument);
       }
       return emitExpression(argument);
@@ -560,6 +577,10 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
         }
       }
       const raw = `${object}.${emittedMethod}(${arrayArgs.join(", ")})`;
+      const elementReturnMethods = ["front", "back", "pop_back", "pop_front", "min", "max", "pick_random"];
+      if (elementReturnMethods.includes(method) && (elementType === "math" || elementType === "packed" || elementType === "class")) {
+        return unboxVariantValue(raw, expression.type, expression.container);
+      }
       if (method === "reduce") {
         const callback = arrayArgs[0];
         const initial = arrayArgs[1];
@@ -579,18 +600,28 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
   if (expression.object.type === "dict") {
     const untypedKey = expression.object.container.keyType === "variant";
     const untypedValue = expression.object.container.valueType === "variant";
+    const valueType = expression.object.container.valueType;
+    const boxedValue = untypedValue || valueType === "math" || valueType === "packed";
     const dictArgs = expression.args.map((argument, index) => {
-      if (untypedValue && method === "get" && index === 1 && argument.type !== "variant") {
+      const valueArgument =
+        (method === "get" || method === "get_or_add") && index === 1
+          ? true
+          : method === "find_key" && index === 0;
+      if (valueType === "class" && valueArgument) {
+        return `(${emitExpression(argument)} as never)`;
+      }
+      if (boxedValue && valueArgument && argument.type !== "variant") {
         return emitVariantOperand(argument);
       }
       return emitExpression(argument);
     });
-    if (untypedValue && method === "get") {
+    if (boxedValue && method === "get") {
       const keyArg = dictArgs[0];
       if (keyArg === undefined) {
         throw new UnsupportedError("Dictionary.get is missing its key", expression.span);
       }
-      return `$dictGetVariant(${object}, ${keyArg}, ${dictArgs[1] ?? "undefined"})`;
+      const raw = `$dictGetVariant(${object}, ${keyArg}, ${dictArgs[1] ?? "undefined"})`;
+      return untypedValue ? raw : unboxVariantValue(raw, expression.type, expression.container);
     }
     const methodMap: Readonly<Record<string, string>> = {
       keys: "keys",
@@ -618,6 +649,15 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
           return `new GdArray((${raw}).map((key) => $boxDictKey(key)), "Variant")`;
         }
         return `new GdArray(${raw}, "${elementKind(expression.container.elementType)}")`;
+      }
+      if (
+        boxedValue &&
+        !untypedValue &&
+        (method === "get_or_add" || method === "values") &&
+        expression.type !== "array" &&
+        expression.type !== "void"
+      ) {
+        return unboxVariantValue(raw, expression.type, expression.container);
       }
       return expression.type === "void" ? raw : asType(raw, expression.type, expression.container);
     }

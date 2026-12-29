@@ -19,7 +19,21 @@ export function emitIndex(expression: IrIndex): string {
   if (expression.object.type === "dict" && expression.object.container.valueType === "variant") {
     return `$dictGetVariant(${emitExpression(expression.object)}, ${emitExpression(expression.index)}, undefined)`;
   }
-  return asType(`${emitExpression(expression.object)}.get(${emitExpression(expression.index)})`, expression.type, expression.container);
+  const raw = `${emitExpression(expression.object)}.get(${emitExpression(expression.index)})`;
+  if (
+    (expression.object.type === "array" || expression.object.type === "dict") &&
+    (expression.type === "math" || expression.type === "packed")
+  ) {
+    const helper =
+      expression.type === "math"
+        ? `$variantAsMath_${expression.container.mathKind ?? ""}`
+        : `$variantAsPacked_${expression.container.packedKind ?? ""}`;
+    return `${helper}((${raw}) as Variant)`;
+  }
+  if (expression.type === "class" && (expression.object.type === "array" || expression.object.type === "dict")) {
+    return `((${raw}) as never as ${emitType(expression.type, expression.container)})`;
+  }
+  return asType(raw, expression.type, expression.container);
 }
 
 export function emitExpression(expression: IrExpression): string {
@@ -42,20 +56,33 @@ export function emitExpression(expression: IrExpression): string {
     case "call":
       return expression.builtin ? emitBuiltinCall(expression) : `${expression.callee}(host${expression.args.length === 0 ? "" : `, ${expression.args.map(emitExpression).join(", ")}`})`;
     case "arrayLiteral": {
+      const boxed =
+        expression.container.elementType === "variant" ||
+        expression.container.elementType === "math" ||
+        expression.container.elementType === "packed";
       const items =
-        expression.container.elementType === "variant"
-          ? expression.items.map((item) => (item.type === "variant" ? emitExpression(item) : emitVariantOperand(item)))
-          : expression.items.map(emitExpression);
+        expression.container.elementType === "class"
+          ? expression.items.map((item) => `(${emitExpression(item)} as never)`)
+          : boxed
+            ? expression.items.map(emitVariantOperand)
+            : expression.items.map(emitExpression);
       return `new GdArray([${items.join(", ")}], "${elementKind(expression.container.elementType)}")`;
     }
     case "mathList":
       return `[${expression.items.map(emitExpression).join(", ")}]`;
     case "dictLiteral": {
-      const valuesBoxed = expression.container.valueType === "variant";
+      const valuesBoxed =
+        expression.container.valueType === "variant" ||
+        expression.container.valueType === "math" ||
+        expression.container.valueType === "packed";
       const entries = expression.entries
         .map((entry) => {
           const value =
-            valuesBoxed && entry.value.type !== "variant" ? emitVariantOperand(entry.value) : emitExpression(entry.value);
+            expression.container.valueType === "class"
+              ? `(${emitExpression(entry.value)} as never)`
+              : valuesBoxed && entry.value.type !== "variant"
+                ? emitVariantOperand(entry.value)
+                : emitExpression(entry.value);
           return `[${emitExpression(entry.key)}, ${value}]`;
         })
         .join(", ");

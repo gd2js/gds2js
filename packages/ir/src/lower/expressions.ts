@@ -182,6 +182,21 @@ export abstract class ExpressionLowering extends MemberCallsLowering {
       if (expression.items.length === 0) {
         return { kind: "arrayLiteral", items: [], type: "array", container: expected.container, span: expression.span };
       }
+      if (
+        expected.container.elementType === "math" ||
+        expected.container.elementType === "packed" ||
+        expected.container.elementType === "class"
+      ) {
+        const elementType: ResolvedType = {
+          type: expected.container.elementType,
+          container: expected.container.elementContainer ?? NO_CONTAINER,
+        };
+        const items = expression.items.map((item) => {
+          const lowered = this.lowerExpression(item);
+          return valueCopy(this.coerce(lowered, elementType, item.span), item.span);
+        });
+        return { kind: "arrayLiteral", items, type: "array", container: expected.container, span: expression.span };
+      }
       if (expected.container.elementType === "variant") {
         const items = expression.items.map((item) => {
           const lowered = this.lowerExpression(item);
@@ -198,6 +213,28 @@ export abstract class ExpressionLowering extends MemberCallsLowering {
         return { kind: "dictLiteral", entries: [], type: "dict", container: expected.container, span: expression.span };
       }
       const keyType = expected.container.keyType;
+      const expectedValueType = expected.container.valueType;
+      if (expectedValueType === "math" || expectedValueType === "packed" || expectedValueType === "class") {
+        const valueType: ResolvedType = {
+          type: expectedValueType,
+          container: expected.container.valueContainer ?? NO_CONTAINER,
+        };
+        const keyTypeResolved: ResolvedType = {
+          type: keyType ?? "null",
+          container: NO_CONTAINER,
+        };
+        const entries = expression.entries.map((entry) => {
+          const key = keyType === "variant" || keyType === undefined
+            ? this.lowerExpression(entry.key)
+            : this.coerce(this.lowerExpression(entry.key), keyTypeResolved, entry.key.span);
+          const value = valueCopy(
+            this.coerce(this.lowerExpression(entry.value), valueType, entry.value.span),
+            entry.value.span,
+          );
+          return { key, value };
+        });
+        return { kind: "dictLiteral", entries, type: "dict", container: expected.container, span: expression.span };
+      }
       const valueType = expected.container.valueType;
       if (keyType === "variant" || valueType === "variant") {
         const entries = expression.entries.map((entry) => {

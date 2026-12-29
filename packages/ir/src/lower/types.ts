@@ -69,10 +69,25 @@ export abstract class TypeLowering extends LowerCore {
           throw new UnsupportedError("Array needs exactly one element type", annotation.span);
         }
         const resolved = this.resolveType(element, annotation.span);
-        if (!isPrimitive(resolved.type) || resolved.type === "void") {
+        const allowed =
+          (isPrimitive(resolved.type) && resolved.type !== "void") ||
+          resolved.type === "math" ||
+          resolved.type === "packed" ||
+          resolved.type === "class";
+        if (!allowed) {
           throw new UnsupportedError("nested typed arrays are not supported", annotation.span);
         }
-        return { type: "array", container: { elementType: resolved.type, keyType: undefined, valueType: undefined } };
+        return {
+          type: "array",
+          container: {
+            elementType: resolved.type,
+            keyType: undefined,
+            valueType: undefined,
+            ...(resolved.type === "math" || resolved.type === "packed" || resolved.type === "class"
+              ? { elementContainer: resolved.container }
+              : {}),
+          },
+        };
       }
       case "Dictionary": {
         if (annotation.args.length === 0) {
@@ -97,12 +112,24 @@ export abstract class TypeLowering extends LowerCore {
         ) {
           throw new UnsupportedError("dictionary keys must be int, string-like or Variant", annotation.span);
         }
-        if (!isPrimitive(resolvedValue.type) || resolvedValue.type === "void") {
+        const valueAllowed =
+          (isPrimitive(resolvedValue.type) && resolvedValue.type !== "void") ||
+          resolvedValue.type === "math" ||
+          resolvedValue.type === "packed" ||
+          resolvedValue.type === "class";
+        if (!valueAllowed) {
           throw new UnsupportedError("unsupported dictionary value type", annotation.span);
         }
         return {
           type: "dict",
-          container: { elementType: undefined, keyType: resolvedKey.type, valueType: resolvedValue.type },
+          container: {
+            elementType: undefined,
+            keyType: resolvedKey.type,
+            valueType: resolvedValue.type,
+            ...(resolvedValue.type === "math" || resolvedValue.type === "packed" || resolvedValue.type === "class"
+              ? { valueContainer: resolvedValue.container }
+              : {}),
+          },
         };
       }
       case "StringName":
@@ -560,7 +587,7 @@ export abstract class TypeLowering extends LowerCore {
         throw new UnsupportedError("array index must be int", span);
       }
       const elementType = object.container.elementType ?? "null";
-      return { type: elementType, container: NO_CONTAINER };
+      return { type: elementType, container: object.container.elementContainer ?? NO_CONTAINER };
     }
     if (object.type === "dict") {
       const keyType = object.container.keyType ?? "null";
@@ -572,7 +599,7 @@ export abstract class TypeLowering extends LowerCore {
         throw new UnsupportedError("dictionary key type mismatch", span);
       }
       const valueType = object.container.valueType ?? "null";
-      return { type: valueType, container: NO_CONTAINER };
+      return { type: valueType, container: object.container.valueContainer ?? NO_CONTAINER };
     }
     if (object.type === "packed") {
       if (index.type !== "int") {

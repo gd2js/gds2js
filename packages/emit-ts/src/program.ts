@@ -26,7 +26,8 @@ export function emitTypeScript(program: IrProgram): string {
     callableResultHelper: false,
     variantFormatHelpers: false,
     variantArrayHelpers: false,
-    variantDictHelpers: false,
+    boxDictKeyHelper: false,
+    dictGetVariantHelper: false,
     variantContainerHelpers: false,
     variantCompareHelpers: false,
     variantTruthHelpers: false,
@@ -548,11 +549,16 @@ export function emitTypeScript(program: IrProgram): string {
         "",
       ]
     : [];
-  const variantDictHelpers = sets.variantDictHelpers
+  const boxDictKeyHelper = sets.boxDictKeyHelper
     ? [
         "function $boxDictKey(key: number | string): Variant {",
         "  return typeof key === \"string\" ? variantString(key) : variantInt(key);",
         "}",
+        "",
+      ]
+    : [];
+  const dictGetVariantHelper = sets.dictGetVariantHelper
+    ? [
         "function $dictGetVariant(dict: GdDict, key: number | string, fallback: Variant | undefined): Variant {",
         "  if (dict.has(key)) return dict.get(key) as Variant;",
         "  return fallback === undefined ? variantNull() : fallback;",
@@ -875,7 +881,8 @@ export function emitTypeScript(program: IrProgram): string {
     ...variantTruthHelpers,
     ...variantCompareHelpers,
     ...variantContainerHelpers,
-    ...variantDictHelpers,
+    ...boxDictKeyHelper,
+    ...dictGetVariantHelper,
     ...variantArrayHelpers,
     ...callableResultHelper,
     ...variantAsIntHelper,

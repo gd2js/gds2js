@@ -1,4 +1,4 @@
-import { sameType } from "../../helpers/type-utils.ts";
+import { isPrimitive, sameContainerDetails, sameType } from "../../helpers/type-utils.ts";
 import { NO_CONTAINER } from "../../types.ts";
 import { UnsupportedError } from "@gd2js/common";
 import type { IrExpression } from "../../types.ts";
@@ -12,19 +12,41 @@ export function memberCallArray(
 ): ResolvedType | undefined {
     if (object.type === "array") {
       const elementType = object.container.elementType ?? "null";
+      const elementContainer = object.container.elementContainer ?? NO_CONTAINER;
       const untypedElement = object.container.elementType === "variant";
+      const withElementContainer = (): {
+        elementType: typeof elementType;
+        keyType: undefined;
+        valueType: undefined;
+        elementContainer?: typeof elementContainer;
+      } => ({
+        elementType,
+        keyType: undefined,
+        valueType: undefined,
+        ...(object.container.elementContainer === undefined ? {} : { elementContainer: object.container.elementContainer }),
+      });
       const matchesElement = (): boolean => {
         const argument = args[0];
-        return argument !== undefined && argument.type !== "void" && (untypedElement || sameType(argument, elementType, NO_CONTAINER));
+        return (
+          argument !== undefined &&
+          argument.type !== "void" &&
+          (untypedElement || sameType(argument, elementType, elementContainer))
+        );
       };
       const matchesElementAt = (index: number): boolean => {
         const argument = args[index];
-        return argument !== undefined && argument.type !== "void" && (untypedElement || sameType(argument, elementType, NO_CONTAINER));
+        return (
+          argument !== undefined &&
+          argument.type !== "void" &&
+          (untypedElement || sameType(argument, elementType, elementContainer))
+        );
       };
       const arrayOfElement = (argument: IrExpression | undefined): boolean =>
         argument !== undefined &&
         argument.type === "array" &&
-        (untypedElement || argument.container.elementType === elementType);
+        (untypedElement ||
+          (argument.container.elementType === elementType &&
+            sameContainerDetails(argument.container.elementContainer, object.container.elementContainer)));
       const callableInfo = (argument: IrExpression | undefined) =>
         argument?.type === "callable" ? argument.container : undefined;
 
@@ -58,7 +80,7 @@ export function memberCallArray(
         case "back":
         case "pop_back":
           if (args.length !== 0) throw new UnsupportedError(`Array.${method} takes no arguments`, span);
-          return { type: elementType, container: NO_CONTAINER };
+          return { type: elementType, container: elementContainer };
         case "push_front":
         case "fill":
           if (args.length !== 1 || !matchesElement()) {
@@ -69,7 +91,7 @@ export function memberCallArray(
         case "min":
         case "max":
           if (args.length !== 0) throw new UnsupportedError(`Array.${method} takes no arguments`, span);
-          return { type: elementType, container: NO_CONTAINER };
+          return { type: elementType, container: elementContainer };
         case "insert":
           if (args.length !== 2 || args[0]?.type !== "int" || !matchesElementAt(1)) {
             throw new UnsupportedError("Array.insert expects an int position and one element", span);
@@ -110,12 +132,12 @@ export function memberCallArray(
           ) {
             throw new UnsupportedError("Array.slice expects int indices and an optional bool", span);
           }
-          return { type: "array", container: { elementType, keyType: undefined, valueType: undefined } };
+          return { type: "array", container: withElementContainer() };
         case "duplicate":
           if (args.length > 1 || args.some((argument) => argument.type !== "bool")) {
             throw new UnsupportedError("Array.duplicate expects an optional bool", span);
           }
-          return { type: "array", container: { elementType, keyType: undefined, valueType: undefined } };
+          return { type: "array", container: withElementContainer() };
         case "append_array":
           if (args.length !== 1 || !arrayOfElement(args[0])) {
             throw new UnsupportedError("Array.append_array expects an Array of the same element type", span);
@@ -132,7 +154,7 @@ export function memberCallArray(
           }
           return {
             type: method === "filter" ? "array" : "bool",
-            container: method === "filter" ? { elementType, keyType: undefined, valueType: undefined } : NO_CONTAINER,
+            container: method === "filter" ? withElementContainer() : NO_CONTAINER,
           };
         case "map": {
           const info = callableInfo(args[0]);
@@ -143,7 +165,8 @@ export function memberCallArray(
             info.callableParams?.length !== 1 ||
             info.callableParams[0] !== elementType ||
             returnType === undefined ||
-            returnType === "void"
+            returnType === "void" ||
+            !isPrimitive(returnType)
           ) {
             throw new UnsupportedError("Array.map expects a Callable(element: T) -> V", span);
           }
@@ -211,7 +234,7 @@ export function memberCallArray(
         }
         case "pick_random":
           if (args.length !== 0) throw new UnsupportedError("Array.pick_random takes no arguments", span);
-          return { type: elementType, container: NO_CONTAINER };
+          return { type: elementType, container: elementContainer };
         case "shuffle":
           if (args.length !== 0) throw new UnsupportedError("Array.shuffle takes no arguments", span);
           return { type: "void", container: NO_CONTAINER };

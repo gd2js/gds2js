@@ -1,0 +1,13 @@
+{
+  "id": "p118_typed_value_containers",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "Array of math types",
+    "Array of packed arrays",
+    "Array of user classes",
+    "Dictionary values of math and user class types"
+  ]
+}

@@ -175,6 +175,9 @@ export function elementKind(type: IrType | undefined): string {
     case "null":
       return "null";
     case "variant":
+    case "math":
+    case "packed":
+    case "class":
       return "Variant";
     default:
       throw new UnsupportedError(`unsupported container element type '${type}'`);
@@ -182,6 +185,9 @@ export function elementKind(type: IrType | undefined): string {
 }
 
 export function asType(value: string, type: IrType, container: ContainerTypeInfo): string {
+  if (type === "class") {
+    return `(${value} as never as ${emitType(type, container)})`;
+  }
   return `(${value} as ${emitType(type, container)})`;
 }
 
