@@ -1,0 +1,12 @@
+{
+  "id": "p146_variant_string_methods2",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "Variant dynamic String case conversion and capitalization",
+    "path, validation, base conversion and URI/escape helpers",
+    "case-insensitive search/mutation, matching, collation, split_floats and rsplit"
+  ]
+}

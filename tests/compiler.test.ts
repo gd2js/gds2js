@@ -3287,6 +3287,20 @@ describe("P125 Variant callables and dictionary boundary compiler slices", () =>
   });
 });
 
+describe("P146 expanded Variant String methods compiler slices", () => {
+  it("compiles extended Variant dynamic String transformations and helpers", () => {
+    const source = compileGd(
+      'var s: Variant = "Hello_World"\nvar p: Variant = "/a/b/file.txt"\nprint(s.to_camel_case(), s.to_pascal_case(), s.to_snake_case(), s.to_kebab_case(), "hi".capitalize())\nprint(p.get_base_dir(), p.get_basename(), p.get_extension(), p.get_file(), p.path_join("c.txt"), p.simplify_path())\nprint("ff".hex_to_int(), "1010".bin_to_int(), "123".is_valid_int(), "1.5".is_valid_float(), "abc".is_valid_ascii_identifier())\nprint("abcABC".findn("BC"), "abcABC".countn("bc"), "abc".containsn("ABC"), "abc".replacen("b", "X"))\nprint("abc".insert(1, "Z"), "abc".erase(1), "a,b".get_slicec(44, 1), "abc".unicode_at(0))\nprint("a b".uri_encode(), "a%20b".uri_decode(), "a\\nb".c_unescape(), "<a>".xml_escape(), "abc123".match("abc*"))\nprint("abc".casecmp_to("abd"), "a2".naturalcasecmp_to("a10"), "1,2".split_floats(","), "a-b".rsplit("-", true, 1))\n',
+    );
+    expect(source).toContain("gdStringToCamelCase(");
+    expect(source).toContain("gdStringGetBaseDir(");
+    expect(source).toContain("gdStringFindN(");
+    expect(source).toContain("gdStringUriEncode(");
+    expect(source).toContain("gdStringSplitFloats(");
+    expect(source).toContain("GdPackedFloat64Array");
+  });
+});
+
 describe("P145 Array get and set compiler slices", () => {
   it("compiles Array.get and Array.set including typed element handling", () => {
     const source = compileGd(
