@@ -875,6 +875,12 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.variantAsStringHelper = true;
           } else if (target.type === "bool") {
             sets.variantAsBoolHelper = true;
+          } else if (target.type === "math" && target.container.mathKind !== undefined) {
+            sets.variantAsMathKinds.add(target.container.mathKind);
+            addTypeHelpers(target.type, target.container, sets);
+          } else if (target.type === "packed" && target.container.packedKind !== undefined) {
+            sets.variantAsPackedKinds.add(target.container.packedKind);
+            addTypeHelpers(target.type, target.container, sets);
           }
         }
       }

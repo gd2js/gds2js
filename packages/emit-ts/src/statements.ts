@@ -1,6 +1,6 @@
 import { emitExpression } from "./expressions.ts";
 import { rectSetterName } from "./math.ts";
-import { emitType } from "./type-mapping.ts";
+import { elementKind, emitType } from "./type-mapping.ts";
 import { UnsupportedError } from "@gd2js/common";
 import type { IrClassDecl, IrEnumDecl, IrExpression, IrFunction, IrStatement } from "@gd2js/ir";
 export function emitCondition(expression: IrExpression): string {
@@ -176,9 +176,13 @@ export function emitClass(declaration: IrClassDecl): string[] {
         ? "0"
         : field.type === "bool"
           ? "false"
-          : field.type === "string"
+          : field.type === "string" || field.type === "stringName" || field.type === "nodePath"
             ? '""'
-            : undefined;
+            : field.type === "array"
+              ? `new GdArray([], "${elementKind(field.container.elementType)}")`
+              : field.type === "dict"
+                ? `new GdDict([], "${elementKind(field.container.valueType)}")`
+                : undefined;
     if (defaultValue === undefined) {
       return `  ${modifier}${field.name}!: ${type};`;
     }

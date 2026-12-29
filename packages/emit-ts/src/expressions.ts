@@ -274,6 +274,20 @@ export function emitExpression(expression: IrExpression): string {
               return `$variantAsArray(${value})`;
             case "dict":
               return `$variantAsDictionary(${value})`;
+            case "math": {
+              const kind = expression.right.container.mathKind;
+              if (kind === undefined) {
+                throw new UnsupportedError("math cast is missing its kind", expression.span);
+              }
+              return `$variantAsMath_${kind}(${value})`;
+            }
+            case "packed": {
+              const kind = expression.right.container.packedKind;
+              if (kind === undefined) {
+                throw new UnsupportedError("packed cast is missing its kind", expression.span);
+              }
+              return `$variantAsPacked_${kind}(${value})`;
+            }
           }
         }
         if (expression.op === "as") {

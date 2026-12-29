@@ -189,8 +189,21 @@ export abstract class BindingLowering extends ExpressionLowering {
               throw new UnsupportedError("variable needs a type or initializer", statement.span);
             }
           }
-          if (initializer === undefined && resolved.type === "variant") {
-            initializer = this.variantNull(statement.span);
+          if (initializer === undefined) {
+            if (resolved.type === "variant") {
+              initializer = this.variantNull(statement.span);
+            } else if (
+              resolved.type === "int" ||
+              resolved.type === "float" ||
+              resolved.type === "bool" ||
+              resolved.type === "string" ||
+              resolved.type === "stringName" ||
+              resolved.type === "nodePath" ||
+              resolved.type === "array" ||
+              resolved.type === "dict"
+            ) {
+              initializer = this.defaultValueFor(resolved, statement.span);
+            }
           }
           const coerced = initializer === undefined ? undefined : valueCopy(this.coerce(initializer, resolved, statement.span), statement.span);
           const binding = this.bind(statement.name, resolved.type, resolved.container, false, statement.span);

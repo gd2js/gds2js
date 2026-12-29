@@ -9,6 +9,8 @@ export interface ImportSets {
   variantAsFloatHelper: boolean;
   variantAsStringHelper: boolean;
   variantAsBoolHelper: boolean;
+  readonly variantAsMathKinds: Set<string>;
+  readonly variantAsPackedKinds: Set<string>;
   callableResultHelper: boolean;
   variantFormatHelpers: boolean;
   variantArrayHelpers: boolean;

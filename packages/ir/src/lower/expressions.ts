@@ -1275,7 +1275,7 @@ export abstract class ExpressionLowering extends MemberCallsLowering {
             }
           }
           if (expression.op === "as" && left.type === "variant") {
-            if (!["int", "float", "string", "bool", "array", "dict"].includes(target.type)) {
+            if (!["int", "float", "string", "bool", "array", "dict", "math", "packed"].includes(target.type)) {
               throw new UnsupportedError(`'as ${target.type}' on Variant is not supported yet`, expression.span);
             }
           }

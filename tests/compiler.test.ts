@@ -2812,6 +2812,14 @@ describe("P114 Godot 4.6 expression precedence compiler slices", () => {
   ])("rejects %s", (_name, source) => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
   });
+
+  it("compiles Variant casts to math and packed array types", () => {
+    const source = compileGd(
+      'var v: Variant = Vector2(1, 2)\nprint(v as Vector2)\nvar p: Variant = PackedInt32Array([1])\nprint(p as PackedInt32Array)\n',
+    );
+    expect(source).toContain("$variantAsMath_vector2");
+    expect(source).toContain("$variantAsPacked_int32");
+  });
 });
 
 describe("P115 abstract inheritance and lambda captures compiler slices", () => {
@@ -2831,6 +2839,12 @@ describe("P115 abstract inheritance and lambda captures compiler slices", () => 
     expect(source).toContain("((x: number) => (((): number => {");
   });
 
+  it("rejects incompatible abstract method implementations", () => {
+    const source =
+      "@abstract\nclass Base:\n\t@abstract func f(x: int) -> int\nclass Sub extends Base:\n\tfunc f(x: String) -> String:\n\t\treturn x\n";
+    expect(() => compileGd(source)).toThrow(/does not match abstract method signature/);
+  });
+
   it("does not snapshot script-level variables into lambda captures", () => {
     const source = compileGd('var v := 1\nfunc read() -> int:\n\treturn v\nvar f := func() -> int:\n\treturn v\nv = 2\nprint(read(), f.call())\n');
     expect(source).toContain("return $top_v;");
@@ -2845,5 +2859,19 @@ describe("P116 dynamic Callable compiler slices", () => {
     );
     expect(source).toContain("$boxCallableResult");
     expect(source).toContain("never[]");
+  });
+});
+
+describe("P117 default values compiler slices", () => {
+  it("initializes uninitialized locals and fields with type defaults", () => {
+    const source = compileGd(
+      'var a: int\nvar b: Array[String]\nvar c: Dictionary[String, int]\nclass C:\n\tvar xs: Array[int]\n\tvar d: Dictionary[String, String]\n\tvar text: StringName\n',
+    );
+    expect(source).toContain("let a: number = 0;");
+    expect(source).toContain('let b: GdArray = new GdArray([], "String");');
+    expect(source).toContain('let c: GdDict = new GdDict([], "int");');
+    expect(source).toContain('xs: GdArray = new GdArray([], "int");');
+    expect(source).toContain('d: GdDict = new GdDict([], "String");');
+    expect(source).toContain('text: string = "";');
   });
 });

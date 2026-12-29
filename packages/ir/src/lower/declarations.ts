@@ -2,7 +2,7 @@ import { valueCopy } from "../helpers/values.ts";
 import { NO_CONTAINER } from "../types.ts";
 import { GlobalsLowering } from "./globals.ts";
 import { UnsupportedError } from "@gd2js/common";
-import type { IrClassDecl, IrEnumDecl, IrExpression, IrFunction, IrFunctionSignature, IrParam, IrStatement, IrType } from "../types.ts";
+import type { ContainerTypeInfo, IrClassDecl, IrEnumDecl, IrExpression, IrFunction, IrFunctionSignature, IrParam, IrStatement, IrType } from "../types.ts";
 import type { SourceSpan } from "@gd2js/common";
 import type { ClassInfo } from "./state.ts";
 import type { CstConstDecl, CstEnumDecl, CstExpression, CstFuncDecl, CstSignalDecl, CstSourceFile, CstStatement, CstVarDecl } from "@gd2js/parser";
@@ -317,11 +317,44 @@ export abstract class DeclarationLowering extends GlobalsLowering {
         current = entry.extendsName;
       }
       const unresolved = new Map<string, IrFunction>();
+      const checkSignature = (expected: IrFunction, actual: IrFunction): void => {
+        const sameContainer = (left: ContainerTypeInfo, right: ContainerTypeInfo): boolean =>
+          left.className === right.className &&
+          left.packedKind === right.packedKind &&
+          left.mathKind === right.mathKind &&
+          left.elementType === right.elementType &&
+          left.keyType === right.keyType &&
+          left.valueType === right.valueType;
+        const sameParams = (left: readonly IrParam[], right: readonly IrParam[]): boolean =>
+          left.length === right.length &&
+          left.every((param, index) => {
+            const other = right[index];
+            return (
+              other !== undefined &&
+              (param.rest === true) === (other.rest === true) &&
+              param.type === other.type &&
+              sameContainer(param.container, other.container)
+            );
+          });
+        if (
+          !sameParams(expected.params, actual.params) ||
+          expected.returnType !== actual.returnType ||
+          !sameContainer(expected.returnContainer, actual.returnContainer)
+        ) {
+          throw new UnsupportedError(
+            `method '${actual.name}' does not match abstract method signature`,
+            actual.span,
+          );
+        }
+      };
       for (const entry of chain) {
         for (const method of entry.methods.values()) {
+          const abstract = unresolved.get(method.name);
           if (method.abstract === true) {
+            if (abstract !== undefined) checkSignature(abstract, method);
             unresolved.set(method.name, method);
           } else {
+            if (abstract !== undefined) checkSignature(abstract, method);
             unresolved.delete(method.name);
           }
         }

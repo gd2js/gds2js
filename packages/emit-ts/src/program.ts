@@ -3,7 +3,7 @@ import { importClause } from "./collect/index.ts";
 import { collectStatementHelpers } from "./collect/statements.ts";
 import { emitExpression } from "./expressions.ts";
 import { emitClass, emitEnum, emitFunction, emitStatements } from "./statements.ts";
-import { emitType } from "./type-mapping.ts";
+import { emitType, mathClass, packedClass } from "./type-mapping.ts";
 import type { ImportSets } from "./collect/types.ts";
 import type { IrProgram } from "@gd2js/ir";
 export function emitTypeScript(program: IrProgram): string {
@@ -21,6 +21,8 @@ export function emitTypeScript(program: IrProgram): string {
     variantAsFloatHelper: false,
     variantAsStringHelper: false,
     variantAsBoolHelper: false,
+    variantAsMathKinds: new Set<string>(),
+    variantAsPackedKinds: new Set<string>(),
     callableResultHelper: false,
     variantFormatHelpers: false,
     variantArrayHelpers: false,
@@ -56,6 +58,10 @@ export function emitTypeScript(program: IrProgram): string {
       addTypeHelpers(field.type, field.container, sets);
       if (field.initializer !== undefined) {
         collectExpressionHelpers(field.initializer, sets);
+      } else if (field.type === "array") {
+        sets.containerValues.add("GdArray");
+      } else if (field.type === "dict") {
+        sets.containerValues.add("GdDict");
       }
     }
     for (const method of declaration.methods) {
@@ -728,6 +734,20 @@ export function emitTypeScript(program: IrProgram): string {
         "",
       ]
     : [];
+  const variantAsMathHelpers = [...sets.variantAsMathKinds].flatMap((kind) => [
+    `function $variantAsMath_${kind}(value: Variant): ${mathClass(kind)} {`,
+    `  if (value.kind === \"${kind}\") return value.value;`,
+    `  throw new Error(\"Invalid cast to ${mathClass(kind)}\");`,
+    "}",
+    "",
+  ]);
+  const variantAsPackedHelpers = [...sets.variantAsPackedKinds].flatMap((kind) => [
+    `function $variantAsPacked_${kind}(value: Variant): ${packedClass(kind)} {`,
+    `  if (value.kind === \"packed\" && value.packedKind === \"${kind}\") return value.value as ${packedClass(kind)};`,
+    `  throw new Error(\"Invalid cast to ${packedClass(kind)}\");`,
+    "}",
+    "",
+  ]);
   const stringFormatHelpers = sets.stringFormatHelpers
     ? [
         "function $fmtInt(value: number, sign: string): string {",
@@ -862,6 +882,8 @@ export function emitTypeScript(program: IrProgram): string {
     ...variantAsFloatHelper,
     ...variantAsStringHelper,
     ...variantAsBoolHelper,
+    ...variantAsMathHelpers,
+    ...variantAsPackedHelpers,
     ...variantFormatHelpers,
     ...scriptVarDeclarations,
     ...(scriptVarDeclarations.length > 0 ? [""] : []),
