@@ -448,13 +448,13 @@ function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call" }>): s
         throw new UnsupportedError("assert is missing its argument", expression.span);
       }
       if (args.length === 1) {
-        return `gdAssert(${emitExpression(argument)})`;
+        return `gdAssert(${emitCondition(argument)})`;
       }
       const message = args[1];
       if (message === undefined || args.length > 2) {
-        throw new UnsupportedError("assert expects a bool and an optional String message", expression.span);
+        throw new UnsupportedError("assert expects a bool or Variant condition and an optional String message", expression.span);
       }
-      return `(${emitExpression(argument)} || (() => { throw new Error(${emitExpression(message)}); })())`;
+      return `(${emitCondition(argument)} || (() => { throw new Error(${emitExpression(message)}); })())`;
     }
     case "range": {
       if (args.length < 1 || args.length > 3 || !args.every((argument) => argument.type === "int")) {
@@ -496,6 +496,12 @@ function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call" }>): s
       const right = args[1];
       if (left === undefined || right === undefined) {
         throw new UnsupportedError("is_same expects two arguments", expression.span);
+      }
+      const stringLike = (type: IrType): boolean => type === "string" || type === "stringName" || type === "nodePath";
+      if (stringLike(left.type) || stringLike(right.type)) {
+        return left.type === right.type
+          ? `(${emitExpression(left)} === ${emitExpression(right)})`
+          : "false";
       }
       return `$isSameVariant(${emitVariantOperand(left)}, ${emitVariantOperand(right)})`;
     }
@@ -2891,6 +2897,10 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
           case "assert":
             if (expression.args.length === 1) {
               sets.runtimeValues.add("gdAssert");
+            }
+            if (expression.args[0]?.type === "variant") {
+              sets.variantTruthHelpers = true;
+              sets.containerTypes.add("Variant");
             }
             break;
           case "range":

@@ -554,10 +554,10 @@ function checkExpression(expression: IrExpression, program: IrProgram): void {
             if (
               expression.args.length < 1 ||
               expression.args.length > 2 ||
-              argument?.type !== "bool" ||
+              (argument?.type !== "bool" && argument?.type !== "variant") ||
               (message !== undefined && message.type !== "string")
             ) {
-              throw new UnsupportedError("assert expects a bool and an optional String message", expression.span);
+              throw new UnsupportedError("assert expects a bool or Variant condition and an optional String message", expression.span);
             }
             break;
           }

@@ -2492,3 +2492,18 @@ describe("P95 type_string and is_same builtins compiler slices", () => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
   });
 });
+
+describe("P96 assert Variant and is_same string-like compiler slices", () => {
+  it("compiles assert with Variant condition and is_same string-like values", () => {
+    const source = compileGd(
+      'var v: Variant = 1\nassert(v, "ok")\nassert(true)\nprint(is_same("a", "a"), is_same(&"a", &"a"), is_same(^"a", ^"a"), is_same("a", &"a"), is_same(&"a", ^"a"))\n',
+    );
+    expect(source).toContain("$variantToBool(");
+    expect(source).toContain("=== ");
+    expect(source).toContain("false");
+  });
+
+  it("still rejects non-string assert messages", () => {
+    expect(() => compileGd("assert(true, 1)\n")).toThrow(UnsupportedError);
+  });
+});

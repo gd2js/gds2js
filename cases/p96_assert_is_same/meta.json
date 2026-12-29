@@ -1,0 +1,12 @@
+{
+  "id": "p96_assert_is_same",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "assert with Variant condition truthiness",
+    "is_same for String/StringName/NodePath",
+    "is_same cross string-like type false"
+  ]
+}
