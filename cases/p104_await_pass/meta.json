@@ -1,0 +1,11 @@
+{
+  "id": "p104_await_pass",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "await on synchronous expressions",
+    "pass-only class bodies"
+  ]
+}

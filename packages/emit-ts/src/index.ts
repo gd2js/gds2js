@@ -2348,6 +2348,9 @@ function emitExpression(expression: IrExpression): string {
       return `${emitExpression(expression.value)}.copy()`;
     case "unary": {
       const operand = emitExpression(expression.operand);
+      if (expression.op === "await") {
+        return operand;
+      }
       if (expression.op === "not") {
         if (expression.operand.type === "variant") {
           return `(!$variantToBool(${operand}))`;

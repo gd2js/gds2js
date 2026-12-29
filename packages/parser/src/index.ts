@@ -739,6 +739,11 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
 
   const parseUnary = (): CstExpression => {
     const token = peek();
+    if (token?.kind === "identifier" && token.text === "await") {
+      advance();
+      const operand = parseUnary();
+      return { kind: "unary", op: "await", operand, span: { start: token.span.start, end: operand.span.end } };
+    }
     if (token?.kind === "operator" && (token.text === "-" || token.text === "+" || token.text === "~")) {
       advance();
       const operand = parseUnary();
@@ -1485,6 +1490,10 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
           break;
         case "signal":
           body.push(parseSignalDecl());
+          break;
+        case "pass":
+          advance();
+          expectEnd();
           break;
         case "static": {
           advance();

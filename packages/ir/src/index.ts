@@ -1272,6 +1272,12 @@ class LowerContext {
   }
 
   private inferUnary(op: string, operand: IrExpression, span: SourceSpan): ResolvedType {
+    if (op === "await") {
+      if (operand.type === "signal") {
+        throw new UnsupportedError("awaiting a signal is not supported without a running Godot scene tree", span);
+      }
+      return { type: operand.type, container: operand.container };
+    }
     if (operand.type === "variant") {
       if (op === "not") {
         return { type: "bool", container: NO_CONTAINER };

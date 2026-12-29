@@ -2651,3 +2651,18 @@ describe("P103 default arguments on lambdas, methods and callables compiler slic
     );
   });
 });
+
+describe("P104 await expressions and class pass compiler slices", () => {
+  it("compiles await on synchronous values and pass-only class bodies", () => {
+    const source = compileGd(
+      'class Empty:\n\tpass\nfunc get_five() -> int:\n\treturn 5\nfunc get_value() -> Variant:\n\treturn await get_five()\nfunc run() -> void:\n\tawait get_five()\nprint(Empty.new() is Empty, get_value(), await get_five())\n',
+    );
+    expect(source).toContain("class Empty");
+    expect(source).toContain("get_five(host)");
+    expect(source).toContain("return variantInt(get_five(host));");
+  });
+
+  it("rejects awaiting a signal without a scene tree", () => {
+    expect(() => compileGd('signal ping\nfunc f() -> void:\n\tawait ping\n')).toThrow(UnsupportedError);
+  });
+});
