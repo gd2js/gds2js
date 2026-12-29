@@ -1,0 +1,11 @@
+{
+  "id": "p144_projection_methods",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "Projection get_aspect, flipped_y, jitter_offseted and get_far_plane_half_extents",
+    "Projection static create_depth_correction, create_orthogonal, create_perspective and create_frustum"
+  ]
+}

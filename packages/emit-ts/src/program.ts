@@ -193,6 +193,7 @@ export function emitTypeScript(program: IrProgram): string {
     sets.containerValues.add("GdVector2");
     sets.containerValues.add("GdRect2");
   }
+  if (sets.customMathKinds.has("projection")) sets.containerValues.add("GdVector2");
   if (
     sets.customMathKinds.has("basis") ||
     sets.customMathKinds.has("transform3d") ||
@@ -578,6 +579,14 @@ export function emitTypeScript(program: IrProgram): string {
         "  static fromKeyString(key: string): $GdProjection { const p = key.split(\",\").map(Number); return new $GdProjection(new GdVector4(p[0] ?? 0, p[1] ?? 0, p[2] ?? 0, p[3] ?? 0), new GdVector4(p[4] ?? 0, p[5] ?? 0, p[6] ?? 0, p[7] ?? 0), new GdVector4(p[8] ?? 0, p[9] ?? 0, p[10] ?? 0, p[11] ?? 0), new GdVector4(p[12] ?? 0, p[13] ?? 0, p[14] ?? 0, p[15] ?? 0)); }",
         "  xform(v: GdVector4): GdVector4 { return this.x.scale(v.x).add(this.y.scale(v.y)).add(this.z.scale(v.z)).add(this.w.scale(v.w)); }",
         "  mulProjection(other: $GdProjection): $GdProjection { return new $GdProjection(this.xform(other.x), this.xform(other.y), this.xform(other.z), this.xform(other.w)); }",
+        "  flippedY(): $GdProjection { return new $GdProjection(this.x.copy(), this.y.negate(), this.z.copy(), this.w.copy()); }",
+        "  getAspect(): number { return Math.fround(this.y.y / this.x.x); }",
+        "  jitterOffseted(offset: GdVector2): $GdProjection { return new $GdProjection(this.x.copy(), this.y.copy(), this.z.copy(), new GdVector4(this.w.x + offset.x, this.w.y + offset.y, this.w.z, this.w.w)); }",
+        "  getFarPlaneHalfExtents(): GdVector2 { const $d = this.w.z / (this.z.z + 1); return new GdVector2($d / this.x.x, $d / this.y.y); }",
+        "  static depthCorrection(flipY: boolean): $GdProjection { return new $GdProjection(new GdVector4(1, 0, 0, 0), new GdVector4(0, flipY ? -1 : 1, 0, 0), new GdVector4(0, 0, -0.5, 0), new GdVector4(0, 0, 0.5, 1)); }",
+        "  static orthogonal(left: number, right: number, bottom: number, top: number, zNear: number, zFar: number): $GdProjection { return new $GdProjection(new GdVector4(2 / (right - left), 0, 0, 0), new GdVector4(0, 2 / (top - bottom), 0, 0), new GdVector4(0, 0, -2 / (zFar - zNear), 0), new GdVector4(-(right + left) / (right - left), -(top + bottom) / (top - bottom), -(zFar + zNear) / (zFar - zNear), 1)); }",
+        "  static perspective(fovy: number, aspect: number, zNear: number, zFar: number, flipFov: boolean): $GdProjection { const $y = 1 / Math.tan((fovy * Math.PI) / 360); const $x = flipFov ? $y : $y / aspect; const $yy = flipFov ? $y * aspect : $y; return new $GdProjection(new GdVector4($x, 0, 0, 0), new GdVector4(0, $yy, 0, 0), new GdVector4(0, 0, -(zFar + zNear) / (zFar - zNear), -1), new GdVector4(0, 0, -2 * zFar * zNear / (zFar - zNear), 0)); }",
+        "  static frustum(left: number, right: number, bottom: number, top: number, zNear: number, zFar: number): $GdProjection { return new $GdProjection(new GdVector4(2 * zNear / (right - left), 0, 0, 0), new GdVector4(0, 2 * zNear / (top - bottom), 0, 0), new GdVector4((right + left) / (right - left), (top + bottom) / (top - bottom), -(zFar + zNear) / (zFar - zNear), -1), new GdVector4(0, 0, -2 * zFar * zNear / (zFar - zNear), 0)); }",
         "  determinant(): number {",
         "    const a00 = this.x.x; const a01 = this.y.x; const a02 = this.z.x; const a03 = this.w.x;",
         "    const a10 = this.x.y; const a11 = this.y.y; const a12 = this.z.y; const a13 = this.w.y;",

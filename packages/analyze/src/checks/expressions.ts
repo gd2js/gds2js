@@ -306,7 +306,7 @@ export function checkExpression(expression: IrExpression, program: IrProgram): v
                   : expression.object.container.mathKind === "aabb"
                   ? ["abs", "get_center", "get_volume", "has_point", "encloses", "intersects", "merge", "intersection", "expand", "grow", "is_equal_approx", "is_finite"]
                   : expression.object.container.mathKind === "projection"
-                  ? ["determinant"]
+                  ? ["determinant", "flipped_y", "get_aspect", "jitter_offseted", "get_far_plane_half_extents"]
                   : expression.object.container.mathKind === "transform2d"
                   ? [
                       "affine_inverse",

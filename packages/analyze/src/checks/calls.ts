@@ -568,6 +568,30 @@ export function checkCall(
               throw new UnsupportedError("Quaternion.from_euler expects one Vector3 argument", expression.span);
             }
             break;
+          case "Projection.create_depth_correction":
+            if (
+              expression.args.length > 1 ||
+              (expression.args[0] !== undefined && expression.args[0].type !== "bool")
+            ) {
+              throw new UnsupportedError("Projection.create_depth_correction expects an optional bool", expression.span);
+            }
+            break;
+          case "Projection.create_orthogonal":
+          case "Projection.create_frustum":
+            if (expression.args.length !== 6 || expression.args.some((argument) => argument.type !== "float")) {
+              throw new UnsupportedError(`${expression.callee} expects six float arguments`, expression.span);
+            }
+            break;
+          case "Projection.create_perspective":
+            if (
+              expression.args.length < 4 ||
+              expression.args.length > 5 ||
+              expression.args.slice(0, 4).some((argument) => argument.type !== "float") ||
+              (expression.args[4] !== undefined && expression.args[4].type !== "bool")
+            ) {
+              throw new UnsupportedError("Projection.create_perspective expects four float arguments and an optional bool", expression.span);
+            }
+            break;
           case "Basis.from_scale":
             if (
               expression.args.length !== 1 ||

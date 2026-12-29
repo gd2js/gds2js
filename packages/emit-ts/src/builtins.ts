@@ -902,6 +902,26 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       }
       return `gdQuaternionFromEuler(${emitExpression(euler)})`;
     }
+    case "Projection.create_depth_correction": {
+      const flip = args[0];
+      return `$GdProjection.depthCorrection(${flip === undefined ? "false" : emitExpression(flip)})`;
+    }
+    case "Projection.create_orthogonal": {
+      if (args.length !== 6) throw new UnsupportedError("Projection.create_orthogonal expects six arguments", expression.span);
+      return `$GdProjection.orthogonal(${args.map(emitExpression).join(", ")})`;
+    }
+    case "Projection.create_frustum": {
+      if (args.length !== 6) throw new UnsupportedError("Projection.create_frustum expects six arguments", expression.span);
+      return `$GdProjection.frustum(${args.map(emitExpression).join(", ")})`;
+    }
+    case "Projection.create_perspective": {
+      if (args.length < 4 || args.length > 5) {
+        throw new UnsupportedError("Projection.create_perspective expects four or five arguments", expression.span);
+      }
+      const values = args.slice(0, 4).map(emitExpression);
+      const flip = args[4];
+      return `$GdProjection.perspective(${values.join(", ")}, ${flip === undefined ? "false" : emitExpression(flip)})`;
+    }
     case "Basis.from_scale": {
       const scale = args[0];
       if (scale === undefined) {

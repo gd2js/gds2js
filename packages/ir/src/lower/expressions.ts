@@ -1063,6 +1063,45 @@ export abstract class ExpressionLowering extends MemberCallsLowering {
             span: expression.span,
           };
         }
+        if (expression.object.kind === "identifier" && expression.object.name === "Projection") {
+          const args = getArgs();
+          const projectionResult = { type: "math" as const, container: mathContainer("projection") };
+          const expectNumbers = (start: number, end: number): void => {
+            for (let index = start; index < end; index += 1) {
+              if (args[index] === undefined || !isNumeric(args[index]!.type)) {
+                throw new UnsupportedError(`Projection.${expression.method} expects numeric arguments`, expression.span);
+              }
+            }
+          };
+          if (expression.method === "create_depth_correction") {
+            if (args.length > 1 || (args[0] !== undefined && args[0].type !== "bool")) {
+              throw new UnsupportedError("Projection.create_depth_correction expects an optional bool", expression.span);
+            }
+          } else if (expression.method === "create_orthogonal" || expression.method === "create_frustum") {
+            if (args.length !== 6) {
+              throw new UnsupportedError(`Projection.${expression.method} expects six numeric arguments`, expression.span);
+            }
+            expectNumbers(0, 6);
+          } else if (expression.method === "create_perspective") {
+            if (args.length < 4 || args.length > 5) {
+              throw new UnsupportedError("Projection.create_perspective expects four numeric arguments and an optional bool", expression.span);
+            }
+            expectNumbers(0, 4);
+            if (args[4] !== undefined && args[4].type !== "bool") {
+              throw new UnsupportedError("Projection.create_perspective expects an optional bool flip_fov", expression.span);
+            }
+          } else {
+            throw new UnsupportedError(`Projection.${expression.method} is outside Projection`, expression.span);
+          }
+          return {
+            kind: "call",
+            callee: `Projection.${expression.method}`,
+            args,
+            builtin: true,
+            ...projectionResult,
+            span: expression.span,
+          };
+        }
         if (expression.object.kind === "identifier" && expression.object.name === "Basis") {
           const args = getArgs();
           if (expression.method !== "from_scale") {

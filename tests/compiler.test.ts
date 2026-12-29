@@ -3287,6 +3287,29 @@ describe("P125 Variant callables and dictionary boundary compiler slices", () =>
   });
 });
 
+describe("P144 Projection methods and factories compiler slices", () => {
+  it("compiles Projection instance methods and static factory constructors", () => {
+    const source = compileGd(
+      'var p := Projection(Vector4(2, 0, 0, 0), Vector4(0, 3, 0, 0), Vector4(0, 0, 1, 1), Vector4(0, 0, -1, 0))\nprint(p.get_aspect(), p.flipped_y(), p.jitter_offseted(Vector2(0.5, 0.25)))\nprint(Projection.create_depth_correction(false), Projection.create_depth_correction(true))\nprint(Projection.create_orthogonal(-2.0, 2.0, -3.0, 3.0, -4.0, 100.0))\nvar pp := Projection.create_perspective(60.0, 1.5, 0.1, 100.0)\nprint(pp, pp.get_far_plane_half_extents())\nprint(Projection.create_perspective(60.0, 1.5, 0.1, 100.0, true))\nprint(Projection.create_frustum(-1.0, 2.0, -3.0, 4.0, 0.5, 50.0))\n',
+    );
+    expect(source).toContain(".flippedY(");
+    expect(source).toContain(".getFarPlaneHalfExtents(");
+    expect(source).toContain("$GdProjection.depthCorrection(");
+    expect(source).toContain("$GdProjection.orthogonal(");
+    expect(source).toContain("$GdProjection.perspective(");
+    expect(source).toContain("$GdProjection.frustum(");
+  });
+
+  it.each([
+    ["Projection.jitter_offseted non-vector", "var p := Projection()\nprint(p.jitter_offseted(1.0))\n"],
+    ["Projection.create_orthogonal wrong arity", "print(Projection.create_orthogonal(1.0, 2.0))\n"],
+    ["Projection.create_perspective non-numeric", 'print(Projection.create_perspective("x", 1.5, 0.1, 100.0))\n'],
+    ["Projection.create_depth_correction non-bool", "print(Projection.create_depth_correction(1))\n"],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
 describe("P143 additional global builtins compiler slices", () => {
   it("compiles angle, db, fmod and len builtins", () => {
     const source = compileGd(

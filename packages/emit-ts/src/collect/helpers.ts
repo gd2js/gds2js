@@ -590,6 +590,14 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           case "Basis.from_scale":
             sets.customMathKinds.add("basis");
             break;
+          case "Projection.create_depth_correction":
+          case "Projection.create_orthogonal":
+          case "Projection.create_frustum":
+          case "Projection.create_perspective":
+            sets.customMathKinds.add("projection");
+            sets.containerValues.add("GdVector2");
+            sets.containerValues.add("GdVector4");
+            break;
           case "Color.hex":
           case "Color.hex64":
           case "Color.html":

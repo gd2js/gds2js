@@ -486,8 +486,23 @@ export function memberCallMath(
       if (kind === "projection") {
         switch (method) {
           case "determinant":
+          case "get_aspect":
             expectCount(0);
             return { type: "float", container: NO_CONTAINER };
+          case "flipped_y":
+            expectCount(0);
+            return returnsSelf;
+          case "jitter_offseted": {
+            expectCount(1);
+            const argument = args[0];
+            if (argument === undefined || argument.type !== "math" || argument.container.mathKind !== "vector2") {
+              throw new UnsupportedError("Projection.jitter_offseted expects a Vector2 argument", span);
+            }
+            return returnsSelf;
+          }
+          case "get_far_plane_half_extents":
+            expectCount(0);
+            return { type: "math", container: mathContainer("vector2") };
           default:
             throw new UnsupportedError(`Projection method '${method}' is outside Projection`, span);
         }
