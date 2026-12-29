@@ -459,16 +459,14 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
         token.span.end.column === next.span.start.column;
       if (token.text === "-" && adjacent && (next?.kind === "intLiteral" || next?.kind === "floatLiteral")) {
         const raw = next.value ?? next.text;
-        if (!/^0[xXbB]/.test(raw)) {
-          advance();
-          advance();
-          const span = { start: token.span.start, end: next.span.end };
-          const literal: CstExpression =
-            next.kind === "intLiteral"
-              ? { kind: "intLiteral", value: raw, span: next.span }
-              : { kind: "floatLiteral", value: raw, span: next.span };
-          return { kind: "unary", op: "-", operand: literal, span };
-        }
+        advance();
+        advance();
+        const span = { start: token.span.start, end: next.span.end };
+        const literal: CstExpression =
+          next.kind === "intLiteral"
+            ? { kind: "intLiteral", value: raw, span: next.span }
+            : { kind: "floatLiteral", value: raw, span: next.span };
+        return { kind: "unary", op: "-", operand: literal, span };
       }
       advance();
       const operand = parseExpression(PREC_SIGN);

@@ -87,15 +87,16 @@ export function emitExpression(expression: IrExpression): string {
       if (restParam !== undefined) {
         paramList.push(`...$${restParam.name}: Variant[]`);
       }
+      const captures = expression.captures ?? [];
       const lambda = [
         `((${paramList.join(", ")}): ${emitType(expression.returnType, EMPTY_CONTAINER)} => {`,
         ...(restParam === undefined
           ? []
           : [`  let ${restParam.name}: GdArray = new GdArray($${restParam.name}, "Variant");`]),
+        ...captures.map((capture) => `  void ${capture.name};`),
         ...emitStatements(expression.body, "  "),
         `})`,
       ].join("\n");
-      const captures = expression.captures ?? [];
       if (captures.length === 0) return lambda;
       const captureParams = captures.map((capture) => `${capture.name}: ${emitType(capture.type, capture.container)}`).join(", ");
       const captureArgs = captures.map((capture) => capture.name).join(", ");

@@ -848,12 +848,26 @@ export abstract class ExpressionLowering extends MemberCallsLowering {
         const args = this.coerceCallArguments(getArgs(genericParams), genericParams);
         const result = this.memberCallResult(object, expression.method, args, expression.span);
         if (object.type === "callable") {
-          const expected = object.container.callableParams ?? [];
+          const expected = object.container.callableParams;
           const callableRest = object.container.callableRest === true;
           if (expression.method === "callv") {
             return {
               kind: "call",
               callee: "Callable.callv",
+              args: [object, ...args],
+              builtin: true,
+              type: result.type,
+              container: result.container,
+              span: expression.span,
+            };
+          }
+          if (expected === undefined) {
+            if (expression.method !== "call" && expression.method !== "bind") {
+              throw new UnsupportedError(`Callable method '${expression.method}' is outside P5`, expression.span);
+            }
+            return {
+              kind: "call",
+              callee: expression.method === "bind" ? "Callable.bind" : "Callable.call",
               args: [object, ...args],
               builtin: true,
               type: result.type,

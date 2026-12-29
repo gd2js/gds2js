@@ -138,7 +138,10 @@ export function emitType(type: IrType, container: ContainerTypeInfo): string {
     case "enum":
       return "number";
     case "callable": {
-      const params = container.callableParams ?? [];
+      if (container.callableParams === undefined) {
+        return "object";
+      }
+      const params = container.callableParams;
       const names = container.callableParamNames ?? params.map((_, index) => `arg${String(index)}`);
       const required = container.callableRequired ?? params.length;
       const returnType = container.callableReturn ?? "void";

@@ -108,6 +108,14 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
     if (callable === undefined) {
       throw new UnsupportedError("Callable.call is missing its target", expression.span);
     }
+    if (callable.type === "callable" && callable.container.callableParams === undefined) {
+      const callArgs = args
+        .slice(1)
+        .map((argument) => `(${emitExpression(argument)} as never)`)
+        .join(", ");
+      const target = `(((${emitExpression(callable)}) as never) as (...args: never[]) => object | number | string | boolean | null | undefined)`;
+      return `$boxCallableResult(${target}(${callArgs}))`;
+    }
     return `${emitExpression(callable)}(${args.slice(1).map(emitExpression).join(", ")})`;
   }
   if (expression.callee === "Callable.bind") {
@@ -118,6 +126,12 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
     const boundArgs = args.slice(1);
     if (boundArgs.length === 0) {
       return emitExpression(callable);
+    }
+    if (expression.container.callableParams === undefined) {
+      const params = boundArgs.map((_, index) => `$b${String(index)}: never`).join(", ");
+      const values = boundArgs.map((_, index) => `$b${String(index)}`).join(", ");
+      const args = boundArgs.map((argument) => `(${emitExpression(argument)} as never)`).join(", ");
+      return `(($callable: object, ${params}) => ((...$rest: never[]) => ((($callable) as never) as (...args: never[]) => void)(${values}, ...$rest)))(${emitExpression(callable)}, ${args})`;
     }
     const remainingParams = expression.container.callableParams ?? [];
     const remainingNames = expression.container.callableParamNames ?? remainingParams.map((_, index) => `arg${String(index)}`);
@@ -148,7 +162,11 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       throw new UnsupportedError("Callable.callv expects a callable and an Array", expression.span);
     }
     const resultType = emitType(expression.type, expression.container);
-    return `((((${emitExpression(callable)}) as never) as (...args: never[]) => ${resultType})(...(((${emitExpression(values)}).values()) as never[])))`;
+    const invoked = `((((${emitExpression(callable)}) as never) as (...args: never[]) => ${resultType})(...(((${emitExpression(values)}).values()) as never[])))`;
+    if (callable.type === "callable" && callable.container.callableParams === undefined) {
+      return `$boxCallableResult(${invoked.replace(` => ${resultType}`, " => object | number | string | boolean | null | undefined")})`;
+    }
+    return invoked;
   }
   if (expression.callee.startsWith("Variant.")) {
     switch (expression.callee) {

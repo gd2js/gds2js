@@ -1,0 +1,13 @@
+{
+  "id": "p116_dynamic_callable",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "untyped Callable annotations",
+    "Callable.call and Callable.callv on dynamic callables",
+    "Callable.bind on dynamic callables",
+    "lambdas returned from typed Callable functions"
+  ]
+}

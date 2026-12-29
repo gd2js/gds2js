@@ -196,6 +196,20 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           case "hash":
             sets.containerValues.add("gdHashValue");
             break;
+          case "Callable.call":
+          case "Callable.callv": {
+            const target = expression.args[0];
+            if (target !== undefined && target.type === "callable" && target.container.callableParams === undefined) {
+              sets.callableResultHelper = true;
+              sets.containerTypes.add("Variant");
+              sets.containerValues.add("variantInt");
+              sets.containerValues.add("variantFloat");
+              sets.containerValues.add("variantString");
+              sets.containerValues.add("variantBool");
+              sets.containerValues.add("variantNull");
+            }
+            break;
+          }
           case "round":
           case "snapped":
             sets.runtimeValues.add("gdFloatRound");
@@ -853,8 +867,14 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.variantContainerHelpers = true;
             sets.containerValues.add("GdArray");
             sets.containerValues.add("GdDict");
-          } else {
-            sets.variantCastHelpers = true;
+          } else if (target.type === "int") {
+            sets.variantAsIntHelper = true;
+          } else if (target.type === "float") {
+            sets.variantAsFloatHelper = true;
+          } else if (target.type === "string" || target.type === "stringName" || target.type === "nodePath") {
+            sets.variantAsStringHelper = true;
+          } else if (target.type === "bool") {
+            sets.variantAsBoolHelper = true;
           }
         }
       }

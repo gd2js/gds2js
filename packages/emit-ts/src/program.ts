@@ -17,7 +17,11 @@ export function emitTypeScript(program: IrProgram): string {
     containerTypes: new Set<string>(),
     nodePathHelpers: false,
     stringFormatHelpers: false,
-    variantCastHelpers: false,
+    variantAsIntHelper: false,
+    variantAsFloatHelper: false,
+    variantAsStringHelper: false,
+    variantAsBoolHelper: false,
+    callableResultHelper: false,
     variantFormatHelpers: false,
     variantArrayHelpers: false,
     variantDictHelpers: false,
@@ -665,7 +669,20 @@ export function emitTypeScript(program: IrProgram): string {
         "",
       ]
     : [];
-  const variantCastHelpers = sets.variantCastHelpers
+  const callableResultHelper = sets.callableResultHelper
+    ? [
+        "function $boxCallableResult(value: object | number | string | boolean | null | undefined): Variant {",
+        "  if (value === null || value === undefined) return variantNull();",
+        "  if (typeof value === \"number\") return Number.isInteger(value) ? variantInt(value) : variantFloat(value);",
+        "  if (typeof value === \"string\") return variantString(value);",
+        "  if (typeof value === \"boolean\") return variantBool(value);",
+        "  if (\"kind\" in value) return value as never as Variant;",
+        "  throw new Error(\"Callable returned an unsupported value type\");",
+        "}",
+        "",
+      ]
+    : [];
+  const variantAsIntHelper = sets.variantAsIntHelper
     ? [
         "function $variantAsInt(value: Variant): number {",
         "  if (value.kind === \"int\" || value.kind === \"float\") return Math.trunc(value.value);",
@@ -676,6 +693,11 @@ export function emitTypeScript(program: IrProgram): string {
         "  }",
         "  throw new Error(\"Invalid cast to int\");",
         "}",
+        "",
+      ]
+    : [];
+  const variantAsFloatHelper = sets.variantAsFloatHelper
+    ? [
         "function $variantAsFloat(value: Variant): number {",
         "  if (value.kind === \"int\" || value.kind === \"float\") return value.value;",
         "  if (value.kind === \"bool\") return value.value ? 1 : 0;",
@@ -685,10 +707,20 @@ export function emitTypeScript(program: IrProgram): string {
         "  }",
         "  throw new Error(\"Invalid cast to float\");",
         "}",
+        "",
+      ]
+    : [];
+  const variantAsStringHelper = sets.variantAsStringHelper
+    ? [
         "function $variantAsString(value: Variant): string {",
         "  if (value.kind === \"string\") return value.value;",
         "  throw new Error(\"Invalid cast to String\");",
         "}",
+        "",
+      ]
+    : [];
+  const variantAsBoolHelper = sets.variantAsBoolHelper
+    ? [
         "function $variantAsBool(value: Variant): boolean {",
         "  if (value.kind === \"bool\") return value.value;",
         "  throw new Error(\"Invalid cast to bool\");",
@@ -825,7 +857,11 @@ export function emitTypeScript(program: IrProgram): string {
     ...variantContainerHelpers,
     ...variantDictHelpers,
     ...variantArrayHelpers,
-    ...variantCastHelpers,
+    ...callableResultHelper,
+    ...variantAsIntHelper,
+    ...variantAsFloatHelper,
+    ...variantAsStringHelper,
+    ...variantAsBoolHelper,
     ...variantFormatHelpers,
     ...scriptVarDeclarations,
     ...(scriptVarDeclarations.length > 0 ? [""] : []),

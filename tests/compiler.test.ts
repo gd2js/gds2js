@@ -2837,3 +2837,13 @@ describe("P115 abstract inheritance and lambda captures compiler slices", () => 
     expect(source).not.toContain("(($top_v");
   });
 });
+
+describe("P116 dynamic Callable compiler slices", () => {
+  it("compiles unknown Callable annotations, calls, callv and bind", () => {
+    const source = compileGd(
+      'func apply(cb: Callable) -> Variant:\n\treturn cb.call(2)\nfunc applyv(cb: Callable) -> Variant:\n\treturn cb.callv([3])\nfunc make() -> Callable:\n\treturn func(x: int) -> int:\n\t\treturn x + 1\nvar bound: Callable = make().bind(1)\nprint(apply(bound), applyv(bound), bound.call())\n',
+    );
+    expect(source).toContain("$boxCallableResult");
+    expect(source).toContain("never[]");
+  });
+});

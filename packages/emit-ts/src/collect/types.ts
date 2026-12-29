@@ -5,7 +5,11 @@ export interface ImportSets {
   readonly containerTypes: Set<string>;
   nodePathHelpers: boolean;
   stringFormatHelpers: boolean;
-  variantCastHelpers: boolean;
+  variantAsIntHelper: boolean;
+  variantAsFloatHelper: boolean;
+  variantAsStringHelper: boolean;
+  variantAsBoolHelper: boolean;
+  callableResultHelper: boolean;
   variantFormatHelpers: boolean;
   variantArrayHelpers: boolean;
   variantDictHelpers: boolean;

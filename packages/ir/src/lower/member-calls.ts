@@ -63,8 +63,23 @@ export abstract class MemberCallsLowering extends BuiltinsLowering {
       return { type: resolved.returnType, container: resolved.returnContainer };
     }
     if (object.type === "callable") {
-      const expected = object.container.callableParams ?? [];
+      const expected = object.container.callableParams;
       const callableRest = object.container.callableRest === true;
+      if (expected === undefined) {
+        if (method === "call") {
+          return { type: object.container.callableReturn ?? "variant", container: NO_CONTAINER };
+        }
+        if (method === "bind") {
+          return { type: "callable", container: NO_CONTAINER };
+        }
+        if (method === "callv") {
+          if (args.length !== 1 || args[0]?.type !== "array") {
+            throw new UnsupportedError("Callable.callv expects one Array argument", span);
+          }
+          return { type: object.container.callableReturn ?? "variant", container: NO_CONTAINER };
+        }
+        throw new UnsupportedError(`Callable method '${method}' is outside P5`, span);
+      }
       if (method === "call") {
         const required = object.container.callableRequired ?? expected.length;
         if (args.length < required || (!callableRest && args.length > expected.length)) {
