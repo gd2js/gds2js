@@ -1686,8 +1686,8 @@ export function emitTypeScript(program: IrProgram): string {
     ...(needsCallableKeyFormatter
       ? [
           "function $formatDictKey_callable(key: object): string {",
-          "  void key;",
-          "  return \"<anonymous lambda>(lambda)\";",
+          "  const $name = (key as never as { $gdName?: string }).$gdName;",
+          "  return ($name === undefined ? \"<anonymous lambda>\" : $name) + \"(lambda)\";",
           "}",
           "",
         ]

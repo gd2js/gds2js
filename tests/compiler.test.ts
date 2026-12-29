@@ -3140,6 +3140,33 @@ describe("P133 Array find and typed introspection compiler slices", () => {
   });
 });
 
+describe("P134 named and recursive lambda compiler slices", () => {
+  it("compiles named lambdas with display names and captures", () => {
+    const source = compileGd(
+      'var outer := 10\nvar inc := func add_outer(n: int) -> int:\n\treturn n + outer\nprint(inc.call(5), "|", inc)\n',
+    );
+    expect(source).toContain('$gdName = "add_outer"');
+    expect(source).toContain("void outer;");
+  });
+
+  it("compiles recursive named lambda self calls with call or direct invocation", () => {
+    const source = compileGd(
+      'var fact := func f(n: int) -> int:\n\tif n <= 1:\n\t\treturn 1\n\treturn n * f.call(n - 1)\nvar fact2 := func f2(n: int) -> int:\n\tif n <= 1:\n\t\treturn 1\n\treturn n * f2(n - 1)\nprint(fact.call(5), fact2.call(6))\n',
+    );
+    expect(source).toContain('$gdName = "f"');
+    expect(source).toContain('$gdName = "f2"');
+    expect(source).toContain("f2(gdIntSub(n, 1))");
+    expect(source).not.toContain("void f;");
+  });
+
+  it.each([
+    ["duplicate lambda name and parameter", "var f := func g(g: int) -> int:\n\treturn g\n"],
+    ["recursive self call wrong arity", "var f := func g(n: int) -> int:\n\treturn g.call()\n"],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
 describe("P128 top-level const and typed printing compiler slices", () => {
   it("compiles top-level constants visible to functions and classes", () => {
     const source = compileGd(

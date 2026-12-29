@@ -43,7 +43,11 @@ export abstract class ExpressionLowering extends MemberCallsLowering {
     };
   }
 
-  protected collectLambdaCaptures(params: readonly IrParam[], body: readonly IrStatement[]): readonly IrCapture[] {
+  protected collectLambdaCaptures(
+    params: readonly IrParam[],
+    body: readonly IrStatement[],
+    selfName?: string,
+  ): readonly IrCapture[] {
     const captures = new Map<string, IrCapture>();
     const record = (name: string, type: IrType, container: ContainerTypeInfo): void => {
       if (name.startsWith("$") || captures.has(name)) return;
@@ -98,6 +102,7 @@ export abstract class ExpressionLowering extends MemberCallsLowering {
           break;
         case "lambda": {
           const nestedBound = new Set(bound);
+          if (expression.name !== undefined) nestedBound.add(expression.name);
           for (const param of expression.params) {
             if (param.defaultValue !== undefined) visitExpression(param.defaultValue, bound);
             nestedBound.add(param.name);
@@ -189,6 +194,7 @@ export abstract class ExpressionLowering extends MemberCallsLowering {
       }
     };
     const initialBound = new Set(params.map((param) => param.name));
+    if (selfName !== undefined) initialBound.add(selfName);
     for (const param of params) {
       if (param.defaultValue !== undefined) visitExpression(param.defaultValue, initialBound);
     }
@@ -608,6 +614,48 @@ export abstract class ExpressionLowering extends MemberCallsLowering {
         }
         const signature = this.signatures.get(name);
         if (!builtin && signature === undefined) {
+          const callableBinding = this.findBinding(name);
+          if (
+            callableBinding !== undefined &&
+            callableBinding.type === "callable" &&
+            callableBinding.container.callableParams !== undefined
+          ) {
+            const callableParams = callableBinding.container.callableParams;
+            const callableRequired = callableBinding.container.callableRequired ?? callableParams.length;
+            const callableRest = callableBinding.container.callableRest === true;
+            if (loweredArgs.length < callableRequired || (!callableRest && loweredArgs.length > callableParams.length)) {
+              throw new UnsupportedError(
+                `callable '${name}' expects ${String(callableRequired)}-${callableRest ? "*" : String(callableParams.length)} arguments`,
+                expression.span,
+              );
+            }
+            const paramContainers = callableBinding.container.callableParamContainers ?? [];
+            const coercedArgs = loweredArgs.map((argument, index) => {
+              const targetType = callableParams[index] ?? "variant";
+              const targetContainer = targetType === "variant" ? NO_CONTAINER : paramContainers[index] ?? NO_CONTAINER;
+              return valueCopy(this.coerce(argument, { type: targetType, container: targetContainer }, argument.span), argument.span);
+            });
+            return {
+              kind: "call",
+              callee: "Callable.call",
+              args: [
+                {
+                  kind: "variableRef",
+                  name: callableBinding.emitName ?? name,
+                  slot: callableBinding.slot,
+                  type: "callable",
+                  container: callableBinding.container,
+                  ...(callableBinding.staticOwner === undefined ? {} : { staticOwner: callableBinding.staticOwner }),
+                  span: expression.span,
+                },
+                ...coercedArgs,
+              ],
+              builtin: true,
+              type: callableBinding.container.callableReturn ?? "variant",
+              container: callableBinding.container.callableReturnContainer ?? NO_CONTAINER,
+              span: expression.span,
+            };
+          }
           const className = this.currentClass;
           if (className !== undefined) {
             const method = this.lookupMethod(className, name);
@@ -1517,36 +1565,41 @@ export abstract class ExpressionLowering extends MemberCallsLowering {
             : hasValueReturn(expression.body)
               ? { type: "variant", container: NO_CONTAINER }
               : { type: "void", container: NO_CONTAINER };
+        const callableContainer: ContainerTypeInfo = {
+          elementType: undefined,
+          keyType: undefined,
+          valueType: undefined,
+          callableParams: lambdaFixed.map((param) => param.type),
+          callableParamContainers: lambdaFixed.map((param) => param.container),
+          callableParamNames: lambdaFixed.map((param) => param.name),
+          ...(() => {
+            const required = lambdaFixed.filter((param) => param.defaultValue === undefined).length;
+            return required < lambdaFixed.length ? { callableRequired: required } : {};
+          })(),
+          ...(lambdaRest ? { callableRest: true } : {}),
+          callableReturn: returnResolved.type,
+          callableReturnContainer: returnResolved.container,
+        };
         this.pushScope();
         for (const param of params) {
           this.bind(param.name, param.type, param.container, false, param.span);
         }
+        if (expression.name !== undefined) {
+          this.bind(expression.name, "callable", callableContainer, true, expression.span);
+        }
         const body = this.lowerStatements(expression.body, returnResolved, 0);
-        const captures = this.collectLambdaCaptures(params, body);
+        const captures = this.collectLambdaCaptures(params, body, expression.name);
         this.popScope();
         return {
           kind: "lambda",
+          ...(expression.name === undefined ? {} : { name: expression.name }),
           params,
           returnType: returnResolved.type,
           returnContainer: returnResolved.container,
           body,
           ...(captures.length === 0 ? {} : { captures }),
           type: "callable",
-          container: {
-            elementType: undefined,
-            keyType: undefined,
-            valueType: undefined,
-            callableParams: lambdaFixed.map((param) => param.type),
-            callableParamContainers: lambdaFixed.map((param) => param.container),
-            callableParamNames: lambdaFixed.map((param) => param.name),
-            ...(() => {
-              const required = lambdaFixed.filter((param) => param.defaultValue === undefined).length;
-              return required < lambdaFixed.length ? { callableRequired: required } : {};
-            })(),
-            ...(lambdaRest ? { callableRest: true } : {}),
-            callableReturn: returnResolved.type,
-            callableReturnContainer: returnResolved.container,
-          },
+          container: callableContainer,
           span: expression.span,
         };
       }

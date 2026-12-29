@@ -1,0 +1,11 @@
+{
+  "id": "p135_named_recursive_lambda",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "compiler extension binding named lambda to itself inside its body",
+    "recursive named lambda via Callable.call and direct callable invocation"
+  ]
+}

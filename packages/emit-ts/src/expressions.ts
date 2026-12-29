@@ -166,10 +166,13 @@ export function emitExpression(expression: IrExpression): string {
         ...emitStatements(expression.body, "  "),
         `})`,
       ].join("\n");
-      if (captures.length === 0) return lambda;
       const captureParams = captures.map((capture) => `${capture.name}: ${emitType(capture.type, capture.container)}`).join(", ");
       const captureArgs = captures.map((capture) => capture.name).join(", ");
-      return `((${captureParams}) => (${lambda}))(${captureArgs})`;
+      const baseLambda =
+        captures.length === 0 ? lambda : `((${captureParams}) => (${lambda}))(${captureArgs})`;
+      if (expression.name === undefined) return baseLambda;
+      const callableType = emitType(expression.type, expression.container);
+      return `(() => { const ${expression.name}: ${callableType} = ${baseLambda}; ((${expression.name}) as never as { $gdName?: string }).$gdName = ${JSON.stringify(expression.name)}; return ${expression.name}; })()`;
     }
     case "callableRef": {
       const hasRest = expression.params.length > 0 && expression.params[expression.params.length - 1]?.rest === true;

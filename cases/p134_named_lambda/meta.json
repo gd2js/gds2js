@@ -1,0 +1,12 @@
+{
+  "id": "p134_named_lambda",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "named lambda parsing and invocation",
+    "named lambda display name in printing",
+    "named lambda capturing outer variables"
+  ]
+}

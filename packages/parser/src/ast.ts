@@ -108,6 +108,7 @@ export interface CstMemberRef {
 
 export interface CstLambda {
   readonly kind: "lambda";
+  readonly name?: string;
   readonly params: readonly CstParam[];
   readonly returnType: TypeAnnotation | undefined;
   readonly body: readonly CstStatement[];

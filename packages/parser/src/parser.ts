@@ -290,7 +290,8 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
       ((peek(1)?.kind === "operator" && peek(1)?.text === "(") || lambdaNameFollows)
     ) {
       const start = advance();
-      if (lambdaNameFollows) advance();
+      let lambdaName: string | undefined;
+      if (lambdaNameFollows) lambdaName = advance().text;
       const params = parseParamList();
       let returnType: TypeAnnotation | undefined;
       if (isOperator("->")) {
@@ -333,6 +334,7 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
       const end = bodyEnd(body, token.span).end;
       return parsePostfix({
         kind: "lambda",
+        ...(lambdaName === undefined ? {} : { name: lambdaName }),
         params,
         returnType,
         body,

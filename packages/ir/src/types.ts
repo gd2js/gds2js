@@ -161,6 +161,7 @@ export interface IrCapture {
 }
 export interface IrLambda extends IrExpressionBase {
   readonly kind: "lambda";
+  readonly name?: string;
   readonly type: "callable";
   readonly params: readonly IrParam[];
   readonly returnType: IrType;
