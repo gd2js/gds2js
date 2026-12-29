@@ -4215,19 +4215,49 @@ class LowerContext {
       return { type: resolved.returnType, container: resolved.returnContainer };
     }
     if (object.type === "callable") {
-      if (method !== "call") {
-        throw new UnsupportedError(`Callable method '${method}' is outside P5`, span);
-      }
       const expected = object.container.callableParams ?? [];
-      if (args.length !== expected.length) {
-        throw new UnsupportedError(`Callable.call expects ${String(expected.length)} arguments`, span);
-      }
-      for (let index = 0; index < args.length; index += 1) {
-        if (expected[index] !== "variant" && args[index]?.type !== expected[index]) {
-          throw new UnsupportedError(`argument ${String(index + 1)} has the wrong type for Callable.call`, span);
+      if (method === "call") {
+        if (args.length !== expected.length) {
+          throw new UnsupportedError(`Callable.call expects ${String(expected.length)} arguments`, span);
         }
+        for (let index = 0; index < args.length; index += 1) {
+          if (expected[index] !== "variant" && args[index]?.type !== expected[index]) {
+            throw new UnsupportedError(`argument ${String(index + 1)} has the wrong type for Callable.call`, span);
+          }
+        }
+        return { type: object.container.callableReturn ?? "void", container: NO_CONTAINER };
       }
-      return { type: object.container.callableReturn ?? "void", container: NO_CONTAINER };
+      if (method === "bind") {
+        if (args.length > expected.length) {
+          throw new UnsupportedError(`Callable.bind can bind at most ${String(expected.length)} arguments`, span);
+        }
+        const bindStart = expected.length - args.length;
+        for (let index = 0; index < args.length; index += 1) {
+          if (expected[bindStart + index] !== "variant" && args[index]?.type !== expected[bindStart + index]) {
+            throw new UnsupportedError(`argument ${String(index + 1)} has the wrong type for Callable.bind`, span);
+          }
+        }
+        const remaining = expected.slice(0, bindStart);
+        const names = (object.container.callableParamNames ?? expected.map((_, index) => `arg${String(index)}`)).slice(0, bindStart);
+        return {
+          type: "callable",
+          container: {
+            elementType: undefined,
+            keyType: undefined,
+            valueType: undefined,
+            callableParams: remaining,
+            callableParamNames: names,
+            ...(object.container.callableReturn === undefined ? {} : { callableReturn: object.container.callableReturn }),
+          },
+        };
+      }
+      if (method === "callv") {
+        if (args.length !== 1 || args[0]?.type !== "array") {
+          throw new UnsupportedError("Callable.callv expects one Array argument", span);
+        }
+        return { type: object.container.callableReturn ?? "void", container: NO_CONTAINER };
+      }
+      throw new UnsupportedError(`Callable method '${method}' is outside P5`, span);
     }
     throw new UnsupportedError(`member calls on '${object.type}' are outside P5`, span);
   }
@@ -4841,8 +4871,20 @@ class LowerContext {
         const result = this.memberCallResult(object, expression.method, args, expression.span);
         if (object.type === "callable") {
           const expected = object.container.callableParams ?? [];
+          if (expression.method === "callv") {
+            return {
+              kind: "call",
+              callee: "Callable.callv",
+              args: [object, ...args],
+              builtin: true,
+              type: result.type,
+              container: result.container,
+              span: expression.span,
+            };
+          }
+          const bindStart = expression.method === "bind" ? expected.length - args.length : 0;
           const callArgs = args.map((argument, index) => {
-            const expectedType = expected[index];
+            const expectedType = expected[bindStart + index];
             if (expectedType === "variant") {
               return valueCopy(this.coerce(argument, { type: "variant", container: NO_CONTAINER }, argument.span), argument.span);
             }
@@ -4850,7 +4892,7 @@ class LowerContext {
           });
           return {
             kind: "call",
-            callee: "Callable.call",
+            callee: expression.method === "bind" ? "Callable.bind" : "Callable.call",
             args: [object, ...callArgs],
             builtin: true,
             type: result.type,

@@ -375,6 +375,46 @@ function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call" }>): s
     }
     return `${emitExpression(callable)}(${args.slice(1).map(emitExpression).join(", ")})`;
   }
+  if (expression.callee === "Callable.bind") {
+    const callable = args[0];
+    if (callable === undefined) {
+      throw new UnsupportedError("Callable.bind is missing its target", expression.span);
+    }
+    const boundArgs = args.slice(1);
+    if (boundArgs.length === 0) {
+      return emitExpression(callable);
+    }
+    const remainingParams = expression.container.callableParams ?? [];
+    const remainingNames = expression.container.callableParamNames ?? remainingParams.map((_, index) => `arg${String(index)}`);
+    const remainingParamText = remainingParams
+      .map((paramType, index) => `${remainingNames[index] ?? `arg${String(index)}`}: ${emitType(paramType, EMPTY_CONTAINER)}`)
+      .join(", ");
+    const originalTypes = [...remainingParams, ...boundArgs.map((argument) => argument.type)];
+    const originalNames = [...remainingNames, ...boundArgs.map((_, index) => `$b${String(index)}`)];
+    const callableType = emitType("callable", {
+      elementType: undefined,
+      keyType: undefined,
+      valueType: undefined,
+      callableParams: originalTypes,
+      callableParamNames: originalNames,
+      ...(expression.container.callableReturn === undefined ? {} : { callableReturn: expression.container.callableReturn }),
+    });
+    const iifeParameters = [
+      `$callable: ${callableType}`,
+      ...boundArgs.map((argument, index) => `$b${String(index)}: ${emitType(argument.type, argument.container)}`),
+    ].join(", ");
+    const callValues = [...remainingNames, ...boundArgs.map((_, index) => `$b${String(index)}`)].join(", ");
+    return `((${iifeParameters}) => ((${remainingParamText}) => $callable(${callValues})))(${[[callable, ...boundArgs].map(emitExpression)].flat().join(", ")})`;
+  }
+  if (expression.callee === "Callable.callv") {
+    const callable = args[0];
+    const values = args[1];
+    if (callable === undefined || values === undefined) {
+      throw new UnsupportedError("Callable.callv expects a callable and an Array", expression.span);
+    }
+    const resultType = emitType(expression.type, expression.container);
+    return `((((${emitExpression(callable)}) as never) as (...args: never[]) => ${resultType})(...(((${emitExpression(values)}).values()) as never[])))`;
+  }
   switch (expression.callee) {
     case "print":
       return `gdPrint(host, [${args.map(emitValueArgument).join(", ")}])`;

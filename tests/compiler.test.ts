@@ -2393,3 +2393,23 @@ describe("P88 callable references compiler slices", () => {
     expect(source).toContain("C.sd(host");
   });
 });
+
+describe("P89 Callable bind/callv compiler slices", () => {
+  it("compiles Callable.bind and Callable.callv", () => {
+    const source = compileGd(
+      'func add(a: int, b: int) -> int:\n\treturn a * 10 + b\nvar f := func(a: int, b: int) -> int: return a * 10 + b\nvar g := f.bind(1)\nprint(g.call(2))\nprint(add.callv([3, 4]))\n',
+    );
+    expect(source).toContain("$callable");
+    expect(source).toContain("as never");
+  });
+
+  it.each([
+    ["bind too many args", 'var f := func(a: int, b: int) -> int: return a + b\nvar g := f.bind(1, 2, 3)\n'],
+    ["bind wrong arg type", 'var f := func(a: int, b: int) -> int: return a + b\nvar g := f.bind("x")\n'],
+    ["callv with non-array", 'var f := func(a: int) -> int: return a\nprint(f.callv(1))\n'],
+    ["callv with no arguments", 'var f := func(a: int) -> int: return a\nprint(f.callv())\n'],
+    ["call wrong arity after bind", 'var f := func(a: int, b: int) -> int: return a + b\nvar g := f.bind(1)\nprint(g.call())\n'],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});

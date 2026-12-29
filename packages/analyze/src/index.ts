@@ -532,9 +532,13 @@ function checkExpression(expression: IrExpression, program: IrProgram): void {
           for (const argument of expression.args) checkExpression(argument, program);
           return;
         }
-        if (expression.callee === "Callable.call") {
+        if (
+          expression.callee === "Callable.call" ||
+          expression.callee === "Callable.bind" ||
+          expression.callee === "Callable.callv"
+        ) {
           if (expression.args.length === 0) {
-            throw new UnsupportedError("Callable.call expects a target", expression.span);
+            throw new UnsupportedError(`${expression.callee} expects a target`, expression.span);
           }
           for (const argument of expression.args) checkExpression(argument, program);
           return;
