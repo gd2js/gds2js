@@ -1,0 +1,16 @@
+{
+  "id": "p129_transform2d",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "Transform2D constructors and IDENTITY/FLIP constants",
+    "Transform2D x, y, origin properties and index access",
+    "Transform2D multiplication, division, scalar and Rect2 operators",
+    "Transform2D inverse, affine_inverse, determinant and getters",
+    "Transform2D basis transforms, orthonormalized and transform methods",
+    "Transform2D Variant boxing, typeof, casts, equality and typed containers",
+    "Transform2D printing and component mutation"
+  ]
+}

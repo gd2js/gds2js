@@ -23,6 +23,7 @@ export const MATH_TYPE_NAMES: Readonly<Record<string, IrMathKind>> = {
   Quaternion: "quaternion",
   Rect2: "rect2",
   Rect2i: "rect2i",
+  Transform2D: "transform2d",
   Color: "color",
 };
 export const FILE_MODE_VALUES: Readonly<Record<string, number>> = { READ: 1, WRITE: 2, READ_WRITE: 3 };

@@ -2995,6 +2995,30 @@ describe("P124 remaining Dictionary methods compiler slices", () => {
   });
 });
 
+describe("P129 Transform2D compiler slices", () => {
+  it("compiles Transform2D constructors, properties, operators, methods and Variant boxing", () => {
+    const source = compileGd(
+      'var t := Transform2D(Vector2(2, 0), Vector2(0, 3), Vector2(5, 6))\nvar t2 := Transform2D(0.5, Vector2(3, 4))\nvar t3 := Transform2D(0.5, Vector2(2, 2), 0.25, Vector2(1, 2))\nprint(t, t.x, t.y, t.origin, t[0], t[1], t[2])\nprint(Transform2D.IDENTITY, Transform2D.FLIP_X, Transform2D.FLIP_Y)\nprint(t * Vector2(1, 2), t * t2, t * 2, t / 2, t == t2, t != t2)\nprint(t.inverse(), t.affine_inverse(), t.determinant(), t.get_rotation(), t.get_scale(), t.get_skew(), t.get_origin())\nprint(t.basis_xform(Vector2(1, 0)), t.basis_xform_inv(Vector2(2, 0)), t.orthonormalized())\nprint(t.rotated(0.5), t.rotated_local(0.5), t.scaled(Vector2(2, 3)), t.scaled_local(Vector2(2, 3)), t.translated(Vector2(1, 1)), t.translated_local(Vector2(1, 1)))\nprint(t.is_equal_approx(t2), t.is_finite(), t.is_conformal())\nprint(t * Rect2(1, 2, 3, 4), t3)\nvar arr: Array[Transform2D] = [t]\nvar d: Dictionary[String, Transform2D] = {"t": t}\nvar v: Variant = t\nprint(arr, d, arr[0], d["t"], typeof(v), v is Transform2D, v as Transform2D)\nt.x = Vector2(4, 1)\nt.origin.y = 7.0\n',
+    );
+    expect(source).toContain("class $GdTransform2D");
+    expect(source).toContain("new $GdTransform2D");
+    expect(source).toContain(".mulTransform(");
+    expect(source).toContain(".xform(");
+    expect(source).toContain("$variantAsMath_transform2d");
+    expect(source).toContain("toPrintString");
+  });
+
+  it.each([
+    ["Transform2D wrong constructor arguments", "var t := Transform2D(Vector2(1, 2), 3)\n"],
+    ["Transform2D addition", "var t := Transform2D()\nprint(t + t)\n"],
+    ["Transform2D unary minus", "var t := Transform2D()\nprint(-t)\n"],
+    ["Transform2D division by Transform2D", "var t := Transform2D()\nprint(t / t)\n"],
+    ["Transform2D unknown method", "var t := Transform2D()\nprint(t.looking_at(Vector2(1, 2)))\n"],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
 describe("P128 top-level const and typed printing compiler slices", () => {
   it("compiles top-level constants visible to functions and classes", () => {
     const source = compileGd(

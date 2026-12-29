@@ -33,6 +33,9 @@ export function emitBox(expression: IrExpression): string {
       if (kind === undefined) {
         throw new UnsupportedError("math value is missing its kind", expression.span);
       }
+      if (kind === "transform2d") {
+        return `({ kind: "json", printValue: (${value}).toPrintString(), jsonValue: "null", rawValue: null, $variantType: "transform2d", $typeCode: 11, $transform2d: ${value} } as never)`;
+      }
       return `({ kind: "${kind}" as const, value: ${value} })`;
     }
     case "packed": {

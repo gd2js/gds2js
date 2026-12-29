@@ -194,6 +194,7 @@ export abstract class TypeLowering extends LowerCore {
       case "Quaternion":
       case "Rect2":
       case "Rect2i":
+      case "Transform2D":
       case "Color": {
         if (annotation.args.length !== 0) {
           throw new UnsupportedError(`${annotation.name} does not take type arguments`, annotation.span);
@@ -519,6 +520,30 @@ export abstract class TypeLowering extends LowerCore {
       }
       return { type: "bool", container: NO_CONTAINER };
     }
+    if (leftMath === "transform2d" || rightMath === "transform2d") {
+      if (op === "*") {
+        if (leftMath === "transform2d" && rightMath === "transform2d") {
+          return { type: "math", container: mathContainer("transform2d") };
+        }
+        if (leftMath === "transform2d" && rightMath === "vector2") {
+          return { type: "math", container: mathContainer("vector2") };
+        }
+        if (leftMath === "transform2d" && rightMath === "rect2") {
+          return { type: "math", container: mathContainer("rect2") };
+        }
+        if (leftMath === "transform2d" && isNumeric(right.type)) {
+          return { type: "math", container: mathContainer("transform2d") };
+        }
+        throw new UnsupportedError("Transform2D multiplication requires a Transform2D, Vector2, Rect2 or numeric right operand", span);
+      }
+      if (op === "/") {
+        if (leftMath === "transform2d" && isNumeric(right.type)) {
+          return { type: "math", container: mathContainer("transform2d") };
+        }
+        throw new UnsupportedError("Transform2D division requires a numeric right operand", span);
+      }
+      throw new UnsupportedError(`operator '${op}' is not supported on Transform2D values`, span);
+    }
     if (
       (leftMath !== undefined && !supportsMathOperators(leftMath)) ||
       (rightMath !== undefined && !supportsMathOperators(rightMath))
@@ -646,6 +671,12 @@ export abstract class TypeLowering extends LowerCore {
       }
       const valueType = object.container.valueType ?? "null";
       return { type: valueType, container: object.container.valueContainer ?? NO_CONTAINER };
+    }
+    if (object.type === "math" && object.container.mathKind === "transform2d") {
+      if (index.type !== "int") {
+        throw new UnsupportedError("Transform2D index must be int", span);
+      }
+      return { type: "math", container: mathContainer("vector2") };
     }
     if (object.type === "packed") {
       if (index.type !== "int") {

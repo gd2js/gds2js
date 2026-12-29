@@ -92,6 +92,12 @@ export function mathFields(kind: IrMathKind): Readonly<Record<string, MathField>
         b: { type: "float", container: NO_CONTAINER },
         a: { type: "float", container: NO_CONTAINER },
       };
+    case "transform2d":
+      return {
+        x: { type: "math", container: mathContainer("vector2") },
+        y: { type: "math", container: mathContainer("vector2") },
+        origin: { type: "math", container: mathContainer("vector2") },
+      };
   }
 }
 

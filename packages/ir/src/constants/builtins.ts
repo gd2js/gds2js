@@ -120,6 +120,7 @@ export const GLOBAL_BUILTINS: readonly string[] = [
   "Quaternion",
   "Rect2",
   "Rect2i",
+  "Transform2D",
   "Color",
 ];
 export const GLOBAL_CONSTANTS: readonly string[] = ["PI", "TAU", "INF", "NAN"];

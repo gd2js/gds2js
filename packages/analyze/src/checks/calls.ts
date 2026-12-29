@@ -593,6 +593,43 @@ export function checkCall(
             }
             throw new UnsupportedError("Quaternion takes zero, one, two or four arguments", expression.span);
           }
+          case "Transform2D": {
+            const mathKindAt = (index: number): string | undefined => {
+              const argument = expression.args[index];
+              return argument?.type === "math" ? argument.container.mathKind : undefined;
+            };
+            const count = expression.args.length;
+            if (count === 0) break;
+            if (count === 1) {
+              if (mathKindAt(0) === "transform2d") break;
+              throw new UnsupportedError("Transform2D expects a Transform2D argument", expression.span);
+            }
+            if (count === 2) {
+              if (
+                (expression.args[0]?.type === "int" || expression.args[0]?.type === "float") &&
+                mathKindAt(1) === "vector2"
+              ) {
+                break;
+              }
+              throw new UnsupportedError("Transform2D expects a rotation and a Vector2 position", expression.span);
+            }
+            if (count === 3) {
+              if (expression.args.every((argument) => argument.type === "math" && argument.container.mathKind === "vector2")) break;
+              throw new UnsupportedError("Transform2D expects three Vector2 arguments", expression.span);
+            }
+            if (count === 4) {
+              if (
+                (expression.args[0]?.type === "int" || expression.args[0]?.type === "float") &&
+                mathKindAt(1) === "vector2" &&
+                (expression.args[2]?.type === "int" || expression.args[2]?.type === "float") &&
+                mathKindAt(3) === "vector2"
+              ) {
+                break;
+              }
+              throw new UnsupportedError("Transform2D expects a rotation, scale, skew and Vector2 position", expression.span);
+            }
+            throw new UnsupportedError("Transform2D takes zero to four arguments", expression.span);
+          }
           case "Rect2":
           case "Rect2i": {
             const vectorKind = expression.callee === "Rect2" ? "vector2" : "vector2i";

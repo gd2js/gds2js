@@ -15,6 +15,20 @@ import { collectStatementHelpers } from "./statements.ts";
 import type { FormatSegment } from "../format.ts";
 import type { ImportSets } from "./types.ts";
 import type { ContainerTypeInfo, IrExpression, IrType } from "@gd2js/ir";
+export function addMathClassImport(kind: string | undefined, sets: ImportSets, asValue = false): void {
+  if (kind === undefined) return;
+  if (kind === "transform2d") {
+    sets.transform2dHelper = true;
+    sets.containerValues.add("GdVector2");
+    return;
+  }
+  if (asValue) {
+    sets.containerValues.add(mathClass(kind));
+  } else {
+    sets.containerTypes.add(mathClass(kind));
+  }
+}
+
 export function addTypeHelpers(type: IrType, container: ContainerTypeInfo, sets: ImportSets): void {
   switch (type) {
     case "variant":
@@ -49,7 +63,7 @@ export function addTypeHelpers(type: IrType, container: ContainerTypeInfo, sets:
       sets.containerTypes.add(packedClass(container.packedKind));
       return;
     case "math":
-      sets.containerTypes.add(mathClass(container.mathKind));
+      addMathClassImport(container.mathKind, sets);
       return;
     case "signal":
       sets.signalType = true;
@@ -88,7 +102,7 @@ function dictConversionDeps(sets: ImportSets): DictConversionDeps {
     containerType: (name) => sets.containerTypes.add(name),
     encodeDictMathKey: (kind) => {
       sets.dictMathKeyEncodeKinds.add(kind);
-      sets.containerTypes.add(mathClass(kind));
+      addMathClassImport(kind, sets);
     },
     godotObjectFormat: () => {
       sets.godotObjectFormatHelper = true;
@@ -168,7 +182,7 @@ export function addValueArgumentHelpers(argument: IrExpression, sets: ImportSets
       const formatKind = dictValueFormatKind(argument.container.valueType);
       sets.mathKeyDictPrintSpecs.add(`${keyKind}|${formatKind}`);
       sets.dictMathKeyDecodeKinds.add(keyKind);
-      sets.containerValues.add(mathClass(keyKind));
+      addMathClassImport(keyKind, sets, true);
       sets.containerTypes.add("GdDict");
       addDictPrintValueImports(formatKind, sets);
     }
@@ -371,7 +385,7 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
               const keyContainer = argument.container.keyContainer;
               if (keyContainer?.mathKind !== undefined) {
                 sets.dictMathKeyDecodeKinds.add(keyContainer.mathKind);
-                sets.containerTypes.add(mathClass(keyContainer.mathKind));
+                addMathClassImport(keyContainer.mathKind, sets);
                 sets.containerValues.add("GdDict");
               }
             }
@@ -520,8 +534,9 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           case "Quaternion":
           case "Rect2":
           case "Rect2i":
+          case "Transform2D":
           case "Color":
-            sets.containerValues.add(mathClass(expression.container.mathKind));
+            addMathClassImport(expression.container.mathKind, sets, true);
             break;
           case "Vector3.octahedron_decode":
             sets.containerValues.add("gdVector3OctahedronDecode");
@@ -810,7 +825,7 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           }
           if (expression.method === "keys" || expression.method === "find_key") {
             sets.dictMathKeyDecodeKinds.add(kind);
-            sets.containerValues.add(mathClass(kind));
+            addMathClassImport(kind, sets, true);
           }
         }
         if (
@@ -873,7 +888,7 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           sets.containerValues.add("gdHashValue");
           if (dictKeyType === "math" && dictKeyContainer?.mathKind !== undefined) {
             sets.dictMathKeyDecodeKinds.add(dictKeyContainer.mathKind);
-            sets.containerTypes.add(mathClass(dictKeyContainer.mathKind));
+            addMathClassImport(dictKeyContainer.mathKind, sets);
             sets.containerValues.add("GdDict");
           }
         }
@@ -881,7 +896,7 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           const kind = dictKeyContainer.mathKind;
           if (["vector2", "vector2i", "vector3", "vector3i", "vector4", "vector4i"].includes(kind)) {
             sets.dictMathKeyDecodeKinds.add(kind);
-            sets.containerValues.add(mathClass(kind));
+            addMathClassImport(kind, sets, true);
           }
         }
         if (expression.method === "get_typed_key_script" || expression.method === "get_typed_value_script") {

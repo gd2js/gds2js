@@ -252,6 +252,70 @@ export function memberCallMath(
             throw new UnsupportedError(`Quaternion method '${method}' is outside P17/P25`, span);
         }
       }
+      if (kind === "transform2d") {
+        const expectTransform = (index: number): void => {
+          const argument = args[index];
+          if (argument === undefined || argument.type !== "math" || argument.container.mathKind !== "transform2d") {
+            throw new UnsupportedError(`Transform2D method ${method} expects a Transform2D argument`, span);
+          }
+        };
+        const expectVector2 = (index: number): void => {
+          const argument = args[index];
+          if (argument === undefined || argument.type !== "math" || argument.container.mathKind !== "vector2") {
+            throw new UnsupportedError(`Transform2D method ${method} expects a Vector2 argument`, span);
+          }
+        };
+        const expectNumeric = (index: number): void => {
+          const argument = args[index];
+          if (argument === undefined || !isNumeric(argument.type)) {
+            throw new UnsupportedError(`Transform2D method ${method} expects a numeric argument`, span);
+          }
+        };
+        const vector2: ResolvedType = { type: "math", container: mathContainer("vector2") };
+        switch (method) {
+          case "affine_inverse":
+          case "inverse":
+          case "orthonormalized":
+            expectCount(0);
+            return returnsSelf;
+          case "basis_xform":
+          case "basis_xform_inv":
+            expectCount(1);
+            expectVector2(0);
+            return vector2;
+          case "determinant":
+          case "get_rotation":
+          case "get_skew":
+            expectCount(0);
+            return { type: "float", container: NO_CONTAINER };
+          case "get_origin":
+          case "get_scale":
+            expectCount(0);
+            return vector2;
+          case "is_conformal":
+          case "is_finite":
+            expectCount(0);
+            return { type: "bool", container: NO_CONTAINER };
+          case "is_equal_approx":
+            expectCount(1);
+            expectTransform(0);
+            return { type: "bool", container: NO_CONTAINER };
+          case "rotated":
+          case "rotated_local":
+            expectCount(1);
+            expectNumeric(0);
+            return returnsSelf;
+          case "scaled":
+          case "scaled_local":
+          case "translated":
+          case "translated_local":
+            expectCount(1);
+            expectVector2(0);
+            return returnsSelf;
+          default:
+            throw new UnsupportedError(`Transform2D method '${method}' is outside Transform2D`, span);
+        }
+      }
       if (isRectMathKind(kind)) {
         const pointKind: IrMathKind = kind === "rect2" ? "vector2" : "vector2i";
         const pointLabel = kind === "rect2" ? "Vector2" : "Vector2i";

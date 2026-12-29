@@ -288,6 +288,28 @@ export function checkExpression(expression: IrExpression, program: IrProgram): v
                       "normalized",
                       "project",
                     ]
+                  : expression.object.container.mathKind === "transform2d"
+                  ? [
+                      "affine_inverse",
+                      "basis_xform",
+                      "basis_xform_inv",
+                      "determinant",
+                      "get_origin",
+                      "get_rotation",
+                      "get_scale",
+                      "get_skew",
+                      "inverse",
+                      "is_conformal",
+                      "is_equal_approx",
+                      "is_finite",
+                      "orthonormalized",
+                      "rotated",
+                      "rotated_local",
+                      "scaled",
+                      "scaled_local",
+                      "translated",
+                      "translated_local",
+                    ]
                   : expression.object.container.mathKind === "quaternion"
                   ? [
                       "angle_to",

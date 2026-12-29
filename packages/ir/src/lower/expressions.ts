@@ -1198,6 +1198,42 @@ export abstract class ExpressionLowering extends MemberCallsLowering {
               span: expression.span,
             };
           }
+          if (expression.object.name === "Transform2D") {
+            const transformConstants: Readonly<Record<string, readonly [number, number, number, number, number, number]>> = {
+              IDENTITY: [1, 0, 0, 1, 0, 0],
+              FLIP_X: [-1, 0, 0, 1, 0, 0],
+              FLIP_Y: [1, 0, 0, -1, 0, 0],
+            };
+            const constant = transformConstants[expression.member];
+            if (constant === undefined) {
+              throw new UnsupportedError(`Transform2D.${expression.member} is outside Transform2D`, expression.span);
+            }
+            const floatLiteral = (value: number): IrExpression => ({
+              kind: "floatLiteral",
+              value,
+              type: "float",
+              container: NO_CONTAINER,
+              span: expression.span,
+            });
+            const vector = (x: number, y: number): IrExpression => ({
+              kind: "call",
+              callee: "Vector2",
+              args: [floatLiteral(x), floatLiteral(y)],
+              builtin: true,
+              type: "math",
+              container: mathContainer("vector2"),
+              span: expression.span,
+            });
+            return {
+              kind: "call",
+              callee: "Transform2D",
+              args: [vector(constant[0], constant[1]), vector(constant[2], constant[3]), vector(constant[4], constant[5])],
+              builtin: true,
+              type: "math",
+              container: mathContainer("transform2d"),
+              span: expression.span,
+            };
+          }
           if (expression.object.name === "FileAccess") {
             const value = FILE_MODE_VALUES[expression.member];
             if (value === undefined) {

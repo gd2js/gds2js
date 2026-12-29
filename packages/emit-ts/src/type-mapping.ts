@@ -41,6 +41,7 @@ export const MATH_CLASS_NAMES: Readonly<Record<string, string>> = {
   quaternion: "GdQuaternion",
   rect2: "GdRect2",
   rect2i: "GdRect2i",
+  transform2d: "$GdTransform2D",
   color: "GdColor",
 };
 
@@ -55,6 +56,7 @@ export const MATH_TYPE_CODES: Readonly<Record<string, number>> = {
   quaternion: 15,
   rect2: 7,
   rect2i: 8,
+  transform2d: 11,
   color: 20,
 };
 
@@ -707,6 +709,8 @@ export function godotTypeCode(type: IrType, container: ContainerTypeInfo): numbe
           return 7;
         case "rect2i":
           return 8;
+        case "transform2d":
+          return 11;
         case "vector3":
           return 9;
         case "vector3i":

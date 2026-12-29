@@ -57,6 +57,7 @@ export function emitTypeScript(program: IrProgram): string {
     typeStringHelper: false,
     isSameHelper: false,
     signalType: false,
+    transform2dHelper: false,
   };
   for (const declaration of program.functions) {
     addTypeHelpers(declaration.returnType, declaration.returnContainer, sets);
@@ -94,6 +95,17 @@ export function emitTypeScript(program: IrProgram): string {
     }
   }
 
+  const usesTransform2d =
+    sets.transform2dHelper ||
+    sets.variantAsMathKinds.has("transform2d") ||
+    sets.dictMathKeyEncodeKinds.has("transform2d") ||
+    sets.dictMathKeyDecodeKinds.has("transform2d") ||
+    [...sets.mathKeyDictPrintSpecs].some((spec) => spec.startsWith("transform2d|"));
+  if (usesTransform2d) {
+    sets.transform2dHelper = true;
+    sets.containerValues.add("GdVector2");
+    sets.containerValues.add("GdRect2");
+  }
   const runtimeImport = `import { ${importClause(sets.runtimeValues, sets.runtimeTypes)} } from "@gd2js/runtime";`;
   const containerClause = importClause(sets.containerValues, sets.containerTypes);
   const containerImport = containerClause === "" ? [] : [`import { ${containerClause} } from "@gd2js/containers";`];
@@ -124,6 +136,116 @@ export function emitTypeScript(program: IrProgram): string {
         "      listener(...args);",
         "    }",
         "  }",
+        "}",
+        "",
+      ]
+    : [];
+  const transform2dHelper = sets.transform2dHelper
+    ? [
+        "class $GdTransform2D {",
+        "  x: GdVector2;",
+        "  y: GdVector2;",
+        "  origin: GdVector2;",
+        "  constructor(a?: $GdTransform2D | number | GdVector2, b?: GdVector2, c?: number | GdVector2, d?: GdVector2) {",
+        "    if (a === undefined) {",
+        "      this.x = new GdVector2(1, 0);",
+        "      this.y = new GdVector2(0, 1);",
+        "      this.origin = new GdVector2(0, 0);",
+        "      return;",
+        "    }",
+        "    if (a instanceof $GdTransform2D) {",
+        "      this.x = a.x.copy();",
+        "      this.y = a.y.copy();",
+        "      this.origin = a.origin.copy();",
+        "      return;",
+        "    }",
+        "    if (typeof a === \"number\") {",
+        "      const rotation = Math.fround(a);",
+        "      if (b !== undefined && c === undefined) {",
+        "        const cos = Math.fround(Math.cos(rotation));",
+        "        const sin = Math.fround(Math.sin(rotation));",
+        "        this.x = new GdVector2(cos, sin);",
+        "        this.y = new GdVector2(-sin, cos);",
+        "        this.origin = b.copy();",
+        "        return;",
+        "      }",
+        "      if (b !== undefined && typeof c === \"number\" && d !== undefined) {",
+        "        const cos = Math.fround(Math.cos(rotation));",
+        "        const sin = Math.fround(Math.sin(rotation));",
+        "        const skew = Math.fround(rotation + c);",
+        "        this.x = new GdVector2(cos * b.x, sin * b.x);",
+        "        this.y = new GdVector2(-Math.sin(skew) * b.y, Math.cos(skew) * b.y);",
+        "        this.origin = d.copy();",
+        "        return;",
+        "      }",
+        "    }",
+        "    if (a instanceof GdVector2 && b !== undefined && c instanceof GdVector2) {",
+        "      this.x = a.copy();",
+        "      this.y = b.copy();",
+        "      this.origin = c.copy();",
+        "      return;",
+        "    }",
+        "    this.x = new GdVector2(1, 0);",
+        "    this.y = new GdVector2(0, 1);",
+        "    this.origin = new GdVector2(0, 0);",
+        "  }",
+        "  copy(): $GdTransform2D { return new $GdTransform2D(this.x.copy(), this.y.copy(), this.origin.copy()); }",
+        "  equals(other: $GdTransform2D): boolean { return this.x.equals(other.x) && this.y.equals(other.y) && this.origin.equals(other.origin); }",
+        "  negate(): $GdTransform2D { return new $GdTransform2D(this.x.negate(), this.y.negate(), this.origin.negate()); }",
+        "  toPrintString(): string { return \"[X: \" + this.x.toPrintString() + \", Y: \" + this.y.toPrintString() + \", O: \" + this.origin.toPrintString() + \"]\"; }",
+        "  scale(scalar: number): $GdTransform2D { return new $GdTransform2D(this.x.scale(scalar), this.y.scale(scalar), this.origin.scale(scalar)); }",
+        "  divScalar(scalar: number): $GdTransform2D { return new $GdTransform2D(this.x.divScalar(scalar), this.y.divScalar(scalar), this.origin.divScalar(scalar)); }",
+        "  mulTransform(other: $GdTransform2D): $GdTransform2D {",
+        "    const rx = this.x.scale(other.x.x).add(this.y.scale(other.x.y));",
+        "    const ry = this.x.scale(other.y.x).add(this.y.scale(other.y.y));",
+        "    const ro = this.x.scale(other.origin.x).add(this.y.scale(other.origin.y)).add(this.origin);",
+        "    return new $GdTransform2D(rx, ry, ro);",
+        "  }",
+        "  xform(v: GdVector2): GdVector2 { return this.basisXform(v).add(this.origin); }",
+        "  basisXform(v: GdVector2): GdVector2 { return this.x.scale(v.x).add(this.y.scale(v.y)); }",
+        "  basisXformInv(v: GdVector2): GdVector2 { return new GdVector2(this.x.dot(v), this.y.dot(v)); }",
+        "  determinant(): number { return Math.fround(this.x.x * this.y.y - this.x.y * this.y.x); }",
+        "  inverse(): $GdTransform2D {",
+        "    const invX = new GdVector2(this.x.x, this.y.x);",
+        "    const invY = new GdVector2(this.x.y, this.y.y);",
+        "    const invOrigin = this.basisXform(this.origin.negate());",
+        "    return new $GdTransform2D(invX, invY, invOrigin);",
+        "  }",
+        "  affineInverse(): $GdTransform2D {",
+        "    const det = this.determinant();",
+        "    const invX = new GdVector2(this.y.y / det, -this.x.y / det);",
+        "    const invY = new GdVector2(-this.y.x / det, this.x.x / det);",
+        "    const invOrigin = invX.scale(-this.origin.x).add(invY.scale(-this.origin.y));",
+        "    return new $GdTransform2D(invX, invY, invOrigin);",
+        "  }",
+        "  getOrigin(): GdVector2 { return this.origin.copy(); }",
+        "  getRotation(): number { return this.x.angle(); }",
+        "  getScale(): GdVector2 { const sx = this.determinant() < 0 ? -this.x.length() : this.x.length(); return new GdVector2(sx, this.y.length()); }",
+        "  getSkew(): number { return Math.fround(this.x.angleTo(this.y) - Math.fround(Math.PI / 2)); }",
+        "  isEqualApprox(other: $GdTransform2D): boolean { return this.x.isEqualApprox(other.x) && this.y.isEqualApprox(other.y) && this.origin.isEqualApprox(other.origin); }",
+        "  isFinite(): boolean { return this.x.isFinite() && this.y.isFinite() && this.origin.isFinite(); }",
+        "  isConformal(): boolean { const lx = this.x.lengthSquared(); const ly = this.y.lengthSquared(); return Math.abs(lx - ly) <= 0.00001 && Math.abs(this.x.dot(this.y)) <= 0.00001; }",
+        "  orthonormalized(): $GdTransform2D { const nx = this.x.normalized(); let ny = this.y.sub(nx.scale(nx.dot(this.y))); if (nx.cross(ny) < 0) ny = ny.negate(); return new $GdTransform2D(nx, ny.normalized(), this.origin.copy()); }",
+        "  rotated(angle: number): $GdTransform2D { const r = new $GdTransform2D(angle, new GdVector2(0, 0)); return r.mulTransform(this); }",
+        "  rotatedLocal(angle: number): $GdTransform2D { const r = new $GdTransform2D(angle, new GdVector2(0, 0)); return this.mulTransform(r); }",
+        "  scaled(scale: GdVector2): $GdTransform2D { return new $GdTransform2D(this.x.mul(scale), this.y.mul(scale), this.origin.mul(scale)); }",
+        "  scaledLocal(scale: GdVector2): $GdTransform2D { return new $GdTransform2D(this.x.mul(scale), this.y.mul(scale), this.origin.copy()); }",
+        "  translated(offset: GdVector2): $GdTransform2D { return new $GdTransform2D(this.x.copy(), this.y.copy(), this.origin.add(offset)); }",
+        "  translatedLocal(offset: GdVector2): $GdTransform2D { return new $GdTransform2D(this.x.copy(), this.y.copy(), this.x.scale(offset.x).add(this.y.scale(offset.y)).add(this.origin)); }",
+        "  mulRect(rect: GdRect2): GdRect2 {",
+        "    const position = rect.getPosition();",
+        "    const size = rect.getSize();",
+        "    const a = this.xform(position);",
+        "    const b = this.xform(new GdVector2(position.x + size.x, position.y));",
+        "    const c = this.xform(new GdVector2(position.x, position.y + size.y));",
+        "    const d = this.xform(new GdVector2(position.x + size.x, position.y + size.y));",
+        "    const minX = Math.min(a.x, b.x, c.x, d.x);",
+        "    const minY = Math.min(a.y, b.y, c.y, d.y);",
+        "    const maxX = Math.max(a.x, b.x, c.x, d.x);",
+        "    const maxY = Math.max(a.y, b.y, c.y, d.y);",
+        "    return new GdRect2(new GdVector2(minX, minY), new GdVector2(maxX - minX, maxY - minY));",
+        "  }",
+        "  at(index: number): GdVector2 { if (index === 0) return this.x.copy(); if (index === 1) return this.y.copy(); if (index === 2) return this.origin.copy(); throw new RangeError(\"Transform2D index out of range\"); }",
         "}",
         "",
       ]
@@ -524,8 +646,8 @@ export function emitTypeScript(program: IrProgram): string {
   const variantEqualsValueHelper = sets.variantEqualsValueHelper
     ? [
         "function $variantEqualsValue(left: Variant, right: Variant): boolean {",
-        "  const leftMeta = left as never as { $scriptNull?: boolean; $variantType?: string; $callable?: object; $signal?: object; $object?: object };",
-        "  const rightMeta = right as never as { $scriptNull?: boolean; $variantType?: string; $callable?: object; $signal?: object; $object?: object };",
+        "  const leftMeta = left as never as { $scriptNull?: boolean; $variantType?: string; $callable?: object; $signal?: object; $object?: object; $transform2d?: object };",
+        "  const rightMeta = right as never as { $scriptNull?: boolean; $variantType?: string; $callable?: object; $signal?: object; $object?: object; $transform2d?: object };",
         "  const leftNull = left.kind === \"null\" || leftMeta.$scriptNull === true;",
         "  const rightNull = right.kind === \"null\" || rightMeta.$scriptNull === true;",
         "  if (leftNull || rightNull) return leftNull && rightNull;",
@@ -537,6 +659,11 @@ export function emitTypeScript(program: IrProgram): string {
         "  }",
         "  if (leftMeta.$variantType === \"object\" || rightMeta.$variantType === \"object\") {",
         "    return leftMeta.$object === rightMeta.$object;",
+        "  }",
+        "  if (leftMeta.$variantType === \"transform2d\" || rightMeta.$variantType === \"transform2d\") {",
+        "    const leftTransform = leftMeta.$transform2d as never as { equals(other: never): boolean } | undefined;",
+        "    const rightTransform = rightMeta.$transform2d as never as { equals(other: never): boolean } | undefined;",
+        "    return leftTransform !== undefined && rightTransform !== undefined && leftTransform.equals(rightTransform as never);",
         "  }",
         "  if ((left.kind === \"int\" || left.kind === \"float\") && (right.kind === \"int\" || right.kind === \"float\")) {",
         "    return left.value === right.value;",
@@ -940,13 +1067,24 @@ export function emitTypeScript(program: IrProgram): string {
         "",
       ]
     : [];
-  const variantAsMathHelpers = [...sets.variantAsMathKinds].flatMap((kind) => [
-    `function $variantAsMath_${kind}(value: Variant): ${mathClass(kind)} {`,
-    `  if (value.kind === \"${kind}\") return value.value;`,
-    `  throw new Error(\"Invalid cast to ${mathClass(kind)}\");`,
-    "}",
-    "",
-  ]);
+  const variantAsMathHelpers = [...sets.variantAsMathKinds].flatMap((kind) =>
+    kind === "transform2d"
+      ? [
+          "function $variantAsMath_transform2d(value: Variant): $GdTransform2D {",
+          "  const $v = value as never as { $variantType?: string; $transform2d?: $GdTransform2D };",
+          "  if ($v.$variantType === \"transform2d\" && $v.$transform2d !== undefined) return $v.$transform2d;",
+          "  throw new Error(\"Invalid cast to $GdTransform2D\");",
+          "}",
+          "",
+        ]
+      : [
+          `function $variantAsMath_${kind}(value: Variant): ${mathClass(kind)} {`,
+          `  if (value.kind === \"${kind}\") return value.value;`,
+          `  throw new Error(\"Invalid cast to ${mathClass(kind)}\");`,
+          "}",
+          "",
+        ],
+  );
   const variantAsPackedHelpers = [...sets.variantAsPackedKinds].flatMap((kind) => [
     `function $variantAsPacked_${kind}(value: Variant): ${packedClass(kind)} {`,
     `  if (value.kind === \"packed\" && value.packedKind === \"${kind}\") return value.value as ${packedClass(kind)};`,
@@ -1284,6 +1422,7 @@ export function emitTypeScript(program: IrProgram): string {
     ...containerImport,
     "",
     ...signalHelper,
+    ...transform2dHelper,
     ...programSignals,
     ...(programSignals.length > 0 ? [""] : []),
     ...nodePathHelpers,

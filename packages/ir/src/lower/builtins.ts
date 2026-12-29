@@ -138,6 +138,46 @@ export abstract class BuiltinsLowering extends TypeLowering {
         }
         throw new UnsupportedError("Quaternion takes zero, one, two or four arguments", span);
       }
+      case "Transform2D": {
+        const result: ResolvedType = { type: "math", container: mathContainer(mathKindOf(name, span)) };
+        const mathKindAt = (index: number): IrMathKind | undefined => {
+          const argument = args[index];
+          return argument?.type === "math" ? argument.container.mathKind : undefined;
+        };
+        if (args.length === 0) {
+          return result;
+        }
+        if (args.length === 1) {
+          if (mathKindAt(0) === "transform2d") {
+            return result;
+          }
+          throw new UnsupportedError("Transform2D expects a Transform2D argument", span);
+        }
+        if (args.length === 2) {
+          if (isNumeric(args[0]?.type ?? "void") && mathKindAt(1) === "vector2") {
+            return result;
+          }
+          throw new UnsupportedError("Transform2D expects a rotation and a Vector2 position", span);
+        }
+        if (args.length === 3) {
+          if (args.every((argument) => argument.type === "math" && argument.container.mathKind === "vector2")) {
+            return result;
+          }
+          throw new UnsupportedError("Transform2D expects three Vector2 arguments", span);
+        }
+        if (args.length === 4) {
+          if (
+            isNumeric(args[0]?.type ?? "void") &&
+            mathKindAt(1) === "vector2" &&
+            isNumeric(args[2]?.type ?? "void") &&
+            mathKindAt(3) === "vector2"
+          ) {
+            return result;
+          }
+          throw new UnsupportedError("Transform2D expects a rotation, scale, skew and Vector2 position", span);
+        }
+        throw new UnsupportedError("Transform2D takes zero to four arguments", span);
+      }
       case "Rect2":
       case "Rect2i": {
         const kind = mathKindOf(name, span);

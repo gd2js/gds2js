@@ -1,5 +1,4 @@
-import { addTypeHelpers, collectExpressionHelpers } from "./helpers.ts";
-import { mathClass } from "../type-mapping.ts";
+import { addMathClassImport, addTypeHelpers, collectExpressionHelpers } from "./helpers.ts";
 import type { ImportSets } from "./types.ts";
 import type { IrStatement } from "@gd2js/ir";
 export function collectStatementHelpers(statements: readonly IrStatement[], sets: ImportSets): void {
@@ -95,7 +94,7 @@ export function collectStatementHelpers(statements: readonly IrStatement[], sets
             const keyContainer = statement.iterable.container.keyContainer;
             if (keyContainer?.mathKind !== undefined) {
               sets.dictMathKeyDecodeKinds.add(keyContainer.mathKind);
-              sets.containerValues.add(mathClass(keyContainer.mathKind));
+              addMathClassImport(keyContainer.mathKind, sets, true);
             }
           }
         } else if (statement.iterable.type === "variant") {

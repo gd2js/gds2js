@@ -28,6 +28,15 @@ export function emitMathBinary(expression: Extract<IrExpression, { kind: "binary
       if (leftMath && rightMath) {
         const leftKind = expression.left.container.mathKind;
         const rightKind = expression.right.container.mathKind;
+        if (leftKind === "transform2d" && rightKind === "transform2d") {
+          return `${left}.mulTransform(${right})`;
+        }
+        if (leftKind === "transform2d" && rightKind === "vector2") {
+          return `${left}.xform(${right})`;
+        }
+        if (leftKind === "transform2d" && rightKind === "rect2") {
+          return `${left}.mulRect(${right})`;
+        }
         if (leftKind === "quaternion" && rightKind === "vector3") {
           return `${left}.mulVector(${right})`;
         }
@@ -39,6 +48,9 @@ export function emitMathBinary(expression: Extract<IrExpression, { kind: "binary
       const mathSide = leftMath ? left : right;
       const scalarSide = leftMath ? right : left;
       const scalarType = leftMath ? expression.right.type : expression.left.type;
+      if (mathSide === left && expression.left.type === "math" && expression.left.container.mathKind === "transform2d") {
+        return `${mathSide}.scale(${scalarSide})`;
+      }
       if (kind === "vector2i" || kind === "vector3i" || kind === "vector4i") {
         return scalarType === "int" ? `${mathSide}.scaleInt(${scalarSide})` : `${mathSide}.scaleFloat(${scalarSide})`;
       }

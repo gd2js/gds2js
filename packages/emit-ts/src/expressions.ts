@@ -27,6 +27,9 @@ export function emitDictionaryKey(expression: IrExpression, keyType: IrType | un
 }
 
 export function emitIndex(expression: IrIndex): string {
+  if (expression.object.type === "math" && expression.object.container.mathKind === "transform2d") {
+    return `${emitExpression(expression.object)}.at(${emitExpression(expression.index)})`;
+  }
   if (expression.object.type === "dict" && expression.object.container.valueType === "variant") {
     return `$dictGetVariant(${emitExpression(expression.object)}, ${emitExpression(expression.index)}, undefined)`;
   }
