@@ -332,15 +332,14 @@ export abstract class DeclarationLowering extends GlobalsLowering {
             return (
               other !== undefined &&
               (param.rest === true) === (other.rest === true) &&
-              param.type === other.type &&
-              sameContainer(param.container, other.container)
+              (param.type === "variant" ||
+                (param.type === other.type && sameContainer(param.container, other.container)))
             );
           });
-        if (
-          !sameParams(expected.params, actual.params) ||
-          expected.returnType !== actual.returnType ||
-          !sameContainer(expected.returnContainer, actual.returnContainer)
-        ) {
+        const sameReturn =
+          expected.returnType === "variant" ||
+          (expected.returnType === actual.returnType && sameContainer(expected.returnContainer, actual.returnContainer));
+        if (!sameParams(expected.params, actual.params) || !sameReturn) {
           throw new UnsupportedError(
             `method '${actual.name}' does not match abstract method signature`,
             actual.span,

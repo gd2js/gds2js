@@ -1,0 +1,11 @@
+{
+  "id": "p117_variant_casts_defaults",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "Variant casts to math and packed array types",
+    "default values for uninitialized typed variables"
+  ]
+}

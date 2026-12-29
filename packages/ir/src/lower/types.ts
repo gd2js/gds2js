@@ -276,7 +276,7 @@ export abstract class TypeLowering extends LowerCore {
       const resolved = this.resolveType(declaration.returnType, declaration.span);
       returnType = resolved.type;
       returnContainer = resolved.container;
-    } else if (hasValueReturn(declaration.body)) {
+    } else if (declaration.isAbstract || hasValueReturn(declaration.body)) {
       returnType = "variant";
     } else {
       returnType = "void";
