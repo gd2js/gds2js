@@ -248,6 +248,8 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
         return `$variantDictHas(${args.map(emitExpression).join(", ")})`;
       case "Variant.dictGet":
         return `$variantDictGet(${args.map(emitExpression).join(", ")})`;
+      case "Variant.matchEquals":
+        return `$variantMatchEquals(${args.map(emitExpression).join(", ")})`;
       default:
         throw new UnsupportedError(`unknown internal function '${expression.callee}'`, expression.span);
     }

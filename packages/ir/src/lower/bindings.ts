@@ -1,5 +1,6 @@
 import { isRectMathKind, mathFields } from "../helpers/math.ts";
 import { packedElementResolved } from "../helpers/packed.ts";
+import { sameType } from "../helpers/type-utils.ts";
 import { valueCopy } from "../helpers/values.ts";
 import { NO_CONTAINER } from "../types.ts";
 import { ExpressionLowering } from "./expressions.ts";
@@ -589,18 +590,60 @@ export abstract class BindingLowering extends ExpressionLowering {
           const branches: IrIfBranch[] = [];
           for (const branch of statement.branches) {
             const loweredPatterns = branch.patterns.map((pattern) => this.lowerMatchPattern(pattern, subjectRef));
-            const hasBindings = loweredPatterns.some((pattern) => pattern.bindings.length > 0);
-            if (loweredPatterns.length > 1 && hasBindings) {
-              throw new UnsupportedError("match patterns with bindings cannot be combined in one branch", branch.span);
-            }
-            let condition: IrExpression;
-            if (loweredPatterns.length === 1) {
-              condition = this.andConditions(loweredPatterns[0]!.conditions, branch.span);
-            } else {
-              const alternatives = loweredPatterns.map((pattern) => this.andConditions(pattern.conditions, branch.span));
-              condition = this.orConditions(alternatives, branch.span);
-            }
-            const bindings = loweredPatterns.flatMap((pattern) => pattern.bindings);
+            const alternatives = loweredPatterns.map((pattern) => this.andConditions(pattern.conditions, branch.span));
+            let condition =
+              loweredPatterns.length === 1 ? alternatives[0]! : this.orConditions(alternatives, branch.span);
+            const bindingEntries = new Map<
+              string,
+              {
+                readonly type: ResolvedType["type"];
+                readonly container: ResolvedType["container"];
+                readonly span: SourceSpan;
+                readonly alternatives: { readonly condition: IrExpression; readonly initializer: IrExpression }[];
+              }
+            >();
+            loweredPatterns.forEach((pattern, patternIndex) => {
+              for (const binding of pattern.bindings) {
+                const existing = bindingEntries.get(binding.name);
+                if (existing === undefined) {
+                  bindingEntries.set(binding.name, {
+                    type: binding.initializer.type,
+                    container: binding.initializer.container,
+                    span: binding.span,
+                    alternatives: [
+                      { condition: alternatives[patternIndex]!, initializer: binding.initializer },
+                    ],
+                  });
+                } else {
+                  if (!sameType(binding.initializer, existing.type, existing.container)) {
+                    throw new UnsupportedError(
+                      `match pattern alternatives bind '${binding.name}' with different types`,
+                      binding.span,
+                    );
+                  }
+                  existing.alternatives.push({
+                    condition: alternatives[patternIndex]!,
+                    initializer: binding.initializer,
+                  });
+                }
+              }
+            });
+            const bindings = [...bindingEntries.entries()].map(([name, entry]) => {
+              let initializer = entry.alternatives[0]!.initializer;
+              for (let index = 1; index < entry.alternatives.length; index += 1) {
+                const alternative = entry.alternatives[index]!;
+                initializer = {
+                  kind: "ternary",
+                  condition: alternative.condition,
+                  whenTrue: alternative.initializer,
+                  whenFalse: initializer,
+                  type: entry.type,
+                  container: entry.container,
+                  span: entry.span,
+                };
+              }
+              return { name, initializer, span: entry.span };
+            });
             if (branch.guard !== undefined) {
               const overrides = new Map<string, IrExpression>();
               for (const binding of bindings) {

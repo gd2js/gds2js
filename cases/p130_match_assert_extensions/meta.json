@@ -1,0 +1,11 @@
+{
+  "id": "p130_match_assert_extensions",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "compiler extension for match alternatives with literal and variable bindings",
+    "compiler extension for assert referenced as a Callable value and invoked"
+  ]
+}

@@ -421,6 +421,83 @@ export abstract class ExpressionLowering extends MemberCallsLowering {
         if (signature !== undefined) {
           return this.callableRef(expression.name, signature, expression.span);
         }
+        if (expression.name === "assert") {
+          const conditionSlot = this.nextSlot();
+          const messageSlot = this.nextSlot();
+          const condition: IrExpression = {
+            kind: "variableRef",
+            name: "condition",
+            slot: conditionSlot,
+            type: "variant",
+            container: NO_CONTAINER,
+            span: expression.span,
+          };
+          const message: IrExpression = {
+            kind: "variableRef",
+            name: "message",
+            slot: messageSlot,
+            type: "string",
+            container: NO_CONTAINER,
+            span: expression.span,
+          };
+          return {
+            kind: "lambda",
+            type: "callable",
+            container: {
+              elementType: undefined,
+              keyType: undefined,
+              valueType: undefined,
+              callableParams: ["variant", "string"],
+              callableParamContainers: [NO_CONTAINER, NO_CONTAINER],
+              callableParamNames: ["condition", "message"],
+              callableRequired: 1,
+              callableReturn: "void",
+              callableReturnContainer: NO_CONTAINER,
+            },
+            params: [
+              {
+                name: "condition",
+                slot: conditionSlot,
+                type: "variant",
+                container: NO_CONTAINER,
+                defaultValue: undefined,
+                span: expression.span,
+              },
+              {
+                name: "message",
+                slot: messageSlot,
+                type: "string",
+                container: NO_CONTAINER,
+                defaultValue: {
+                  kind: "stringLiteral",
+                  value: "",
+                  type: "string",
+                  container: NO_CONTAINER,
+                  span: expression.span,
+                },
+                span: expression.span,
+              },
+            ],
+            returnType: "void",
+            returnContainer: NO_CONTAINER,
+            body: [
+              {
+                kind: "expressionStatement",
+                expression: {
+                  kind: "call",
+                  callee: "assert",
+                  args: [condition, message],
+                  builtin: true,
+                  type: "void",
+                  container: NO_CONTAINER,
+                  span: expression.span,
+                },
+                span: expression.span,
+              },
+            ],
+            span: expression.span,
+          };
+        }
         throw new UnsupportedError(`unknown identifier '${expression.name}'`, expression.span);
       }
       case "call": {
@@ -1543,6 +1620,24 @@ export abstract class ExpressionLowering extends MemberCallsLowering {
         return { conditions: [], bindings: [{ name: pattern.name, initializer: subject, span: pattern.span }] };
       case "expression": {
         const value = this.lowerExpression(pattern.expression);
+        if (subject.type === "variant" || value.type === "variant") {
+          const left = this.coerce(subject, { type: "variant", container: NO_CONTAINER }, pattern.span);
+          const right = this.coerce(value, { type: "variant", container: NO_CONTAINER }, pattern.span);
+          return {
+            conditions: [
+              {
+                kind: "call",
+                callee: "Variant.matchEquals",
+                args: [left, right],
+                builtin: true,
+                type: "bool",
+                container: NO_CONTAINER,
+                span: pattern.span,
+              },
+            ],
+            bindings: [],
+          };
+        }
         const resolved = this.inferBinary("==", subject, value, pattern.span);
         const condition: IrExpression = {
           kind: "binary",

@@ -280,13 +280,29 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
       }
       if (expression.builtin) {
         if (expression.callee.startsWith("Variant.")) {
-          sets.variantMatchHelpers = true;
           sets.containerTypes.add("Variant");
-          sets.containerValues.add("variantInt");
-          sets.containerValues.add("variantFloat");
-          sets.containerValues.add("variantString");
-          sets.containerValues.add("variantBool");
-          sets.containerValues.add("variantNull");
+          if (expression.callee === "Variant.arraySize" || expression.callee === "Variant.arrayElement") {
+            sets.variantMatchArrayHelpers = true;
+            sets.containerValues.add("variantInt");
+            sets.containerValues.add("variantFloat");
+            sets.containerValues.add("variantString");
+            sets.containerValues.add("variantBool");
+            sets.containerValues.add("variantNull");
+          } else if (
+            expression.callee === "Variant.dictSize" ||
+            expression.callee === "Variant.dictHas" ||
+            expression.callee === "Variant.dictGet"
+          ) {
+            sets.variantMatchDictHelpers = true;
+            sets.containerValues.add("variantInt");
+            sets.containerValues.add("variantFloat");
+            sets.containerValues.add("variantString");
+            sets.containerValues.add("variantBool");
+            sets.containerValues.add("variantNull");
+          } else if (expression.callee === "Variant.matchEquals") {
+            sets.variantMatchEqualsHelper = true;
+            sets.variantEqualsValueHelper = true;
+          }
         }
         switch (expression.callee) {
           case "print":

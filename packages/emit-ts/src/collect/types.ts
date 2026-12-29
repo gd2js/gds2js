@@ -40,7 +40,9 @@ export interface ImportSets {
   variantTruthHelpers: boolean;
   variantInHelpers: boolean;
   variantArithHelpers: boolean;
-  variantMatchHelpers: boolean;
+  variantMatchArrayHelpers: boolean;
+  variantMatchDictHelpers: boolean;
+  variantMatchEqualsHelper: boolean;
   variantIterHelpers: boolean;
   typeStringHelper: boolean;
   isSameHelper: boolean;

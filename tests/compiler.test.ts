@@ -1666,7 +1666,6 @@ describe("P47 match statement compiler slices", () => {
   it.each([
     ["array pattern on int subject", "match 1:\n\t[var x]:\n\t\tpass\n"],
     ["dict pattern on int subject", 'match 1:\n\t{"a": var x}:\n\t\tpass\n'],
-    ["bindings in multiple patterns", "match 1:\n\tvar x, 2:\n\t\tpass\n"],
     ["non-bool guard", 'match 1:\n\t1 when 1:\n\t\tpass\n'],
   ])("rejects %s", (_name, source) => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
@@ -2992,6 +2991,26 @@ describe("P124 remaining Dictionary methods compiler slices", () => {
     ["untyped set invalid key", 'var d: Dictionary = {}\nprint(d.set(Vector2(), 1))\n'],
   ])("rejects %s", (_name, source) => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
+describe("P130 match multi-pattern bindings and assert callable compiler slices", () => {
+  it("compiles match alternatives with bindings including literal plus binding", () => {
+    const source = compileGd(
+      'func check(v: Variant) -> void:\n\tmatch v:\n\t\t1, var y:\n\t\t\tprint(y)\n\t\t[var a, 2], [1, var a]:\n\t\t\tprint(a)\n\t\t_:\n\t\t\tprint("none")\ncheck(1)\ncheck([3, 2])\ncheck([1, 4])\n',
+    );
+    expect(source).toContain("let y: Variant = $match0;");
+    expect(source).toContain("let a: Variant =");
+    expect(source).toContain(" ? ");
+  });
+
+  it("compiles assert as a Callable value and callable calls", () => {
+    const source = compileGd(
+      'var f = assert\nf.call(true)\nvar g: Callable = assert\ng.call(true, "ok")\nprint(typeof(f))\n',
+    );
+    expect(source).toContain("$variantToBool(condition)");
+    expect(source).toContain("throw new Error(message)");
+    expect(source).toContain("=> {");
   });
 });
 
