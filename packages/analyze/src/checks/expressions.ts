@@ -308,7 +308,33 @@ export function checkExpression(expression: IrExpression, program: IrProgram): v
                   : expression.object.container.mathKind === "transform3d"
                   ? ["inverse", "affine_inverse", "orthonormalized", "basis_xform", "basis_xform_inv", "is_equal_approx", "is_finite", "rotated", "rotated_local", "scaled", "scaled_local", "translated", "translated_local"]
                   : expression.object.container.mathKind === "aabb"
-                  ? ["abs", "get_center", "get_volume", "has_point", "encloses", "intersects", "merge", "intersection", "expand", "grow", "is_equal_approx", "is_finite"]
+                  ? [
+                      "abs",
+                      "get_center",
+                      "get_volume",
+                      "has_volume",
+                      "has_surface",
+                      "get_support",
+                      "get_longest_axis",
+                      "get_longest_axis_index",
+                      "get_longest_axis_size",
+                      "get_shortest_axis",
+                      "get_shortest_axis_index",
+                      "get_shortest_axis_size",
+                      "get_endpoint",
+                      "intersects_plane",
+                      "intersects_ray",
+                      "intersects_segment",
+                      "has_point",
+                      "encloses",
+                      "intersects",
+                      "merge",
+                      "intersection",
+                      "expand",
+                      "grow",
+                      "is_equal_approx",
+                      "is_finite",
+                    ]
                   : expression.object.container.mathKind === "projection"
                   ? ["determinant", "flipped_y", "get_aspect", "jitter_offseted", "get_far_plane_half_extents"]
                   : expression.object.container.mathKind === "transform2d"

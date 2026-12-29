@@ -479,6 +479,44 @@ export function memberCallMath(
           case "is_finite":
             expectCount(0);
             return { type: "bool", container: NO_CONTAINER };
+          case "has_volume":
+          case "has_surface":
+            expectCount(0);
+            return { type: "bool", container: NO_CONTAINER };
+          case "get_support":
+            expectCount(1);
+            expectVector3(0);
+            return { type: "math", container: mathContainer("vector3") };
+          case "get_longest_axis":
+          case "get_shortest_axis":
+            expectCount(0);
+            return { type: "math", container: mathContainer("vector3") };
+          case "get_longest_axis_index":
+          case "get_shortest_axis_index":
+            expectCount(0);
+            return { type: "int", container: NO_CONTAINER };
+          case "get_longest_axis_size":
+          case "get_shortest_axis_size":
+            expectCount(0);
+            return { type: "float", container: NO_CONTAINER };
+          case "get_endpoint":
+            expectCount(1);
+            if (args[0]?.type !== "int") {
+              throw new UnsupportedError("AABB.get_endpoint expects one int index", span);
+            }
+            return { type: "math", container: mathContainer("vector3") };
+          case "intersects_ray":
+          case "intersects_segment":
+            expectCount(2);
+            expectVector3(0);
+            expectVector3(1);
+            return { type: "variant", container: NO_CONTAINER };
+          case "intersects_plane":
+            expectCount(1);
+            if (args[0]?.type !== "math" || args[0].container.mathKind !== "plane") {
+              throw new UnsupportedError("AABB.intersects_plane expects a Plane argument", span);
+            }
+            return { type: "bool", container: NO_CONTAINER };
           default:
             throw new UnsupportedError(`AABB method '${method}' is outside AABB`, span);
         }

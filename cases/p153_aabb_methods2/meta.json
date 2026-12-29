@@ -1,0 +1,12 @@
+{
+  "id": "p153_aabb_methods2",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "AABB has_volume, has_surface, get_support and axis introspection",
+    "AABB get_endpoint bit mapping and longest/shortest axis queries",
+    "AABB intersects_plane, intersects_ray and intersects_segment Variant results"
+  ]
+}

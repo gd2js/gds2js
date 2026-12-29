@@ -3286,6 +3286,27 @@ describe("P125 Variant callables and dictionary boundary compiler slices", () =>
   });
 });
 
+describe("P153 AABB support intersection and axis compiler slices", () => {
+  it("compiles AABB axis, support, endpoint and intersection methods", () => {
+    const source = compileGd(
+      'var b := AABB(Vector3(1, 2, 3), Vector3(4, 5, 6))\nprint(b.has_volume(), b.has_surface(), b.get_support(Vector3(1, -1, 1)))\nprint(b.get_longest_axis(), b.get_longest_axis_index(), b.get_longest_axis_size())\nprint(b.get_shortest_axis(), b.get_shortest_axis_index(), b.get_shortest_axis_size())\nprint(b.get_endpoint(7))\nprint(b.intersects_ray(Vector3(0, 3, 3), Vector3(1, 0, 0)))\nprint(b.intersects_segment(Vector3(0, 3, 3), Vector3(2, 3, 3)))\nprint(b.intersects_plane(Plane(Vector3(1, 0, 0), 3)))\n',
+    );
+    expect(source).toContain(".hasVolume()");
+    expect(source).toContain(".getSupport(");
+    expect(source).toContain(".intersectRaySegment(");
+    expect(source).toContain(".intersectsPlane(");
+  });
+
+  it.each([
+    ["AABB.get_support non-Vector3", "var b := AABB()\nprint(b.get_support(Vector2()))\n"],
+    ["AABB.get_endpoint non-int", "var b := AABB()\nprint(b.get_endpoint(1.0))\n"],
+    ["AABB.intersects_plane non-Plane", "var b := AABB()\nprint(b.intersects_plane(Vector3()))\n"],
+    ["AABB.intersects_ray wrong arity", "var b := AABB()\nprint(b.intersects_ray(Vector3()))\n"],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
 describe("P152 Callable bindv unbind and Signal has_connections compiler slices", () => {
   it("compiles bindv, unbind, bound/unbound counts and Signal.has_connections", () => {
     const source = compileGd(
