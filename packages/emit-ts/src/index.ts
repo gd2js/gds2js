@@ -128,8 +128,11 @@ function emitType(type: IrType, container: ContainerTypeInfo): string {
     case "callable": {
       const params = container.callableParams ?? [];
       const names = container.callableParamNames ?? params.map((_, index) => `arg${String(index)}`);
+      const required = container.callableRequired ?? params.length;
       const returnType = container.callableReturn ?? "void";
-      const parameters = params.map((param, index) => `${names[index] ?? `arg${String(index)}`}: ${emitType(param, EMPTY_CONTAINER)}`).join(", ");
+      const parameters = params
+        .map((param, index) => `${names[index] ?? `arg${String(index)}`}${index >= required ? "?" : ""}: ${emitType(param, EMPTY_CONTAINER)}`)
+        .join(", ");
       return `((${parameters}) => ${emitType(returnType, EMPTY_CONTAINER)})`;
     }
   }
@@ -2315,7 +2318,11 @@ function emitExpression(expression: IrExpression): string {
       return `${object}.${expression.member}`;
     }
     case "lambda": {
-      const params = expression.params.map((param) => `${param.name}: ${emitType(param.type, param.container)}`).join(", ");
+      const params = expression.params
+        .map((param) =>
+          `${param.name}: ${emitType(param.type, param.container)}${param.defaultValue === undefined ? "" : ` = ${emitExpression(param.defaultValue)}`}`,
+        )
+        .join(", ");
       return [
         `((${params}): ${emitType(expression.returnType, EMPTY_CONTAINER)} => {`,
         ...emitStatements(expression.body, "  "),
@@ -2323,7 +2330,9 @@ function emitExpression(expression: IrExpression): string {
       ].join("\n");
     }
     case "callableRef": {
-      const paramText = expression.params.map((param) => `${param.name}: ${emitType(param.type, param.container)}`).join(", ");
+      const paramText = expression.params
+        .map((param) => `${param.name}${param.defaultValue === undefined ? "" : "?"}: ${emitType(param.type, param.container)}`)
+        .join(", ");
       const callArgs = ["host", ...expression.params.map((param) => param.name)].join(", ");
       if (expression.receiver === undefined) {
         const target = expression.className === undefined ? expression.name : `${expression.className}.${expression.name}`;
@@ -3437,6 +3446,7 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
     case "lambda":
       for (const param of expression.params) {
         addTypeHelpers(param.type, param.container, sets);
+        if (param.defaultValue !== undefined) collectExpressionHelpers(param.defaultValue, sets);
       }
       collectStatementHelpers(expression.body, sets);
       break;
@@ -3446,6 +3456,7 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
       }
       for (const param of expression.params) {
         addTypeHelpers(param.type, param.container, sets);
+        if (param.defaultValue !== undefined) collectExpressionHelpers(param.defaultValue, sets);
       }
       break;
     case "box":

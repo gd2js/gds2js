@@ -2632,3 +2632,22 @@ describe("P102 enum type annotations and class enum access compiler slices", () 
     expect(source).not.toContain("const E =");
   });
 });
+
+describe("P103 default arguments on lambdas, methods and callables compiler slices", () => {
+  it("compiles omitted default arguments for lambdas, class methods and callable references", () => {
+    const source = compileGd(
+      'var f := func(x: int = 2) -> int: return x\nprint(f.call(), f.call(5))\nclass Calc:\n\tfunc add(a: int, b: int = 10) -> int:\n\t\treturn a + b\nvar c := Calc.new()\nprint(c.add(5), c.add(5, 2))\nvar add_ref := c.add\nprint(add_ref.call(3), add_ref.call(3, 4))\n',
+    );
+    expect(source).toContain("x: number = 2");
+    expect(source).toContain("b: number = 10");
+    expect(source).toContain("let add_ref: ((a: number, b?: number) => number)");
+    expect(source).toContain("c.add(host, 5)");
+    expect(source).toContain("add_ref(3)");
+  });
+
+  it("rejects too many callable arguments", () => {
+    expect(() => compileGd('var f := func(x: int = 2) -> int: return x\nprint(f.call(1, 2))\n')).toThrow(
+      UnsupportedError,
+    );
+  });
+});

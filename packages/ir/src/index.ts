@@ -45,6 +45,7 @@ export interface ContainerTypeInfo {
   readonly enumName?: string;
   readonly callableParams?: readonly IrType[];
   readonly callableParamNames?: readonly string[];
+  readonly callableRequired?: number;
   readonly callableReturn?: IrType;
   readonly packedKind?: IrPackedKind;
   readonly mathKind?: IrMathKind;
@@ -1085,6 +1086,10 @@ class LowerContext {
         valueType: undefined,
         callableParams: fn.params.map((param) => param.type),
         callableParamNames: fn.params.map((param) => param.name),
+        ...(() => {
+          const required = fn.params.filter((param) => param.defaultValue === undefined).length;
+          return required < fn.params.length ? { callableRequired: required } : {};
+        })(),
         callableReturn: fn.returnType,
       },
       span,
@@ -4318,8 +4323,12 @@ class LowerContext {
       if (resolved === undefined) {
         throw new UnsupportedError(`class '${className}' has no method '${method}'`, span);
       }
-      if (args.length !== resolved.params.length) {
-        throw new UnsupportedError(`method '${method}' expects ${String(resolved.params.length)} arguments`, span);
+      const requiredArgs = resolved.params.filter((param) => param.defaultValue === undefined).length;
+      if (args.length < requiredArgs || args.length > resolved.params.length) {
+        throw new UnsupportedError(
+          `method '${method}' expects ${String(requiredArgs)}-${String(resolved.params.length)} arguments`,
+          span,
+        );
       }
       for (let index = 0; index < args.length; index += 1) {
         const expected = resolved.params[index];
@@ -4333,8 +4342,9 @@ class LowerContext {
     if (object.type === "callable") {
       const expected = object.container.callableParams ?? [];
       if (method === "call") {
-        if (args.length !== expected.length) {
-          throw new UnsupportedError(`Callable.call expects ${String(expected.length)} arguments`, span);
+        const required = object.container.callableRequired ?? expected.length;
+        if (args.length < required || args.length > expected.length) {
+          throw new UnsupportedError(`Callable.call expects ${String(required)}-${String(expected.length)} arguments`, span);
         }
         for (let index = 0; index < args.length; index += 1) {
           if (expected[index] !== "variant" && args[index]?.type !== expected[index]) {
@@ -4355,6 +4365,7 @@ class LowerContext {
         }
         const remaining = expected.slice(0, bindStart);
         const names = (object.container.callableParamNames ?? expected.map((_, index) => `arg${String(index)}`)).slice(0, bindStart);
+        const remainingRequired = Math.min(object.container.callableRequired ?? bindStart, bindStart);
         return {
           type: "callable",
           container: {
@@ -4363,6 +4374,7 @@ class LowerContext {
             valueType: undefined,
             callableParams: remaining,
             callableParamNames: names,
+            ...(remainingRequired < remaining.length ? { callableRequired: remainingRequired } : {}),
             ...(object.container.callableReturn === undefined ? {} : { callableReturn: object.container.callableReturn }),
           },
         };
@@ -5360,6 +5372,10 @@ class LowerContext {
             valueType: undefined,
             callableParams: params.map((param) => param.type),
             callableParamNames: params.map((param) => param.name),
+            ...(() => {
+              const required = params.filter((param) => param.defaultValue === undefined).length;
+              return required < params.length ? { callableRequired: required } : {};
+            })(),
             callableReturn: returnResolved.type,
           },
           span: expression.span,
