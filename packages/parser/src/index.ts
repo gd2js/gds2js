@@ -320,6 +320,7 @@ export interface CstParam {
   readonly name: string;
   readonly type: TypeAnnotation | undefined;
   readonly defaultValue: CstExpression | undefined;
+  readonly rest?: boolean;
   readonly span: SourceSpan;
 }
 
@@ -506,6 +507,8 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
     const params: CstParam[] = [];
     if (!isOperator(")")) {
       for (;;) {
+        const restToken = isOperator("...") ? advance() : undefined;
+        const rest = restToken !== undefined;
         const paramName = expectIdentifier(undefined);
         let type: TypeAnnotation | undefined;
         let defaultValue: CstExpression | undefined;
@@ -514,15 +517,27 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
           type = parseTypeAnnotation();
         }
         if (isOperator("=")) {
+          if (rest) {
+            throw new UnsupportedError("rest parameter cannot have a default value", peek()?.span);
+          }
           advance();
           defaultValue = parseExpression();
         }
         const end = defaultValue?.span.end ?? type?.span.end ?? paramName.span.end;
-        params.push({ name: paramName.text, type, defaultValue, span: { start: paramName.span.start, end } });
+        params.push({
+          name: paramName.text,
+          type,
+          defaultValue,
+          ...(rest ? { rest: true } : {}),
+          span: { start: (restToken ?? paramName).span.start, end },
+        });
         if (isOperator(",")) {
           advance();
           if (isOperator(")")) {
             break;
+          }
+          if (rest) {
+            throw new UnsupportedError("rest parameter must be the last parameter", peek()?.span);
           }
           continue;
         }

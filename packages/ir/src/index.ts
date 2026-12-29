@@ -46,6 +46,7 @@ export interface ContainerTypeInfo {
   readonly callableParams?: readonly IrType[];
   readonly callableParamNames?: readonly string[];
   readonly callableRequired?: number;
+  readonly callableRest?: boolean;
   readonly callableReturn?: IrType;
   readonly packedKind?: IrPackedKind;
   readonly mathKind?: IrMathKind;
@@ -332,6 +333,7 @@ export interface IrParam {
   readonly type: IrType;
   readonly container: ContainerTypeInfo;
   readonly defaultValue: IrExpression | undefined;
+  readonly rest?: boolean;
   readonly span: SourceSpan;
 }
 
@@ -1072,6 +1074,9 @@ class LowerContext {
     span: SourceSpan,
     options?: { readonly className?: string; readonly receiver?: IrExpression },
   ): IrCallableRef {
+    const fixed = this.fixedParams(fn.params);
+    const rest = this.hasRestParam(fn.params);
+    const required = fixed.filter((param) => param.defaultValue === undefined).length;
     return {
       kind: "callableRef",
       name,
@@ -1084,12 +1089,10 @@ class LowerContext {
         elementType: undefined,
         keyType: undefined,
         valueType: undefined,
-        callableParams: fn.params.map((param) => param.type),
-        callableParamNames: fn.params.map((param) => param.name),
-        ...(() => {
-          const required = fn.params.filter((param) => param.defaultValue === undefined).length;
-          return required < fn.params.length ? { callableRequired: required } : {};
-        })(),
+        callableParams: fixed.map((param) => param.type),
+        callableParamNames: fixed.map((param) => param.name),
+        ...(required < fixed.length ? { callableRequired: required } : {}),
+        ...(rest ? { callableRest: true } : {}),
         callableReturn: fn.returnType,
       },
       span,
@@ -1232,22 +1235,74 @@ class LowerContext {
     return value;
   }
 
-  private buildSignature(declaration: CstFuncDecl): IrFunctionSignature {
-    const params: IrParam[] = declaration.params.map((param: CstParam) => {
-      const resolved: ResolvedType =
-        param.type === undefined
-          ? { type: "variant", container: NO_CONTAINER }
-          : this.resolveType(param.type, param.span);
-      const defaultValue = param.defaultValue === undefined ? undefined : this.coerce(this.lowerExpression(param.defaultValue), resolved, param.span);
+  private resolveIrParam(param: CstParam): IrParam {
+    if (param.rest === true) {
+      if (param.defaultValue !== undefined) {
+        throw new UnsupportedError("rest parameter cannot have a default value", param.span);
+      }
+      if (param.type !== undefined && (param.type.name !== "Array" || param.type.args.length !== 0)) {
+        throw new UnsupportedError("rest parameter must be an untyped Array", param.span);
+      }
+      const resolved: ResolvedType = {
+        type: "array",
+        container: { elementType: "variant", keyType: undefined, valueType: undefined },
+      };
       return {
         name: param.name,
         slot: this.nextSlot(),
         type: resolved.type,
         container: resolved.container,
-        defaultValue,
+        defaultValue: undefined,
+        rest: true,
         span: param.span,
       };
+    }
+    const resolved: ResolvedType =
+      param.type === undefined
+        ? { type: "variant", container: NO_CONTAINER }
+        : this.resolveType(param.type, param.span);
+    const defaultValue =
+      param.defaultValue === undefined ? undefined : this.coerce(this.lowerExpression(param.defaultValue), resolved, param.span);
+    return {
+      name: param.name,
+      slot: this.nextSlot(),
+      type: resolved.type,
+      container: resolved.container,
+      defaultValue,
+      span: param.span,
+    };
+  }
+
+  private hasRestParam(params: readonly IrParam[]): boolean {
+    return params.length > 0 && params[params.length - 1]?.rest === true;
+  }
+
+  private fixedParams(params: readonly IrParam[]): readonly IrParam[] {
+    return this.hasRestParam(params) ? params.slice(0, -1) : params;
+  }
+
+  private callArgumentType(params: readonly IrParam[] | undefined, index: number): ResolvedType | undefined {
+    if (params === undefined) return undefined;
+    const fixed = this.fixedParams(params);
+    const param = fixed[index];
+    if (param !== undefined) return { type: param.type, container: param.container };
+    if (this.hasRestParam(params)) return { type: "variant", container: NO_CONTAINER };
+    return undefined;
+  }
+
+  private coerceCallArguments(
+    args: readonly IrExpression[],
+    params: readonly IrParam[] | undefined,
+  ): readonly IrExpression[] {
+    return args.map((argument, index) => {
+      const target = this.callArgumentType(params, index);
+      if (target === undefined) return argument;
+      return valueCopy(this.coerce(argument, target, argument.span), argument.span);
     });
+  }
+
+  private buildSignature(declaration: CstFuncDecl): IrFunctionSignature {
+    const params: IrParam[] = declaration.params.map((param) => this.resolveIrParam(param));
     let returnType: IrType;
     let returnContainer = NO_CONTAINER;
     if (declaration.returnType !== undefined) {
@@ -4329,17 +4384,23 @@ class LowerContext {
       if (resolved === undefined) {
         throw new UnsupportedError(`class '${className}' has no method '${method}'`, span);
       }
-      const requiredArgs = resolved.params.filter((param) => param.defaultValue === undefined).length;
-      if (args.length < requiredArgs || args.length > resolved.params.length) {
+      const methodFixed = this.fixedParams(resolved.params);
+      const methodHasRest = this.hasRestParam(resolved.params);
+      const requiredArgs = methodFixed.filter((param) => param.defaultValue === undefined).length;
+      if (args.length < requiredArgs || (!methodHasRest && args.length > methodFixed.length)) {
         throw new UnsupportedError(
-          `method '${method}' expects ${String(requiredArgs)}-${String(resolved.params.length)} arguments`,
+          `method '${method}' expects ${String(requiredArgs)}-${methodHasRest ? "*" : String(methodFixed.length)} arguments`,
           span,
         );
       }
       for (let index = 0; index < args.length; index += 1) {
-        const expected = resolved.params[index];
+        const expected = methodFixed[index];
         const actual = args[index];
-        if (expected === undefined || actual === undefined || !sameType(actual, expected.type, expected.container)) {
+        if (expected === undefined) {
+          if (methodHasRest) continue;
+          throw new UnsupportedError(`argument ${String(index + 1)} has the wrong type for '${method}'`, span);
+        }
+        if (actual === undefined || !sameType(actual, expected.type, expected.container)) {
           throw new UnsupportedError(`argument ${String(index + 1)} has the wrong type for '${method}'`, span);
         }
       }
@@ -4347,19 +4408,31 @@ class LowerContext {
     }
     if (object.type === "callable") {
       const expected = object.container.callableParams ?? [];
+      const callableRest = object.container.callableRest === true;
       if (method === "call") {
         const required = object.container.callableRequired ?? expected.length;
-        if (args.length < required || args.length > expected.length) {
-          throw new UnsupportedError(`Callable.call expects ${String(required)}-${String(expected.length)} arguments`, span);
+        if (args.length < required || (!callableRest && args.length > expected.length)) {
+          throw new UnsupportedError(
+            `Callable.call expects ${String(required)}-${callableRest ? "*" : String(expected.length)} arguments`,
+            span,
+          );
         }
         for (let index = 0; index < args.length; index += 1) {
-          if (expected[index] !== "variant" && args[index]?.type !== expected[index]) {
+          const expectedType = expected[index];
+          if (expectedType === undefined) {
+            if (callableRest) continue;
+            throw new UnsupportedError(`argument ${String(index + 1)} has the wrong type for Callable.call`, span);
+          }
+          if (expectedType !== "variant" && args[index]?.type !== expectedType) {
             throw new UnsupportedError(`argument ${String(index + 1)} has the wrong type for Callable.call`, span);
           }
         }
         return { type: object.container.callableReturn ?? "void", container: NO_CONTAINER };
       }
       if (method === "bind") {
+        if (callableRest) {
+          throw new UnsupportedError("Callable.bind is not supported for variadic callables", span);
+        }
         if (args.length > expected.length) {
           throw new UnsupportedError(`Callable.bind can bind at most ${String(expected.length)} arguments`, span);
         }
@@ -4579,7 +4652,7 @@ class LowerContext {
         const packedKindForCtor = builtin ? PACKED_TYPE_NAMES[name] : undefined;
         const packedMathForCtor = packedKindForCtor === undefined ? undefined : packedMathKind(packedKindForCtor);
         const singleCstArg = expression.args.length === 1 ? expression.args[0] : undefined;
-        let expectedArgs: readonly { readonly type: IrType; readonly container: ContainerTypeInfo }[] | undefined;
+        let expectedArgs: readonly IrParam[] | undefined;
         if (!builtin) {
           if (name === "super" && this.currentClass !== undefined && this.currentMethod !== undefined) {
             expectedArgs = this.lookupBaseMethod(this.currentClass, this.currentMethod)?.params;
@@ -4628,8 +4701,7 @@ class LowerContext {
           }
         } else {
           loweredArgs = expression.args.map((arg, index) => {
-            const param = expectedArgs?.[index];
-            return this.lowerExpressionFor(arg, param === undefined ? undefined : { type: param.type, container: param.container });
+            return this.lowerExpressionFor(arg, this.callArgumentType(expectedArgs, index));
           });
         }
         if (!builtin && name === "super") {
@@ -4666,12 +4738,13 @@ class LowerContext {
             if (method !== undefined) {
               const object =
                 method.static === true ? this.classReference(className, expression.span) : this.instanceReference(className, expression.span);
-              const result = this.memberCallResult(object, name, loweredArgs, expression.span);
+              const methodArgs = this.coerceCallArguments(loweredArgs, method.params);
+              const result = this.memberCallResult(object, name, methodArgs, expression.span);
               return {
                 kind: "memberCall",
                 object,
                 method: name,
-                args: loweredArgs,
+                args: methodArgs,
                 type: result.type,
                 container: result.container,
                 span: expression.span,
@@ -4683,11 +4756,11 @@ class LowerContext {
         const args = builtin
           ? this.normalizeBuiltinArgs(name, loweredArgs, expression.span)
           : loweredArgs.map((argument, index) => {
-              const param = signature?.params[index];
-              if (param === undefined) {
+              const target = this.callArgumentType(signature?.params, index);
+              if (target === undefined) {
                 return argument;
               }
-              const coerced = this.coerce(argument, { type: param.type, container: param.container }, argument.span);
+              const coerced = this.coerce(argument, target, argument.span);
               return valueCopy(coerced, argument.span);
             });
         const result = builtin ? this.builtinResult(name, args, expression.span) : { type: signature?.returnType ?? "void", container: NO_CONTAINER };
@@ -4769,13 +4842,10 @@ class LowerContext {
       }
       case "memberCall": {
         let loweredArgs: readonly IrExpression[] | undefined;
-        const getArgs = (
-          params?: readonly { readonly type: IrType; readonly container: ContainerTypeInfo }[],
-        ): readonly IrExpression[] => {
+        const getArgs = (params?: readonly IrParam[]): readonly IrExpression[] => {
           if (loweredArgs !== undefined) return loweredArgs;
           loweredArgs = expression.args.map((arg, index) => {
-            const param = params?.[index];
-            return this.lowerExpressionFor(arg, param === undefined ? undefined : { type: param.type, container: param.container });
+            return this.lowerExpressionFor(arg, this.callArgumentType(params, index));
           });
           return loweredArgs;
         };
@@ -4789,7 +4859,8 @@ class LowerContext {
             throw new UnsupportedError(`class '${className}' has no base class for 'super'`, expression.span);
           }
           const object = this.superReference(baseClass, expression.span);
-          const args = getArgs(this.lookupMethod(baseClass, expression.method)?.params);
+          const methodParams = this.lookupMethod(baseClass, expression.method)?.params;
+          const args = this.coerceCallArguments(getArgs(methodParams), methodParams);
           const result = this.memberCallResult(object, expression.method, args, expression.span);
           return {
             kind: "memberCall",
@@ -4815,8 +4886,7 @@ class LowerContext {
             }
             const expectedArgs = constructor?.params;
             const rawArgs = expression.args.map((arg, index) => {
-              const param = expectedArgs?.[index];
-              return this.lowerExpressionFor(arg, param === undefined ? undefined : { type: param.type, container: param.container });
+              return this.lowerExpressionFor(arg, this.callArgumentType(expectedArgs, index));
             });
             if (constructor === undefined) {
               if (rawArgs.length !== 0) {
@@ -4824,21 +4894,39 @@ class LowerContext {
               }
             } else {
               const params = constructor.params;
-              if (rawArgs.length > params.length) {
+              const hasRest = this.hasRestParam(params);
+              const fixed = this.fixedParams(params);
+              if (!hasRest && rawArgs.length > params.length) {
                 throw new UnsupportedError(`${classRefName}._init expects ${String(params.length)} arguments`, expression.span);
               }
-              for (let index = 0; index < params.length; index += 1) {
-                const param = params[index];
-                if (param === undefined) continue;
-                if (index >= rawArgs.length) {
-                  if (param.defaultValue === undefined) {
-                    throw new UnsupportedError(`${classRefName}._init expects ${String(params.length)} arguments`, expression.span);
+              for (let index = 0; index < rawArgs.length; index += 1) {
+                const param = fixed[index];
+                if (param === undefined) {
+                  if (hasRest) {
+                    const arg = rawArgs[index];
+                    if (arg !== undefined) {
+                      rawArgs[index] = valueCopy(
+                        this.coerce(arg, { type: "variant", container: NO_CONTAINER }, arg.span),
+                        arg.span,
+                      );
+                    }
                   }
                   continue;
                 }
                 const arg = rawArgs[index];
                 if (arg === undefined) continue;
-                rawArgs[index] = valueCopy(this.coerce(arg, { type: param.type, container: param.container }, arg.span), arg.span);
+                rawArgs[index] = valueCopy(
+                  this.coerce(arg, { type: param.type, container: param.container }, arg.span),
+                  arg.span,
+                );
+              }
+              if (rawArgs.length < fixed.length) {
+                for (let index = rawArgs.length; index < fixed.length; index += 1) {
+                  const param = fixed[index];
+                  if (param !== undefined && param.defaultValue === undefined) {
+                    throw new UnsupportedError(`${classRefName}._init expects ${String(params.length)} arguments`, expression.span);
+                  }
+                }
               }
             }
             const args = rawArgs;
@@ -4858,7 +4946,7 @@ class LowerContext {
               throw new UnsupportedError(`cannot call instance method '${expression.method}' on class '${classRefName}'`, expression.span);
             }
             const object = this.classReference(classRefName, expression.span);
-            const args = getArgs(resolved.params);
+            const args = this.coerceCallArguments(getArgs(resolved.params), resolved.params);
             const result = this.memberCallResult(object, expression.method, args, expression.span);
             return {
               kind: "memberCall",
@@ -5022,10 +5110,11 @@ class LowerContext {
             object = this.classReference(object.container.className, expression.span);
           }
         }
-        const args = getArgs(genericParams);
+        const args = this.coerceCallArguments(getArgs(genericParams), genericParams);
         const result = this.memberCallResult(object, expression.method, args, expression.span);
         if (object.type === "callable") {
           const expected = object.container.callableParams ?? [];
+          const callableRest = object.container.callableRest === true;
           if (expression.method === "callv") {
             return {
               kind: "call",
@@ -5039,7 +5128,8 @@ class LowerContext {
           }
           const bindStart = expression.method === "bind" ? expected.length - args.length : 0;
           const callArgs = args.map((argument, index) => {
-            const expectedType = expected[bindStart + index];
+            const expectedType =
+              bindStart + index >= expected.length && callableRest ? "variant" : expected[bindStart + index];
             if (expectedType === "variant") {
               return valueCopy(this.coerce(argument, { type: "variant", container: NO_CONTAINER }, argument.span), argument.span);
             }
@@ -5336,24 +5426,9 @@ class LowerContext {
         throw new UnsupportedError("member references are outside P5", expression.span);
       }
       case "lambda": {
-        const params: IrParam[] = expression.params.map((param) => {
-          const resolved: ResolvedType =
-            param.type === undefined
-              ? { type: "variant", container: NO_CONTAINER }
-              : this.resolveType(param.type, param.span);
-          const defaultValue =
-            param.defaultValue === undefined
-              ? undefined
-              : this.coerce(this.lowerExpression(param.defaultValue), resolved, param.span);
-          return {
-            name: param.name,
-            slot: this.nextSlot(),
-            type: resolved.type,
-            container: resolved.container,
-            defaultValue,
-            span: param.span,
-          };
-        });
+        const params: IrParam[] = expression.params.map((param) => this.resolveIrParam(param));
+        const lambdaFixed = this.fixedParams(params);
+        const lambdaRest = this.hasRestParam(params);
         const returnResolved: ResolvedType =
           expression.returnType !== undefined
             ? this.resolveType(expression.returnType, expression.span)
@@ -5376,12 +5451,13 @@ class LowerContext {
             elementType: undefined,
             keyType: undefined,
             valueType: undefined,
-            callableParams: params.map((param) => param.type),
-            callableParamNames: params.map((param) => param.name),
+            callableParams: lambdaFixed.map((param) => param.type),
+            callableParamNames: lambdaFixed.map((param) => param.name),
             ...(() => {
-              const required = params.filter((param) => param.defaultValue === undefined).length;
-              return required < params.length ? { callableRequired: required } : {};
+              const required = lambdaFixed.filter((param) => param.defaultValue === undefined).length;
+              return required < lambdaFixed.length ? { callableRequired: required } : {};
             })(),
+            ...(lambdaRest ? { callableRest: true } : {}),
             callableReturn: returnResolved.type,
           },
           span: expression.span,
@@ -6924,6 +7000,9 @@ class LowerContext {
       }
       for (const signal of info.cstSignals) {
         const paramTypes = signal.params.map((param) => {
+          if (param.rest === true) {
+            throw new UnsupportedError("signal parameters cannot be a rest parameter", param.span);
+          }
           if (param.defaultValue !== undefined) {
             throw new UnsupportedError("signal parameters cannot have default values", param.span);
           }
@@ -7497,6 +7576,9 @@ class LowerContext {
     for (const statement of globalStatements) {
       if (statement.kind !== "signalDecl") continue;
       const paramTypes = statement.params.map((param) => {
+        if (param.rest === true) {
+          throw new UnsupportedError("signal parameters cannot be a rest parameter", param.span);
+        }
         if (param.defaultValue !== undefined) {
           throw new UnsupportedError("signal parameters cannot have default values", param.span);
         }

@@ -130,10 +130,14 @@ function emitType(type: IrType, container: ContainerTypeInfo): string {
       const names = container.callableParamNames ?? params.map((_, index) => `arg${String(index)}`);
       const required = container.callableRequired ?? params.length;
       const returnType = container.callableReturn ?? "void";
-      const parameters = params
-        .map((param, index) => `${names[index] ?? `arg${String(index)}`}${index >= required ? "?" : ""}: ${emitType(param, EMPTY_CONTAINER)}`)
-        .join(", ");
-      return `((${parameters}) => ${emitType(returnType, EMPTY_CONTAINER)})`;
+      const parameterList = params.map(
+        (param, index) =>
+          `${names[index] ?? `arg${String(index)}`}${index >= required ? "?" : ""}: ${emitType(param, EMPTY_CONTAINER)}`,
+      );
+      if (container.callableRest === true) {
+        parameterList.push("...args: Variant[]");
+      }
+      return `((${parameterList.join(", ")}) => ${emitType(returnType, EMPTY_CONTAINER)})`;
     }
   }
 }
@@ -2318,22 +2322,39 @@ function emitExpression(expression: IrExpression): string {
       return `${object}.${expression.member}`;
     }
     case "lambda": {
-      const params = expression.params
-        .map((param) =>
+      const hasRest = expression.params.length > 0 && expression.params[expression.params.length - 1]?.rest === true;
+      const restParam = hasRest ? expression.params[expression.params.length - 1] : undefined;
+      const fixed = hasRest ? expression.params.slice(0, -1) : expression.params;
+      const paramList = fixed.map(
+        (param) =>
           `${param.name}: ${emitType(param.type, param.container)}${param.defaultValue === undefined ? "" : ` = ${emitExpression(param.defaultValue)}`}`,
-        )
-        .join(", ");
+      );
+      if (restParam !== undefined) {
+        paramList.push(`...$${restParam.name}: Variant[]`);
+      }
       return [
-        `((${params}): ${emitType(expression.returnType, EMPTY_CONTAINER)} => {`,
+        `((${paramList.join(", ")}): ${emitType(expression.returnType, EMPTY_CONTAINER)} => {`,
+        ...(restParam === undefined
+          ? []
+          : [`  let ${restParam.name}: GdArray = new GdArray($${restParam.name}, "Variant");`]),
         ...emitStatements(expression.body, "  "),
         `})`,
       ].join("\n");
     }
     case "callableRef": {
-      const paramText = expression.params
-        .map((param) => `${param.name}${param.defaultValue === undefined ? "" : "?"}: ${emitType(param.type, param.container)}`)
-        .join(", ");
-      const callArgs = ["host", ...expression.params.map((param) => param.name)].join(", ");
+      const hasRest = expression.params.length > 0 && expression.params[expression.params.length - 1]?.rest === true;
+      const restParam = hasRest ? expression.params[expression.params.length - 1] : undefined;
+      const fixed = hasRest ? expression.params.slice(0, -1) : expression.params;
+      const paramList = fixed.map(
+        (param) => `${param.name}${param.defaultValue === undefined ? "" : "?"}: ${emitType(param.type, param.container)}`,
+      );
+      const callArgList = ["host", ...fixed.map((param) => param.name)];
+      if (restParam !== undefined) {
+        paramList.push(`...${restParam.name}: Variant[]`);
+        callArgList.push(`...${restParam.name}`);
+      }
+      const paramText = paramList.join(", ");
+      const callArgs = callArgList.join(", ");
       if (expression.receiver === undefined) {
         const target = expression.className === undefined ? expression.name : `${expression.className}.${expression.name}`;
         return `((${paramText}) => ${target}(${callArgs}))`;
@@ -2670,16 +2691,26 @@ function emitStatements(statements: readonly IrStatement[], indent: string): str
 }
 
 function emitFunction(declaration: IrFunction, keyword = "function", indent = "", modifier = ""): string[] {
+  const hasRest = declaration.params.length > 0 && declaration.params[declaration.params.length - 1]?.rest === true;
+  const restParam = hasRest ? declaration.params[declaration.params.length - 1] : undefined;
+  const fixed = hasRest ? declaration.params.slice(0, -1) : declaration.params;
   const params = [
     "host: Host",
-    ...declaration.params.map((param) => {
+    ...fixed.map((param) => {
       const base = `${param.name}: ${emitType(param.type, param.container)}`;
       return param.defaultValue === undefined ? base : `${base} = ${emitExpression(param.defaultValue)}`;
     }),
+    ...(restParam === undefined ? [] : [`...$${restParam.name}: Variant[]`]),
+  ];
+  const prelude = [
+    `${indent}  void host;`,
+    ...(restParam === undefined
+      ? []
+      : [`${indent}  let ${restParam.name}: GdArray = new GdArray($${restParam.name}, "Variant");`]),
   ];
   return [
     `${indent}${modifier}${modifier === "" ? "" : " "}${keyword}${keyword === "" ? "" : " "}${declaration.name}(${params.join(", ")}): ${emitType(declaration.returnType, declaration.returnContainer)} {`,
-    `${indent}  void host;`,
+    ...prelude,
     ...emitStatements(declaration.body, `${indent}  `),
     `${indent}}`,
     "",
@@ -2725,12 +2756,16 @@ function emitClass(declaration: IrClassDecl): string[] {
         method.static === true ? "static" : "",
         method.override === true ? "override" : "",
       ].filter((item) => item !== "");
+      const hasRest = method.params.length > 0 && method.params[method.params.length - 1]?.rest === true;
+      const fixed = hasRest ? method.params.slice(0, -1) : method.params;
+      const restParam = hasRest ? method.params[method.params.length - 1] : undefined;
       const params = [
         "host: Host",
-        ...method.params.map((param) => {
-          const base = `${param.name}: ${emitType(param.type, param.container)}`;
-          return param.defaultValue === undefined ? base : `${base} = ${emitExpression(param.defaultValue)}`;
+        ...fixed.map((param) => {
+          const base = `${param.name}${param.defaultValue === undefined ? "" : "?"}: ${emitType(param.type, param.container)}`;
+          return base;
         }),
+        ...(restParam === undefined ? [] : [`...${restParam.name}: Variant[]`]),
       ];
       return [`  ${modifiers.join(" ")} ${method.name}(${params.join(", ")}): ${emitType(method.returnType, method.returnContainer)};`];
     }
@@ -3451,6 +3486,7 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
         addTypeHelpers(param.type, param.container, sets);
         if (param.defaultValue !== undefined) collectExpressionHelpers(param.defaultValue, sets);
       }
+      if (expression.params.some((param) => param.rest === true)) sets.containerValues.add("GdArray");
       collectStatementHelpers(expression.body, sets);
       break;
     case "callableRef":
@@ -3807,6 +3843,7 @@ export function emitTypeScript(program: IrProgram): string {
     for (const param of declaration.params) {
       addTypeHelpers(param.type, param.container, sets);
     }
+    if (declaration.params.some((param) => param.rest === true)) sets.containerValues.add("GdArray");
     collectStatementHelpers(declaration.body, sets);
   }
   for (const variable of program.scriptVars ?? []) {
@@ -3828,6 +3865,7 @@ export function emitTypeScript(program: IrProgram): string {
       for (const param of method.params) {
         addTypeHelpers(param.type, param.container, sets);
       }
+      if (method.params.some((param) => param.rest === true)) sets.containerValues.add("GdArray");
       collectStatementHelpers(method.body, sets);
     }
   }

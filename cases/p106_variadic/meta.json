@@ -1,0 +1,12 @@
+{
+  "id": "p106_variadic",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "rest parameters on script functions, methods and lambdas",
+    "variadic calls and callable references",
+    "callv with variadic rest arrays"
+  ]
+}

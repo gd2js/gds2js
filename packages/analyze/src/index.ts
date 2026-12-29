@@ -1319,10 +1319,13 @@ function checkExpression(expression: IrExpression, program: IrProgram): void {
         if (signature === undefined) {
           throw new UnsupportedError(`unknown function '${expression.callee}'`, expression.span);
         }
-        const required = signature.params.filter((param) => param.defaultValue === undefined).length;
-        if (expression.args.length < required || expression.args.length > signature.params.length) {
+        const hasRest =
+          signature.params.length > 0 && signature.params[signature.params.length - 1]?.rest === true;
+        const fixed = hasRest ? signature.params.slice(0, -1) : signature.params;
+        const required = fixed.filter((param) => param.defaultValue === undefined).length;
+        if (expression.args.length < required || (!hasRest && expression.args.length > fixed.length)) {
           throw new UnsupportedError(
-            `function '${expression.callee}' expects ${String(required)}-${String(signature.params.length)} arguments, got ${String(expression.args.length)}`,
+            `function '${expression.callee}' expects ${String(required)}-${hasRest ? "*" : String(fixed.length)} arguments, got ${String(expression.args.length)}`,
             expression.span,
           );
         }

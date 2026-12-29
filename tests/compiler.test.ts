@@ -2674,3 +2674,25 @@ describe("P105 named lambda compiler slices", () => {
     expect(source).toContain("f(4)");
   });
 });
+
+describe("P106 variadic functions compiler slices", () => {
+  it("compiles variadic script functions, methods, lambdas and callable references", () => {
+    const source = compileGd(
+      'func my_func(a, b = 0, ...args):\n\tprint(a, b, args.size())\nmy_func(1)\nmy_func(1, 2, 3, 4)\nfunc count(...values: Array) -> int:\n\treturn values.size()\nprint(count(1, 2, 3), count())\nvar ref := count\nprint(ref.call(5, 6))\nvar lam := func(prefix: String, ...items: Array) -> String:\n\treturn prefix + str(items.size())\nprint(lam.call("x", 1, 2))\nclass Calc:\n\tstatic func total(base: int, ...xs: Array) -> int:\n\t\treturn base + xs.size()\n\tfunc add(...xs: Array) -> int:\n\t\treturn total(xs.size(), 10)\nprint(Calc.total(10, 1, 2, 3), Calc.new().add(4, 5))\n',
+    );
+    expect(source).toContain("...$args: Variant[]");
+    expect(source).toContain('let args: GdArray = new GdArray($args, "Variant");');
+    expect(source).toContain("my_func(host, variantInt(1), variantInt(2), variantInt(3), variantInt(4))");
+    expect(source).toContain("...$items: Variant[]");
+    expect(source).toContain("...args: Variant[]");
+  });
+
+  it.each([
+    ["typed rest array", 'func f(...values: Array[int]) -> void:\n\tpass\n'],
+    ["rest parameter not last", 'func f(...a, b) -> void:\n\tpass\n'],
+    ["rest parameter default", 'func f(...a = []) -> void:\n\tpass\n'],
+    ["signal rest parameter", 'signal changed(...args)\n'],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});

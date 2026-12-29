@@ -59,6 +59,7 @@ const MULTI_CHAR_OPERATORS = [
   ">>",
   "&&",
   "||",
+  "...",
   "..",
 ] as const;
 
