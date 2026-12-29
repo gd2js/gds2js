@@ -2997,6 +2997,19 @@ describe("P124 remaining Dictionary methods compiler slices", () => {
   });
 });
 
+describe("P126 class Variant boxing and printing compiler slices", () => {
+  it("compiles user class Variant boxing, is/as checks, typeof and printing", () => {
+    const source = compileGd(
+      'class Base:\n\tvar x: int\n\tfunc _init(v: int) -> void:\n\t\tx = v\nclass Child extends Base:\n\tvar y: int = 2\nvar c := Child.new(3)\nvar v: Variant = c\nvar b: Base = v as Base\nprint(v is Child, v is Base, v is int, typeof(v), typeof(c), b.x, b is Child)\nvar bad: Child = v as Child\nprint(bad == null)\nprint(str(v) == str(c), str(v).begins_with("<RefCounted#"), v == c, v == v)\nvar arr: Array = [c]\nvar d: Dictionary = {"c": c}\nprint(typeof(arr[0]), arr[0] is Base, arr[0] == v, typeof(d["c"]), d["c"] is Base, d["c"] == v)\n',
+    );
+    expect(source).toContain('$variantType: "object"');
+    expect(source).toContain("$typeCode: 24");
+    expect(source).toContain("$formatGodotObject");
+    expect(source).toContain("instanceof Base");
+    expect(source).toContain("instanceof Child");
+  });
+});
+
 describe("P125 Variant callables and dictionary boundary compiler slices", () => {
   it("compiles Variant Callable boxing, casts and dynamic calls", () => {
     const source = compileGd(

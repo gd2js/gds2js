@@ -53,7 +53,7 @@ export function memberCallDict(
           return false;
         }
         if (untypedValue) {
-          return ["int", "float", "string", "stringName", "nodePath", "bool", "null", "variant", "math", "packed", "array", "dict"].includes(argument.type);
+          return ["int", "float", "string", "stringName", "nodePath", "bool", "null", "variant", "math", "packed", "array", "dict", "class", "callable", "signal"].includes(argument.type);
         }
         if (valueType === "array" || valueType === "dict") return argument.type === valueType;
         return sameType(argument, valueType, valueContainer);
@@ -214,6 +214,9 @@ export function memberCallDict(
                 "packed",
                 "array",
                 "dict",
+                "class",
+                "callable",
+                "signal",
               ].includes(value.type)
             ) {
               throw new UnsupportedError(

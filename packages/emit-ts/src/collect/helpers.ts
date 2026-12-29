@@ -68,6 +68,9 @@ function dictConversionDeps(sets: ImportSets): DictConversionDeps {
       sets.dictMathKeyEncodeKinds.add(kind);
       sets.containerTypes.add(mathClass(kind));
     },
+    godotObjectFormat: () => {
+      sets.godotObjectFormatHelper = true;
+    },
     variantAsInt: () => {
       sets.variantAsIntHelper = true;
       sets.containerTypes.add("Variant");
@@ -88,6 +91,10 @@ function dictConversionDeps(sets: ImportSets): DictConversionDeps {
 }
 
 export function addBoxHelper(sourceType: IrType, sets: ImportSets): void {
+  if (sourceType === "class") {
+    sets.godotObjectFormatHelper = true;
+    return;
+  }
   const helpers: Record<string, string> = {
     int: "variantInt",
     float: "variantFloat",
@@ -147,6 +154,7 @@ export function addValueArgumentHelpers(argument: IrExpression, sets: ImportSets
     sets.objectKeyDictPrintSpecs.add(`${keyKind}|${className}|${formatKind}`);
     sets.containerTypes.add("GdDict");
     if (keyKind === "signal") sets.signalType = true;
+    if (keyKind === "class") sets.godotObjectFormatHelper = true;
     addDictPrintValueImports(formatKind, sets);
     return;
   }
@@ -169,6 +177,9 @@ export function addValueArgumentHelpers(argument: IrExpression, sets: ImportSets
     case "array":
     case "dict":
       sets.containerValues.add("gdValueToPrint");
+      break;
+    case "class":
+      sets.godotObjectFormatHelper = true;
       break;
     case "string":
     case "void":
@@ -778,6 +789,17 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           const fallback = expression.args[1];
           if (fallback !== undefined && fallback.type !== "variant") {
             addBoxHelper(fallback.type, sets);
+          }
+        }
+        if (untypedValue) {
+          const valueArgument =
+            expression.method === "get" || expression.method === "get_or_add"
+              ? expression.args[1]
+              : expression.method === "find_key"
+                ? expression.args[0]
+                : undefined;
+          if (valueArgument?.type === "class") {
+            sets.godotObjectFormatHelper = true;
           }
         }
         if (expression.method === "hash") {

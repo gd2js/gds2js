@@ -38,6 +38,7 @@ export function emitTypeScript(program: IrProgram): string {
     variantAsDictionaryHelper: false,
     variantTypeCodeHelper: false,
     typedScriptHelper: false,
+    godotObjectFormatHelper: false,
     variantAsStringNameHelper: false,
     variantAsNodePathHelper: false,
     variantEqualsValueHelper: false,
@@ -966,19 +967,27 @@ export function emitTypeScript(program: IrProgram): string {
   ];
   const needsCallableKeyFormatter = objectKeyDictPrintSpecs.some((spec) => spec.keyKind === "callable");
   const needsSignalKeyFormatter = objectKeyDictPrintSpecs.some((spec) => spec.keyKind === "signal");
+  const godotObjectFormatHelpers =
+    sets.godotObjectFormatHelper || classKeyNames.length > 0
+      ? [
+          "const $godotObjectIds = new Map<object, number>();",
+          "let $godotObjectNext = 1;",
+          "function $formatGodotObject(value: object): string {",
+          "  let id = $godotObjectIds.get(value);",
+          "  if (id === undefined) {",
+          "    id = $godotObjectNext;",
+          "    $godotObjectNext += 1;",
+          "    $godotObjectIds.set(value, id);",
+          "  }",
+          "  return \"<RefCounted#-\" + String(id) + \">\";",
+          "}",
+          "",
+        ]
+      : [];
   const objectKeyFormatHelpers = [
-    ...(classKeyNames.length > 0
-      ? ["const $dictObjectKeyIds = new Map<object, number>();", "let $dictObjectKeyNext = 1;", ""]
-      : []),
     ...classKeyNames.flatMap((className) => [
       `function $formatDictKey_class_${className}(key: ${className}): string {`,
-      "  let id = $dictObjectKeyIds.get(key);",
-      "  if (id === undefined) {",
-      "    id = $dictObjectKeyNext;",
-      "    $dictObjectKeyNext += 1;",
-      "    $dictObjectKeyIds.set(key, id);",
-      "  }",
-      `  return "<${className}#" + String(id) + ">";`,
+      "  return $formatGodotObject(key);",
       "}",
       "",
     ]),
@@ -1167,6 +1176,7 @@ export function emitTypeScript(program: IrProgram): string {
     ...dictMathKeyDecodeHelpers,
     ...quotedVariantPrintHelper,
     ...mathKeyDictPrintHelpers,
+    ...godotObjectFormatHelpers,
     ...objectKeyFormatHelpers,
     ...objectKeyDictPrintHelpers,
     ...variantFormatHelpers,

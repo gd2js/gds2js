@@ -46,6 +46,8 @@ export function emitBox(expression: IrExpression): string {
       return `({ kind: "json", printValue: "<anonymous lambda>(lambda)", jsonValue: "null", rawValue: null, $variantType: "callable", $typeCode: 25, $callable: ${value} } as never)`;
     case "signal":
       return `({ kind: "json", printValue: "[signal]", jsonValue: "null", rawValue: null, $variantType: "signal", $typeCode: 26, $signal: ${value} } as never)`;
+    case "class":
+      return `({ kind: "json", printValue: $formatGodotObject(${value}), jsonValue: "null", rawValue: null, $variantType: "object", $typeCode: 24, $object: ${value} } as never)`;
     default:
       throw new UnsupportedError(`cannot box '${expression.sourceType}' into Variant`, expression.span);
   }
@@ -97,14 +99,15 @@ export function emitValueArgument(expression: IrExpression): string {
       return `${value}.toPrintString()`;
     case "math":
       return `${value}.toPrintString()`;
+    case "class":
+      return `$formatGodotObject(${value})`;
     case "file":
     case "dir":
-    case "class":
     case "enum":
     case "callable":
     case "signal":
     case "void":
-      throw new UnsupportedError("cannot print a void, file, dir, class, enum, callable or signal value", expression.span);
+      throw new UnsupportedError("cannot print a void, file, dir, enum, callable or signal value", expression.span);
   }
 }
 

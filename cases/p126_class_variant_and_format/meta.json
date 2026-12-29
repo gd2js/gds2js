@@ -1,0 +1,13 @@
+{
+  "id": "p126_class_variant_and_format",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "Variant boxing and unboxing for user class instances",
+    "Variant is/as class checks including inheritance and failed casts",
+    "typeof, equality and truthiness for class Variant values",
+    "class instance printing in strings, untyped arrays and dictionaries"
+  ]
+}

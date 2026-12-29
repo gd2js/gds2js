@@ -224,6 +224,7 @@ export interface DictConversionDeps {
   containerValue(name: string): void;
   containerType(name: string): void;
   encodeDictMathKey?(kind: string): void;
+  godotObjectFormat?(): void;
   variantAsInt?(): void;
   variantAsFloat?(): void;
   variantAsString?(): void;
@@ -489,6 +490,16 @@ export function convertDictValueArgument(
     if (sourceType === "dict") {
       return `({ kind: "dict" as const, value: ${raw} })`;
     }
+    if (sourceType === "callable") {
+      return `({ kind: "json", printValue: "<anonymous lambda>(lambda)", jsonValue: "null", rawValue: null, $variantType: "callable", $typeCode: 25, $callable: ${raw} } as never)`;
+    }
+    if (sourceType === "signal") {
+      return `({ kind: "json", printValue: "[signal]", jsonValue: "null", rawValue: null, $variantType: "signal", $typeCode: 26, $signal: ${raw} } as never)`;
+    }
+    if (sourceType === "class") {
+      deps?.godotObjectFormat?.();
+      return `({ kind: "json", printValue: $formatGodotObject((${raw}) as never as object), jsonValue: "null", rawValue: null, $variantType: "object", $typeCode: 24, $object: ${raw} } as never)`;
+    }
     return undefined;
   }
   if (targetType === "math") {
@@ -601,6 +612,16 @@ export function convertDictValueStorage(
     if (boxed !== undefined) return boxed;
     if (sourceType === "math" || sourceType === "packed" || sourceType === "array" || sourceType === "dict") {
       return `((${raw}) as never)`;
+    }
+    if (sourceType === "callable") {
+      return `({ kind: "json", printValue: "<anonymous lambda>(lambda)", jsonValue: "null", rawValue: null, $variantType: "callable", $typeCode: 25, $callable: ${raw} } as never)`;
+    }
+    if (sourceType === "signal") {
+      return `({ kind: "json", printValue: "[signal]", jsonValue: "null", rawValue: null, $variantType: "signal", $typeCode: 26, $signal: ${raw} } as never)`;
+    }
+    if (sourceType === "class") {
+      deps?.godotObjectFormat?.();
+      return `({ kind: "json", printValue: $formatGodotObject((${raw}) as never as object), jsonValue: "null", rawValue: null, $variantType: "object", $typeCode: 24, $object: ${raw} } as never)`;
     }
     return undefined;
   }

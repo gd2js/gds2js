@@ -297,6 +297,12 @@ export function emitExpression(expression: IrExpression): string {
           if (className === undefined) {
             throw new UnsupportedError("type operator is missing its class", expression.span);
           }
+          if (expression.left.type === "variant") {
+            if (expression.op === "is") {
+              return `(() => { const $v = (${value}) as never as { $variantType?: string; $object?: object }; return $v.$variantType === "object" && $v.$object !== undefined && $v.$object instanceof ${className}; })()`;
+            }
+            return `(() => { const $v = (${value}) as never as { $variantType?: string; $object?: object }; const $o = $v.$variantType === "object" ? $v.$object : undefined; return $o instanceof ${className} ? ($o as never as ${className}) : (null as never as ${className}); })()`;
+          }
           return expression.op === "is" ? `(${value} instanceof ${className})` : `(${value} as ${className})`;
         }
         if (expression.op === "is" && expression.left.type === "variant") {
