@@ -733,8 +733,10 @@ export abstract class TypeLowering extends LowerCore {
         if (!sameType(index, keyType, object.container.keyContainer ?? NO_CONTAINER)) {
           throw new UnsupportedError("dictionary key type mismatch", span);
         }
-      } else if (index.type !== keyType) {
-        throw new UnsupportedError("dictionary key type mismatch", span);
+      } else if (keyType !== "float" || (index.type !== "int" && index.type !== "enum")) {
+        if (index.type !== keyType) {
+          throw new UnsupportedError("dictionary key type mismatch", span);
+        }
       }
       const valueType = object.container.valueType ?? "null";
       return { type: valueType, container: object.container.valueContainer ?? NO_CONTAINER };

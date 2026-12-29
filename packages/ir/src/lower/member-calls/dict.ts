@@ -54,6 +54,13 @@ export function memberCallDict(
             "signal",
           ].includes(argument.type);
         }
+        if (
+          (keyType === "float" && (argument.type === "int" || argument.type === "enum")) ||
+          ((keyType === "int" || keyType === "enum") && argument.type === "float") ||
+          (keyType === "bool" && (argument.type === "int" || argument.type === "float"))
+        ) {
+          return true;
+        }
         return sameType(argument, keyType, keyContainer);
       };
       const matchesValue = (argument: IrExpression | undefined): boolean => {
@@ -72,7 +79,9 @@ export function memberCallDict(
         (untypedKey ||
           (argument.container.elementType === keyType &&
             (argument.container.elementContainer === undefined ||
-              sameContainerDetails(argument.container.elementContainer, object.container.keyContainer))));
+              sameContainerDetails(argument.container.elementContainer, object.container.keyContainer))) ||
+          (keyType === "float" &&
+            (argument.container.elementType === "int" || argument.container.elementType === "enum")));
       const sameDictionary = (argument: IrExpression | undefined): boolean =>
         argument !== undefined &&
         argument.type === "dict" &&

@@ -1,0 +1,12 @@
+{
+  "id": "p150_dict_numeric_keys",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "numeric key coercion for Dictionary[int, ...] and Dictionary[bool, ...] methods",
+    "int index keys on Dictionary[float, ...] including literal and emit paths",
+    "has_all with int/float key arrays and typed Array[int] keys for float dictionaries"
+  ]
+}

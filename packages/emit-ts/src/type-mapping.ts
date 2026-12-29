@@ -444,6 +444,16 @@ export function convertDictKeyArgument(
     if (boxedKey === undefined) return undefined;
     return `$untypedDictKey((${boxedKey}) as never)`;
   }
+  if (targetType === "float" && (sourceType === "int" || sourceType === "enum")) {
+    return raw;
+  }
+  if ((targetType === "int" || targetType === "enum") && sourceType === "float") {
+    deps?.runtime("gdIntFromFloat");
+    return `gdIntFromFloat((${raw}) as never as number)`;
+  }
+  if (targetType === "bool" && (sourceType === "int" || sourceType === "float")) {
+    return `Boolean((${raw}) as never)`;
+  }
   if (targetType === "packed") {
     if (sourceType === "packed" && sourceContainer?.packedKind === targetContainer?.packedKind) {
       return `$packedDictKey((${raw}) as never, ${JSON.stringify(targetContainer?.packedKind ?? "")})`;

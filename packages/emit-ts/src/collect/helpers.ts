@@ -975,6 +975,13 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
         ) {
           sets.untypedDictKeyHelpers = true;
         }
+        if (
+          (dictKeyType === "int" || dictKeyType === "enum") &&
+          expression.args[0]?.type === "float" &&
+          ["has", "erase", "get", "get_or_add", "set"].includes(expression.method)
+        ) {
+          sets.runtimeValues.add("gdIntFromFloat");
+        }
         if (dictKeyType === "packed" && expression.method === "has_all") {
           const kind = dictKeyContainer?.packedKind;
           if (kind !== undefined && dictKeyContainer !== undefined) {

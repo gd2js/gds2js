@@ -20,6 +20,12 @@ export function emitDictionaryKey(expression: IrExpression, keyType: IrType | un
   if (keyType === "math") {
     return `$encodeDictKey_${keyContainer?.mathKind ?? ""}(${raw})`;
   }
+  if ((keyType === "int" || keyType === "enum") && expression.type === "float") {
+    return `gdIntFromFloat(${raw})`;
+  }
+  if (keyType === "bool" && (expression.type === "int" || expression.type === "float")) {
+    return `(Boolean(${raw}) as never)`;
+  }
   if (keyType === "class" || keyType === "callable" || keyType === "signal" || keyType === "bool") {
     return `(${raw} as never)`;
   }

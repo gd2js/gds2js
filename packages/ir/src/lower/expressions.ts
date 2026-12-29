@@ -1189,6 +1189,8 @@ export abstract class ExpressionLowering extends MemberCallsLowering {
           expression.args.length === 1 &&
           (object.container.keyType === "math" ||
             object.container.keyType === "packed" ||
+            object.container.keyType === "float" ||
+            object.container.keyType === "int" ||
             object.container.keyType === "class" ||
             object.container.keyType === "callable" ||
             object.container.keyType === "signal")
@@ -1203,7 +1205,9 @@ export abstract class ExpressionLowering extends MemberCallsLowering {
                 elementType: keyType,
                 keyType: undefined,
                 valueType: undefined,
-                elementContainer: keyContainer,
+                ...(object.container.keyContainer === undefined
+                  ? {}
+                  : { elementContainer: keyContainer }),
               },
             };
             loweredArgs = [this.lowerExpressionFor(keyArg, expected)];

@@ -3286,6 +3286,16 @@ describe("P125 Variant callables and dictionary boundary compiler slices", () =>
   });
 });
 
+describe("P150 Dictionary numeric key coercion compiler slices", () => {
+  it("coerces numeric keys in typed Dictionary methods, indexing and has_all", () => {
+    const source = compileGd(
+      'var f: Dictionary[float, String] = {1: "a"}\nf[2] = "b"\nf.set(3, "c")\nprint(f.has(2), f.get(3), f.get(9, "x"), f.get_or_add(4, "d"), f.has_all([1, 4]), f.keys())\nvar arr: Array[int] = [1, 3]\nprint(f.has_all(arr))\nvar i: Dictionary[int, String] = {1: "a"}\ni[2] = "b"\ni.set(3.9, "c")\nprint(i.has(1.0), i.get(2.9, "x"), i.erase(1.0), i.has_all([2.0, 3.0]))\nvar bl: Dictionary[bool, int] = {true: 1, false: 2}\nbl.set(1, 10)\nprint(bl.has(1), bl.has(0), bl.get(0), bl.erase(1))\n',
+    );
+    expect(source).toContain("gdIntFromFloat(");
+    expect(source).toContain("Boolean(");
+  });
+});
+
 describe("P149 Array numeric element coercion compiler slices", () => {
   it("coerces numeric elements in typed Array mutators and search methods", () => {
     const source = compileGd(

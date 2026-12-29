@@ -1,0 +1,7 @@
+{ 1.0: "a", 2.0: "b", 3.0: "c", 4.0: "d" }|true|c|x|d|true|false|4
+true
+{ 1.0: "a", 3.0: "c", 4.0: "d" }|[1.0, 3.0, 4.0]|3.0
+{ 1: "a", 2: "b", 3: "c" }|true|b|c|true|3
+true|2
+{ true: 10, false: 2 }|true|true|true|2|2
+true|1|{ false: 2 }
