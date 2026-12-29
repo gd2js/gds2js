@@ -152,6 +152,8 @@ function elementKind(type: IrType | undefined): string {
     case "float":
       return "float";
     case "string":
+    case "stringName":
+    case "nodePath":
       return "String";
     case "bool":
       return "bool";
@@ -3301,6 +3303,7 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
           sets.containerTypes.add("Variant");
           sets.containerValues.add("variantInt");
           sets.containerValues.add("variantString");
+          sets.containerValues.add("variantNull");
         }
         if (untypedValue && expression.method === "get") {
           sets.variantDictHelpers = true;
@@ -3782,6 +3785,7 @@ function collectStatementHelpers(statements: readonly IrStatement[], sets: Impor
             sets.containerTypes.add("Variant");
             sets.containerValues.add("variantInt");
             sets.containerValues.add("variantString");
+            sets.containerValues.add("variantNull");
           }
         } else if (statement.iterable.type === "variant") {
           sets.variantIterHelpers = true;

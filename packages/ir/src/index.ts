@@ -923,7 +923,16 @@ function packedAcceptsElement(kind: IrPackedKind, type: IrType | undefined): boo
 }
 
 function isPrimitive(type: IrType): boolean {
-  return type === "int" || type === "float" || type === "string" || type === "bool" || type === "null" || type === "variant";
+  return (
+    type === "int" ||
+    type === "float" ||
+    type === "string" ||
+    type === "stringName" ||
+    type === "nodePath" ||
+    type === "bool" ||
+    type === "null" ||
+    type === "variant"
+  );
 }
 
 function sameType(left: IrExpression, rightType: IrType, rightContainer: ContainerTypeInfo): boolean {
@@ -1146,8 +1155,14 @@ class LowerContext {
         }
         const resolvedKey = this.resolveType(key, annotation.span);
         const resolvedValue = this.resolveType(value, annotation.span);
-        if (resolvedKey.type !== "int" && resolvedKey.type !== "string") {
-          throw new UnsupportedError("dictionary keys must be int or string", annotation.span);
+        if (
+          resolvedKey.type !== "int" &&
+          resolvedKey.type !== "string" &&
+          resolvedKey.type !== "stringName" &&
+          resolvedKey.type !== "nodePath" &&
+          resolvedKey.type !== "variant"
+        ) {
+          throw new UnsupportedError("dictionary keys must be int, string-like or Variant", annotation.span);
         }
         if (!isPrimitive(resolvedValue.type) || resolvedValue.type === "void") {
           throw new UnsupportedError("unsupported dictionary value type", annotation.span);
@@ -4509,18 +4524,28 @@ class LowerContext {
       if (expression.entries.length === 0) {
         return { kind: "dictLiteral", entries: [], type: "dict", container: expected.container, span: expression.span };
       }
-      if (expected.container.keyType === "variant" && expected.container.valueType === "variant") {
+      const keyType = expected.container.keyType;
+      const valueType = expected.container.valueType;
+      if (keyType === "variant" || valueType === "variant") {
         const entries = expression.entries.map((entry) => {
-          const key = this.lowerExpression(entry.key);
-          if (!["int", "string", "stringName", "nodePath"].includes(key.type)) {
-            throw new UnsupportedError("untyped Dictionary keys must be int or String", entry.key.span);
+          let key = this.lowerExpression(entry.key);
+          if (keyType === "variant") {
+            if (!["int", "string", "stringName", "nodePath"].includes(key.type)) {
+              throw new UnsupportedError("untyped Dictionary keys must be int or String", entry.key.span);
+            }
+          } else if (keyType !== undefined) {
+            key = this.coerce(key, { type: keyType, container: NO_CONTAINER }, entry.key.span);
           }
-          const value = this.lowerExpression(entry.value);
-          if (!["int", "float", "string", "bool", "null", "variant", "array", "dict", "math", "packed"].includes(value.type)) {
-            throw new UnsupportedError(
-              `untyped Dictionary values of type '${value.type}' cannot be boxed into Variant`,
-              entry.value.span,
-            );
+          let value = this.lowerExpression(entry.value);
+          if (valueType === "variant") {
+            if (!["int", "float", "string", "bool", "null", "variant", "array", "dict", "math", "packed"].includes(value.type)) {
+              throw new UnsupportedError(
+                `untyped Dictionary values of type '${value.type}' cannot be boxed into Variant`,
+                entry.value.span,
+              );
+            }
+          } else if (valueType !== undefined) {
+            value = this.coerce(value, { type: valueType, container: NO_CONTAINER }, entry.value.span);
           }
           return { key, value };
         });

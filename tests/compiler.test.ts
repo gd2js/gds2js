@@ -2757,3 +2757,20 @@ describe("P111 mixed untyped container literals compiler slices", () => {
     expect(source).toContain("gdValueToPrint(a)");
   });
 });
+
+describe("P112 typed string-like and Variant-key containers compiler slices", () => {
+  it("compiles typed dictionaries with Variant keys and mixed Variant values", () => {
+    const source = compileGd(
+      'var d: Dictionary[Variant, bool] = {1: true, "x": false}\nprint(d[1], d["x"], d.has(1), d.keys())\nvar n: Dictionary[String, Variant] = {"a": 1, "b": "x"}\nprint(n["a"], n.get("b"), n.get("z"))\n',
+    );
+    expect(source).toContain('new GdDict([[1, true], ["x", false]], "bool")');
+    expect(source).toContain('new GdDict([["a", variantInt(1)], ["b", variantString("x")]], "Variant")');
+    expect(source).toContain("$boxDictKey");
+  });
+
+  it("compiles Array[StringName] and Dictionary[String, StringName]", () => {
+    const source = compileGd('var a: Array[StringName] = [&"x", &"y"]\nvar d: Dictionary[String, StringName] = {"a": &"alpha"}\nprint(a, d)\n');
+    expect(source).toContain('new GdArray(["x", "y"], "String")');
+    expect(source).toContain('new GdDict([["a", "alpha"]], "String")');
+  });
+});
