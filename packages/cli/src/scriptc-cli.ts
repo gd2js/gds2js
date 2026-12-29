@@ -1,4 +1,4 @@
-import { spawnSync } from "node:child_process";
+import { execFile } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { compileGd } from "./index.ts";
@@ -40,7 +40,25 @@ function hostRunner(options: CliOptions): string {
   ].join("\n");
 }
 
-function runCommand(command: CliCommand, inputPath: string, options: CliOptions): void {
+function runNode(args: readonly string[], cwd: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    execFile("node", args, { cwd, encoding: "utf8", maxBuffer: 16 * 1024 * 1024 }, (error, stdout, stderr) => {
+      if (stdout !== "") {
+        process.stdout.write(stdout);
+      }
+      if (stderr !== "") {
+        process.stderr.write(stderr);
+      }
+      if (error !== null) {
+        reject(error);
+        return;
+      }
+      resolve();
+    });
+  });
+}
+
+async function runCommand(command: CliCommand, inputPath: string, options: CliOptions): Promise<void> {
   if (command === "check") {
     const { source, dependencySources } = collectSources(inputPath, options.deps);
     compileGd(source, dependencySources);
@@ -60,38 +78,23 @@ function runCommand(command: CliCommand, inputPath: string, options: CliOptions)
     const target = writeTarget(inputPath, options, path.join(work, "case.ts"));
     const runner = path.join(work, "runner.ts");
     writeFileSync(runner, hostRunner(options), "utf8");
-    const result = spawnSync("node", ["--experimental-strip-types", runner], {
-      cwd: path.dirname(target),
-      encoding: "utf8",
-    });
-    if (result.stdout !== null && result.stdout !== undefined && result.stdout !== "") {
-      process.stdout.write(result.stdout);
-    }
-    if (result.stderr !== null && result.stderr !== undefined && result.stderr !== "") {
-      process.stderr.write(result.stderr);
-    }
-    if (result.error !== undefined) {
-      throw result.error;
-    }
-    if (result.status !== 0) {
-      throw new Error(`node exited with code ${String(result.status)}`);
-    }
+    await runNode(["--experimental-strip-types", runner], path.dirname(target));
     return;
   }
 
   throw new Error("export is only supported by the node-packaged CLI executable");
 }
 
-function runCli(argv: readonly string[] = process.argv): void {
+async function runCli(argv: readonly string[] = process.argv): Promise<void> {
   const [command, inputPath, ...rest] = argv.slice(2);
   if (command === undefined || inputPath === undefined || !["check", "build", "run", "export"].includes(command)) {
     throw new Error(usage());
   }
-  runCommand(command as CliCommand, path.resolve(inputPath), parseOptions(rest));
+  await runCommand(command as CliCommand, path.resolve(inputPath), parseOptions(rest));
 }
 
 try {
-  runCli();
+  await runCli();
 } catch (error) {
   console.error(error instanceof Error ? error.message : String(error));
   process.exitCode = 1;

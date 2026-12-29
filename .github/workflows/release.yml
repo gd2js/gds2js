@@ -145,6 +145,19 @@ jobs:
       - name: Install stdlib dependencies
         shell: bash
         run: pnpm --dir "$GITHUB_WORKSPACE/gds2js-stdlib" install --frozen-lockfile --prod=false
+      - name: Install scriptc Linux linker prerequisites
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          if ! command -v clang >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y clang
+          fi
+      - name: Install scriptc Windows linker prerequisites
+        if: runner.os == 'Windows'
+        uses: mlugg/setup-zig@v2
+        with:
+          version: latest
       - name: Download CLI package tarballs
         uses: actions/download-artifact@v4
         with:

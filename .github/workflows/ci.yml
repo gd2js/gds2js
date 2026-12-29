@@ -72,6 +72,13 @@ jobs:
       - name: Install stdlib dependencies
         run: pnpm --dir "$GITHUB_WORKSPACE/gds2js-stdlib" install --frozen-lockfile --prod=false
       - run: pnpm pack:check
+      - name: Install scriptc Linux linker prerequisites
+        shell: bash
+        run: |
+          if ! command -v clang >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y clang
+          fi
       - name: Read CLI version
         id: version
         run: echo "cli_version=$(node -p \"require('./packages/cli/package.json').version\")" >> "$GITHUB_OUTPUT"
