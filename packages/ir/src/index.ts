@@ -5813,9 +5813,11 @@ class LowerContext {
             };
           }
           conditions.push(hasCall);
-          const nested = this.lowerMatchPattern(entry.value, valueExpression);
-          conditions.push(...nested.conditions);
-          bindings.push(...nested.bindings);
+          if (entry.value !== undefined) {
+            const nested = this.lowerMatchPattern(entry.value, valueExpression);
+            conditions.push(...nested.conditions);
+            bindings.push(...nested.bindings);
+          }
         }
         return { conditions, bindings };
       }

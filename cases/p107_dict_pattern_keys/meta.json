@@ -1,0 +1,11 @@
+{
+  "id": "p107_dict_pattern_keys",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "dictionary match patterns with key existence checks",
+    "open-ended dictionary match patterns"
+  ]
+}

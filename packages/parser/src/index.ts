@@ -198,7 +198,7 @@ export interface CstArrayPattern {
 
 export interface CstDictPatternEntry {
   readonly key: CstExpression;
-  readonly value: CstPattern;
+  readonly value: CstPattern | undefined;
   readonly span: SourceSpan;
 }
 
@@ -1278,9 +1278,12 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
             break;
           }
           const key = parseExpression();
-          expectOperator(":");
-          const value = parsePattern();
-          entries.push({ key, value, span: { start: key.span.start, end: value.span.end } });
+          let value: CstPattern | undefined;
+          if (isOperator(":")) {
+            advance();
+            value = parsePattern();
+          }
+          entries.push({ key, value, span: { start: key.span.start, end: value?.span.end ?? key.span.end } });
           if (isOperator(",")) {
             advance();
             if (isOperator("}")) {

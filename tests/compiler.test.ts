@@ -2696,3 +2696,13 @@ describe("P106 variadic functions compiler slices", () => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
   });
 });
+
+describe("P107 dictionary key-only match patterns compiler slices", () => {
+  it("compiles dictionary match patterns that only check key existence", () => {
+    const source = compileGd(
+      'func check(d: Dictionary) -> String:\n\tmatch d:\n\t\t{"name", "age"}:\n\t\t\treturn "both"\n\t\t{"name"}:\n\t\t\treturn "name"\n\t\t_:\n\t\t\treturn "other"\nvar v: Variant = {"name": "D", "age": "4"}\nmatch v:\n\t{"name", ..}:\n\t\tprint(check({"name": "D", "age": "3"}))\n',
+    );
+    expect(source).toContain('.has("name")');
+    expect(source).toContain('.has("age")');
+  });
+});
