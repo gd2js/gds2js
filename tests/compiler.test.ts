@@ -1400,7 +1400,7 @@ describe("P44 packed byte variant slices", () => {
 
 describe("CLI export invariants", () => {
   it("keeps native stdout and stderr byte-compatible with golden CRLF", () => {
-    const source = readFileSync(new URL("../packages/cli/src/main.ts", import.meta.url), "utf8");
+    const source = readFileSync(new URL("../packages/cli/src/cli/commands.ts", import.meta.url), "utf8");
     expect(source).toContain('console.log(line + "\\\\r")');
     expect(source).toContain('console.error(line + "\\\\r")');
   });

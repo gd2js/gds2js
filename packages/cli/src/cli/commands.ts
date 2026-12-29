@@ -1,0 +1,137 @@
+import { spawnSync } from "node:child_process";
+import { mkdirSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+import { build as esbuildBuild } from "esbuild";
+import { compileGd } from "../index.ts";
+import type { Host } from "@gd2js/runtime";
+import { locateScriptc, makeHost, readConfig } from "./hosts.ts";
+import { type CliCommand, type CliOptions, parseOptions, usage } from "./options.ts";
+import { assertNoDynamicTypes, typeCheckGeneratedFromSource, writeGenerated } from "./typecheck.ts";
+import { collectSources, dependencySearchPaths, projectRoot, workRoot } from "./workspace.ts";
+export async function runCommand(command: CliCommand, inputPath: string, options: CliOptions): Promise<void> {
+  if (command === "check") {
+    const { source, dependencySources } = collectSources(inputPath, options.deps);
+    const generated = compileGd(source, dependencySources);
+    const diagnostics = [...assertNoDynamicTypes(generated), ...typeCheckGeneratedFromSource(generated, workRoot)];
+    if (diagnostics.length > 0) throw new Error(diagnostics.join("\n"));
+    console.log(`check ok: ${inputPath}`);
+    return;
+  }
+
+  if (command === "build") {
+    const target = options.out ?? path.join(workRoot, "case.ts");
+    const { source, dependencySources } = collectSources(inputPath, options.deps);
+    const generated = compileGd(source, dependencySources);
+    const diagnostics = [...assertNoDynamicTypes(generated), ...typeCheckGeneratedFromSource(generated, path.dirname(target))];
+    if (diagnostics.length > 0) throw new Error(diagnostics.join("\n"));
+    mkdirSync(path.dirname(target), { recursive: true });
+    writeFileSync(target, generated, "utf8");
+    console.log(`build ok: ${target}`);
+    return;
+  }
+
+  if (command === "run") {
+    const generated = writeGenerated(inputPath, options);
+    const module = (await import(pathToFileURL(generated).href)) as { main?: (host: Host) => void };
+    if (typeof module.main !== "function") {
+      throw new Error("generated module does not export main(host)");
+    }
+    module.main(makeHost(options.host, readConfig(options.hostJson)));
+    return;
+  }
+
+  const outDir = path.resolve(options.out ?? path.join(projectRoot, "dist", "export"));
+  mkdirSync(outDir, { recursive: true });
+  const generated = writeGenerated(inputPath, options, outDir);
+  const summary: { web: string | undefined; native: string | undefined } = { web: undefined, native: undefined };
+
+  if (options.format === "web" || options.format === "all") {
+    const entry = path.join(outDir, "web-entry.ts");
+    const bundle = path.join(outDir, "bundle.js");
+    writeFileSync(
+      entry,
+      [
+        'import { main } from "./case.ts";',
+        'import { createWebHost } from "@gd2js/host-web";',
+        'const output = document.getElementById("output");',
+        'if (output === null) throw new Error("missing #output element");',
+        "const host = createWebHost({}, {",
+        '  print: (line: string): void => { output.textContent = (output.textContent ?? "") + line + "\\n"; },',
+        '  write: (text: string): void => { output.textContent = (output.textContent ?? "") + text; },',
+        '  eprint: (line: string): void => { console.error(line); },',
+        "});",
+        "main(host);",
+        "",
+      ].join("\n"),
+      "utf8",
+    );
+    writeFileSync(
+      path.join(outDir, "index.html"),
+      [
+        "<!doctype html>",
+        '<html lang="en">',
+        "<head><meta charset=\"utf-8\"><title>gds2js</title></head>",
+        "<body><pre id=\"output\"></pre><script type=\"module\" src=\"./bundle.js\"></script></body>",
+        "</html>",
+        "",
+      ].join("\n"),
+      "utf8",
+    );
+    await esbuildBuild({
+      entryPoints: [entry],
+      bundle: true,
+      format: "esm",
+      platform: "browser",
+      target: "es2022",
+      nodePaths: dependencySearchPaths(),
+      outfile: bundle,
+    });
+    summary.web = bundle;
+  }
+
+  if (options.format === "native" || options.format === "all") {
+    const binary = locateScriptc();
+    if (binary === undefined) {
+      throw new Error("scriptc was not found in SCRIPTC_BIN or PATH");
+    }
+    const entry = path.join(outDir, "native-entry.ts");
+    writeFileSync(
+      entry,
+      [
+        'import { main } from "./case.ts";',
+        'import { createScriptcHost } from "@gd2js/host-scriptc";',
+        "const host = createScriptcHost({}, {",
+        '  print: (line: string): void => { console.log(line + "\\r"); },',
+        '  write: (text: string): void => { process.stdout.write(text); },',
+        '  eprint: (line: string): void => { console.error(line + "\\r"); },',
+        "});",
+        "main(host);",
+        "",
+      ].join("\n"),
+      "utf8",
+    );
+    const coverage = spawnSync(binary, ["coverage", entry, "--fail-on=blockers"], { encoding: "utf8", cwd: projectRoot });
+    writeFileSync(path.join(outDir, "coverage.txt"), `${coverage.stdout ?? ""}${coverage.stderr ?? ""}`, "utf8");
+    if ((coverage.status ?? -1) !== 0) {
+      throw new Error(`scriptc coverage failed with ${String(coverage.status)}`);
+    }
+    const executable = path.join(outDir, "case.exe");
+    const build = spawnSync(binary, ["build", entry, "--out", executable], { encoding: "utf8", cwd: projectRoot });
+    writeFileSync(path.join(outDir, "build.txt"), `${build.stdout ?? ""}${build.stderr ?? ""}`, "utf8");
+    if ((build.status ?? -1) !== 0) {
+      throw new Error(`scriptc build failed with ${String(build.status)}`);
+    }
+    summary.native = executable;
+  }
+
+  console.log(JSON.stringify({ generated, ...summary }, null, 2));
+}
+
+export async function runCli(argv: readonly string[] = process.argv): Promise<void> {
+  const [command, inputPath, ...rest] = argv.slice(2);
+  if (command === undefined || inputPath === undefined || !["check", "build", "run", "export"].includes(command)) {
+    throw new Error(usage());
+  }
+  await runCommand(command as CliCommand, path.resolve(inputPath), parseOptions(rest));
+}
