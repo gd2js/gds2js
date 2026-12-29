@@ -1,0 +1,13 @@
+{
+  "id": "p136_untyped_variant_dict_keys",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "untyped Dictionary literals with math, class, Callable and Signal keys",
+    "variant key normalization and lookup for math, class, callable, signal, bool, null and float keys",
+    "untyped Dictionary key printing, keys(), iteration, equality, duplicate and read-only flags",
+    "inferred homogeneous math-key dictionary literals"
+  ]
+}

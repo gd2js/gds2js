@@ -38,7 +38,21 @@ export function memberCallDict(
           return false;
         }
         if (untypedKey) {
-          return ["int", "string", "stringName", "nodePath"].includes(argument.type);
+          return [
+            "int",
+            "float",
+            "string",
+            "stringName",
+            "nodePath",
+            "bool",
+            "null",
+            "variant",
+            "math",
+            "packed",
+            "class",
+            "callable",
+            "signal",
+          ].includes(argument.type);
         }
         return sameType(argument, keyType, keyContainer);
       };
@@ -192,8 +206,24 @@ export function memberCallDict(
             throw new UnsupportedError("Dictionary.set expects a key and a value", span);
           }
           if (untypedKey) {
-            if (!["int", "string", "stringName", "nodePath"].includes(key.type)) {
-              throw new UnsupportedError("untyped Dictionary keys must be int or String", span);
+            if (
+              ![
+                "int",
+                "float",
+                "string",
+                "stringName",
+                "nodePath",
+                "bool",
+                "null",
+                "variant",
+                "math",
+                "packed",
+                "class",
+                "callable",
+                "signal",
+              ].includes(key.type)
+            ) {
+              throw new UnsupportedError(`untyped Dictionary keys of type '${key.type}' are unsupported`, span);
             }
           }
           if (untypedValue) {

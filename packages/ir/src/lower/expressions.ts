@@ -13,6 +13,21 @@ import type { SourceSpan } from "@gd2js/common";
 import type { CstStatement } from "@gd2js/parser";
 import type { CstExpression, CstPattern } from "@gd2js/parser";
 type Vector3Tuple = readonly [number, number, number];
+const UNTYPED_DICT_KEY_TYPES: readonly string[] = [
+  "int",
+  "float",
+  "string",
+  "stringName",
+  "nodePath",
+  "bool",
+  "null",
+  "variant",
+  "math",
+  "packed",
+  "class",
+  "callable",
+  "signal",
+];
 
 export abstract class ExpressionLowering extends MemberCallsLowering {
   protected vectorLiteralCall(callee: string, components: readonly number[], span: SourceSpan): IrExpression {
@@ -294,8 +309,8 @@ export abstract class ExpressionLowering extends MemberCallsLowering {
         const entries = expression.entries.map((entry) => {
           let key = this.lowerExpression(entry.key);
           if (keyType === "variant") {
-            if (!["int", "string", "stringName", "nodePath"].includes(key.type)) {
-              throw new UnsupportedError("untyped Dictionary keys must be int or String", entry.key.span);
+            if (!UNTYPED_DICT_KEY_TYPES.includes(key.type)) {
+              throw new UnsupportedError(`untyped Dictionary keys of type '${key.type}' are unsupported`, entry.key.span);
             }
           } else if (keyType !== undefined) {
             key = this.coerce(key, { type: keyType, container: NO_CONTAINER }, entry.key.span);
@@ -765,8 +780,8 @@ export abstract class ExpressionLowering extends MemberCallsLowering {
         }
         if (!entries.every((entry) => entry.key.type === first.key.type && entry.value.type === first.value.type)) {
           for (const entry of entries) {
-            if (!["int", "string", "stringName", "nodePath"].includes(entry.key.type)) {
-              throw new UnsupportedError("untyped Dictionary keys must be int or String", entry.key.span);
+            if (!UNTYPED_DICT_KEY_TYPES.includes(entry.key.type)) {
+              throw new UnsupportedError(`untyped Dictionary keys of type '${entry.key.type}' are unsupported`, entry.key.span);
             }
             if (!["int", "float", "string", "stringName", "nodePath", "bool", "null", "variant", "array", "dict", "math", "packed", "class", "callable", "signal"].includes(entry.value.type)) {
               throw new UnsupportedError(
@@ -783,13 +798,21 @@ export abstract class ExpressionLowering extends MemberCallsLowering {
             span: expression.span,
           };
         }
-        if (
-          first.key.type === "packed" ||
-          first.value.type === "packed" ||
-          first.key.type === "math" ||
-          first.value.type === "math"
-        ) {
-          throw new UnsupportedError("dictionary entries cannot hold value types", expression.span);
+        const sameEntryContainers = entries.every(
+          (entry) =>
+            entry.key.container.mathKind === first.key.container.mathKind &&
+            entry.key.container.packedKind === first.key.container.packedKind &&
+            entry.value.container.mathKind === first.value.container.mathKind &&
+            entry.value.container.packedKind === first.value.container.packedKind,
+        );
+        if (first.key.type === "packed" || !sameEntryContainers) {
+          return {
+            kind: "dictLiteral",
+            entries,
+            type: "dict",
+            container: { elementType: undefined, keyType: "variant", valueType: "variant" },
+            span: expression.span,
+          };
         }
         return {
           kind: "dictLiteral",

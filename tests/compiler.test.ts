@@ -2169,12 +2169,12 @@ describe("P74 untyped Dictionary compiler slices", () => {
     );
     expect(source).toContain("new GdDict(");
     expect(source).toContain("$dictGetVariant(");
-    expect(source).toContain("$boxDictKey(");
+    expect(source).toContain("$boxUntypedDictKey(");
     expect(source).toContain("variantInt(1)");
   });
 
   it.each([
-    ["unsupported untyped Dictionary key", "var d: Dictionary = {Vector2(1, 2): 1}\n"],
+    ["unsupported untyped Dictionary key", "var d: Dictionary = {[1]: 1}\n"],
   ])("rejects %s", (_name, source) => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
   });
@@ -2698,8 +2698,8 @@ describe("P107 dictionary key-only match patterns compiler slices", () => {
     const source = compileGd(
       'func check(d: Dictionary) -> String:\n\tmatch d:\n\t\t{"name", "age"}:\n\t\t\treturn "both"\n\t\t{"name"}:\n\t\t\treturn "name"\n\t\t_:\n\t\t\treturn "other"\nvar v: Variant = {"name": "D", "age": "4"}\nmatch v:\n\t{"name", ..}:\n\t\tprint(check({"name": "D", "age": "3"}))\n',
     );
-    expect(source).toContain('.has("name")');
-    expect(source).toContain('.has("age")');
+    expect(source).toContain('$untypedDictKey(variantString("name"))');
+    expect(source).toContain('$untypedDictKey(variantString("age"))');
   });
 });
 
@@ -2749,7 +2749,7 @@ describe("P111 mixed untyped container literals compiler slices", () => {
   it("compiles mixed-type untyped array and dictionary literals", () => {
     const source = compileGd('var a := [1, "x", true]\nvar d := {"key": "value", 2: 3}\nprint(a, a.size(), a[1])\nprint(d, d["key"], d[2])\n');
     expect(source).toContain('new GdArray([variantInt(1), variantString("x"), variantBool(true)], "Variant")');
-    expect(source).toContain('new GdDict([["key", variantString("value")], [2, variantInt(3)]], "Variant")');
+    expect(source).toContain('new GdDict([[$untypedDictKey(variantString("key")), variantString("value")], [$untypedDictKey(variantInt(2)), variantInt(3)]], "Variant")');
     expect(source).toContain("gdValueToPrint(a)");
   });
 });
@@ -2759,9 +2759,9 @@ describe("P112 typed string-like and Variant-key containers compiler slices", ()
     const source = compileGd(
       'var d: Dictionary[Variant, bool] = {1: true, "x": false}\nprint(d[1], d["x"], d.has(1), d.keys())\nvar n: Dictionary[String, Variant] = {"a": 1, "b": "x"}\nprint(n["a"], n.get("b"), n.get("z"))\n',
     );
-    expect(source).toContain('new GdDict([[1, true], ["x", false]], "bool")');
+    expect(source).toContain('new GdDict([[$untypedDictKey(variantInt(1)), true], [$untypedDictKey(variantString("x")), false]], "bool")');
     expect(source).toContain('new GdDict([["a", variantInt(1)], ["b", variantString("x")]], "Variant")');
-    expect(source).toContain("$boxDictKey");
+    expect(source).toContain("$boxUntypedDictKey");
   });
 
   it("compiles Array[StringName] and Dictionary[String, StringName]", () => {
@@ -2988,7 +2988,7 @@ describe("P124 remaining Dictionary methods compiler slices", () => {
     ["is_typed with argument", 'var d: Dictionary[String, int] = {}\nprint(d.is_typed(1))\n'],
     ["hash with argument", 'var d: Dictionary[String, int] = {}\nprint(d.hash(1))\n'],
     ["sort with argument", 'var d: Dictionary[String, int] = {}\nd.sort(1)\n'],
-    ["untyped set invalid key", 'var d: Dictionary = {}\nprint(d.set(Vector2(), 1))\n'],
+    ["untyped set invalid key", 'var d: Dictionary = {}\nprint(d.set([1], 1))\n'],
   ])("rejects %s", (_name, source) => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
   });
@@ -3137,6 +3137,36 @@ describe("P133 Array find and typed introspection compiler slices", () => {
     ["Array.get_typed_script with args", "var a: Array[int] = [1]\nprint(a.get_typed_script(1))\n"],
   ])("rejects %s", (_name, source) => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
+describe("P136 untyped variant-key Dictionary compiler slices", () => {
+  it("compiles untyped Dictionary literals with math, class, callable and signal keys", () => {
+    const source = compileGd(
+      'signal changed(v: int)\nclass K:\n\tvar id: int\nvar k := K.new()\nvar cb := func(x: int) -> int: return x + 1\nvar d: Dictionary = {Vector2(1, 2): 1, k: 2, cb: 3, changed: 4}\nprint(d[Vector2(1, 2)], d.has(k), d.get(cb, 0), d.has(changed), d.keys(), d.size())\nfor key in d:\n\tprint(typeof(key))\n',
+    );
+    expect(source).toContain("$untypedDictKey(");
+    expect(source).toContain("$boxUntypedDictKey(");
+    expect(source).toContain("$untypedDictKeyCache");
+    expect(source).toContain("$formatGodotObject");
+  });
+
+  it("compiles mixed keys including bool, null and float and supports mutations", () => {
+    const source = compileGd(
+      'var d: Dictionary = {true: 1, null: 2, 1.5: 3, "x": 4, Vector2i(1, 2): 5}\nprint(d, d.has(true), d.has(null), d.has(1.5), d.size())\nd[Vector2i(1, 2)] = 9\nd.erase(true)\nprint(d.get(Vector2i(1, 2)), d.find_key(9) == Vector2i(1, 2), d.has_all([null, 1.5]))\n',
+    );
+    expect(source).toContain("$untypedDictKey(");
+    expect(source).toContain("$boxUntypedDictKey(");
+    expect(source).toContain("$untypedDictKey(variantNull())");
+  });
+
+  it("compiles inferred math-key dictionary literals with typed math key helpers", () => {
+    const source = compileGd(
+      'var d := {Vector2(1, 2): 1, Vector2(3, 4): 2}\nprint(d, d[Vector2(3, 4)], d.keys())\n',
+    );
+    expect(source).toContain("$encodeDictKey_vector2(");
+    expect(source).toContain("$decodeDictKey_vector2(");
+    expect(source).toContain("$printMathKeyDict_vector2_int(");
   });
 });
 

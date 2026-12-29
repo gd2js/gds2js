@@ -701,8 +701,24 @@ export abstract class TypeLowering extends LowerCore {
     if (object.type === "dict") {
       const keyType = object.container.keyType ?? "null";
       if (keyType === "variant") {
-        if (!["int", "string", "stringName", "nodePath"].includes(index.type)) {
-          throw new UnsupportedError("untyped Dictionary keys must be int or String", span);
+        if (
+          ![
+            "int",
+            "float",
+            "string",
+            "stringName",
+            "nodePath",
+            "bool",
+            "null",
+            "variant",
+            "math",
+            "packed",
+            "class",
+            "callable",
+            "signal",
+          ].includes(index.type)
+        ) {
+          throw new UnsupportedError(`untyped Dictionary keys of type '${index.type}' are unsupported`, span);
         }
       } else if (keyType === "math") {
         if (!sameType(index, keyType, object.container.keyContainer ?? NO_CONTAINER)) {

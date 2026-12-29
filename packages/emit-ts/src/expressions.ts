@@ -23,6 +23,9 @@ export function emitDictionaryKey(expression: IrExpression, keyType: IrType | un
   if (keyType === "class" || keyType === "callable" || keyType === "signal") {
     return `(${raw} as never)`;
   }
+  if (keyType === "variant") {
+    return `$untypedDictKey(${emitVariantOperand(expression)})`;
+  }
   return raw;
 }
 
@@ -31,7 +34,7 @@ export function emitIndex(expression: IrIndex): string {
     return `${emitExpression(expression.object)}.at(${emitExpression(expression.index)})`;
   }
   if (expression.object.type === "dict" && expression.object.container.valueType === "variant") {
-    return `$dictGetVariant(${emitExpression(expression.object)}, ${emitExpression(expression.index)}, undefined)`;
+    return `$dictGetVariant(${emitExpression(expression.object)}, ${emitDictionaryKey(expression.index, expression.object.container.keyType, expression.object.container.keyContainer)}, undefined)`;
   }
   const indexValue =
     expression.object.type === "dict"

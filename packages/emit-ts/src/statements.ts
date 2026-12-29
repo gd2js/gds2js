@@ -135,7 +135,7 @@ export function emitStatements(statements: readonly IrStatement[], indent: strin
           const raw =
             statement.iterable.type === "dict"
               ? statement.iterable.container.keyType === "variant"
-                ? `gdDictKeys(${iterable}).map((key) => $boxDictKey(key))`
+                ? `gdDictKeys(${iterable}).map((key) => $boxUntypedDictKey(key))`
                 : statement.iterable.container.keyType === "math"
                   ? `gdDictKeys(${iterable}).map((key) => $decodeDictKey_${statement.container.mathKind ?? ""}(String(key)))`
                   : `gdDictKeys(${iterable})`

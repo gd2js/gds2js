@@ -35,6 +35,8 @@ export function emitTypeScript(program: IrProgram): string {
     variantFormatHelpers: false,
     variantArrayHelperKinds: new Set<string>(),
     boxDictKeyHelper: false,
+    untypedDictKeyHelpers: false,
+    untypedDictBoxKeyHelper: false,
     dictGetVariantHelper: false,
     variantIsTypedArrayHelper: false,
     variantIsTypedDictHelper: false,
@@ -97,6 +99,19 @@ export function emitTypeScript(program: IrProgram): string {
     }
   }
 
+  if (sets.untypedDictKeyHelpers) {
+    sets.containerTypes.add("Variant");
+    sets.containerValues.add("variantNull");
+    sets.runtimeValues.add("gdFormatFloat");
+    sets.godotObjectFormatHelper = true;
+  }
+  if (sets.untypedDictBoxKeyHelper) {
+    sets.containerTypes.add("Variant");
+    sets.containerValues.add("variantInt");
+    sets.containerValues.add("variantString");
+    sets.containerValues.add("variantBool");
+    sets.containerValues.add("variantNull");
+  }
   for (const kind of [
     ...sets.variantAsMathKinds,
     ...sets.dictMathKeyEncodeKinds,
@@ -1203,10 +1218,80 @@ export function emitTypeScript(program: IrProgram): string {
         "",
       ]
     : [];
+  const untypedDictKeyHelpers = sets.untypedDictKeyHelpers
+    ? [
+        "const $untypedDictKeyCache = new Map<string, object>();",
+        "const $untypedDictObjectKeyCache = new Map<object, object>();",
+        "function $untypedDictIntern(id: string, value: Variant, printText: string): never {",
+        "  let $key = $untypedDictKeyCache.get(id);",
+        "  if ($key === undefined) {",
+        "    $key = { $variant: value, toString: () => printText } as never as object;",
+        "    $untypedDictKeyCache.set(id, $key);",
+        "  }",
+        "  return $key as never;",
+        "}",
+        "function $untypedDictObjectIntern(objectKey: object, value: Variant, printText: string): never {",
+        "  let $key = $untypedDictObjectKeyCache.get(objectKey);",
+        "  if ($key === undefined) {",
+        "    $key = { $variant: value, toString: () => printText } as never as object;",
+        "    $untypedDictObjectKeyCache.set(objectKey, $key);",
+        "  }",
+        "  return $key as never;",
+        "}",
+        "function $untypedDictKey(raw: object | number | string | boolean | null | undefined): never {",
+        "  if (typeof raw === \"number\") return raw as never;",
+        "  if (typeof raw === \"string\") return raw as never;",
+        "  if (typeof raw === \"boolean\") return raw as never;",
+        "  if (raw === null || raw === undefined) return $untypedDictIntern(\"null\", variantNull(), \"<null>\");",
+        "  const $value = raw as never as Variant;",
+        "  if ($value.kind === \"int\") return $value.value as never;",
+        "  if ($value.kind === \"string\") return $value.value as never;",
+        "  if ($value.kind === \"bool\") return $value.value as never;",
+        "  if ($value.kind === \"float\") return $untypedDictIntern(\"f:\" + String($value.value), $value, gdFormatFloat($value.value));",
+        "  if ($value.kind === \"null\") return $untypedDictIntern(\"null\", $value, \"<null>\");",
+        "  if ($value.kind === \"vector2\") { const $v = $value.value; return $untypedDictIntern(\"vector2:\" + String($v.x) + \",\" + String($v.y), $value, $v.toPrintString()); }",
+        "  if ($value.kind === \"vector2i\") { const $v = $value.value; return $untypedDictIntern(\"vector2i:\" + String($v.x) + \",\" + String($v.y), $value, $v.toPrintString()); }",
+        "  if ($value.kind === \"vector3\") { const $v = $value.value; return $untypedDictIntern(\"vector3:\" + String($v.x) + \",\" + String($v.y) + \",\" + String($v.z), $value, $v.toPrintString()); }",
+        "  if ($value.kind === \"vector3i\") { const $v = $value.value; return $untypedDictIntern(\"vector3i:\" + String($v.x) + \",\" + String($v.y) + \",\" + String($v.z), $value, $v.toPrintString()); }",
+        "  if ($value.kind === \"vector4\") { const $v = $value.value; return $untypedDictIntern(\"vector4:\" + String($v.x) + \",\" + String($v.y) + \",\" + String($v.z) + \",\" + String($v.w), $value, $v.toPrintString()); }",
+        "  if ($value.kind === \"vector4i\") { const $v = $value.value; return $untypedDictIntern(\"vector4i:\" + String($v.x) + \",\" + String($v.y) + \",\" + String($v.z) + \",\" + String($v.w), $value, $v.toPrintString()); }",
+        "  if ($value.kind === \"rect2\" || $value.kind === \"rect2i\") { const $v = $value.value; const $p = $v.getPosition(); const $s = $v.getSize(); return $untypedDictIntern($value.kind + \":\" + String($p.x) + \",\" + String($p.y) + \",\" + String($s.x) + \",\" + String($s.y), $value, $v.toPrintString()); }",
+        "  if ($value.kind === \"color\") { const $v = $value.value; return $untypedDictIntern(\"color:\" + String($v.r) + \",\" + String($v.g) + \",\" + String($v.b) + \",\" + String($v.a), $value, $v.toPrintString()); }",
+        "  if ($value.kind === \"plane\") { const $v = $value.value; return $untypedDictIntern(\"plane:\" + String($v.normal.x) + \",\" + String($v.normal.y) + \",\" + String($v.normal.z) + \",\" + String($v.d), $value, $v.toPrintString()); }",
+        "  if ($value.kind === \"quaternion\") { const $v = $value.value; return $untypedDictIntern(\"quaternion:\" + String($v.x) + \",\" + String($v.y) + \",\" + String($v.z) + \",\" + String($v.w), $value, $v.toPrintString()); }",
+        "  if ($value.kind === \"packed\") { const $v = $value.value; return $untypedDictIntern(\"packed:\" + $value.packedKind + \":\" + $v.toPrintString(), $value, $v.toPrintString()); }",
+        "  if ($value.kind === \"json\") {",
+        "    const $meta = $value as never as { $variantType?: string; $transform2d?: { x: { x: number; y: number }; y: { x: number; y: number }; origin: { x: number; y: number }; toPrintString(): string }; $mathValue?: { toKeyString(): string; toPrintString(): string }; $object?: object; $callable?: object; $signal?: object };",
+        "    if ($meta.$variantType === \"transform2d\" && $meta.$transform2d !== undefined) { const $t = $meta.$transform2d; return $untypedDictIntern(\"transform2d:\" + String($t.x.x) + \",\" + String($t.x.y) + \",\" + String($t.y.x) + \",\" + String($t.y.y) + \",\" + String($t.origin.x) + \",\" + String($t.origin.y), $value, $t.toPrintString()); }",
+        "    if (($meta.$variantType === \"transform3d\" || $meta.$variantType === \"basis\" || $meta.$variantType === \"aabb\" || $meta.$variantType === \"projection\") && $meta.$mathValue !== undefined) { return $untypedDictIntern($meta.$variantType + \":\" + $meta.$mathValue.toKeyString(), $value, $meta.$mathValue.toPrintString()); }",
+        "    if ($meta.$variantType === \"object\" && $meta.$object !== undefined) { const $o = $meta.$object; return $untypedDictObjectIntern($o, $value, $formatGodotObject($o)); }",
+        "    if ($meta.$variantType === \"callable\" && $meta.$callable !== undefined) { const $fn = $meta.$callable; const $name = ($fn as never as { $gdName?: string }).$gdName; return $untypedDictObjectIntern($fn, $value, ($name === undefined ? \"<anonymous lambda>\" : $name) + \"(lambda)\"); }",
+        "    if ($meta.$variantType === \"signal\" && $meta.$signal !== undefined) { const $sig = $meta.$signal; const $name = ($sig as never as { $name?: string }).$name ?? \"\"; return $untypedDictObjectIntern($sig, $value, \"[signal]\" + $name); }",
+        "  }",
+        "  throw new Error(\"Unsupported Dictionary key type\");",
+        "}",
+        "",
+      ]
+    : [];
+  const untypedDictBoxKeyHelper = sets.untypedDictBoxKeyHelper
+    ? [
+        "function $boxUntypedDictKey(raw: object | number | string | boolean | null | undefined): Variant {",
+        "  if (typeof raw === \"number\") return variantInt(raw);",
+        "  if (typeof raw === \"string\") return variantString(raw);",
+        "  if (typeof raw === \"boolean\") return variantBool(raw);",
+        "  if (raw !== null && raw !== undefined && typeof raw === \"object\") {",
+        "    const $meta = raw as never as { $variant?: Variant };",
+        "    if ($meta.$variant !== undefined) return $meta.$variant;",
+        "  }",
+        "  return variantNull();",
+        "}",
+        "",
+      ]
+    : [];
   const dictGetVariantHelper = sets.dictGetVariantHelper
     ? [
-        "function $dictGetVariant(dict: GdDict, key: number | string, fallback: Variant | undefined): Variant {",
-        "  if (dict.has(key)) return dict.get(key) as Variant;",
+        "function $dictGetVariant(dict: GdDict, key: number | string | boolean | object | null, fallback: Variant | undefined): Variant {",
+        "  if (dict.has(key as never)) return dict.get(key as never) as Variant;",
         "  return fallback === undefined ? variantNull() : fallback;",
         "}",
         "",
@@ -1876,6 +1961,8 @@ export function emitTypeScript(program: IrProgram): string {
     ...variantAsStringNameHelper,
     ...variantAsNodePathHelper,
     ...boxDictKeyHelper,
+    ...untypedDictKeyHelpers,
+    ...untypedDictBoxKeyHelper,
     ...dictGetVariantHelper,
     ...variantArrayHelpers,
     ...callableResultHelper,

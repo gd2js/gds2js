@@ -440,7 +440,9 @@ export function convertDictKeyArgument(
   deps?: DictConversionDeps,
 ): string | undefined {
   if (targetType === "variant") {
-    return ["int", "string", "stringName", "nodePath"].includes(sourceType) ? raw : undefined;
+    const boxedKey = convertDictValueArgument(raw, sourceType, sourceContainer, "variant", undefined, deps);
+    if (boxedKey === undefined) return undefined;
+    return `$untypedDictKey((${boxedKey}) as never)`;
   }
   if (targetType === "math") {
     if (sourceType !== "math" || sourceContainer?.mathKind !== targetContainer?.mathKind) return undefined;

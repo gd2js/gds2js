@@ -23,6 +23,8 @@ export interface ImportSets {
   variantFormatHelpers: boolean;
   readonly variantArrayHelperKinds: Set<string>;
   boxDictKeyHelper: boolean;
+  untypedDictKeyHelpers: boolean;
+  untypedDictBoxKeyHelper: boolean;
   dictGetVariantHelper: boolean;
   variantIsTypedArrayHelper: boolean;
   variantIsTypedDictHelper: boolean;

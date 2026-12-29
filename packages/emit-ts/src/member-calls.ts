@@ -1115,7 +1115,7 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
       }
       if (untypedValue) {
         const keyReturn = untypedKey
-          ? "$boxDictKey(($key) as never)"
+          ? "$boxUntypedDictKey(($key) as never)"
           : keyType === "math"
             ? `$decodeDictKey_${keyContainer?.mathKind ?? ""}(String($key))`
             : keyType === "class" || keyType === "callable" || keyType === "signal"
@@ -1123,22 +1123,15 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
               : asType("$key", expression.type, expression.container);
         return `(() => { const $d = ${object}; const $target = (${searchArg}) as never as Variant; for (const $key of $d.keys()) { if ($variantDeepEquals(($d.get($key)) as never as Variant, $target, 0)) return ${keyReturn}; } return variantNull(); })()`;
       }
-      return `(($key: number | string | null) => $key === null ? variantNull() : $boxDictKey(($key) as never))((${object}.findKey(${searchArg})) as never)`;
+      return `(($key: never) => $key === null || $key === undefined ? variantNull() : $boxUntypedDictKey($key as never))((${object}.findKey(${searchArg})) as never)`;
     }
     if (method === "has_all" && untypedKey) {
       const keysArg = expression.args[0];
       if (keysArg === undefined) {
         throw new UnsupportedError("Dictionary.has_all is missing its keys argument", expression.span);
       }
-      const elementType = keysArg.container.elementType;
-      const boxedElements =
-        elementType === undefined ||
-        ["variant", "math", "packed", "array", "dict"].includes(elementType);
       const keysExpr = emitExpression(keysArg);
-      if (boxedElements) {
-        return `(() => { const $d = ${object}; const $keys = ${keysExpr}; return $keys.values().every((item) => { const $v = item as never as { kind: string; value?: number | string }; if ($v.kind === "int" || $v.kind === "float") return $d.has(Math.trunc($v.value as number)); return $v.kind === "string" && $d.has($v.value as string); }); })()`;
-      }
-      return `(() => { const $d = ${object}; const $keys = ${keysExpr}; return $keys.values().every((item) => $d.has(item as never)); })()`;
+      return `(() => { const $d = ${object}; const $keys = ${keysExpr}; return $keys.values().every((item) => $d.has($untypedDictKey(item as never))); })()`;
     }
     if (boxedValue && method === "get") {
       const keyArg = dictArgs[0];
@@ -1189,7 +1182,7 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
       const raw = `${object}.${emittedMethod}(${dictArgs.join(", ")})`;
       if (method === "keys") {
         if (untypedKey) {
-          return `new GdArray((${raw}).map((key) => $boxDictKey(key)), "Variant")`;
+          return `new GdArray((${raw}).map((key) => $boxUntypedDictKey(key)), "Variant")`;
         }
         if (keyType === "math") {
           const kind = keyContainer?.mathKind ?? "";

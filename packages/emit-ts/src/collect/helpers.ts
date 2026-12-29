@@ -630,7 +630,13 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           addTypeHelpers("math", keyContainer, sets);
         }
       }
+      if (expression.container.keyType === "variant" && expression.entries.length > 0) {
+        sets.untypedDictKeyHelpers = true;
+      }
       for (const entry of expression.entries) {
+        if (expression.container.keyType === "variant" && entry.key.type !== "variant") {
+          addBoxHelper(entry.key.type, sets);
+        }
         collectExpressionHelpers(entry.key, sets);
         if (expression.container.valueType === "variant" && entry.value.type !== "variant") {
           addBoxHelper(entry.value.type, sets);
@@ -643,6 +649,10 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
       break;
     case "index":
       addTypeHelpers(expression.type, expression.container, sets);
+      if (expression.object.type === "dict" && expression.object.container.keyType === "variant") {
+        sets.untypedDictKeyHelpers = true;
+        if (expression.index.type !== "variant") addBoxHelper(expression.index.type, sets);
+      }
       collectExpressionHelpers(expression.object, sets);
       collectExpressionHelpers(expression.index, sets);
       if (
@@ -850,6 +860,15 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
       if (expression.object.type === "dict") {
         const untypedKey = expression.object.container.keyType === "variant";
         const untypedValue = expression.object.container.valueType === "variant";
+        if (
+          untypedKey &&
+          ["has", "erase", "get", "get_or_add", "set", "has_all"].includes(expression.method)
+        ) {
+          sets.untypedDictKeyHelpers = true;
+        }
+        if (untypedKey && ["keys", "find_key"].includes(expression.method)) {
+          sets.untypedDictBoxKeyHelper = true;
+        }
         const dictKeyType = expression.object.container.keyType;
         const dictKeyContainer = expression.object.container.keyContainer;
         const dictValueType = expression.object.container.valueType;
@@ -904,10 +923,7 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           }
         }
         if (untypedKey && expression.method === "keys") {
-          sets.boxDictKeyHelper = true;
-          sets.containerTypes.add("Variant");
-          sets.containerValues.add("variantInt");
-          sets.containerValues.add("variantString");
+          sets.untypedDictBoxKeyHelper = true;
         }
         if (untypedValue && expression.method === "get") {
           sets.dictGetVariantHelper = true;
@@ -1019,10 +1035,7 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
         if (expression.method === "find_key" && (untypedValue || untypedKey)) {
           if (untypedValue) addVariantDeepEqualsDeps(sets);
           if (untypedKey) {
-            sets.boxDictKeyHelper = true;
-            sets.containerTypes.add("Variant");
-            sets.containerValues.add("variantInt");
-            sets.containerValues.add("variantString");
+            sets.untypedDictBoxKeyHelper = true;
           }
           sets.containerValues.add("variantNull");
         }

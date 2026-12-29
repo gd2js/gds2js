@@ -18,6 +18,9 @@ export function collectStatementHelpers(statements: readonly IrStatement[], sets
               addTypeHelpers("math", keyContainer, sets);
             }
           }
+          if (statement.target.object.type === "dict" && statement.target.object.container.keyType === "variant") {
+            sets.untypedDictKeyHelpers = true;
+          }
         } else if (statement.target.kind === "member") {
           collectExpressionHelpers(statement.target.object, sets);
           const objectKind = statement.target.object.type === "math" ? statement.target.object.container.mathKind : undefined;
@@ -85,10 +88,8 @@ export function collectStatementHelpers(statements: readonly IrStatement[], sets
         } else if (statement.iterable.type === "dict") {
           sets.containerValues.add("gdDictKeys");
           if (statement.iterable.container.keyType === "variant") {
-            sets.boxDictKeyHelper = true;
+            sets.untypedDictBoxKeyHelper = true;
             sets.containerTypes.add("Variant");
-            sets.containerValues.add("variantInt");
-            sets.containerValues.add("variantString");
           }
           if (statement.iterable.container.keyType === "math") {
             const keyContainer = statement.iterable.container.keyContainer;
