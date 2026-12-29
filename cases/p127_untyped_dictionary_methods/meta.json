@@ -1,0 +1,15 @@
+{
+  "id": "p127_untyped_dictionary_methods",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "untyped Dictionary merge and merged conversion from typed dictionaries",
+    "untyped Dictionary find_key deep value equality and missing null",
+    "untyped Dictionary has_all with typed and untyped key arrays",
+    "untyped Dictionary get_or_add with missing and boxed defaults",
+    "untyped Dictionary recursive_equal deep nested comparison",
+    "untyped Dictionary duplicate and duplicate_deep deep container copying"
+  ]
+}

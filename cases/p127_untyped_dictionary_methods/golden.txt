@@ -1,0 +1,18 @@
+merge { "a": 1, "b": 2, "c": 3 }
+merge2 { "a": 100, "b": 2, "c": 3, "d": 4 }
+merged { "a": 100, "b": 2, "c": 3, "d": 4, "e": 5 }|{ "a": 100, "b": 2, "c": 3, "d": 4 }
+merged2 { "a": 9, "b": 2, "c": 3, "d": 4 }
+find b|<null>|<null>|<null>
+findarr arr|dict
+hasall true|false|false
+goa 1|2|<null>|{ "a": 1, "b": 2, "c": <null> }
+goa2 <null>|0|{ "a": 1, "x": <null>, "y": <null> }
+deep { "a": [1, 2], "b": { "k": "v" } }|{ "a": [1, 2, 3], "b": { "k": "changed" } }
+shallow { "a": [1, 2, 4], "b": { "k": "v" } }|{ "a": [1, 2, 4], "b": { "k": "v" } }
+dupdeep { "a": [1, 2, 4], "b": { "k": "v" } }|{ "a": [1, 2, 4, 5], "b": { "k": "v" } }
+req true|false
+reqnested true|false|false
+reqtyped true
+merge typed { "a": 1, "b": 9 }
+merged typed { "a": 1, "b": 9 }
+find typed b|{ "b": 9 }

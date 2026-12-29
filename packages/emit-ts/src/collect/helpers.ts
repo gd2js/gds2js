@@ -59,6 +59,28 @@ export function addTypeHelpers(type: IrType, container: ContainerTypeInfo, sets:
   }
 }
 
+function addVariantDeepEqualsDeps(sets: ImportSets): void {
+  sets.variantDeepEqualsHelper = true;
+  sets.variantEqualsValueHelper = true;
+  sets.containerTypes.add("Variant");
+  sets.containerTypes.add("GdElement");
+  sets.containerValues.add("GdArray");
+  sets.containerValues.add("GdDict");
+  sets.containerValues.add("variantInt");
+  sets.containerValues.add("variantFloat");
+  sets.containerValues.add("variantString");
+  sets.containerValues.add("variantBool");
+  sets.containerValues.add("variantNull");
+}
+
+function addDictDeepCopyDeps(sets: ImportSets): void {
+  sets.dictDeepCopyHelper = true;
+  sets.containerTypes.add("Variant");
+  sets.containerTypes.add("GdElement");
+  sets.containerValues.add("GdArray");
+  sets.containerValues.add("GdDict");
+}
+
 function dictConversionDeps(sets: ImportSets): DictConversionDeps {
   return {
     runtime: (name) => sets.runtimeValues.add(name),
@@ -863,6 +885,67 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             expression.object.container.valueContainer,
             deps,
           );
+        }
+        if (
+          (expression.method === "merge" || expression.method === "merged") &&
+          (untypedKey || untypedValue) &&
+          expression.args[0]?.type === "dict"
+        ) {
+          const sourceArg = expression.args[0];
+          const deps = dictConversionDeps(sets);
+          convertDictKeyStorage(
+            "$key",
+            sourceArg.container.keyType ?? "variant",
+            sourceArg.container.keyContainer,
+            dictKeyType ?? "variant",
+            dictKeyContainer,
+            deps,
+          );
+          convertDictValueStorage(
+            "$v",
+            sourceArg.container.valueType ?? "variant",
+            sourceArg.container.valueContainer,
+            dictValueType ?? "variant",
+            expression.object.container.valueContainer,
+            deps,
+          );
+        }
+        if (expression.method === "find_key" && (untypedValue || untypedKey)) {
+          if (untypedValue) addVariantDeepEqualsDeps(sets);
+          if (untypedKey) {
+            sets.boxDictKeyHelper = true;
+            sets.containerTypes.add("Variant");
+            sets.containerValues.add("variantInt");
+            sets.containerValues.add("variantString");
+          }
+          sets.containerValues.add("variantNull");
+        }
+        if (expression.method === "get_or_add" && untypedValue) {
+          sets.containerTypes.add("Variant");
+          const defaultArg = expression.args[1];
+          if (defaultArg === undefined) {
+            sets.containerValues.add("variantNull");
+          } else if (defaultArg.type !== "variant") {
+            addBoxHelper(defaultArg.type, sets);
+          }
+        }
+        if (expression.method === "recursive_equal" && (untypedKey || untypedValue)) {
+          addVariantDeepEqualsDeps(sets);
+        }
+        const boxedValueCollector =
+          untypedValue ||
+          dictValueType === "math" ||
+          dictValueType === "packed" ||
+          dictValueType === "array" ||
+          dictValueType === "dict";
+        if (expression.method === "duplicate_deep" && boxedValueCollector) {
+          addDictDeepCopyDeps(sets);
+        }
+        if (expression.method === "duplicate" && boxedValueCollector) {
+          const arg = expression.args[0];
+          if (arg !== undefined && !(arg.kind === "boolLiteral" && arg.value === false)) {
+            addDictDeepCopyDeps(sets);
+          }
         }
       }
       if (expression.object.type === "nodePath") {

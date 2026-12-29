@@ -2175,8 +2175,6 @@ describe("P74 untyped Dictionary compiler slices", () => {
   });
 
   it.each([
-    ["merge on untyped Dictionary", 'var d: Dictionary = {}\nd.merge({"a": 1})\n'],
-    ["find_key on untyped Dictionary", 'var d: Dictionary = {}\nprint(d.find_key(1))\n'],
     ["unsupported untyped Dictionary key", "var d: Dictionary = {Vector2(1, 2): 1}\n"],
   ])("rejects %s", (_name, source) => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
@@ -2992,6 +2990,29 @@ describe("P124 remaining Dictionary methods compiler slices", () => {
     ["hash with argument", 'var d: Dictionary[String, int] = {}\nprint(d.hash(1))\n'],
     ["sort with argument", 'var d: Dictionary[String, int] = {}\nd.sort(1)\n'],
     ["untyped set invalid key", 'var d: Dictionary = {}\nprint(d.set(Vector2(), 1))\n'],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
+describe("P127 untyped Dictionary methods compiler slices", () => {
+  it("compiles merge, merged, find_key, has_all, get_or_add, recursive_equal and deep duplication", () => {
+    const source = compileGd(
+      'var d: Dictionary = {"a": 1, "b": 2}\nd.merge({"b": 20, "c": 3}, true)\nvar m := d.merged({"a": 0})\nprint(d.find_key(2), d.has_all(["a", "c"]), d.get_or_add("x"), d.recursive_equal(d, 0), d.duplicate_deep(), d.duplicate(true), m)\nvar typed: Dictionary[String, int] = {"z": 9}\nd.merge(typed)\nprint(d.find_key([1, 2]), d.has_all([1, 2]), d.merged(typed))\n',
+    );
+    expect(source).toContain("$variantDeepEquals");
+    expect(source).toContain("$dictRecursiveEqual");
+    expect(source).toContain("$copyDictDeep");
+    expect(source).toContain("variantToPrint");
+    expect(source).toContain("variantNull");
+  });
+
+  it.each([
+    ["merge non-dictionary", 'var d: Dictionary = {}\nd.merge(1)\n'],
+    ["merged missing dictionary", "var d: Dictionary = {}\nprint(d.merged())\n"],
+    ["has_all non-array on untyped", 'var d: Dictionary = {}\nprint(d.has_all("a"))\n'],
+    ["recursive_equal missing count", 'var d: Dictionary = {}\nprint(d.recursive_equal(d))\n'],
+    ["duplicate_deep non-int", 'var d: Dictionary = {}\nprint(d.duplicate_deep("x"))\n'],
   ])("rejects %s", (_name, source) => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
   });

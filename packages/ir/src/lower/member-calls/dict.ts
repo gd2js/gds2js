@@ -32,12 +32,6 @@ export function memberCallDict(
         ...(object.container.valueContainer === undefined ? {} : { valueContainer: object.container.valueContainer }),
         ...(object.container.dictInferred === true ? { dictInferred: true } : {}),
       });
-      if (
-        (untypedKey || untypedValue) &&
-        ["merge", "has_all", "find_key", "get_or_add", "merged", "recursive_equal", "duplicate_deep"].includes(method)
-      ) {
-        throw new UnsupportedError(`Dictionary.${method} on an untyped Dictionary is not supported yet`, span);
-      }
       const matchesKey = (): boolean => {
         const argument = args[0];
         if (argument === undefined) {
@@ -61,16 +55,19 @@ export function memberCallDict(
       const arrayOfKeys = (argument: IrExpression | undefined): boolean =>
         argument !== undefined &&
         argument.type === "array" &&
-        argument.container.elementType === keyType &&
-        (argument.container.elementContainer === undefined ||
-          sameContainerDetails(argument.container.elementContainer, object.container.keyContainer));
+        (untypedKey ||
+          (argument.container.elementType === keyType &&
+            (argument.container.elementContainer === undefined ||
+              sameContainerDetails(argument.container.elementContainer, object.container.keyContainer))));
       const sameDictionary = (argument: IrExpression | undefined): boolean =>
         argument !== undefined &&
         argument.type === "dict" &&
-        argument.container.keyType === keyType &&
-        argument.container.valueType === valueType &&
-        sameContainerDetails(argument.container.keyContainer, object.container.keyContainer) &&
-        sameContainerDetails(argument.container.valueContainer, object.container.valueContainer);
+        (untypedKey ||
+          (argument.container.keyType === keyType &&
+            sameContainerDetails(argument.container.keyContainer, object.container.keyContainer))) &&
+        (untypedValue ||
+          (argument.container.valueType === valueType &&
+            sameContainerDetails(argument.container.valueContainer, object.container.valueContainer)));
       switch (method) {
         case "keys":
           if (args.length !== 0) throw new UnsupportedError("Dictionary.keys takes no arguments", span);

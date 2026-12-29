@@ -914,6 +914,59 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
     if (method === "hash") {
       return emitHashExpression(expression.object, expression.span);
     }
+    if (boxedValue && (method === "duplicate" || method === "duplicate_deep")) {
+      if (method === "duplicate_deep") {
+        const arg = expression.args[0];
+        const code =
+          arg === undefined
+            ? `$copyDictDeep(${object})`
+            : `(() => { const $d = ${object}; void ${emitExpression(arg)}; return $copyDictDeep($d); })()`;
+        return asType(tagDictExpression(code, expression.container), expression.type, expression.container);
+      }
+      const arg = expression.args[0];
+      if (arg !== undefined && !(arg.kind === "boolLiteral" && arg.value === false)) {
+        const code =
+          arg.kind === "boolLiteral" && arg.value === true
+            ? `$copyDictDeep(${object})`
+            : `(() => { const $d = ${object}; const $deep = ${emitExpression(arg)}; return $deep ? $copyDictDeep($d) : $d.duplicate(); })()`;
+        return asType(tagDictExpression(code, expression.container), expression.type, expression.container);
+      }
+    }
+    if (method === "recursive_equal" && (untypedKey || untypedValue)) {
+      const sourceArg = expression.args[0];
+      const countArg = expression.args[1];
+      if (sourceArg === undefined || countArg === undefined) {
+        throw new UnsupportedError("Dictionary.recursive_equal is missing its arguments", expression.span);
+      }
+      return `$dictRecursiveEqual(${object}, ${emitExpression(sourceArg)}, ${emitExpression(countArg)})`;
+    }
+    if (method === "merged" && (untypedKey || untypedValue)) {
+      const sourceArg = expression.args[0];
+      if (sourceArg === undefined) {
+        throw new UnsupportedError("Dictionary.merged is missing its dictionary", expression.span);
+      }
+      const sourceContainer = sourceArg.container;
+      const keyConversion = convertDictKeyStorage(
+        "$key",
+        sourceContainer.keyType ?? "variant",
+        sourceContainer.keyContainer,
+        keyType ?? "variant",
+        keyContainer,
+      );
+      const valueConversion = convertDictValueStorage(
+        "$v",
+        sourceContainer.valueType ?? "variant",
+        sourceContainer.valueContainer,
+        valueType ?? "variant",
+        valueContainer,
+      );
+      if (keyConversion === undefined || valueConversion === undefined) {
+        throw new UnsupportedError("Dictionary.merged cannot convert these dictionary types", expression.span);
+      }
+      const overwriteArg = expression.args[1];
+      const code = `(() => { const $d = ${object}; const $s = ${emitExpression(sourceArg)}; const $overwrite = ${overwriteArg === undefined ? "false" : emitExpression(overwriteArg)}; const $result = $d.duplicate(); for (const $key of $s.keys()) { if (!$overwrite && $result.has((${keyConversion}) as never)) continue; const $v = $s.get($key); $result.set((${keyConversion}) as never, (${valueConversion}) as never); } return $result; })()`;
+      return asType(tagDictExpression(code, expression.container), expression.type, expression.container);
+    }
     const keyArgument = (method === "has" || method === "erase" || method === "get" || method === "get_or_add") && expression.args.length > 0;
     const dictArgs = expression.args.map((argument, index) => {
       if (keyArgument && index === 0) {
@@ -942,7 +995,74 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
       return `(() => { const $d = ${object}; if ((($d) as never as { $readOnly?: boolean }).$readOnly !== true) $d.clear(); })()`;
     }
     if (method === "merge") {
+      if (untypedKey || untypedValue) {
+        const sourceArg = expression.args[0];
+        if (sourceArg === undefined) {
+          throw new UnsupportedError("Dictionary.merge is missing its dictionary", expression.span);
+        }
+        const sourceContainer = sourceArg.container;
+        const keyConversion = convertDictKeyStorage(
+          "$key",
+          sourceContainer.keyType ?? "variant",
+          sourceContainer.keyContainer,
+          keyType ?? "variant",
+          keyContainer,
+        );
+        const valueConversion = convertDictValueStorage(
+          "$v",
+          sourceContainer.valueType ?? "variant",
+          sourceContainer.valueContainer,
+          valueType ?? "variant",
+          valueContainer,
+        );
+        if (keyConversion === undefined || valueConversion === undefined) {
+          throw new UnsupportedError("Dictionary.merge cannot convert these dictionary types", expression.span);
+        }
+        const overwriteArg = expression.args[1];
+        return `(() => { const $d = ${object}; const $s = ${emitExpression(sourceArg)}; const $overwrite = ${overwriteArg === undefined ? "false" : emitExpression(overwriteArg)}; if ((($d) as never as { $readOnly?: boolean }).$readOnly === true) return; for (const $key of $s.keys()) { if (!$overwrite && $d.has((${keyConversion}) as never)) continue; const $v = $s.get($key); $d.set((${keyConversion}) as never, (${valueConversion}) as never); } })()`;
+      }
       return `(() => { const $d = ${object}; if ((($d) as never as { $readOnly?: boolean }).$readOnly === true) return; $d.merge(${dictArgs.join(", ")}); })()`;
+    }
+    if (method === "get_or_add" && untypedValue) {
+      const keyArg = dictArgs[0];
+      if (keyArg === undefined) {
+        throw new UnsupportedError("Dictionary.get_or_add is missing its key", expression.span);
+      }
+      const defaultArg = expression.args[1];
+      const defaultExpr = defaultArg === undefined ? "variantNull()" : dictArgs[1] ?? "variantNull()";
+      return `(() => { const $d = ${object}; const $k = ${keyArg}; if ($d.has($k)) return ($d.get($k)) as never as Variant; const $v = ${defaultExpr}; $d.set($k, $v as never); return $v as never as Variant; })()`;
+    }
+    if (method === "find_key" && (untypedValue || untypedKey)) {
+      const searchArg = dictArgs[0];
+      if (searchArg === undefined) {
+        throw new UnsupportedError("Dictionary.find_key is missing its value", expression.span);
+      }
+      if (untypedValue) {
+        const keyReturn = untypedKey
+          ? "$boxDictKey(($key) as never)"
+          : keyType === "math"
+            ? `$decodeDictKey_${keyContainer?.mathKind ?? ""}(String($key))`
+            : keyType === "class" || keyType === "callable" || keyType === "signal"
+              ? `(($key) as never as ${emitType(expression.type, expression.container)})`
+              : asType("$key", expression.type, expression.container);
+        return `(() => { const $d = ${object}; const $target = (${searchArg}) as never as Variant; for (const $key of $d.keys()) { if ($variantDeepEquals(($d.get($key)) as never as Variant, $target, 0)) return ${keyReturn}; } return variantNull(); })()`;
+      }
+      return `(($key: number | string | null) => $key === null ? variantNull() : $boxDictKey(($key) as never))((${object}.findKey(${searchArg})) as never)`;
+    }
+    if (method === "has_all" && untypedKey) {
+      const keysArg = expression.args[0];
+      if (keysArg === undefined) {
+        throw new UnsupportedError("Dictionary.has_all is missing its keys argument", expression.span);
+      }
+      const elementType = keysArg.container.elementType;
+      const boxedElements =
+        elementType === undefined ||
+        ["variant", "math", "packed", "array", "dict"].includes(elementType);
+      const keysExpr = emitExpression(keysArg);
+      if (boxedElements) {
+        return `(() => { const $d = ${object}; const $keys = ${keysExpr}; return $keys.values().every((item) => { const $v = item as never as { kind: string; value?: number | string }; if ($v.kind === "int" || $v.kind === "float") return $d.has(Math.trunc($v.value as number)); return $v.kind === "string" && $d.has($v.value as string); }); })()`;
+      }
+      return `(() => { const $d = ${object}; const $keys = ${keysExpr}; return $keys.values().every((item) => $d.has(item as never)); })()`;
     }
     if (boxedValue && method === "get") {
       const keyArg = dictArgs[0];
