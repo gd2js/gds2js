@@ -3286,6 +3286,17 @@ describe("P125 Variant callables and dictionary boundary compiler slices", () =>
   });
 });
 
+describe("P149 Array numeric element coercion compiler slices", () => {
+  it("coerces numeric elements in typed Array mutators and search methods", () => {
+    const source = compileGd(
+      'var a: Array[float] = []\na.append(1)\na.push_back(2)\na.push_front(3)\na.insert(0, 4)\na.set(0, 5)\na.fill(6)\nprint(a, a.has(2), a.find(2), a.bsearch(2))\nvar b: Array[int] = []\nb.append(1.9)\nb.push_back(2.9)\nb.push_front(3.9)\nb.insert(0, 4.9)\nb.set(1, 5.9)\nb.fill(6.9)\nprint(b, b.find(2.9), b.count(2.0), b.rfind(2.9))\nb.erase(2.0)\nprint(b)\nvar x: Array[Vector2] = []\nx.push_back(Vector2(1, 2))\nprint(x)\n',
+    );
+    expect(source).toContain("gdFloatFromInt(");
+    expect(source).toContain("gdIntFromFloat(");
+    expect(source).toContain(".append(");
+  });
+});
+
 describe("P148 implicit numeric coercion compiler slices", () => {
   it("coerces int and float across bindings, calls, returns, literals and math fields", () => {
     const source = compileGd(

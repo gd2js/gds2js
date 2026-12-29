@@ -29,6 +29,12 @@ export function memberCallArray(
         const argument = args[index];
         if (argument === undefined || argument.type === "void") return false;
         if (untypedElement) return true;
+        if (
+          (elementType === "float" && (argument.type === "int" || argument.type === "enum")) ||
+          (elementType === "int" && argument.type === "float")
+        ) {
+          return true;
+        }
         if (elementType === "array" || elementType === "dict") return argument.type === elementType;
         return sameType(argument, elementType, elementContainer);
       };

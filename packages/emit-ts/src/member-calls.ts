@@ -606,6 +606,7 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
   if (expression.object.type === "array") {
     const elementPositions: Readonly<Record<string, readonly number[]>> = {
       append: [0],
+      push_back: [0],
       push_front: [0],
       insert: [1],
       fill: [0],
@@ -637,6 +638,14 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
         elementArgs.includes(index)
       ) {
         return `(${emitExpression(argument)} as never)`;
+      }
+      if (elementArgs !== undefined && elementArgs.includes(index)) {
+        if (elementType === "float" && (argument.type === "int" || argument.type === "enum")) {
+          return `gdFloatFromInt(${emitExpression(argument)})`;
+        }
+        if (elementType === "int" && argument.type === "float") {
+          return `gdIntFromFloat(${emitExpression(argument)})`;
+        }
       }
       if (boxedElements && elementArgs !== undefined && elementArgs.includes(index) && argument.type !== "variant") {
         return emitVariantOperand(argument);

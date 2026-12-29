@@ -791,6 +791,37 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
         }
       }
       if (expression.object.type === "array") {
+        const numericElementKind = expression.object.container.elementType;
+        if (numericElementKind === "int" || numericElementKind === "float") {
+          const numericPositions: Readonly<Record<string, readonly number[]>> = {
+            append: [0],
+            push_back: [0],
+            push_front: [0],
+            insert: [1],
+            fill: [0],
+            set: [1],
+            has: [0],
+            erase: [0],
+            count: [0],
+            rfind: [0],
+            find: [0],
+            bsearch: [0],
+            bsearch_custom: [0],
+          };
+          const numericElementArgs = numericPositions[expression.method];
+          if (numericElementArgs !== undefined) {
+            for (const index of numericElementArgs) {
+              const argument = expression.args[index];
+              if (argument === undefined) continue;
+              if (
+                (numericElementKind === "float" && (argument.type === "int" || argument.type === "enum")) ||
+                (numericElementKind === "int" && argument.type === "float")
+              ) {
+                sets.runtimeValues.add(numericElementKind === "float" ? "gdFloatFromInt" : "gdIntFromFloat");
+              }
+            }
+          }
+        }
         if (expression.method === "assign") {
           const sourceArg = expression.args[0];
           if (sourceArg?.type === "array") {
@@ -842,6 +873,7 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
       if (expression.object.type === "array" && boxedArrayElement) {
         const positions: Readonly<Record<string, readonly number[]>> = {
           append: [0],
+          push_back: [0],
           push_front: [0],
           insert: [1],
           fill: [0],

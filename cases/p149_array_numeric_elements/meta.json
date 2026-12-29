@@ -1,0 +1,12 @@
+{
+  "id": "p149_array_numeric_elements",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "numeric element coercion in Array append, push_back, push_front, insert, set and fill",
+    "numeric element coercion in Array has, count, find, rfind, erase and bsearch",
+    "typed Array push_back boxing for math elements"
+  ]
+}
