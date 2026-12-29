@@ -609,6 +609,7 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
       push_front: [0],
       insert: [1],
       fill: [0],
+      set: [1],
       has: [0],
       erase: [0],
       count: [0],
@@ -770,6 +771,8 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
     const methodMap: Readonly<Record<string, string>> = {
       append: "append",
       push_back: "append",
+      get: "get",
+      set: "set",
       size: "size",
       clear: "clear",
       has: "has",
@@ -889,7 +892,7 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
         }
       }
       const raw = `${object}.${emittedMethod}(${arrayArgs.join(", ")})`;
-      const elementReturnMethods = ["front", "back", "pop_back", "pop_front", "min", "max", "pick_random"];
+      const elementReturnMethods = ["front", "back", "pop_back", "pop_front", "min", "max", "pick_random", "get"];
       if (
         elementReturnMethods.includes(method) &&
         (elementType === "math" ||

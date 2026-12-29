@@ -145,6 +145,7 @@ export function emitExpression(expression: IrExpression): string {
         [
           "append",
           "push_back",
+          "set",
           "push_front",
           "insert",
           "remove_at",

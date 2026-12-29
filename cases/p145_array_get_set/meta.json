@@ -1,0 +1,11 @@
+{
+  "id": "p145_array_get_set",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "Array.get and Array.set for untyped and typed arrays",
+    "Array.get/set boxing and read-only mutation guard support"
+  ]
+}

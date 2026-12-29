@@ -77,6 +77,16 @@ export function memberCallArray(
             throw new UnsupportedError(`Array.${method} expects one element of the array type`, span);
           }
           return { type: "void", container: NO_CONTAINER };
+        case "get":
+          if (args.length !== 1 || args[0]?.type !== "int") {
+            throw new UnsupportedError("Array.get expects one int index", span);
+          }
+          return { type: elementType, container: elementContainer };
+        case "set":
+          if (args.length !== 2 || args[0]?.type !== "int" || !matchesElementAt(1)) {
+            throw new UnsupportedError("Array.set expects an int index and one element", span);
+          }
+          return { type: "void", container: NO_CONTAINER };
         case "reverse":
           if (args.length !== 0) throw new UnsupportedError("Array.reverse takes no arguments", span);
           return { type: "void", container: NO_CONTAINER };

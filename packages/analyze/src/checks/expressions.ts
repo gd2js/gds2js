@@ -170,6 +170,8 @@ export function checkExpression(expression: IrExpression, program: IrProgram): v
                 "back",
                 "erase",
                 "sort",
+                "get",
+                "set",
                 "pop_back",
                 "push_back",
                 "push_front",

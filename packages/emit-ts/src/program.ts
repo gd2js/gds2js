@@ -1571,7 +1571,7 @@ export function emitTypeScript(program: IrProgram): string {
         "  }",
         "  if (receiver.kind === \"vector2\" || receiver.kind === \"vector2i\" || receiver.kind === \"vector3\" || receiver.kind === \"vector3i\" || receiver.kind === \"vector4\" || receiver.kind === \"vector4i\" || receiver.kind === \"rect2\" || receiver.kind === \"rect2i\" || receiver.kind === \"color\" || receiver.kind === \"plane\" || receiver.kind === \"quaternion\") return $callMath(receiver.value as never as object);",
         "  if (receiver.kind === \"array\") {",
-        "    if ([\"append\", \"push_back\", \"push_front\", \"insert\", \"remove_at\", \"fill\", \"resize\", \"erase\", \"clear\", \"append_array\", \"sort\", \"sort_custom\", \"shuffle\", \"pop_back\", \"pop_front\", \"reverse\", \"assign\"].includes(name) && ((receiver.value as never as { $readOnly?: boolean }).$readOnly === true)) return variantNull();",
+        "    if ([\"append\", \"push_back\", \"set\", \"push_front\", \"insert\", \"remove_at\", \"fill\", \"resize\", \"erase\", \"clear\", \"append_array\", \"sort\", \"sort_custom\", \"shuffle\", \"pop_back\", \"pop_front\", \"reverse\", \"assign\"].includes(name) && ((receiver.value as never as { $readOnly?: boolean }).$readOnly === true)) return variantNull();",
         "    if (name === \"find\") {",
         "      const $values = receiver.value.values();",
         "      const $start = $rawArgs.length > 1 ? Number($rawArgs[1]) : 0;",

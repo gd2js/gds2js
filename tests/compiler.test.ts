@@ -3287,6 +3287,26 @@ describe("P125 Variant callables and dictionary boundary compiler slices", () =>
   });
 });
 
+describe("P145 Array get and set compiler slices", () => {
+  it("compiles Array.get and Array.set including typed element handling", () => {
+    const source = compileGd(
+      'var a := [1, 2, 3]\na.set(1, 9)\nprint(a.get(1))\nvar vs: Array[Vector2] = [Vector2(1, 2)]\nvs.set(0, Vector2(3, 4))\nprint(vs.get(0))\nvar ro: Array[int] = [1, 2]\nro.make_read_only()\nro.set(0, 9)\n',
+    );
+    expect(source).toContain(".set(");
+    expect(source).toContain(".get(");
+    expect(source).toContain("$variantAsMath_vector2");
+    expect(source).toContain("$readOnly === true");
+  });
+
+  it.each([
+    ["Array.get non-int", "var a: Array[int] = [1]\nprint(a.get(\"0\"))\n"],
+    ["Array.set wrong element type", "var a: Array[int] = [1]\na.set(0, \"x\")\n"],
+    ["Array.get wrong arity", "var a: Array[int] = [1]\nprint(a.get())\n"],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
 describe("P144 Projection methods and factories compiler slices", () => {
   it("compiles Projection instance methods and static factory constructors", () => {
     const source = compileGd(
