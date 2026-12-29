@@ -180,14 +180,35 @@ export function elementKind(type: IrType | undefined): string {
     case "class":
     case "array":
     case "dict":
+    case "callable":
+    case "signal":
       return "Variant";
     default:
       throw new UnsupportedError(`unsupported container element type '${type}'`);
   }
 }
 
+export function dictValueFormatKind(type: IrType | undefined): string {
+  switch (type) {
+    case "int":
+      return "int";
+    case "float":
+      return "float";
+    case "bool":
+      return "bool";
+    case "null":
+      return "null";
+    case "string":
+    case "stringName":
+    case "nodePath":
+      return "string";
+    default:
+      return "boxed";
+  }
+}
+
 export function asType(value: string, type: IrType, container: ContainerTypeInfo): string {
-  if (type === "class") {
+  if (type === "class" || type === "callable" || type === "signal") {
     return `(${value} as never as ${emitType(type, container)})`;
   }
   return `(${value} as ${emitType(type, container)})`;

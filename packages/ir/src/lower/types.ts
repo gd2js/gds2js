@@ -77,6 +77,8 @@ export abstract class TypeLowering extends LowerCore {
           resolved.type === "math" ||
           resolved.type === "packed" ||
           resolved.type === "class" ||
+          resolved.type === "callable" ||
+          resolved.type === "signal" ||
           nestedUntyped;
         if (!allowed) {
           throw new UnsupportedError("nested typed arrays are not supported", annotation.span);
@@ -112,9 +114,10 @@ export abstract class TypeLowering extends LowerCore {
           resolvedKey.type !== "string" &&
           resolvedKey.type !== "stringName" &&
           resolvedKey.type !== "nodePath" &&
-          resolvedKey.type !== "variant"
+          resolvedKey.type !== "variant" &&
+          resolvedKey.type !== "math"
         ) {
-          throw new UnsupportedError("dictionary keys must be int, string-like or Variant", annotation.span);
+          throw new UnsupportedError("dictionary keys must be int, string-like, math or Variant", annotation.span);
         }
         const nestedUntypedValue =
           (resolvedValue.type === "array" && resolvedValue.container.elementType === "variant") ||
@@ -126,6 +129,8 @@ export abstract class TypeLowering extends LowerCore {
           resolvedValue.type === "math" ||
           resolvedValue.type === "packed" ||
           resolvedValue.type === "class" ||
+          resolvedValue.type === "callable" ||
+          resolvedValue.type === "signal" ||
           nestedUntypedValue;
         if (!valueAllowed) {
           throw new UnsupportedError("unsupported dictionary value type", annotation.span);
@@ -136,6 +141,7 @@ export abstract class TypeLowering extends LowerCore {
             elementType: undefined,
             keyType: resolvedKey.type,
             valueType: resolvedValue.type,
+            ...(resolvedKey.type === "math" ? { keyContainer: resolvedKey.container } : {}),
             ...(["math", "packed", "class", "array", "dict"].includes(resolvedValue.type)
               ? { valueContainer: resolvedValue.container }
               : {}),
@@ -604,6 +610,10 @@ export abstract class TypeLowering extends LowerCore {
       if (keyType === "variant") {
         if (!["int", "string", "stringName", "nodePath"].includes(index.type)) {
           throw new UnsupportedError("untyped Dictionary keys must be int or String", span);
+        }
+      } else if (keyType === "math") {
+        if (!sameType(index, keyType, object.container.keyContainer ?? NO_CONTAINER)) {
+          throw new UnsupportedError("dictionary key type mismatch", span);
         }
       } else if (index.type !== keyType) {
         throw new UnsupportedError("dictionary key type mismatch", span);

@@ -1,5 +1,5 @@
 import { formatArgumentExpressions, parseStringFormat } from "../format.ts";
-import { EMPTY_CONTAINER, mathClass, packedClass } from "../type-mapping.ts";
+import { EMPTY_CONTAINER, dictValueFormatKind, mathClass, packedClass } from "../type-mapping.ts";
 import { collectStatementHelpers } from "./statements.ts";
 import type { FormatSegment } from "../format.ts";
 import type { ImportSets } from "./types.ts";
@@ -22,7 +22,7 @@ export function addTypeHelpers(type: IrType, container: ContainerTypeInfo, sets:
         sets.containerTypes.add("GdDict");
       }
       if (container.keyType !== undefined) {
-        addTypeHelpers(container.keyType, EMPTY_CONTAINER, sets);
+        addTypeHelpers(container.keyType, container.keyContainer ?? EMPTY_CONTAINER, sets);
       }
       if (container.valueType !== undefined) {
         addTypeHelpers(container.valueType, container.valueContainer ?? EMPTY_CONTAINER, sets);
@@ -63,6 +63,35 @@ export function addBoxHelper(sourceType: IrType, sets: ImportSets): void {
 }
 
 export function addValueArgumentHelpers(argument: IrExpression, sets: ImportSets): void {
+  if (argument.type === "dict" && argument.container.keyType === "math") {
+    const keyContainer = argument.container.keyContainer;
+    if (keyContainer?.mathKind !== undefined) {
+      const keyKind = keyContainer.mathKind;
+      const formatKind = dictValueFormatKind(argument.container.valueType);
+      sets.mathKeyDictPrintSpecs.add(`${keyKind}|${formatKind}`);
+      sets.dictMathKeyDecodeKinds.add(keyKind);
+      sets.containerValues.add(mathClass(keyKind));
+      sets.containerTypes.add("GdDict");
+      switch (formatKind) {
+        case "int":
+          sets.runtimeValues.add("gdFormatInt");
+          break;
+        case "float":
+          sets.runtimeValues.add("gdFormatFloat");
+          break;
+        case "bool":
+          sets.runtimeValues.add("gdFormatBool");
+          break;
+        case "boxed":
+          sets.containerValues.add("variantToPrint");
+          sets.containerTypes.add("Variant");
+          break;
+        default:
+          break;
+      }
+    }
+    return;
+  }
   switch (argument.type) {
     case "int":
       sets.runtimeValues.add("gdFormatInt");
@@ -415,6 +444,13 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
       break;
     case "dictLiteral":
       sets.containerValues.add("GdDict");
+      if (expression.container.keyType === "math" && expression.entries.length > 0) {
+        const keyContainer = expression.container.keyContainer;
+        if (keyContainer?.mathKind !== undefined) {
+          sets.dictMathKeyEncodeKinds.add(keyContainer.mathKind);
+          addTypeHelpers("math", keyContainer, sets);
+        }
+      }
       for (const entry of expression.entries) {
         collectExpressionHelpers(entry.key, sets);
         if (expression.container.valueType === "variant" && entry.value.type !== "variant") {
@@ -455,6 +491,13 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
         sets.containerTypes.add("GdDict");
         sets.containerTypes.add("Variant");
         sets.containerValues.add("variantNull");
+      }
+      if (expression.object.type === "dict" && expression.object.container.keyType === "math") {
+        const keyContainer = expression.object.container.keyContainer;
+        if (keyContainer?.mathKind !== undefined) {
+          sets.dictMathKeyEncodeKinds.add(keyContainer.mathKind);
+          addTypeHelpers("math", keyContainer, sets);
+        }
       }
       break;
     case "memberCall":
@@ -556,7 +599,30 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
       if (expression.object.type === "dict") {
         const untypedKey = expression.object.container.keyType === "variant";
         const untypedValue = expression.object.container.valueType === "variant";
+        const dictKeyType = expression.object.container.keyType;
+        const dictKeyContainer = expression.object.container.keyContainer;
         const dictValueType = expression.object.container.valueType;
+        if (dictKeyType === "math" && dictKeyContainer?.mathKind !== undefined) {
+          const kind = dictKeyContainer.mathKind;
+          if (
+            expression.method === "has" ||
+            expression.method === "erase" ||
+            expression.method === "get" ||
+            expression.method === "get_or_add" ||
+            expression.method === "has_all"
+          ) {
+            sets.dictMathKeyEncodeKinds.add(kind);
+            addTypeHelpers("math", dictKeyContainer, sets);
+            if (expression.method === "has_all") {
+              sets.variantAsMathKinds.add(kind);
+              sets.containerTypes.add("Variant");
+            }
+          }
+          if (expression.method === "keys" || expression.method === "find_key") {
+            sets.dictMathKeyDecodeKinds.add(kind);
+            sets.containerValues.add(mathClass(kind));
+          }
+        }
         if (
           dictValueType === "math" ||
           dictValueType === "packed" ||

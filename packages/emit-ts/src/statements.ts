@@ -1,4 +1,4 @@
-import { emitExpression } from "./expressions.ts";
+import { emitDictionaryKey, emitExpression } from "./expressions.ts";
 import { emitVariantOperand } from "./values.ts";
 import { rectSetterName } from "./math.ts";
 import { elementKind, emitType } from "./type-mapping.ts";
@@ -67,8 +67,13 @@ export function emitStatements(statements: readonly IrStatement[], indent: strin
           const targetObject = statement.target.object;
           const targetType = targetObject.container;
           const targetIsClass =
-            (targetObject.type === "array" && targetType.elementType === "class") ||
-            (targetObject.type === "dict" && targetType.valueType === "class");
+            targetObject.type === "array"
+              ? targetType.elementType === "class" ||
+                targetType.elementType === "callable" ||
+                targetType.elementType === "signal"
+              : targetType.valueType === "class" ||
+                targetType.valueType === "callable" ||
+                targetType.valueType === "signal";
           const boxedValue =
             ((targetObject.type === "array" &&
               (targetType.elementType === "math" ||
@@ -85,7 +90,11 @@ export function emitStatements(statements: readonly IrStatement[], indent: strin
               : targetIsClass
                 ? `(${value} as never)`
                 : value;
-          lines.push(`${indent}${emitExpression(targetObject)}.set(${emitExpression(statement.target.index)}, ${boxedValue});`);
+          const targetKey =
+            targetObject.type === "dict"
+              ? emitDictionaryKey(statement.target.index, targetType.keyType, targetType.keyContainer)
+              : emitExpression(statement.target.index);
+          lines.push(`${indent}${emitExpression(targetObject)}.set(${targetKey}, ${boxedValue});`);
         }
         break;
       }
@@ -119,7 +128,9 @@ export function emitStatements(statements: readonly IrStatement[], indent: strin
             statement.iterable.type === "dict"
               ? statement.iterable.container.keyType === "variant"
                 ? `gdDictKeys(${iterable}).map((key) => $boxDictKey(key))`
-                : `gdDictKeys(${iterable})`
+                : statement.iterable.container.keyType === "math"
+                  ? `gdDictKeys(${iterable}).map((key) => $decodeDictKey_${statement.container.mathKind ?? ""}(String(key)))`
+                  : `gdDictKeys(${iterable})`
               : statement.iterable.type === "packed"
                 ? `(${iterable}).values()`
                 : statement.iterable.type === "variant"
@@ -145,7 +156,9 @@ export function emitStatements(statements: readonly IrStatement[], indent: strin
             );
           } else {
             const cast =
-              statement.variableType === "class"
+              statement.variableType === "class" ||
+              statement.variableType === "callable" ||
+              statement.variableType === "signal"
                 ? `(${raw} as never as readonly ${emitType(statement.variableType, statement.container)}[])`
                 : `(${raw} as readonly ${emitType(statement.variableType, statement.container)}[])`;
             lines.push(`${indent}for (const ${statement.variable} of ${cast}) {`);

@@ -187,7 +187,9 @@ export abstract class ExpressionLowering extends MemberCallsLowering {
         expected.container.elementType === "packed" ||
         expected.container.elementType === "class" ||
         expected.container.elementType === "array" ||
-        expected.container.elementType === "dict"
+        expected.container.elementType === "dict" ||
+        expected.container.elementType === "callable" ||
+        expected.container.elementType === "signal"
       ) {
         const elementType: ResolvedType = {
           type: expected.container.elementType,
@@ -216,29 +218,42 @@ export abstract class ExpressionLowering extends MemberCallsLowering {
       }
       const keyType = expected.container.keyType;
       const expectedValueType = expected.container.valueType;
-      if (
+      const complexValue =
         expectedValueType === "math" ||
         expectedValueType === "packed" ||
         expectedValueType === "class" ||
         expectedValueType === "array" ||
-        expectedValueType === "dict"
-      ) {
-        const valueType: ResolvedType = {
-          type: expectedValueType,
-          container: expected.container.valueContainer ?? NO_CONTAINER,
-        };
+        expectedValueType === "dict" ||
+        expectedValueType === "callable" ||
+        expectedValueType === "signal";
+      if (keyType === "math" || complexValue) {
         const keyTypeResolved: ResolvedType = {
           type: keyType ?? "null",
-          container: NO_CONTAINER,
+          container: expected.container.keyContainer ?? NO_CONTAINER,
+        };
+        const valueTypeResolved: ResolvedType = {
+          type: expectedValueType ?? "null",
+          container: expected.container.valueContainer ?? NO_CONTAINER,
         };
         const entries = expression.entries.map((entry) => {
           const key = keyType === "variant" || keyType === undefined
             ? this.lowerExpression(entry.key)
             : this.coerce(this.lowerExpression(entry.key), keyTypeResolved, entry.key.span);
-          const value = valueCopy(
-            this.coerce(this.lowerExpressionFor(entry.value, valueType), valueType, entry.value.span),
-            entry.value.span,
-          );
+          let value: IrExpression;
+          if (expectedValueType === "variant") {
+            value = this.lowerExpression(entry.value);
+            if (!["int", "float", "string", "bool", "null", "variant", "array", "dict", "math", "packed"].includes(value.type)) {
+              throw new UnsupportedError(
+                `untyped Dictionary values of type '${value.type}' cannot be boxed into Variant`,
+                entry.value.span,
+              );
+            }
+          } else {
+            value = valueCopy(
+              this.coerce(this.lowerExpressionFor(entry.value, valueTypeResolved), valueTypeResolved, entry.value.span),
+              entry.value.span,
+            );
+          }
           return { key, value };
         });
         return { kind: "dictLiteral", entries, type: "dict", container: expected.container, span: expression.span };
@@ -888,6 +903,27 @@ export abstract class ExpressionLowering extends MemberCallsLowering {
           genericParams = staticMethod?.params;
           if (staticMethod?.static === true) {
             object = this.classReference(object.container.className, expression.span);
+          }
+        }
+        if (
+          object.type === "dict" &&
+          expression.method === "has_all" &&
+          expression.args.length === 1 &&
+          object.container.keyType === "math"
+        ) {
+          const keyArg = expression.args[0];
+          if (keyArg !== undefined) {
+            const keyContainer = object.container.keyContainer ?? NO_CONTAINER;
+            const expected: ResolvedType = {
+              type: "array",
+              container: {
+                elementType: "math",
+                keyType: undefined,
+                valueType: undefined,
+                elementContainer: keyContainer,
+              },
+            };
+            loweredArgs = [this.lowerExpressionFor(keyArg, expected)];
           }
         }
         const args = this.coerceCallArguments(getArgs(genericParams), genericParams);

@@ -1,0 +1,14 @@
+{
+  "id": "p119_math_dict_keys_callable_arrays",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "Array of Callable",
+    "Array of Signal",
+    "Dictionary values of Callable",
+    "typed dictionaries with math keys",
+    "math key encode, decode, lookup, has_all, keys, iteration and printing"
+  ]
+}

@@ -2903,3 +2903,22 @@ describe("P118 typed math and class containers compiler slices", () => {
     expect(source).toContain("$variantAsDictionary");
   });
 });
+
+describe("P119 math dictionary keys and Callable/Signal containers compiler slices", () => {
+  it("compiles math-key dictionaries with encode, decode and print helpers", () => {
+    const source = compileGd(
+      'var d: Dictionary[Vector2i, bool] = {Vector2i(1, 2): true}\nprint(d, d[Vector2i(1, 2)], d.has(Vector2i(1, 2)), d.get(Vector2i(9, 9), false), d.keys())\nd[Vector2i(3, 4)] = true\nprint(d.has_all([Vector2i(1, 2), Vector2i(3, 4)]))\nfor key in d:\n\tprint(key.x)\n',
+    );
+    expect(source).toContain("$encodeDictKey_vector2i");
+    expect(source).toContain("$decodeDictKey_vector2i");
+    expect(source).toContain("$printMathKeyDict_vector2i_bool");
+  });
+
+  it("compiles Array[Callable], Array[Signal] and Dictionary values of callables", () => {
+    const source = compileGd(
+      'signal changed(v: int)\nvar funcs: Array[Callable] = [func(x: int) -> int: return x + 1]\nfuncs.append(func(x: int) -> int: return x * 2)\nfor f in funcs:\n\tprint(f.call(3))\nvar sigs: Array[Signal] = [changed]\nsigs[0].connect(func(v: int) -> void: print(v))\nsigs[0].emit(5)\nvar d: Dictionary[String, Callable] = {"inc": func(x: int) -> int: return x + 1}\nprint(d["inc"].call(6))\n',
+    );
+    expect(source).toContain("class $GdSignal");
+    expect(source).toContain("$boxCallableResult");
+  });
+});

@@ -43,6 +43,7 @@ export function sameType(left: IrExpression, rightType: IrType, rightContainer: 
     return (
       left.container.keyType === rightContainer.keyType &&
       left.container.valueType === rightContainer.valueType &&
+      sameContainerDetails(left.container.keyContainer, rightContainer.keyContainer) &&
       sameContainerDetails(left.container.valueContainer, rightContainer.valueContainer)
     );
   }

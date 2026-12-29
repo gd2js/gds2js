@@ -11,6 +11,9 @@ export interface ImportSets {
   variantAsBoolHelper: boolean;
   readonly variantAsMathKinds: Set<string>;
   readonly variantAsPackedKinds: Set<string>;
+  readonly dictMathKeyEncodeKinds: Set<string>;
+  readonly dictMathKeyDecodeKinds: Set<string>;
+  readonly mathKeyDictPrintSpecs: Set<string>;
   callableResultHelper: boolean;
   variantFormatHelpers: boolean;
   variantArrayHelpers: boolean;

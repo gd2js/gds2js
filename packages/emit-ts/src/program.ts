@@ -23,6 +23,9 @@ export function emitTypeScript(program: IrProgram): string {
     variantAsBoolHelper: false,
     variantAsMathKinds: new Set<string>(),
     variantAsPackedKinds: new Set<string>(),
+    dictMathKeyEncodeKinds: new Set<string>(),
+    dictMathKeyDecodeKinds: new Set<string>(),
+    mathKeyDictPrintSpecs: new Set<string>(),
     callableResultHelper: false,
     variantFormatHelpers: false,
     variantArrayHelpers: false,
@@ -772,6 +775,102 @@ export function emitTypeScript(program: IrProgram): string {
     "}",
     "",
   ]);
+  const mathKeyParts = (kind: string, value: string): string[] => {
+    switch (kind) {
+      case "vector2":
+        return [`${value}.x`, `${value}.y`];
+      case "vector2i":
+        return [`${value}.x`, `${value}.y`];
+      case "vector3":
+        return [`${value}.x`, `${value}.y`, `${value}.z`];
+      case "vector3i":
+        return [`${value}.x`, `${value}.y`, `${value}.z`];
+      case "vector4":
+        return [`${value}.x`, `${value}.y`, `${value}.z`, `${value}.w`];
+      case "vector4i":
+        return [`${value}.x`, `${value}.y`, `${value}.z`, `${value}.w`];
+      case "color":
+        return [`${value}.r`, `${value}.g`, `${value}.b`, `${value}.a`];
+      case "quaternion":
+        return [`${value}.x`, `${value}.y`, `${value}.z`, `${value}.w`];
+      case "plane":
+        return [`${value}.normal.x`, `${value}.normal.y`, `${value}.normal.z`, `${value}.d`];
+      case "rect2":
+      case "rect2i":
+        return [
+          `${value}.getPosition().x`,
+          `${value}.getPosition().y`,
+          `${value}.getSize().x`,
+          `${value}.getSize().y`,
+        ];
+      default:
+        return [];
+    }
+  };
+  const dictMathKeyEncodeHelpers = [...sets.dictMathKeyEncodeKinds].flatMap((kind) => {
+    const parts = mathKeyParts(kind, "value");
+    if (parts.length === 0) return [];
+    const encoded = parts.map((part) => `String(${part})`).join(", ");
+    return [
+      `function $encodeDictKey_${kind}(value: ${mathClass(kind)}): string {`,
+      `  return [${encoded}].join(\",\");`,
+      "}",
+      "",
+    ];
+  });
+  const dictMathKeyDecodeHelpers = [...sets.dictMathKeyDecodeKinds].flatMap((kind) => {
+    const parts = mathKeyParts(kind, "value");
+    if (parts.length === 0) return [];
+    const ctorArgs = parts.map((_, index) => `Number(parts[${String(index)}] ?? 0)`).join(", ");
+    return [
+      `function $decodeDictKey_${kind}(key: string): ${mathClass(kind)} {`,
+      "  const parts = key.split(\",\");",
+      `  return new ${mathClass(kind)}(${ctorArgs});`,
+      "}",
+      "",
+    ];
+  });
+  const mathKeyDictPrintSpecs = [...sets.mathKeyDictPrintSpecs].map((spec) => {
+    const [keyKind = "", formatKind = "boxed"] = spec.split("|");
+    return { keyKind, formatKind };
+  });
+  const needsQuotedVariantPrint = mathKeyDictPrintSpecs.some((spec) => spec.formatKind === "boxed");
+  const quotedVariantPrintHelper = needsQuotedVariantPrint
+    ? [
+        "function $formatQuotedDictVariant(value: Variant): string {",
+        "  if (value.kind === \"string\") return JSON.stringify(value.value);",
+        "  if (value.kind === \"array\" || value.kind === \"dict\") return value.value.toPrintString();",
+        "  return variantToPrint(value);",
+        "}",
+        "",
+      ]
+    : [];
+  const mathKeyDictPrintHelpers = mathKeyDictPrintSpecs.flatMap(({ keyKind, formatKind }) => {
+    const valueExpr = (() => {
+      switch (formatKind) {
+        case "int":
+          return "gdFormatInt(dict.get(key) as number)";
+        case "float":
+          return "gdFormatFloat(dict.get(key) as number)";
+        case "bool":
+          return "gdFormatBool(dict.get(key) as boolean)";
+        case "null":
+          return "\"null\"";
+        case "string":
+          return "JSON.stringify(dict.get(key))";
+        default:
+          return "$formatQuotedDictVariant(dict.get(key) as Variant)";
+      }
+    })();
+    return [
+      `function $printMathKeyDict_${keyKind}_${formatKind}(dict: GdDict): string {`,
+      "  const keys = dict.keys();",
+      "  if (keys.length === 0) return \"{  }\";",
+      `  return \"{ \" + keys.map((key) => $decodeDictKey_${keyKind}(String(key)).toPrintString() + \": \" + ${valueExpr}).join(\", \") + \" }\";`,
+      "}",
+      "",
+    ];
+  });
   const stringFormatHelpers = sets.stringFormatHelpers
     ? [
         "function $fmtInt(value: number, sign: string): string {",
@@ -912,6 +1011,10 @@ export function emitTypeScript(program: IrProgram): string {
     ...variantAsBoolHelper,
     ...variantAsMathHelpers,
     ...variantAsPackedHelpers,
+    ...dictMathKeyEncodeHelpers,
+    ...dictMathKeyDecodeHelpers,
+    ...quotedVariantPrintHelper,
+    ...mathKeyDictPrintHelpers,
     ...variantFormatHelpers,
     ...scriptVarDeclarations,
     ...(scriptVarDeclarations.length > 0 ? [""] : []),

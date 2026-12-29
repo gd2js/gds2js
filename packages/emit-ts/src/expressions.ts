@@ -6,7 +6,7 @@ import { emitCondition, emitStatements } from "./statements.ts";
 import { COMPARISON_OPS, EMPTY_CONTAINER, asType, elementKind, emitFloat, emitType, godotTypeCode } from "./type-mapping.ts";
 import { emitBox, emitVariantOperand } from "./values.ts";
 import { UnsupportedError } from "@gd2js/common";
-import type { IrExpression, IrIndex } from "@gd2js/ir";
+import type { ContainerTypeInfo, IrExpression, IrIndex, IrType } from "@gd2js/ir";
 export function emitComparand(expression: IrExpression): string {
   const value = emitExpression(expression);
   if (expression.type === "int" || expression.type === "float") {
@@ -15,11 +15,23 @@ export function emitComparand(expression: IrExpression): string {
   return value;
 }
 
+export function emitDictionaryKey(expression: IrExpression, keyType: IrType | undefined, keyContainer: ContainerTypeInfo | undefined): string {
+  const raw = emitExpression(expression);
+  if (keyType === "math") {
+    return `$encodeDictKey_${keyContainer?.mathKind ?? ""}(${raw})`;
+  }
+  return raw;
+}
+
 export function emitIndex(expression: IrIndex): string {
   if (expression.object.type === "dict" && expression.object.container.valueType === "variant") {
     return `$dictGetVariant(${emitExpression(expression.object)}, ${emitExpression(expression.index)}, undefined)`;
   }
-  const raw = `${emitExpression(expression.object)}.get(${emitExpression(expression.index)})`;
+  const indexValue =
+    expression.object.type === "dict"
+      ? emitDictionaryKey(expression.index, expression.object.container.keyType, expression.object.container.keyContainer)
+      : emitExpression(expression.index);
+  const raw = `${emitExpression(expression.object)}.get(${indexValue})`;
   if (
     (expression.object.type === "array" || expression.object.type === "dict") &&
     (expression.type === "math" ||
@@ -39,7 +51,10 @@ export function emitIndex(expression: IrIndex): string {
         : `$variantAsPacked_${expression.container.packedKind ?? ""}`;
     return `${helper}((${raw}) as Variant)`;
   }
-  if (expression.type === "class" && (expression.object.type === "array" || expression.object.type === "dict")) {
+  if (
+    (expression.type === "class" || expression.type === "callable" || expression.type === "signal") &&
+    (expression.object.type === "array" || expression.object.type === "dict")
+  ) {
     return `((${raw}) as never as ${emitType(expression.type, expression.container)})`;
   }
   return asType(raw, expression.type, expression.container);
@@ -71,8 +86,10 @@ export function emitExpression(expression: IrExpression): string {
         expression.container.elementType === "packed" ||
         expression.container.elementType === "array" ||
         expression.container.elementType === "dict";
+      const rawValue =
+        expression.container.elementType === "callable" || expression.container.elementType === "signal";
       const items =
-        expression.container.elementType === "class"
+        expression.container.elementType === "class" || rawValue
           ? expression.items.map((item) => `(${emitExpression(item)} as never)`)
           : boxed
             ? expression.items.map(emitVariantOperand)
@@ -91,12 +108,15 @@ export function emitExpression(expression: IrExpression): string {
       const entries = expression.entries
         .map((entry) => {
           const value =
-            expression.container.valueType === "class"
+            expression.container.valueType === "class" ||
+            expression.container.valueType === "callable" ||
+            expression.container.valueType === "signal"
               ? `(${emitExpression(entry.value)} as never)`
               : valuesBoxed && entry.value.type !== "variant"
                 ? emitVariantOperand(entry.value)
                 : emitExpression(entry.value);
-          return `[${emitExpression(entry.key)}, ${value}]`;
+          const key = emitDictionaryKey(entry.key, expression.container.keyType, expression.container.keyContainer);
+          return `[${key}, ${value}]`;
         })
         .join(", ");
       return `new GdDict([${entries}], "${elementKind(expression.container.valueType)}")`;

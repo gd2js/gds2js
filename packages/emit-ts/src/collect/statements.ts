@@ -1,4 +1,5 @@
 import { addTypeHelpers, collectExpressionHelpers } from "./helpers.ts";
+import { mathClass } from "../type-mapping.ts";
 import type { ImportSets } from "./types.ts";
 import type { IrStatement } from "@gd2js/ir";
 export function collectStatementHelpers(statements: readonly IrStatement[], sets: ImportSets): void {
@@ -11,6 +12,13 @@ export function collectStatementHelpers(statements: readonly IrStatement[], sets
         if (statement.target.kind === "index") {
           collectExpressionHelpers(statement.target.object, sets);
           collectExpressionHelpers(statement.target.index, sets);
+          if (statement.target.object.type === "dict" && statement.target.object.container.keyType === "math") {
+            const keyContainer = statement.target.object.container.keyContainer;
+            if (keyContainer?.mathKind !== undefined) {
+              sets.dictMathKeyEncodeKinds.add(keyContainer.mathKind);
+              addTypeHelpers("math", keyContainer, sets);
+            }
+          }
         } else if (statement.target.kind === "member") {
           collectExpressionHelpers(statement.target.object, sets);
           const objectKind = statement.target.object.type === "math" ? statement.target.object.container.mathKind : undefined;
@@ -82,6 +90,13 @@ export function collectStatementHelpers(statements: readonly IrStatement[], sets
             sets.containerTypes.add("Variant");
             sets.containerValues.add("variantInt");
             sets.containerValues.add("variantString");
+          }
+          if (statement.iterable.container.keyType === "math") {
+            const keyContainer = statement.iterable.container.keyContainer;
+            if (keyContainer?.mathKind !== undefined) {
+              sets.dictMathKeyDecodeKinds.add(keyContainer.mathKind);
+              sets.containerValues.add(mathClass(keyContainer.mathKind));
+            }
           }
         } else if (statement.iterable.type === "variant") {
           sets.variantIterHelpers = true;

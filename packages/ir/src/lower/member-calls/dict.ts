@@ -12,6 +12,7 @@ export function memberCallDict(
 ): ResolvedType | undefined {
     if (object.type === "dict") {
       const keyType = object.container.keyType ?? "null";
+      const keyContainer = object.container.keyContainer ?? NO_CONTAINER;
       const valueType = object.container.valueType ?? "null";
       const valueContainer = object.container.valueContainer ?? NO_CONTAINER;
       const untypedKey = keyType === "variant";
@@ -20,11 +21,13 @@ export function memberCallDict(
         elementType: undefined;
         keyType: typeof keyType;
         valueType: typeof valueType;
+        keyContainer?: typeof keyContainer;
         valueContainer?: typeof valueContainer;
       } => ({
         elementType: undefined,
         keyType,
         valueType,
+        ...(object.container.keyContainer === undefined ? {} : { keyContainer: object.container.keyContainer }),
         ...(object.container.valueContainer === undefined ? {} : { valueContainer: object.container.valueContainer }),
       });
       if (
@@ -41,7 +44,7 @@ export function memberCallDict(
         if (untypedKey) {
           return ["int", "string", "stringName", "nodePath"].includes(argument.type);
         }
-        return sameType(argument, keyType, NO_CONTAINER);
+        return sameType(argument, keyType, keyContainer);
       };
       const matchesValue = (argument: IrExpression | undefined): boolean => {
         if (argument === undefined) {
@@ -60,11 +63,20 @@ export function memberCallDict(
         argument.type === "dict" &&
         argument.container.keyType === keyType &&
         argument.container.valueType === valueType &&
+        sameContainerDetails(argument.container.keyContainer, object.container.keyContainer) &&
         sameContainerDetails(argument.container.valueContainer, object.container.valueContainer);
       switch (method) {
         case "keys":
           if (args.length !== 0) throw new UnsupportedError("Dictionary.keys takes no arguments", span);
-          return { type: "array", container: { elementType: keyType, keyType: undefined, valueType: undefined } };
+          return {
+            type: "array",
+            container: {
+              elementType: keyType,
+              keyType: undefined,
+              valueType: undefined,
+              ...(object.container.keyContainer === undefined ? {} : { elementContainer: object.container.keyContainer }),
+            },
+          };
         case "values":
           if (args.length !== 0) throw new UnsupportedError("Dictionary.values takes no arguments", span);
           return {

@@ -26,6 +26,7 @@ export interface ContainerTypeInfo {
   readonly keyType: IrType | undefined;
   readonly valueType: IrType | undefined;
   readonly elementContainer?: ContainerTypeInfo;
+  readonly keyContainer?: ContainerTypeInfo;
   readonly valueContainer?: ContainerTypeInfo;
   readonly className?: string;
   readonly enumName?: string;
