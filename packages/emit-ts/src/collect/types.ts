@@ -15,6 +15,10 @@ export interface ImportSets {
   readonly dictMathKeyDecodeKinds: Set<string>;
   readonly mathKeyDictPrintSpecs: Set<string>;
   readonly objectKeyDictPrintSpecs: Set<string>;
+  readonly typedValueDictPrintSpecs: Set<string>;
+  readonly typedArrayPrintSpecs: Set<string>;
+  callableFormatHelper: boolean;
+  signalFormatHelper: boolean;
   callableResultHelper: boolean;
   variantFormatHelpers: boolean;
   variantArrayHelpers: boolean;

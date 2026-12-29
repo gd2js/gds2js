@@ -229,6 +229,7 @@ export interface IrVarDecl {
   readonly container: ContainerTypeInfo;
   readonly initializer: IrExpression | undefined;
   readonly global?: boolean;
+  readonly constant?: boolean;
   readonly span: SourceSpan;
 }
 export interface IrConstDecl {

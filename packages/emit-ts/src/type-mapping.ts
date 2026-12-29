@@ -214,6 +214,14 @@ export function dictValueFormatKind(type: IrType | undefined): string {
     case "stringName":
     case "nodePath":
       return "string";
+    case "class":
+      return "class";
+    case "callable":
+      return "callable";
+    case "signal":
+      return "signal";
+    case "enum":
+      return "int";
     default:
       return "boxed";
   }

@@ -30,7 +30,7 @@ export abstract class GlobalsLowering extends BindingLowering {
     const scriptVars: IrScriptVar[] = [];
     const topScope = this.scopes[0];
     for (const candidate of this.topVarCandidates) {
-      if (usedSlots.has(candidate.binding.slot)) {
+      if (usedSlots.has(candidate.binding.slot) || candidate.constant === true) {
         this.globalVarNames.add(candidate.name);
         scriptVars.push({
           name: candidate.binding.emitName ?? candidate.name,
@@ -93,6 +93,40 @@ export abstract class GlobalsLowering extends BindingLowering {
         `property '${field.name}' ${kind} type '${accessorType.type}' does not match '${propertyType.type}'`,
         field.span,
       );
+    }
+  }
+
+  protected registerGlobalConstants(statements: readonly CstStatement[]): void {
+    for (const statement of statements) {
+      if (statement.kind !== "constDecl") continue;
+      let resolved: ResolvedType;
+      if (statement.type !== undefined) {
+        resolved = this.resolveType(statement.type, statement.span);
+      } else {
+        const inferred = this.lowerExpression(statement.initializer);
+        resolved = { type: inferred.type, container: inferred.container };
+      }
+      if (this.scopes[0]?.has(statement.name) === true) {
+        throw new UnsupportedError(`duplicate declaration of '${statement.name}'`, statement.span);
+      }
+      const binding = this.bind(
+        statement.name,
+        resolved.type,
+        resolved.container,
+        true,
+        statement.span,
+        undefined,
+        undefined,
+        undefined,
+        `$top_${statement.name}`,
+      );
+      this.topVarCandidates.push({
+        name: statement.name,
+        binding,
+        resolved,
+        constant: true,
+        span: statement.span,
+      });
     }
   }
 

@@ -98,7 +98,7 @@ export abstract class DeclarationLowering extends GlobalsLowering {
     };
   }
 
-  protected registerClasses(sources: readonly CstSourceFile[]): void {
+  protected registerClassDeclarations(sources: readonly CstSourceFile[]): void {
     const register = (
       name: string,
       extendsName: string | undefined,
@@ -186,6 +186,9 @@ export abstract class DeclarationLowering extends GlobalsLowering {
         info.extendsName = resolved;
       }
     }
+  }
+
+  protected lowerClassMembers(): void {
     for (const info of this.classInfos.values()) {
       const previousClass = this.currentClass;
       this.currentClass = info.name;

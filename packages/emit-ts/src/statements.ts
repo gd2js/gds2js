@@ -20,7 +20,12 @@ export function emitStatements(statements: readonly IrStatement[], indent: strin
       case "varDecl":
         if (statement.global === true) {
           if (statement.initializer !== undefined) {
-            lines.push(`${indent}${statement.name} = ${emitExpression(statement.initializer)};`);
+            const initializer = emitExpression(statement.initializer);
+            const value =
+              statement.constant === true && statement.type === "dict"
+                ? markDictReadOnlyExpression(initializer)
+                : initializer;
+            lines.push(`${indent}${statement.name} = ${value};`);
           }
         } else {
           lines.push(

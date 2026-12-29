@@ -1581,7 +1581,7 @@ describe("P45 syntax surface compiler slices", () => {
     const source = compileGd(
       '@warning_ignore("unused_variable")\n@export var exported := 1\nconst C: int = 3\nconst K := 2\nenum E { A = 10, B, C = 1 + 2 }\nbreakpoint\nprint(C, K, E.A, E.B, E.C, exported)\n',
     );
-    expect(source).toContain("const C: number = 3;");
+    expect(source).toContain("$top_C = 3;");
     expect(source).toContain("const E = { A: 10, B: 11, C: 3 } as const;");
   });
 
@@ -2992,6 +2992,32 @@ describe("P124 remaining Dictionary methods compiler slices", () => {
     ["untyped set invalid key", 'var d: Dictionary = {}\nprint(d.set(Vector2(), 1))\n'],
   ])("rejects %s", (_name, source) => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
+describe("P128 top-level const and typed printing compiler slices", () => {
+  it("compiles top-level constants visible to functions and classes", () => {
+    const source = compileGd(
+      'const TOP: int = 7\nconst D: Dictionary[String, int] = {"a": 1}\nfunc f() -> int:\n\treturn TOP + D["a"]\nclass C:\n\tfunc g() -> int:\n\t\treturn TOP\nprint(f(), C.new().g(), D.is_read_only())\n',
+    );
+    expect(source).toContain("$top_TOP");
+    expect(source).toContain("$top_D");
+    expect(source).toContain("$readOnly = true");
+  });
+
+  it("compiles printing for typed arrays and dictionaries with class, callable and signal values", () => {
+    const source = compileGd(
+      'signal changed(v: int)\nclass K:\n\tvar id: int\nvar k := K.new()\nvar cb := func(x: int) -> int: return x + 1\nvar ac: Array[K] = [k]\nvar acb: Array[Callable] = [cb]\nvar asig: Array[Signal] = [changed]\nvar dc: Dictionary[String, K] = {"a": k}\nvar dcb: Dictionary[String, Callable] = {"f": cb}\nvar dsig: Dictionary[String, Signal] = {"s": changed}\nprint(ac, acb, asig, dc, dcb, dsig, cb, changed)\n',
+    );
+    expect(source).toContain("$printTypedArray_class_K");
+    expect(source).toContain("$printTypedArray_callable_");
+    expect(source).toContain("$printTypedArray_signal_");
+    expect(source).toContain("$printTypedValueDict_class");
+    expect(source).toContain("$printTypedValueDict_callable");
+    expect(source).toContain("$printTypedValueDict_signal");
+    expect(source).toContain("$formatGodotObject");
+    expect(source).toContain("$formatDictKey_callable");
+    expect(source).toContain("$formatDictKey_signal");
   });
 });
 

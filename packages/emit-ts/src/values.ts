@@ -77,6 +77,12 @@ export function emitValueArgument(expression: IrExpression): string {
     const formatKind = dictValueFormatKind(expression.container.valueType);
     return `${dictObjectPrintHelperName(keyKind, className, formatKind)}(${value})`;
   }
+  if (expression.type === "dict") {
+    const valueType = expression.container.valueType;
+    if (valueType === "class" || valueType === "callable" || valueType === "signal") {
+      return `$printTypedValueDict_${valueType}(${value})`;
+    }
+  }
   switch (expression.type) {
     case "int":
       return `gdFormatInt(${value})`;
@@ -92,7 +98,14 @@ export function emitValueArgument(expression: IrExpression): string {
       return value;
     case "variant":
       return `variantToPrint(${value})`;
-    case "array":
+    case "array": {
+      const elementType = expression.container.elementType;
+      if (elementType === "class" || elementType === "callable" || elementType === "signal") {
+        const className = elementType === "class" ? expression.container.elementContainer?.className ?? "" : "";
+        return `$printTypedArray_${elementType}_${className}(${value})`;
+      }
+      return `gdValueToPrint(${value})`;
+    }
     case "dict":
       return `gdValueToPrint(${value})`;
     case "packed":
@@ -101,13 +114,16 @@ export function emitValueArgument(expression: IrExpression): string {
       return `${value}.toPrintString()`;
     case "class":
       return `$formatGodotObject(${value})`;
+    case "enum":
+      return `gdFormatInt(${value})`;
+    case "callable":
+      return `$formatDictKey_callable(((${value}) as never as object))`;
+    case "signal":
+      return `$formatDictKey_signal(${value})`;
     case "file":
     case "dir":
-    case "enum":
-    case "callable":
-    case "signal":
     case "void":
-      throw new UnsupportedError("cannot print a void, file, dir, enum, callable or signal value", expression.span);
+      throw new UnsupportedError("cannot print a void, file or dir value", expression.span);
   }
 }
 

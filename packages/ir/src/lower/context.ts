@@ -103,11 +103,12 @@ export class LowerContext extends DeclarationLowering {
   }
 
   lowerProgram(sources: readonly CstSourceFile[]): IrProgram {
-    this.registerClasses(sources);
+    this.registerClassDeclarations(sources);
     const globalSources = sources.filter((source) => source.className === undefined);
     const globalFunctions = globalSources.flatMap((source) => source.functions);
     const globalStatements = globalSources.flatMap((source) => source.statements);
-    this.registerFunctions(globalFunctions);
+    this.registerGlobalConstants(globalStatements);
+    this.lowerClassMembers();
     const programSignals: IrSignalDecl[] = [];
     for (const statement of globalStatements) {
       if (statement.kind !== "signalDecl") continue;
@@ -135,19 +136,23 @@ export class LowerContext extends DeclarationLowering {
       }, false, statement.span);
       programSignals.push({ name: statement.name, span: statement.span });
     }
+    this.registerFunctions(globalFunctions);
     this.registerGlobalVariables(globalStatements);
     const globalProperties = this.registerGlobalProperties(globalStatements);
     const functions = [
       ...globalProperties.functions,
       ...globalFunctions.map((declaration) => this.lowerFunction(declaration)),
     ];
-    const globalVariableScriptVars = this.finalizeGlobalVariables(functions, globalProperties.scriptVars);
+    const classes = this.buildClassDeclarations();
+    const globalVariableScriptVars = this.finalizeGlobalVariables(functions, [
+      ...globalProperties.scriptVars,
+      ...classes,
+    ]);
     const statements = this.lowerStatements(
       globalProperties.statements.filter((statement) => statement.kind !== "signalDecl"),
       undefined,
       0,
     );
-    const classes = this.buildClassDeclarations();
     const enums = [...this.enumValues.values()];
     const all = [...classes, ...enums, ...functions, ...statements];
     const fallback: SourceSpan = {

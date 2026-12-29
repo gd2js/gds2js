@@ -219,6 +219,24 @@ export abstract class BindingLowering extends ExpressionLowering {
           break;
         }
         case "constDecl": {
+          if (this.scopes.length === 1 && this.globalVarNames.has(statement.name)) {
+            const binding = this.lookup(statement.name, statement.span);
+            const resolved: ResolvedType = { type: binding.type, container: binding.container };
+            const raw = this.lowerExpressionFor(statement.initializer, resolved);
+            const initializer = valueCopy(this.coerce(raw, resolved, statement.span), statement.span);
+            result.push({
+              kind: "varDecl",
+              name: binding.emitName ?? statement.name,
+              slot: binding.slot,
+              type: binding.type,
+              container: binding.container,
+              initializer,
+              global: true,
+              constant: true,
+              span: statement.span,
+            });
+            break;
+          }
           const declared = statement.type === undefined ? undefined : this.resolveType(statement.type, statement.span);
           const raw = this.lowerExpressionFor(statement.initializer, declared);
           const resolved = declared ?? { type: raw.type, container: raw.container };

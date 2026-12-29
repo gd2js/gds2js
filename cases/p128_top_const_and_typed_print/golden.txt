@@ -1,0 +1,10 @@
+gds:7:1:true
+gds:11
+[<anonymous lambda>(lambda)]
+{ "f": <anonymous lambda>(lambda) }
+<anonymous lambda>(lambda)
+true|true
+true|true
+{ "a": [1, 2] }
+true|true
+true|true

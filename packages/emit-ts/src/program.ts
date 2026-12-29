@@ -27,6 +27,10 @@ export function emitTypeScript(program: IrProgram): string {
     dictMathKeyDecodeKinds: new Set<string>(),
     mathKeyDictPrintSpecs: new Set<string>(),
     objectKeyDictPrintSpecs: new Set<string>(),
+    typedValueDictPrintSpecs: new Set<string>(),
+    typedArrayPrintSpecs: new Set<string>(),
+    callableFormatHelper: false,
+    signalFormatHelper: false,
     callableResultHelper: false,
     variantFormatHelpers: false,
     variantArrayHelpers: false,
@@ -1013,6 +1017,11 @@ export function emitTypeScript(program: IrProgram): string {
     const [keyKind = "", className = "", formatKind = "boxed"] = spec.split("|");
     return { keyKind, className, formatKind };
   });
+  const typedValueDictPrintSpecs = [...sets.typedValueDictPrintSpecs];
+  const typedArrayPrintSpecs = [...sets.typedArrayPrintSpecs].map((spec) => {
+    const [kind = "", className = ""] = spec.split("|");
+    return { kind, className };
+  });
   const needsQuotedVariantPrint = [...mathKeyDictPrintSpecs, ...objectKeyDictPrintSpecs].some(
     (spec) => spec.formatKind === "boxed",
   );
@@ -1038,10 +1047,24 @@ export function emitTypeScript(program: IrProgram): string {
         return "\"null\"";
       case "string":
         return "JSON.stringify(dict.get(key))";
+      case "class":
+        return "$formatGodotObject(dict.get(key) as never as object)";
+      case "callable":
+        return "$formatDictKey_callable(dict.get(key) as never as object)";
+      case "signal":
+        return "$formatDictKey_signal(dict.get(key) as never as $GdSignal)";
       default:
         return "$formatQuotedDictVariant(dict.get(key) as Variant)";
     }
   };
+  const typedValueDictPrintHelpers = typedValueDictPrintSpecs.flatMap((formatKind) => [
+    `function $printTypedValueDict_${formatKind}(dict: GdDict): string {`,
+    "  const keys = dict.keys();",
+    "  if (keys.length === 0) return \"{  }\";",
+    `  return \"{ \" + keys.map((key) => (typeof key === \"string\" ? JSON.stringify(key) : String(key)) + \": \" + ${dictPrintValueExpr(formatKind)}).join(\", \") + \" }\";`,
+    "}",
+    "",
+  ]);
   const mathKeyDictPrintHelpers = mathKeyDictPrintSpecs.flatMap(({ keyKind, formatKind }) => {
     const valueExpr = dictPrintValueExpr(formatKind);
     return [
@@ -1060,10 +1083,22 @@ export function emitTypeScript(program: IrProgram): string {
         .map((spec) => (spec.className === "" ? "Object" : spec.className)),
     ),
   ];
-  const needsCallableKeyFormatter = objectKeyDictPrintSpecs.some((spec) => spec.keyKind === "callable");
-  const needsSignalKeyFormatter = objectKeyDictPrintSpecs.some((spec) => spec.keyKind === "signal");
+  const needsCallableKeyFormatter =
+    sets.callableFormatHelper ||
+    objectKeyDictPrintSpecs.some((spec) => spec.keyKind === "callable" || spec.formatKind === "callable") ||
+    typedValueDictPrintSpecs.includes("callable") ||
+    typedArrayPrintSpecs.some((spec) => spec.kind === "callable");
+  const needsSignalKeyFormatter =
+    sets.signalFormatHelper ||
+    objectKeyDictPrintSpecs.some((spec) => spec.keyKind === "signal" || spec.formatKind === "signal") ||
+    typedValueDictPrintSpecs.includes("signal") ||
+    typedArrayPrintSpecs.some((spec) => spec.kind === "signal");
   const godotObjectFormatHelpers =
-    sets.godotObjectFormatHelper || classKeyNames.length > 0
+    sets.godotObjectFormatHelper ||
+    classKeyNames.length > 0 ||
+    objectKeyDictPrintSpecs.some((spec) => spec.formatKind === "class") ||
+    typedValueDictPrintSpecs.includes("class") ||
+    typedArrayPrintSpecs.some((spec) => spec.kind === "class")
       ? [
           "const $godotObjectIds = new Map<object, number>();",
           "let $godotObjectNext = 1;",
@@ -1116,6 +1151,20 @@ export function emitTypeScript(program: IrProgram): string {
       "  const keys = dict.keys();",
       "  if (keys.length === 0) return \"{  }\";",
       `  return \"{ \" + keys.map((key) => ${keyExpr} + \": \" + ${dictPrintValueExpr(formatKind)}).join(\", \") + \" }\";`,
+      "}",
+      "",
+    ];
+  });
+  const typedArrayPrintHelpers = typedArrayPrintSpecs.flatMap(({ kind, className }) => {
+    const elementExpr =
+      kind === "class"
+        ? "$formatGodotObject(item as never as object)"
+        : kind === "callable"
+          ? "$formatDictKey_callable(item as never as object)"
+          : "$formatDictKey_signal(item as never as $GdSignal)";
+    return [
+      `function $printTypedArray_${kind}_${className}(array: GdArray): string {`,
+      `  return \"[\" + array.values().map((item) => ${elementExpr}).join(\", \") + \"]\";`,
       "}",
       "",
     ];
@@ -1276,6 +1325,8 @@ export function emitTypeScript(program: IrProgram): string {
     ...godotObjectFormatHelpers,
     ...objectKeyFormatHelpers,
     ...objectKeyDictPrintHelpers,
+    ...typedValueDictPrintHelpers,
+    ...typedArrayPrintHelpers,
     ...variantFormatHelpers,
     ...scriptVarDeclarations,
     ...(scriptVarDeclarations.length > 0 ? [""] : []),

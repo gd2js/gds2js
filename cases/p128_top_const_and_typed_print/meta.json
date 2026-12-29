@@ -1,0 +1,15 @@
+{
+  "id": "p128_top_const_and_typed_print",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "top-level const access from functions and class methods",
+    "top-level const dictionary read-only state",
+    "typed Array[class] and Dictionary[String, class] printing",
+    "typed Array[Callable] and Dictionary[String, Callable] printing",
+    "typed Array[Signal] and Dictionary[String, Signal] printing",
+    "typed Dictionary[String, Array] value printing"
+  ]
+}

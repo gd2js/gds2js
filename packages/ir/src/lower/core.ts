@@ -39,6 +39,7 @@ export abstract class LowerCore {
     readonly name: string;
     readonly binding: Binding;
     readonly resolved: ResolvedType;
+    readonly constant?: boolean;
     readonly span: SourceSpan;
   }[] = [];
 

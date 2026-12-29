@@ -24,7 +24,7 @@ export function addTypeHelpers(type: IrType, container: ContainerTypeInfo, sets:
       if (!sets.containerValues.has("GdArray")) {
         sets.containerTypes.add("GdArray");
       }
-      if (container.elementType !== undefined) {
+      if (container.elementType !== undefined && container.elementType !== "variant") {
         addTypeHelpers(container.elementType, container.elementContainer ?? EMPTY_CONTAINER, sets);
       }
       return;
@@ -32,10 +32,10 @@ export function addTypeHelpers(type: IrType, container: ContainerTypeInfo, sets:
       if (!sets.containerValues.has("GdDict")) {
         sets.containerTypes.add("GdDict");
       }
-      if (container.keyType !== undefined) {
+      if (container.keyType !== undefined && container.keyType !== "variant") {
         addTypeHelpers(container.keyType, container.keyContainer ?? EMPTY_CONTAINER, sets);
       }
-      if (container.valueType !== undefined) {
+      if (container.valueType !== undefined && container.valueType !== "variant") {
         addTypeHelpers(container.valueType, container.valueContainer ?? EMPTY_CONTAINER, sets);
       }
       return;
@@ -145,6 +145,16 @@ function addDictPrintValueImports(formatKind: string, sets: ImportSets): void {
       sets.containerValues.add("variantToPrint");
       sets.containerTypes.add("Variant");
       break;
+    case "class":
+      sets.godotObjectFormatHelper = true;
+      break;
+    case "callable":
+      sets.callableFormatHelper = true;
+      break;
+    case "signal":
+      sets.signalType = true;
+      sets.signalFormatHelper = true;
+      break;
     default:
       break;
   }
@@ -180,6 +190,15 @@ export function addValueArgumentHelpers(argument: IrExpression, sets: ImportSets
     addDictPrintValueImports(formatKind, sets);
     return;
   }
+  if (argument.type === "dict") {
+    const valueType = argument.container.valueType;
+    if (valueType === "class" || valueType === "callable" || valueType === "signal") {
+      sets.typedValueDictPrintSpecs.add(valueType);
+      sets.containerTypes.add("GdDict");
+      addDictPrintValueImports(valueType, sets);
+      return;
+    }
+  }
   switch (argument.type) {
     case "int":
       sets.runtimeValues.add("gdFormatInt");
@@ -196,12 +215,38 @@ export function addValueArgumentHelpers(argument: IrExpression, sets: ImportSets
     case "variant":
       sets.containerValues.add("variantToPrint");
       break;
-    case "array":
+    case "array": {
+      const elementType = argument.container.elementType;
+      if (elementType === "class" || elementType === "callable" || elementType === "signal") {
+        const className = elementType === "class" ? argument.container.elementContainer?.className ?? "" : "";
+        sets.typedArrayPrintSpecs.add(`${elementType}|${className}`);
+        sets.containerTypes.add("GdArray");
+        if (elementType === "class") sets.godotObjectFormatHelper = true;
+        else if (elementType === "callable") sets.callableFormatHelper = true;
+        else {
+          sets.signalType = true;
+          sets.signalFormatHelper = true;
+        }
+      } else {
+        sets.containerValues.add("gdValueToPrint");
+      }
+      break;
+    }
     case "dict":
       sets.containerValues.add("gdValueToPrint");
       break;
     case "class":
       sets.godotObjectFormatHelper = true;
+      break;
+    case "callable":
+      sets.callableFormatHelper = true;
+      break;
+    case "signal":
+      sets.signalFormatHelper = true;
+      sets.signalType = true;
+      break;
+    case "enum":
+      sets.runtimeValues.add("gdFormatInt");
       break;
     case "string":
     case "void":
