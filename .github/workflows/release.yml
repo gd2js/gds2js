@@ -41,7 +41,7 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-      - run: npm install -g scriptc@0.5.1
+      - run: npm install -g scriptc@0.6.0
       - run: scriptc --version
       - run: pnpm install --frozen-lockfile --prod=false
       - name: Install stdlib dependencies
@@ -139,7 +139,7 @@ jobs:
         with:
           node-version: "24.23.0"
           cache: pnpm
-      - run: npm install -g scriptc@0.5.1
+      - run: npm install -g scriptc@0.6.0
       - run: scriptc --version
       - run: pnpm install --frozen-lockfile --prod=false
       - name: Install stdlib dependencies

@@ -26,7 +26,7 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-      - run: npm install -g scriptc@0.5.1
+      - run: npm install -g scriptc@0.6.0
       - run: scriptc --version
       - uses: actions/setup-node@v4
         with:
@@ -62,7 +62,7 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-      - run: npm install -g scriptc@0.5.1
+      - run: npm install -g scriptc@0.6.0
       - run: scriptc --version
       - uses: actions/setup-node@v4
         with:
@@ -123,7 +123,7 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-      - run: npm install -g scriptc@0.5.1
+      - run: npm install -g scriptc@0.6.0
       - run: scriptc --version
       - uses: actions/setup-node@v4
         with:
