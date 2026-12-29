@@ -466,6 +466,24 @@ function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call" }>): s
       }
       return `gdRange(${emitted.join(", ")})`;
     }
+    case "Array": {
+      const argument = args[0];
+      if (argument === undefined) {
+        return 'new GdArray([], "Variant")';
+      }
+      const from = emitExpression(argument);
+      const elementType = argument.container.elementType ?? "null";
+      return `new GdArray((${from}).values(), "${elementKind(elementType)}")`;
+    }
+    case "Dictionary": {
+      const argument = args[0];
+      if (argument === undefined) {
+        return 'new GdDict([], "Variant")';
+      }
+      const from = emitExpression(argument);
+      const valueType = argument.container.valueType ?? "null";
+      return `(() => { const $copy = new GdDict([], "${elementKind(valueType)}"); for (const $key of (${from}).keys()) { $copy.set($key, (${from}).get($key)); } return $copy; })()`;
+    }
     case "StringName":
     case "NodePath": {
       const argument = args[0];
@@ -2829,6 +2847,12 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
             for (const argument of expression.args) {
               addValueArgumentHelpers(argument, sets);
             }
+            break;
+          case "Array":
+            sets.containerValues.add("GdArray");
+            break;
+          case "Dictionary":
+            sets.containerValues.add("GdDict");
             break;
           case "str":
             for (const argument of expression.args) {

@@ -2452,3 +2452,24 @@ describe("P93 for over Variant compiler slices", () => {
     expect(source).toContain("$variantBoxIterValue(");
   });
 });
+
+describe("P94 Array/Dictionary constructors compiler slices", () => {
+  it("compiles Array()/Array(from) and Dictionary()/Dictionary(from)", () => {
+    const source = compileGd(
+      'var a := Array()\na.append("x")\nvar b := Array([1, 2])\nvar d := Dictionary()\nd["k"] = true\nvar e := Dictionary({"a": 1})\nvar typed: Array[int] = [3, 4]\nvar u := Array(typed)\nu.append(5)\nvar inner: Dictionary[String, int] = {"k": 1}\nvar du := Dictionary(inner)\ndu["extra"] = 2\nprint(a, b, d, e, u, du)\n',
+    );
+    expect(source).toContain('new GdArray([], "Variant")');
+    expect(source).toContain('new GdDict([], "Variant")');
+    expect(source).toContain('new GdArray(');
+    expect(source).toContain('new GdDict([], "int")');
+  });
+
+  it.each([
+    ["Array with non-array argument", "var a := Array(1)\n"],
+    ["Dictionary with non-dictionary argument", "var d := Dictionary([])\n"],
+    ["Array with too many arguments", "var a := Array([1], [2])\n"],
+    ["Dictionary with too many arguments", 'var d := Dictionary({}, {})\n'],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});

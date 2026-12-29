@@ -402,6 +402,8 @@ export const GLOBAL_BUILTINS: readonly string[] = [
   "assert",
   "range",
   "str",
+  "Array",
+  "Dictionary",
   "StringName",
   "NodePath",
   "int",
@@ -1702,6 +1704,30 @@ class LowerContext {
       }
       case "range":
         return { type: "array", container: { elementType: "int", keyType: undefined, valueType: undefined } };
+      case "Array": {
+        const input = args[0];
+        if (args.length > 1 || (input !== undefined && input.type !== "array")) {
+          throw new UnsupportedError("Array expects zero or one Array argument", span);
+        }
+        return input === undefined
+          ? {
+              type: "array",
+              container: { elementType: "variant", keyType: undefined, valueType: undefined },
+            }
+          : { type: "array", container: input.container };
+      }
+      case "Dictionary": {
+        const input = args[0];
+        if (args.length > 1 || (input !== undefined && input.type !== "dict")) {
+          throw new UnsupportedError("Dictionary expects zero or one Dictionary argument", span);
+        }
+        return input === undefined
+          ? {
+              type: "dict",
+              container: { elementType: undefined, keyType: "variant", valueType: "variant" },
+            }
+          : { type: "dict", container: input.container };
+      }
       case "StringName": {
         if (args.length > 1 || (args[0] !== undefined && args[0].type !== "string" && args[0].type !== "stringName")) {
           throw new UnsupportedError("StringName expects zero or one String argument", span);

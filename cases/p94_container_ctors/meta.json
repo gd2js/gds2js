@@ -1,0 +1,14 @@
+{
+  "id": "p94_container_ctors",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "untyped Array() constructor",
+    "Array(from Array) copy preserving element type",
+    "untyped Dictionary() constructor",
+    "Dictionary(from Dictionary) copy preserving value type",
+    "typed container copy semantics"
+  ]
+}

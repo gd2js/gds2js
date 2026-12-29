@@ -571,6 +571,24 @@ function checkExpression(expression: IrExpression, program: IrProgram): void {
               throw new UnsupportedError(`${expression.callee} cannot take a void value`, expression.span);
             }
             break;
+          case "Array":
+            if (
+              expression.args.length > 1 ||
+              (expression.args[0] !== undefined && expression.args[0].type !== "array")
+            ) {
+              throw new UnsupportedError("Array expects zero or one Array argument", expression.span);
+            }
+            for (const argument of expression.args) checkExpression(argument, program);
+            break;
+          case "Dictionary":
+            if (
+              expression.args.length > 1 ||
+              (expression.args[0] !== undefined && expression.args[0].type !== "dict")
+            ) {
+              throw new UnsupportedError("Dictionary expects zero or one Dictionary argument", expression.span);
+            }
+            for (const argument of expression.args) checkExpression(argument, program);
+            break;
           case "StringName":
             if (
               expression.args.length > 1 ||
