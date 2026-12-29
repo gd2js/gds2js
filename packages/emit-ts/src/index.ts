@@ -3544,6 +3544,13 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
       ) {
         sets.variantInHelpers = true;
         sets.containerTypes.add("Variant");
+        sets.containerTypes.add("GdVector2");
+        sets.containerTypes.add("GdVector3");
+        sets.containerTypes.add("GdVector4");
+        sets.containerTypes.add("GdColor");
+        sets.containerValues.add("variantInt");
+        sets.containerValues.add("variantFloat");
+        sets.containerValues.add("variantString");
         if (expression.left.type !== "variant") {
           addBoxHelper(expression.left.type, sets);
         }
@@ -3719,6 +3726,10 @@ function collectStatementHelpers(statements: readonly IrStatement[], sets: Impor
         } else if (statement.iterable.type === "variant") {
           sets.variantIterHelpers = true;
           sets.containerTypes.add("Variant");
+          sets.containerTypes.add("GdVector2");
+          sets.containerTypes.add("GdVector3");
+          sets.containerTypes.add("GdVector4");
+          sets.containerTypes.add("GdColor");
           sets.containerValues.add("variantInt");
           sets.containerValues.add("variantFloat");
           sets.containerValues.add("variantString");
@@ -3946,6 +3957,23 @@ export function emitTypeScript(program: IrProgram): string {
         "",
       ]
     : [];
+  const variantPackedBoxHelper = sets.variantIterHelpers || sets.variantInHelpers
+    ? [
+        "function $variantPackedBox(item: number | string | boolean | null | Variant | object, packedKind: string): Variant {",
+        "  if (typeof item === \"number\") {",
+        "    if (packedKind === \"float32\" || packedKind === \"float64\") return variantFloat(item);",
+        "    return variantInt(Math.trunc(item));",
+        "  }",
+        "  if (typeof item === \"string\") return variantString(item);",
+        "  if (packedKind === \"vector2\") return { kind: \"vector2\", value: item as GdVector2 };",
+        "  if (packedKind === \"vector3\") return { kind: \"vector3\", value: item as GdVector3 };",
+        "  if (packedKind === \"vector4\") return { kind: \"vector4\", value: item as GdVector4 };",
+        "  if (packedKind === \"color\") return { kind: \"color\", value: item as GdColor };",
+        "  throw new Error(\"Cannot box packed value: \" + packedKind);",
+        "}",
+        "",
+      ]
+    : [];
   const typeStringHelper = sets.typeStringHelper
     ? [
         "function $typeString(code: number): string {",
@@ -4013,7 +4041,8 @@ export function emitTypeScript(program: IrProgram): string {
         "    return value.value.keys().map((key) => (typeof key === \"string\" ? variantString(key) : variantInt(key)));",
         "  }",
         "  if (value.kind === \"packed\") {",
-        "    return value.value.values().map((item) => $variantBoxIterValue(item, undefined));",
+        "    const packedKind = value.packedKind;",
+        "    return value.value.values().map((item) => $variantPackedBox(item, packedKind));",
         "  }",
         "  throw new Error(\"Cannot iterate over Variant of kind \" + value.kind);",
         "}",
@@ -4134,6 +4163,9 @@ export function emitTypeScript(program: IrProgram): string {
         "    return (left as { kind: \"bool\"; value: boolean }).value === (right as { kind: \"bool\"; value: boolean }).value;",
         "  }",
         "  if (left.kind === \"null\") return true;",
+        "  if (left.kind === \"vector2\" || left.kind === \"vector2i\" || left.kind === \"vector3\" || left.kind === \"vector3i\" || left.kind === \"vector4\" || left.kind === \"vector4i\" || left.kind === \"rect2\" || left.kind === \"rect2i\" || left.kind === \"color\" || left.kind === \"plane\" || left.kind === \"quaternion\") {",
+        "    return (left as never as { readonly value: { toPrintString(): string } }).value.toPrintString() === (right as never as { readonly value: { toPrintString(): string } }).value.toPrintString();",
+        "  }",
         "  return left === right;",
         "}",
         "function $variantIn(container: Variant, value: Variant): boolean {",
@@ -4167,12 +4199,9 @@ export function emitTypeScript(program: IrProgram): string {
         "    return value.kind === \"string\" && container.value.includes(value.value);",
         "  }",
         "  if (container.kind === \"packed\") {",
+        "    const packedKind = container.packedKind;",
         "    for (const item of container.value.values()) {",
-        "      if (typeof item === \"number\") {",
-        "        if ((value.kind === \"int\" || value.kind === \"float\") && value.value === item) return true;",
-        "      } else if (typeof item === \"string\") {",
-        "        if (value.kind === \"string\" && value.value === item) return true;",
-        "      }",
+        "      if ($variantInEquals($variantPackedBox(item, packedKind), value)) return true;",
         "    }",
         "    return false;",
         "  }",
@@ -4504,6 +4533,7 @@ export function emitTypeScript(program: IrProgram): string {
     ...(programSignals.length > 0 ? [""] : []),
     ...nodePathHelpers,
     ...stringFormatHelpers,
+    ...variantPackedBoxHelper,
     ...typeStringHelper,
     ...isSameHelper,
     ...variantIterHelpers,

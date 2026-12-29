@@ -2507,3 +2507,14 @@ describe("P96 assert Variant and is_same string-like compiler slices", () => {
     expect(() => compileGd("assert(true, 1)\n")).toThrow(UnsupportedError);
   });
 });
+
+describe("P97 packed math iteration and membership compiler slices", () => {
+  it("compiles Variant iteration and in checks over packed math arrays", () => {
+    const source = compileGd(
+      'var p: Variant = PackedVector2Array([Vector2(1, 2), Vector2(3, 4)])\nfor v in p:\n\tprint(v, typeof(v))\nprint(Vector2(3, 4) in p, Vector2(9, 9) in p)\nvar c: Variant = PackedColorArray([Color(1, 0, 0)])\nfor col in c:\n\tprint(col, typeof(col))\nprint(Color(1, 0, 0) in c)\n',
+    );
+    expect(source).toContain("$variantPackedBox(");
+    expect(source).toContain("$variantIterable(");
+    expect(source).toContain("$variantIn(");
+  });
+});

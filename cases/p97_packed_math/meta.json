@@ -1,0 +1,13 @@
+{
+  "id": "p97_packed_math",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "for over Variant PackedVector2Array",
+    "for over Variant PackedColorArray",
+    "in membership for packed vector/color arrays",
+    "Variant boxing of packed math elements"
+  ]
+}
