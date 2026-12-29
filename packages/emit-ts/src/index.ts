@@ -2585,7 +2585,9 @@ function emitStatements(statements: readonly IrStatement[], indent: string): str
                 : `gdDictKeys(${iterable})`
               : statement.iterable.type === "packed"
                 ? `(${iterable}).values()`
-                : `gdArrayValues(${iterable})`;
+                : statement.iterable.type === "variant"
+                  ? `$variantIterable(${iterable})`
+                  : `gdArrayValues(${iterable})`;
           const cast = `(${raw} as readonly ${emitType(statement.variableType, statement.container)}[])`;
           lines.push(`${indent}for (const ${statement.variable} of ${cast}) {`);
         }
@@ -2704,6 +2706,7 @@ interface ImportSets {
   variantInHelpers: boolean;
   variantArithHelpers: boolean;
   variantMatchHelpers: boolean;
+  variantIterHelpers: boolean;
 }
 
 function addTypeHelpers(type: IrType, container: ContainerTypeInfo, sets: ImportSets): void {
@@ -3650,6 +3653,14 @@ function collectStatementHelpers(statements: readonly IrStatement[], sets: Impor
             sets.containerValues.add("variantInt");
             sets.containerValues.add("variantString");
           }
+        } else if (statement.iterable.type === "variant") {
+          sets.variantIterHelpers = true;
+          sets.containerTypes.add("Variant");
+          sets.containerValues.add("variantInt");
+          sets.containerValues.add("variantFloat");
+          sets.containerValues.add("variantString");
+          sets.containerValues.add("variantBool");
+          sets.containerValues.add("variantNull");
         }
         collectStatementHelpers(statement.body, sets);
         break;
@@ -3693,6 +3704,7 @@ export function emitTypeScript(program: IrProgram): string {
     variantInHelpers: false,
     variantArithHelpers: false,
     variantMatchHelpers: false,
+    variantIterHelpers: false,
   };
   for (const declaration of program.functions) {
     addTypeHelpers(declaration.returnType, declaration.returnContainer, sets);
@@ -3865,6 +3877,46 @@ export function emitTypeScript(program: IrProgram): string {
         "    throw new Error(\"Not all arguments converted during string formatting\");",
         "  }",
         "  return result;",
+        "}",
+        "",
+      ]
+    : [];
+  const variantIterHelpers = sets.variantIterHelpers
+    ? [
+        "function $variantBoxIterValue(item: number | string | boolean | null | Variant | object, kind: string | undefined): Variant {",
+        "  if (item === null) return variantNull();",
+        "  if (typeof item === \"number\") {",
+        "    if (kind === \"float\") return variantFloat(item);",
+        "    if (kind === \"int\") return variantInt(item);",
+        "    return Number.isInteger(item) ? variantInt(item) : variantFloat(item);",
+        "  }",
+        "  if (typeof item === \"string\") return variantString(item);",
+        "  if (typeof item === \"boolean\") return variantBool(item);",
+        "  if (\"kind\" in item) return item as Variant;",
+        "  throw new Error(\"Cannot iterate over this Variant element\");",
+        "}",
+        "function $variantIterable(value: Variant): readonly Variant[] {",
+        "  if (value.kind === \"int\") {",
+        "    const result: Variant[] = [];",
+        "    for (let index = 0; index < value.value; index += 1) result.push(variantInt(index));",
+        "    return result;",
+        "  }",
+        "  if (value.kind === \"string\") {",
+        "    const result: Variant[] = [];",
+        "    for (const char of value.value) result.push(variantString(char));",
+        "    return result;",
+        "  }",
+        "  if (value.kind === \"array\") {",
+        "    const kind = value.value.elementKind;",
+        "    return value.value.values().map((item) => $variantBoxIterValue(item, kind));",
+        "  }",
+        "  if (value.kind === \"dict\") {",
+        "    return value.value.keys().map((key) => (typeof key === \"string\" ? variantString(key) : variantInt(key)));",
+        "  }",
+        "  if (value.kind === \"packed\") {",
+        "    return value.value.values().map((item) => $variantBoxIterValue(item, undefined));",
+        "  }",
+        "  throw new Error(\"Cannot iterate over Variant of kind \" + value.kind);",
         "}",
         "",
       ]
@@ -4353,6 +4405,7 @@ export function emitTypeScript(program: IrProgram): string {
     ...(programSignals.length > 0 ? [""] : []),
     ...nodePathHelpers,
     ...stringFormatHelpers,
+    ...variantIterHelpers,
     ...variantMatchHelpers,
     ...variantArithHelpers,
     ...variantInHelpers,

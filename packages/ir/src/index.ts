@@ -5955,8 +5955,10 @@ class LowerContext {
             const element = packedElementResolved(kind);
             variableType = element.type;
             container = element.container;
+          } else if (iterable.type === "variant") {
+            variableType = "variant";
           } else {
-            throw new UnsupportedError("for requires an int, String, Array, Dictionary or packed array", iterable.span);
+            throw new UnsupportedError("for requires an int, String, Array, Dictionary, packed array or Variant", iterable.span);
           }
           if (statement.variableType !== undefined) {
             const annotated = this.resolveType(statement.variableType, statement.span);

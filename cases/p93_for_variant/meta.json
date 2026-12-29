@@ -1,0 +1,14 @@
+{
+  "id": "p93_for_variant",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "for over Variant int",
+    "for over Variant String",
+    "for over Variant Array (untyped and typed)",
+    "for over Variant Dictionary",
+    "for over Variant packed arrays"
+  ]
+}

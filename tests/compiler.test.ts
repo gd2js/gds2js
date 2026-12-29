@@ -2442,3 +2442,13 @@ describe("P92 untyped callbacks with untyped lambdas compiler slices", () => {
     expect(source).toContain("$variantToBool(");
   });
 });
+
+describe("P93 for over Variant compiler slices", () => {
+  it("compiles for loops over Variant iterables", () => {
+    const source = compileGd(
+      'var n: Variant = 3\nfor i in n:\n\tprint(i)\nvar s: Variant = "ab"\nfor c in s:\n\tprint(c)\nvar a: Variant = [1, 2]\nfor x in a:\n\tprint(x)\nvar d: Variant = {"a": 1}\nfor k in d:\n\tprint(k)\n',
+    );
+    expect(source).toContain("$variantIterable(");
+    expect(source).toContain("$variantBoxIterValue(");
+  });
+});
