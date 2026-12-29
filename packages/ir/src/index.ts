@@ -983,6 +983,7 @@ class LowerContext {
   private currentMethod: string | undefined;
   private currentStatic = false;
   private readonly expressionOverrides: Map<string, IrExpression>[] = [];
+  private readonly anonymousEnumValues = new Map<string, number>();
   private readonly globalVarNames = new Set<string>();
   private readonly topVarCandidates: {
     readonly name: string;
@@ -4461,7 +4462,7 @@ class LowerContext {
             return override;
           }
         }
-        const intConstant = GLOBAL_INT_CONSTANTS[expression.name];
+        const intConstant = GLOBAL_INT_CONSTANTS[expression.name] ?? this.anonymousEnumValues.get(expression.name);
         if (intConstant !== undefined) {
           return { kind: "intLiteral", value: intConstant, type: "int", container: NO_CONTAINER, span: expression.span };
         }
@@ -6631,7 +6632,7 @@ class LowerContext {
       return { name: member.name, value };
     });
     return {
-      name: declaration.name,
+      name: declaration.name ?? "",
       values: entries,
       span: declaration.span,
     };
@@ -6706,7 +6707,14 @@ class LowerContext {
         register(declaration.name, declaration.extendsName, declaration.members, declaration.span, declaration.isAbstract);
       }
       for (const declaration of source.enums) {
-        this.enumValues.set(declaration.name, this.lowerEnum(declaration));
+        const lowered = this.lowerEnum(declaration);
+        if (declaration.name === undefined) {
+          for (const entry of lowered.values) {
+            this.anonymousEnumValues.set(entry.name, entry.value);
+          }
+        } else {
+          this.enumValues.set(declaration.name, lowered);
+        }
       }
     }
     for (const info of this.classInfos.values()) {
@@ -6723,7 +6731,22 @@ class LowerContext {
       this.currentClass = info.name;
       try {
       for (const declaration of info.cstEnums) {
-        this.enumValues.set(declaration.name, this.lowerEnum(declaration));
+        const lowered = this.lowerEnum(declaration);
+        if (declaration.name === undefined) {
+          for (const entry of lowered.values) {
+            info.constFields.add(entry.name);
+            info.constValues.set(entry.name, {
+              kind: "intLiteral",
+              value: entry.value,
+              type: "int",
+              container: NO_CONTAINER,
+              span: declaration.span,
+            });
+            info.fieldTypes.set(entry.name, { type: "int", container: NO_CONTAINER });
+          }
+        } else {
+          this.enumValues.set(declaration.name, lowered);
+        }
       }
       for (const declaration of info.cstConsts) {
         const declared = declaration.type === undefined ? undefined : this.resolveType(declaration.type, declaration.span);
@@ -7129,6 +7152,25 @@ class LowerContext {
               span: field.span,
             };
           }),
+          ...info.cstEnums
+            .filter((declaration) => declaration.name === undefined)
+            .flatMap((declaration) =>
+              this.lowerEnum(declaration).values.map((entry) => ({
+                name: entry.name,
+                type: "int" as const,
+                container: NO_CONTAINER,
+                initializer: {
+                  kind: "intLiteral" as const,
+                  value: entry.value,
+                  type: "int" as const,
+                  container: NO_CONTAINER,
+                  span: declaration.span,
+                },
+                static: true,
+                constant: true,
+                span: declaration.span,
+              })),
+            ),
         ];
         return {
           name: info.name,
@@ -7136,7 +7178,9 @@ class LowerContext {
           ...(info.abstract ? { abstract: true } : {}),
           fields,
           methods: [...info.methods.values()],
-          enums: info.cstEnums.map((declaration) => this.lowerEnum(declaration)),
+          enums: info.cstEnums
+            .filter((declaration) => declaration.name !== undefined)
+            .map((declaration) => this.lowerEnum(declaration)),
           signals: info.cstSignals.map((declaration) => ({ name: declaration.name, span: declaration.span })),
           classes: [],
           span: info.span,

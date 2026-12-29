@@ -2556,3 +2556,30 @@ describe("P99 top-level globals compiler slices", () => {
     expect(source).toContain("return gdIntAdd($top_x, $top_y)");
   });
 });
+
+describe("P100 syntax extensions compiler slices", () => {
+  it("compiles is not type checks for Variant and class values", () => {
+    const source = compileGd(
+      'var v: Variant = 1\nprint(v is int, v is not int, v is not String, !(v is String))\nclass A:\n\tvar x := 1\nclass B extends A:\n\tvar y := 2\nvar b := B.new()\nprint(b is A, b is not A)\n',
+    );
+    expect(source).toContain("variantTypeCode(v) === 2");
+    expect(source).toContain("!(b instanceof A)");
+  });
+
+  it("compiles Lua-style dictionary keys", () => {
+    const source = compileGd('var d := {key = "value", other = "two"}\nvar typed: Dictionary[String, int] = {a = 1, b = 2}\nprint(d, typed)\n');
+    expect(source).toContain('"key"');
+    expect(source).toContain('"other"');
+    expect(source).toContain('"a"');
+    expect(source).toContain('"b"');
+  });
+
+  it("compiles anonymous enums at script and class scope", () => {
+    const source = compileGd(
+      'enum { A, B, C = 5 }\nprint(A, B, C)\nclass Inner:\n\tenum { X, Y = 3 }\n\tstatic func show() -> int:\n\t\treturn X + Y\nprint(Inner.show(), Inner.X, Inner.Y)\n',
+    );
+    expect(source).toContain("gdPrint(host, [gdFormatInt(0), gdFormatInt(1), gdFormatInt(5)])");
+    expect(source).toContain("static readonly X: number = 0;");
+    expect(source).toContain("static readonly Y: number = 3;");
+  });
+});

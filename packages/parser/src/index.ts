@@ -349,7 +349,7 @@ export interface CstEnumMember {
 
 export interface CstEnumDecl {
   readonly kind: "enumDecl";
-  readonly name: string;
+  readonly name: string | undefined;
   readonly values: readonly CstEnumMember[];
   readonly span: SourceSpan;
 }
@@ -703,8 +703,20 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
       const entries: { key: CstExpression; value: CstExpression }[] = [];
       if (!isOperator("}")) {
         for (;;) {
-          const key = parseExpression();
-          expectOperator(":");
+          const keyStart = peek();
+          let key: CstExpression;
+          if (
+            keyStart?.kind === "identifier" &&
+            peek(1)?.kind === "operator" &&
+            peek(1)?.text === "="
+          ) {
+            advance();
+            advance();
+            key = { kind: "stringLiteral", value: keyStart.text, stringKind: "string", span: keyStart.span };
+          } else {
+            key = parseExpression();
+            expectOperator(":");
+          }
           const value = parseExpression();
           entries.push({ key, value });
           if (isOperator(",")) {
@@ -820,15 +832,20 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
       }
       const op = advance();
       if (isTypeOperator) {
+        const negated = op.text === "is" && isIdentifier("not");
+        if (negated) advance();
         const annotation = parseTypeAnnotation();
         const rightExpression: CstExpression = { kind: "typeExpression", annotation, span: annotation.span };
-        left = {
+        const comparison: CstExpression = {
           kind: "binary",
           op: op.text,
           left,
           right: rightExpression,
           span: { start: left.span.start, end: rightExpression.span.end },
         };
+        left = negated
+          ? { kind: "unary", op: "not", operand: comparison, span: comparison.span }
+          : comparison;
         continue;
       }
       if (isNotIn) {
@@ -1310,7 +1327,7 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
 
   const parseEnumDecl = (): CstEnumDecl => {
     const start = expectIdentifier("enum");
-    const name = expectIdentifier(undefined);
+    const name = isOperator("{") ? undefined : expectIdentifier(undefined).text;
     expectOperator("{");
     const values: CstEnumMember[] = [];
     while (!isOperator("}")) {
@@ -1333,7 +1350,7 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
     }
     const closing = expectOperator("}");
     expectEnd();
-    return { kind: "enumDecl", name: name.text, values, span: { start: start.span.start, end: closing.span.end } };
+    return { kind: "enumDecl", name, values, span: { start: start.span.start, end: closing.span.end } };
   };
 
   const parseClassBody = (): readonly CstStatement[] => {
