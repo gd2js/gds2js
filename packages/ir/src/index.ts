@@ -7490,6 +7490,17 @@ class LowerContext {
     if (signature === undefined) {
       throw new UnsupportedError(`missing signature for '${declaration.name}'`, declaration.span);
     }
+    if (declaration.name === "_static_init") {
+      if (!declaration.isStatic) {
+        throw new UnsupportedError("static constructor _static_init must be static", declaration.span);
+      }
+      if (signature.params.length !== 0) {
+        throw new UnsupportedError("static constructor _static_init cannot take parameters", declaration.span);
+      }
+      if (signature.returnType !== "void") {
+        throw new UnsupportedError("static constructor _static_init cannot return a value", declaration.span);
+      }
+    }
     if (declaration.isAbstract) {
       if (declaration.isStatic) {
         throw new UnsupportedError("@abstract cannot be applied to static functions", declaration.span);

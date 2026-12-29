@@ -2706,3 +2706,21 @@ describe("P107 dictionary key-only match patterns compiler slices", () => {
     expect(source).toContain('.has("age")');
   });
 });
+
+describe("P108 static constructors compiler slices", () => {
+  it("runs class and script _static_init constructors automatically", () => {
+    const source = compileGd(
+      'class Counter:\n\tstatic var count: int = 0\n\tstatic func _static_init() -> void:\n\t\tcount = 5\nstatic var script_value: int = 1\nstatic func _static_init() -> void:\n\tscript_value = 2\nprint(Counter.count, script_value)\n',
+    );
+    expect(source).toContain("Counter._static_init(host);");
+    expect(source).toContain("_static_init(host);");
+  });
+
+  it.each([
+    ["non-static constructor", 'func _static_init() -> void:\n\tpass\n'],
+    ["constructor with parameters", 'static func _static_init(x: int) -> void:\n\tpass\n'],
+    ["constructor returning a value", 'static func _static_init() -> int:\n\treturn 1\n'],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});

@@ -1,0 +1,11 @@
+{
+  "id": "p108_static_init",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "automatic class static constructors",
+    "automatic script static constructors"
+  ]
+}
