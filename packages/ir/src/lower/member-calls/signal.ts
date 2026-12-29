@@ -36,9 +36,18 @@ export function memberCallSignal(
           return { type: "void", container: NO_CONTAINER };
         }
         case "connect":
+          if (
+            args.length < 1 ||
+            args.length > 2 ||
+            args[0]?.type !== "callable" ||
+            (args[1] !== undefined && args[1].type !== "int")
+          ) {
+            throw new UnsupportedError("signal connect expects a Callable and an optional int flags argument", span);
+          }
+          return { type: "void", container: NO_CONTAINER };
         case "disconnect":
           if (args.length !== 1 || args[0]?.type !== "callable") {
-            throw new UnsupportedError(`signal ${method} expects one Callable`, span);
+            throw new UnsupportedError("signal disconnect expects one Callable", span);
           }
           return { type: "void", container: NO_CONTAINER };
         case "is_connected":
@@ -46,6 +55,18 @@ export function memberCallSignal(
             throw new UnsupportedError("signal is_connected expects one Callable", span);
           }
           return { type: "bool", container: NO_CONTAINER };
+        case "get_name":
+          if (args.length !== 0) throw new UnsupportedError("signal get_name takes no arguments", span);
+          return { type: "stringName", container: NO_CONTAINER };
+        case "is_null":
+          if (args.length !== 0) throw new UnsupportedError("signal is_null takes no arguments", span);
+          return { type: "bool", container: NO_CONTAINER };
+        case "get_connections":
+          if (args.length !== 0) throw new UnsupportedError("signal get_connections takes no arguments", span);
+          return {
+            type: "array",
+            container: { elementType: "variant", keyType: undefined, valueType: undefined },
+          };
         default:
           throw new UnsupportedError(`signal method '${method}' is not supported`, span);
       }

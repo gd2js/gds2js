@@ -3287,6 +3287,25 @@ describe("P125 Variant callables and dictionary boundary compiler slices", () =>
   });
 });
 
+describe("P142 Signal methods and flags compiler slices", () => {
+  it("compiles Signal get_name, is_null, get_connections and connect flags", () => {
+    const source = compileGd(
+      'signal changed(v: int)\nvar s: Signal = changed\nvar cb := func(v: int) -> void: print(v)\ns.connect(cb, CONNECT_ONE_SHOT)\nprint(s.get_name(), s.is_null(), s.is_connected(cb), s.get_connections().size())\nprint(CONNECT_DEFERRED, CONNECT_PERSIST, CONNECT_ONE_SHOT, CONNECT_REFERENCE_COUNTED)\nvar n: Signal\nprint(n.is_null(), n.get_name(), n.get_connections().size())\ns.emit(1)\n',
+    );
+    expect(source).toContain(".connect(cb as never, 4)");
+    expect(source).toContain("new GdDict(");
+    expect(source).toContain("$listeners");
+    expect(source).toContain("let n: $GdSignal = null as never;");
+  });
+
+  it.each([
+    ["signal connect non-int flags", 'signal s\ndisplay = 0\nvar cb := func() -> void: pass\ns.connect(cb, "x")\n'],
+    ["signal get_name with argument", "signal s\nvar x := s.get_name(1)\n"],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
 describe("P141 Callable introspection compiler slices", () => {
   it("compiles Callable metadata methods for lambdas, method references and bind", () => {
     const source = compileGd(

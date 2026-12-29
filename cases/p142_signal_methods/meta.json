@@ -1,0 +1,12 @@
+{
+  "id": "p142_signal_methods",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "Signal get_name, is_null and get_connections",
+    "Signal connect flags and CONNECT_ONE_SHOT constant",
+    "Signal connection metadata dictionaries and null Signal defaults"
+  ]
+}

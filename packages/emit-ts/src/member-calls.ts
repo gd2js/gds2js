@@ -1284,9 +1284,18 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
         return `${object}.emit(${emittedArgs.join(", ")})`;
       }
       case "connect":
+        return args[1] === undefined
+          ? `${object}.connect(${first} as never)`
+          : `${object}.connect(${first} as never, ${args[1]})`;
       case "disconnect":
       case "is_connected":
         return `${object}.${method}(${first} as never)`;
+      case "get_name":
+        return `(() => { const $s = (${object}) as never as { $name: string } | null | undefined; return $s === null || $s === undefined ? "" : $s.$name; })()`;
+      case "is_null":
+        return `(() => { const $s = (${object}) as never as object | null | undefined; return $s === null || $s === undefined; })()`;
+      case "get_connections":
+        return `(() => { const $s = (${object}) as never as { $listeners?: readonly { callback: (...args: never[]) => void; flags: number }[] } | null | undefined; if ($s === null || $s === undefined) return new GdArray([], "Variant"); const $entries = $s.$listeners ?? []; return new GdArray($entries.map((entry) => ({ kind: "dict", value: new GdDict([["signal", ({ kind: "json", printValue: "[signal]", jsonValue: "null", rawValue: null, $variantType: "signal", $typeCode: 26, $signal: $s } as never)], ["callable", ({ kind: "json", printValue: "<anonymous lambda>(lambda)", jsonValue: "null", rawValue: null, $variantType: "callable", $typeCode: 25, $callable: entry.callback } as never)], ["flags", variantInt(entry.flags)]], "Variant") } as never)), "Variant"); })()`;
       default:
         throw new UnsupportedError(`cannot emit signal method '${method}'`, expression.span);
     }

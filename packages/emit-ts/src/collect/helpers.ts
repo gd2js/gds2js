@@ -878,6 +878,11 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
         sets.containerTypes.add("Variant");
         sets.typedScriptHelper = true;
       }
+      if (expression.object.type === "signal" && expression.method === "get_connections") {
+        sets.containerValues.add("GdArray");
+        sets.containerValues.add("GdDict");
+        sets.containerValues.add("variantInt");
+      }
       if (expression.object.type === "signal" && expression.method === "emit") {
         const params = expression.object.container.callableParams ?? [];
         for (let index = 0; index < expression.args.length; index += 1) {
