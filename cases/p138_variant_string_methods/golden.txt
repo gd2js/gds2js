@@ -1,0 +1,12 @@
+15|  HELLO WORLD  |  hello world  
+cde||bcdef
+2|-1|-1|2|0
+true|true|true|1|1
+abXYef|def|abc
+["a", "b", "c", "d"]|34
+b||4
+abc|ef|007|700
+Hello World|  Hello World|Hello World  
+abcxx|xxabc
+ababab|cba|123|1.5|true
+["a", "b", "", "c"]|ab

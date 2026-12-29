@@ -3287,6 +3287,20 @@ describe("P125 Variant callables and dictionary boundary compiler slices", () =>
   });
 });
 
+describe("P138 Variant dynamic String method compiler slices", () => {
+  it("compiles Variant dynamic String methods through runtime string helpers", () => {
+    const source = compileGd(
+      'var s: Variant = "  Hello,World  "\nprint(s.length(), s.to_upper(), s.to_lower(), s.substr(2, 5), s.replace("World", "JS"))\nprint(s.find("World"), s.rfind("l"), s.count("l"), s.contains("Hello"), s.begins_with("  H"), s.ends_with("  "))\nvar p: Variant = "a,b,c"\nprint(p.split(","), typeof(p.split(",")), p.get_slice(",", 1), p.get_slice_count(","))\nprint(s.trim_prefix("  "), s.trim_suffix("  "), s.left(4), s.right(4), "7".lpad(3, "0"), "7".rpad(3, "0"))\nprint(s.strip_edges(), "xxAxx".lstrip("x"), "xxAxx".rstrip("x"), "ab".repeat(2), "abc".reverse(), "42".to_int(), "1.5".to_float(), "".is_empty())\n',
+    );
+    expect(source).toContain("$variantMemberCall(");
+    expect(source).toContain("gdStringSubstr(");
+    expect(source).toContain("gdStringReplace(");
+    expect(source).toContain("gdStringCount(");
+    expect(source).toContain("gdStringTrimPrefix(");
+    expect(source).toContain("GdPackedStringArray");
+  });
+});
+
 describe("P137 Variant member access compiler slices", () => {
   it("compiles dynamic property reads and writes on Variant", () => {
     const source = compileGd(

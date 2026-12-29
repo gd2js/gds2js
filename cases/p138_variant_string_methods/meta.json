@@ -1,0 +1,12 @@
+{
+  "id": "p138_variant_string_methods",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "Variant dynamic String methods for case, length, substr and replace",
+    "Variant dynamic String search methods find, rfind, count, contains, begins_with and ends_with",
+    "Variant dynamic String split, get_slice, pad, strip, repeat, reverse and numeric conversion"
+  ]
+}
