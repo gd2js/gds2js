@@ -37,7 +37,18 @@ export async function runCommand(command: CliCommand, inputPath: string, options
     if (typeof module.main !== "function") {
       throw new Error("generated module does not export main(host)");
     }
-    module.main(makeHost(options.host, readConfig(options.hostJson)));
+    try {
+      module.main(makeHost(options.host, readConfig(options.hostJson)));
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : String(error);
+      if (message.startsWith("Invalid cast to ")) {
+        let target = message.slice("Invalid cast to ".length).replace(/^\$/, "");
+        if (target.startsWith("Gd")) target = target.slice(2);
+        console.error(`SCRIPT ERROR: Invalid cast: could not convert value to '${target}'.`);
+        return;
+      }
+      throw error;
+    }
     return;
   }
 
