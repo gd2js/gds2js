@@ -1163,6 +1163,11 @@ class LowerContext {
         return { type: "nodePath", container: NO_CONTAINER };
       case "Callable":
         return { type: "callable", container: NO_CONTAINER };
+      case "Signal":
+        if (annotation.args.length !== 0) {
+          throw new UnsupportedError("Signal does not take type arguments", annotation.span);
+        }
+        return { type: "signal", container: NO_CONTAINER };
       case "PackedStringArray":
       case "PackedInt32Array":
       case "PackedFloat32Array":
@@ -4340,23 +4345,27 @@ class LowerContext {
       }
     }
     if (object.type === "signal") {
-      const params = object.container.callableParams ?? [];
+      const params = object.container.callableParams;
       switch (method) {
         case "emit": {
-          if (args.length !== params.length) {
-            throw new UnsupportedError(`signal emit expects ${String(params.length)} arguments`, span);
-          }
-          for (let index = 0; index < args.length; index += 1) {
-            const expected = params[index];
-            const actual = args[index];
-            if (
-              expected === undefined ||
-              actual === undefined ||
-              actual.type === "void" ||
-              (expected !== "variant" && !sameType(actual, expected, NO_CONTAINER))
-            ) {
-              throw new UnsupportedError(`signal emit argument ${String(index + 1)} has the wrong type`, span);
+          if (params !== undefined) {
+            if (args.length !== params.length) {
+              throw new UnsupportedError(`signal emit expects ${String(params.length)} arguments`, span);
             }
+            for (let index = 0; index < args.length; index += 1) {
+              const expected = params[index];
+              const actual = args[index];
+              if (
+                expected === undefined ||
+                actual === undefined ||
+                actual.type === "void" ||
+                (expected !== "variant" && !sameType(actual, expected, NO_CONTAINER))
+              ) {
+                throw new UnsupportedError(`signal emit argument ${String(index + 1)} has the wrong type`, span);
+              }
+            }
+          } else if (args.some((argument) => argument.type === "void")) {
+            throw new UnsupportedError("signal emit argument cannot be void", span);
           }
           return { type: "void", container: NO_CONTAINER };
         }

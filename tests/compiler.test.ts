@@ -2724,3 +2724,19 @@ describe("P108 static constructors compiler slices", () => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
   });
 });
+
+describe("P109 Signal type annotations compiler slices", () => {
+  it("compiles Signal type annotations on variables and parameters", () => {
+    const source = compileGd(
+      'signal changed(value: int)\nvar s: Signal = changed\nfunc connect_it(sig: Signal) -> void:\n\tsig.connect(on_changed)\nfunc on_changed(v: int) -> void:\n\tprint("got ", v)\nconnect_it(s)\nchanged.emit(7)\nvar e: Signal = changed\nprint(e is Signal)\n',
+    );
+    expect(source).toContain("class $GdSignal");
+    expect(source).toContain("let s: $GdSignal = changed;");
+    expect(source).toContain("function connect_it(host: Host, sig: $GdSignal): void");
+  });
+
+  it("emits the signal helper when only Signal annotations are used", () => {
+    const source = compileGd('func take(sig: Signal) -> void:\n\tpass\n');
+    expect(source).toContain("class $GdSignal");
+  });
+});

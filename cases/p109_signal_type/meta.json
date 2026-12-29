@@ -1,0 +1,11 @@
+{
+  "id": "p109_signal_type",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "Signal type annotations",
+    "passing signals through variables and parameters"
+  ]
+}

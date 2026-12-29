@@ -2801,6 +2801,7 @@ interface ImportSets {
   variantIterHelpers: boolean;
   typeStringHelper: boolean;
   isSameHelper: boolean;
+  signalType: boolean;
 }
 
 function addTypeHelpers(type: IrType, container: ContainerTypeInfo, sets: ImportSets): void {
@@ -2838,6 +2839,9 @@ function addTypeHelpers(type: IrType, container: ContainerTypeInfo, sets: Import
       return;
     case "math":
       sets.containerTypes.add(mathClass(container.mathKind));
+      return;
+    case "signal":
+      sets.signalType = true;
       return;
     default:
       return;
@@ -3837,6 +3841,7 @@ export function emitTypeScript(program: IrProgram): string {
     variantIterHelpers: false,
     typeStringHelper: false,
     isSameHelper: false,
+    signalType: false,
   };
   for (const declaration of program.functions) {
     addTypeHelpers(declaration.returnType, declaration.returnContainer, sets);
@@ -3873,7 +3878,8 @@ export function emitTypeScript(program: IrProgram): string {
   const runtimeImport = `import { ${importClause(sets.runtimeValues, sets.runtimeTypes)} } from "@gd2js/runtime";`;
   const containerClause = importClause(sets.containerValues, sets.containerTypes);
   const containerImport = containerClause === "" ? [] : [`import { ${containerClause} } from "@gd2js/containers";`];
-  const hasSignals = program.classes.some((declaration) => declaration.signals.length > 0) || program.signals.length > 0;
+  const hasSignals =
+    sets.signalType || program.classes.some((declaration) => declaration.signals.length > 0) || program.signals.length > 0;
   const signalHelper = hasSignals
     ? [
         "class $GdSignal {",
