@@ -1,0 +1,121 @@
+import { packedContainer } from "../../helpers/packed.ts";
+import { NO_CONTAINER } from "../../types.ts";
+import { UnsupportedError } from "@gd2js/common";
+import type { IrExpression } from "../../types.ts";
+import type { ResolvedType } from "../state.ts";
+import type { SourceSpan } from "@gd2js/common";
+export function memberCallHost(
+  object: IrExpression,
+  method: string,
+  args: readonly IrExpression[],
+  span: SourceSpan,
+): ResolvedType | undefined {
+    if (object.type === "file") {
+      const packedString: ResolvedType = { type: "packed", container: packedContainer("string") };
+      switch (method) {
+        case "get_as_text":
+        case "get_line":
+          if (args.length !== 0) throw new UnsupportedError(`FileAccess.${method} takes no arguments`, span);
+          return { type: "string", container: NO_CONTAINER };
+        case "store_string":
+          if (args.length !== 1 || args[0]?.type !== "string") {
+            throw new UnsupportedError("FileAccess.store_string expects one String argument", span);
+          }
+          return { type: "void", container: NO_CONTAINER };
+        case "close":
+          if (args.length !== 0) throw new UnsupportedError("FileAccess.close takes no arguments", span);
+          return { type: "void", container: NO_CONTAINER };
+        case "get_length":
+        case "get_position":
+        case "get_error":
+          if (args.length !== 0) throw new UnsupportedError(`FileAccess.${method} takes no arguments`, span);
+          return { type: "int", container: NO_CONTAINER };
+        case "is_open":
+        case "eof_reached":
+          if (args.length !== 0) throw new UnsupportedError(`FileAccess.${method} takes no arguments`, span);
+          return { type: "bool", container: NO_CONTAINER };
+        case "flush":
+          if (args.length !== 0) throw new UnsupportedError("FileAccess.flush takes no arguments", span);
+          return { type: "void", container: NO_CONTAINER };
+        case "get_path":
+        case "get_path_absolute":
+          if (args.length !== 0) throw new UnsupportedError(`FileAccess.${method} takes no arguments`, span);
+          return { type: "string", container: NO_CONTAINER };
+        case "seek":
+          if (args.length !== 1 || args[0]?.type !== "int") {
+            throw new UnsupportedError("FileAccess.seek expects one int position", span);
+          }
+          return { type: "void", container: NO_CONTAINER };
+        case "seek_end":
+          if (args.length > 1 || (args[0] !== undefined && args[0].type !== "int")) {
+            throw new UnsupportedError("FileAccess.seek_end expects an optional int position", span);
+          }
+          return { type: "void", container: NO_CONTAINER };
+        case "store_line":
+          if (args.length !== 1 || args[0]?.type !== "string") {
+            throw new UnsupportedError("FileAccess.store_line expects one String argument", span);
+          }
+          return { type: "bool", container: NO_CONTAINER };
+        case "get_csv_line":
+          if (args.length > 1 || (args[0] !== undefined && args[0].type !== "string")) {
+            throw new UnsupportedError("FileAccess.get_csv_line expects an optional String delimiter", span);
+          }
+          return packedString;
+        case "store_csv_line": {
+          const first = args[0];
+          const isPackedString =
+            first !== undefined && first.type === "packed" && first.container.packedKind === "string";
+          if (
+            first === undefined ||
+            !isPackedString ||
+            args.length > 2 ||
+            (args[1] !== undefined && args[1].type !== "string")
+          ) {
+            throw new UnsupportedError("FileAccess.store_csv_line expects a PackedStringArray and an optional String delimiter", span);
+          }
+          return { type: "bool", container: NO_CONTAINER };
+        }
+        default:
+          throw new UnsupportedError(`FileAccess method '${method}' is outside P4/P14`, span);
+      }
+    }
+    if (object.type === "dir") {
+      const packedString: ResolvedType = { type: "packed", container: packedContainer("string") };
+      const requireOneString = (): void => {
+        if (args.length !== 1 || args[0]?.type !== "string") {
+          throw new UnsupportedError(`DirAccess.${method} expects one String argument`, span);
+        }
+      };
+      switch (method) {
+        case "dir_exists":
+        case "file_exists":
+          requireOneString();
+          return { type: "bool", container: NO_CONTAINER };
+        case "make_dir":
+        case "make_dir_recursive":
+        case "remove":
+          requireOneString();
+          return { type: "int", container: NO_CONTAINER };
+        case "rename":
+          if (args.length !== 2 || args[0]?.type !== "string" || args[1]?.type !== "string") {
+            throw new UnsupportedError("DirAccess.rename expects two String arguments", span);
+          }
+          return { type: "int", container: NO_CONTAINER };
+        case "get_files":
+        case "get_directories":
+          if (args.length !== 0) throw new UnsupportedError(`DirAccess.${method} takes no arguments`, span);
+          return packedString;
+        case "get_current_dir":
+          if (args.length > 1 || (args[0] !== undefined && args[0].type !== "bool")) {
+            throw new UnsupportedError("DirAccess.get_current_dir expects an optional bool", span);
+          }
+          return { type: "string", container: NO_CONTAINER };
+        case "current_is_dir":
+          if (args.length !== 0) throw new UnsupportedError("DirAccess.current_is_dir takes no arguments", span);
+          return { type: "bool", container: NO_CONTAINER };
+        default:
+          throw new UnsupportedError(`DirAccess method '${method}' is outside P14`, span);
+      }
+    }
+  return undefined;
+}

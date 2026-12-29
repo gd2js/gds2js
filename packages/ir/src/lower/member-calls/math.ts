@@ -1,0 +1,655 @@
+import { isIntegerMathKind, isRectMathKind, mathContainer } from "../../helpers/math.ts";
+import { isNumeric } from "../../helpers/type-utils.ts";
+import { NO_CONTAINER } from "../../types.ts";
+import { UnsupportedError } from "@gd2js/common";
+import type { IrExpression, IrMathKind } from "../../types.ts";
+import type { ResolvedType } from "../state.ts";
+import type { SourceSpan } from "@gd2js/common";
+export function memberCallMath(
+  object: IrExpression,
+  method: string,
+  args: readonly IrExpression[],
+  span: SourceSpan,
+): ResolvedType | undefined {
+    if (object.type === "math") {
+      const kind = object.container.mathKind;
+      if (kind === undefined) {
+        throw new UnsupportedError("math type is missing its kind", span);
+      }
+      const returnsSelf: ResolvedType = { type: "math", container: mathContainer(kind) };
+      const expectCount = (count: number): void => {
+        if (args.length !== count) {
+          throw new UnsupportedError(`math value ${method} expects ${String(count)} arguments`, span);
+        }
+      };
+      const expectSameKind = (index: number): void => {
+        const argument = args[index];
+        if (argument === undefined || argument.type !== "math" || argument.container.mathKind !== kind) {
+          throw new UnsupportedError(`math value ${method} expects a ${kind} argument`, span);
+        }
+      };
+      const expectInt = (index: number): void => {
+        if (args[index]?.type !== "int") {
+          throw new UnsupportedError(`math value ${method} expects an int argument`, span);
+        }
+      };
+      if (kind === "color") {
+        const expectColor = (index: number): void => {
+          const argument = args[index];
+          if (argument === undefined || argument.type !== "math" || argument.container.mathKind !== "color") {
+            throw new UnsupportedError(`Color method ${method} expects a Color argument`, span);
+          }
+        };
+        const expectNumeric = (index: number): void => {
+          const argument = args[index];
+          if (argument === undefined || !isNumeric(argument.type)) {
+            throw new UnsupportedError(`Color method ${method} expects a numeric argument`, span);
+          }
+        };
+        switch (method) {
+          case "inverted":
+          case "srgb_to_linear":
+          case "linear_to_srgb":
+            expectCount(0);
+            return returnsSelf;
+          case "is_equal_approx":
+            expectCount(1);
+            expectColor(0);
+            return { type: "bool", container: NO_CONTAINER };
+          case "to_rgba32":
+          case "to_argb32":
+          case "to_abgr32":
+          case "to_rgba64":
+          case "to_argb64":
+          case "to_abgr64":
+            expectCount(0);
+            return { type: "int", container: NO_CONTAINER };
+          case "get_luminance":
+            expectCount(0);
+            return { type: "float", container: NO_CONTAINER };
+          case "blend":
+            expectCount(1);
+            expectColor(0);
+            return returnsSelf;
+          case "lerp":
+            expectCount(2);
+            expectColor(0);
+            expectNumeric(1);
+            return returnsSelf;
+          case "lightened":
+          case "darkened":
+            expectCount(1);
+            expectNumeric(0);
+            return returnsSelf;
+          case "clamp":
+            if (args.length > 2) {
+              throw new UnsupportedError("Color.clamp takes zero, one or two Color arguments", span);
+            }
+            if (args[0] !== undefined) expectColor(0);
+            if (args[1] !== undefined) expectColor(1);
+            return returnsSelf;
+          case "to_html":
+            if (args.length > 1 || (args[0] !== undefined && args[0].type !== "bool")) {
+              throw new UnsupportedError("Color.to_html takes an optional bool", span);
+            }
+            return { type: "string", container: NO_CONTAINER };
+          default:
+            throw new UnsupportedError(`Color method '${method}' is outside P13g`, span);
+        }
+      }
+      if (kind === "plane") {
+        const expectPoint = (index: number): void => {
+          const argument = args[index];
+          if (argument === undefined || argument.type !== "math" || argument.container.mathKind !== "vector3") {
+            throw new UnsupportedError(`Plane method ${method} expects a Vector3 argument`, span);
+          }
+        };
+        switch (method) {
+          case "distance_to":
+            expectCount(1);
+            expectPoint(0);
+            return { type: "float", container: NO_CONTAINER };
+          case "get_center":
+            expectCount(0);
+            return { type: "math", container: mathContainer("vector3") };
+          case "has_point":
+            if (args.length < 1 || args.length > 2) {
+              throw new UnsupportedError("Plane.has_point expects a Vector3 and an optional float tolerance", span);
+            }
+            expectPoint(0);
+            if (args[1] !== undefined && !isNumeric(args[1].type)) {
+              throw new UnsupportedError("Plane.has_point tolerance must be numeric", span);
+            }
+            return { type: "bool", container: NO_CONTAINER };
+          case "is_equal_approx":
+            expectCount(1);
+            expectSameKind(0);
+            return { type: "bool", container: NO_CONTAINER };
+          case "is_finite":
+            expectCount(0);
+            return { type: "bool", container: NO_CONTAINER };
+          case "is_point_over":
+            expectCount(1);
+            expectPoint(0);
+            return { type: "bool", container: NO_CONTAINER };
+          case "normalized":
+            expectCount(0);
+            return returnsSelf;
+          case "project":
+            expectCount(1);
+            expectPoint(0);
+            return { type: "math", container: mathContainer("vector3") };
+          case "intersect_3":
+            expectCount(2);
+            expectSameKind(0);
+            expectSameKind(1);
+            return { type: "variant", container: NO_CONTAINER };
+          case "intersects_ray":
+          case "intersects_segment":
+            expectCount(2);
+            expectPoint(0);
+            expectPoint(1);
+            return { type: "variant", container: NO_CONTAINER };
+          default:
+            throw new UnsupportedError(`Plane method '${method}' is outside P17/P27`, span);
+        }
+      }
+      if (kind === "quaternion") {
+        const expectQuat = (index: number): void => {
+          const argument = args[index];
+          if (argument === undefined || argument.type !== "math" || argument.container.mathKind !== "quaternion") {
+            throw new UnsupportedError(`Quaternion method ${method} expects a Quaternion argument`, span);
+          }
+        };
+        switch (method) {
+          case "angle_to":
+            expectCount(1);
+            expectQuat(0);
+            return { type: "float", container: NO_CONTAINER };
+          case "dot":
+            expectCount(1);
+            expectQuat(0);
+            return { type: "float", container: NO_CONTAINER };
+          case "inverse":
+          case "normalized":
+            expectCount(0);
+            return returnsSelf;
+          case "length":
+          case "length_squared":
+          case "get_angle":
+            expectCount(0);
+            return { type: "float", container: NO_CONTAINER };
+          case "is_normalized":
+          case "is_finite":
+            expectCount(0);
+            return { type: "bool", container: NO_CONTAINER };
+          case "is_equal_approx":
+            expectCount(1);
+            expectQuat(0);
+            return { type: "bool", container: NO_CONTAINER };
+          case "get_axis":
+            expectCount(0);
+            return { type: "math", container: mathContainer("vector3") };
+          case "get_euler":
+            if (args.length > 1 || (args[0] !== undefined && args[0].type !== "int")) {
+              throw new UnsupportedError("Quaternion.get_euler expects an optional int Euler order", span);
+            }
+            return { type: "math", container: mathContainer("vector3") };
+          case "slerp":
+            if (args.length !== 2) {
+              throw new UnsupportedError("Quaternion.slerp expects a Quaternion and a float weight", span);
+            }
+            expectQuat(0);
+            if (args[1] === undefined || !isNumeric(args[1].type)) {
+              throw new UnsupportedError("Quaternion.slerp expects a numeric weight", span);
+            }
+            return returnsSelf;
+          case "log":
+          case "exp":
+            expectCount(0);
+            return returnsSelf;
+          case "slerpni":
+            if (args.length !== 2) {
+              throw new UnsupportedError("Quaternion.slerpni expects a Quaternion and a float weight", span);
+            }
+            expectQuat(0);
+            if (args[1] === undefined || !isNumeric(args[1].type)) {
+              throw new UnsupportedError("Quaternion.slerpni expects a numeric weight", span);
+            }
+            return returnsSelf;
+          case "spherical_cubic_interpolate":
+            if (args.length !== 4) {
+              throw new UnsupportedError("Quaternion.spherical_cubic_interpolate expects three Quaternions and a float weight", span);
+            }
+            expectQuat(0);
+            expectQuat(1);
+            expectQuat(2);
+            if (args[3] === undefined || !isNumeric(args[3].type)) {
+              throw new UnsupportedError("Quaternion.spherical_cubic_interpolate expects a numeric weight", span);
+            }
+            return returnsSelf;
+          case "spherical_cubic_interpolate_in_time":
+            if (args.length !== 7) {
+              throw new UnsupportedError(
+                "Quaternion.spherical_cubic_interpolate_in_time expects three Quaternions and four numeric arguments",
+                span,
+              );
+            }
+            expectQuat(0);
+            expectQuat(1);
+            expectQuat(2);
+            for (let index = 3; index < 7; index += 1) {
+              const argument = args[index];
+              if (argument === undefined || !isNumeric(argument.type)) {
+                throw new UnsupportedError(
+                  "Quaternion.spherical_cubic_interpolate_in_time expects numeric weights and times",
+                  span,
+                );
+              }
+            }
+            return returnsSelf;
+          default:
+            throw new UnsupportedError(`Quaternion method '${method}' is outside P17/P25`, span);
+        }
+      }
+      if (isRectMathKind(kind)) {
+        const pointKind: IrMathKind = kind === "rect2" ? "vector2" : "vector2i";
+        const pointLabel = kind === "rect2" ? "Vector2" : "Vector2i";
+        const expectPoint = (index: number): void => {
+          const argument = args[index];
+          if (argument === undefined || argument.type !== "math" || argument.container.mathKind !== pointKind) {
+            throw new UnsupportedError(`Rect method ${method} expects a ${pointLabel} argument`, span);
+          }
+        };
+        const expectNumeric = (index: number): void => {
+          const argument = args[index];
+          if (argument === undefined || !isNumeric(argument.type)) {
+            throw new UnsupportedError(`Rect method ${method} expects a numeric argument`, span);
+          }
+        };
+        switch (method) {
+          case "abs":
+            expectCount(0);
+            return returnsSelf;
+          case "get_area":
+            expectCount(0);
+            return { type: kind === "rect2" ? "float" : "int", container: NO_CONTAINER };
+          case "get_center":
+            expectCount(0);
+            return { type: "math", container: mathContainer(pointKind) };
+          case "has_area":
+            expectCount(0);
+            return { type: "bool", container: NO_CONTAINER };
+          case "encloses":
+            expectCount(1);
+            expectSameKind(0);
+            return { type: "bool", container: NO_CONTAINER };
+          case "intersection":
+          case "merge":
+            expectCount(1);
+            expectSameKind(0);
+            return returnsSelf;
+          case "expand":
+            expectCount(1);
+            expectPoint(0);
+            return returnsSelf;
+          case "has_point":
+            expectCount(1);
+            expectPoint(0);
+            return { type: "bool", container: NO_CONTAINER };
+          case "grow":
+            expectCount(1);
+            expectNumeric(0);
+            return returnsSelf;
+          case "grow_individual":
+            expectCount(4);
+            expectNumeric(0);
+            expectNumeric(1);
+            expectNumeric(2);
+            expectNumeric(3);
+            return returnsSelf;
+          case "grow_side":
+            expectCount(2);
+            expectInt(0);
+            expectNumeric(1);
+            return returnsSelf;
+          case "intersects":
+            if (kind === "rect2i") {
+              expectCount(1);
+              expectSameKind(0);
+            } else {
+              if (args.length < 1 || args.length > 2) {
+                throw new UnsupportedError("Rect2.intersects expects a Rect2 and an optional bool", span);
+              }
+              expectSameKind(0);
+              if (args[1] !== undefined && args[1].type !== "bool") {
+                throw new UnsupportedError("Rect2.intersects optional include_borders must be bool", span);
+              }
+            }
+            return { type: "bool", container: NO_CONTAINER };
+          default:
+            throw new UnsupportedError(`rect method '${method}' is outside P13f`, span);
+        }
+      }
+      switch (method) {
+        case "abs":
+        case "sign":
+          expectCount(0);
+          return returnsSelf;
+        case "length":
+          expectCount(0);
+          return { type: "float", container: NO_CONTAINER };
+        case "length_squared":
+          expectCount(0);
+          return { type: isIntegerMathKind(kind) ? "int" : "float", container: NO_CONTAINER };
+        case "max_axis_index":
+        case "min_axis_index":
+          expectCount(0);
+          return { type: "int", container: NO_CONTAINER };
+        case "distance_to":
+          expectCount(1);
+          expectSameKind(0);
+          return { type: "float", container: NO_CONTAINER };
+        case "distance_squared_to":
+          expectCount(1);
+          expectSameKind(0);
+          return { type: isIntegerMathKind(kind) ? "int" : "float", container: NO_CONTAINER };
+        case "max":
+        case "min":
+        case "snapped":
+          expectCount(1);
+          expectSameKind(0);
+          return returnsSelf;
+        case "clamp":
+          expectCount(2);
+          expectSameKind(0);
+          expectSameKind(1);
+          return returnsSelf;
+        case "clampi":
+          if (!isIntegerMathKind(kind)) {
+            throw new UnsupportedError("math value clampi is only on integer vectors", span);
+          }
+          expectCount(2);
+          expectInt(0);
+          expectInt(1);
+          return returnsSelf;
+        case "mini":
+        case "maxi":
+          if (!isIntegerMathKind(kind)) {
+            throw new UnsupportedError(`math value ${method} is only on integer vectors`, span);
+          }
+          expectCount(1);
+          expectInt(0);
+          return returnsSelf;
+        case "snappedi":
+          if (!isIntegerMathKind(kind)) {
+            throw new UnsupportedError("math value snappedi is only on integer vectors", span);
+          }
+          expectCount(1);
+          expectInt(0);
+          return returnsSelf;
+        case "dot":
+          if (isIntegerMathKind(kind)) {
+            throw new UnsupportedError("math value dot is only on float vectors", span);
+          }
+          expectCount(1);
+          expectSameKind(0);
+          return { type: "float", container: NO_CONTAINER };
+        case "cross":
+          if (kind === "vector2") {
+            expectCount(1);
+            expectSameKind(0);
+            return { type: "float", container: NO_CONTAINER };
+          }
+          if (kind === "vector3") {
+            expectCount(1);
+            expectSameKind(0);
+            return returnsSelf;
+          }
+          throw new UnsupportedError("cross is only supported on Vector2 and Vector3", span);
+        case "normalized":
+          if (isIntegerMathKind(kind)) {
+            throw new UnsupportedError("math value normalized is only on float vectors", span);
+          }
+          expectCount(0);
+          return returnsSelf;
+        case "is_normalized":
+          if (isIntegerMathKind(kind)) {
+            throw new UnsupportedError("math value is_normalized is only on float vectors", span);
+          }
+          expectCount(0);
+          return { type: "bool", container: NO_CONTAINER };
+        case "is_equal_approx":
+          if (isIntegerMathKind(kind)) {
+            throw new UnsupportedError("math value is_equal_approx is only on float vectors", span);
+          }
+          expectCount(1);
+          expectSameKind(0);
+          return { type: "bool", container: NO_CONTAINER };
+        case "is_finite":
+        case "is_zero_approx":
+          if (isIntegerMathKind(kind)) {
+            throw new UnsupportedError(`math value ${method} is only on float vectors`, span);
+          }
+          expectCount(0);
+          return { type: "bool", container: NO_CONTAINER };
+        case "lerp":
+          if (isIntegerMathKind(kind)) {
+            throw new UnsupportedError("math value lerp is only on float vectors", span);
+          }
+          expectCount(2);
+          expectSameKind(0);
+          if (args[1] === undefined || !isNumeric(args[1].type)) {
+            throw new UnsupportedError("math value lerp expects a numeric weight", span);
+          }
+          return returnsSelf;
+        case "clampf":
+          if (isIntegerMathKind(kind)) {
+            throw new UnsupportedError("math value clampf is only on float vectors", span);
+          }
+          expectCount(2);
+          if (args[0] === undefined || !isNumeric(args[0].type) || args[1] === undefined || !isNumeric(args[1].type)) {
+            throw new UnsupportedError("math value clampf expects two numeric bounds", span);
+          }
+          return returnsSelf;
+        case "maxf":
+        case "minf":
+        case "snappedf":
+          if (isIntegerMathKind(kind)) {
+            throw new UnsupportedError(`math value ${method} is only on float vectors`, span);
+          }
+          expectCount(1);
+          if (args[0] === undefined || !isNumeric(args[0].type)) {
+            throw new UnsupportedError(`math value ${method} expects a numeric argument`, span);
+          }
+          return returnsSelf;
+        case "floor":
+        case "ceil":
+        case "round":
+          if (isIntegerMathKind(kind)) {
+            throw new UnsupportedError(`math value ${method} is only on float vectors`, span);
+          }
+          expectCount(0);
+          return returnsSelf;
+        case "direction_to":
+          if (isIntegerMathKind(kind)) {
+            throw new UnsupportedError("math value direction_to is only on float vectors", span);
+          }
+          expectCount(1);
+          expectSameKind(0);
+          return returnsSelf;
+        case "angle":
+          if (kind !== "vector2") {
+            throw new UnsupportedError("angle is only supported on Vector2", span);
+          }
+          expectCount(0);
+          return { type: "float", container: NO_CONTAINER };
+        case "angle_to":
+          if (kind !== "vector2" && kind !== "vector3") {
+            throw new UnsupportedError("angle_to is only supported on Vector2 and Vector3", span);
+          }
+          expectCount(1);
+          expectSameKind(0);
+          return { type: "float", container: NO_CONTAINER };
+        case "angle_to_point":
+          if (kind !== "vector2") {
+            throw new UnsupportedError("angle_to_point is only supported on Vector2", span);
+          }
+          expectCount(1);
+          expectSameKind(0);
+          return { type: "float", container: NO_CONTAINER };
+        case "aspect":
+          if (kind !== "vector2") {
+            throw new UnsupportedError("aspect is only supported on Vector2", span);
+          }
+          expectCount(0);
+          return { type: "float", container: NO_CONTAINER };
+        case "orthogonal":
+          if (kind !== "vector2") {
+            throw new UnsupportedError("orthogonal is only supported on Vector2", span);
+          }
+          expectCount(0);
+          return returnsSelf;
+        case "rotated":
+          if (kind === "vector2") {
+            expectCount(1);
+            if (args[0] === undefined || !isNumeric(args[0].type)) {
+              throw new UnsupportedError("Vector2.rotated expects a numeric angle", span);
+            }
+            return returnsSelf;
+          }
+          if (kind === "vector3") {
+            expectCount(2);
+            expectSameKind(0);
+            if (args[1] === undefined || !isNumeric(args[1].type)) {
+              throw new UnsupportedError("Vector3.rotated expects a Vector3 axis and a numeric angle", span);
+            }
+            return returnsSelf;
+          }
+          throw new UnsupportedError("rotated is only supported on Vector2 and Vector3", span);
+        case "slerp":
+          if (kind !== "vector2" && kind !== "vector3") {
+            throw new UnsupportedError("slerp is only supported on Vector2 and Vector3", span);
+          }
+          expectCount(2);
+          expectSameKind(0);
+          if (args[1] === undefined || !isNumeric(args[1].type)) {
+            throw new UnsupportedError("math value slerp expects a numeric weight", span);
+          }
+          return returnsSelf;
+        case "cubic_interpolate":
+          if (isIntegerMathKind(kind)) {
+            throw new UnsupportedError("math value cubic_interpolate is only on float vectors", span);
+          }
+          expectCount(4);
+          expectSameKind(0);
+          expectSameKind(1);
+          expectSameKind(2);
+          if (args[3] === undefined || !isNumeric(args[3].type)) {
+            throw new UnsupportedError("math value cubic_interpolate expects a numeric weight", span);
+          }
+          return returnsSelf;
+        case "cubic_interpolate_in_time":
+          if (isIntegerMathKind(kind)) {
+            throw new UnsupportedError("math value cubic_interpolate_in_time is only on float vectors", span);
+          }
+          expectCount(7);
+          expectSameKind(0);
+          expectSameKind(1);
+          expectSameKind(2);
+          for (let index = 3; index < 7; index += 1) {
+            const argument = args[index];
+            if (argument === undefined || !isNumeric(argument.type)) {
+              throw new UnsupportedError("math value cubic_interpolate_in_time expects numeric weights and times", span);
+            }
+          }
+          return returnsSelf;
+        case "bezier_interpolate":
+        case "bezier_derivative":
+          if (kind !== "vector2" && kind !== "vector3") {
+            throw new UnsupportedError(`${method} is only supported on Vector2 and Vector3`, span);
+          }
+          expectCount(4);
+          expectSameKind(0);
+          expectSameKind(1);
+          expectSameKind(2);
+          if (args[3] === undefined || !isNumeric(args[3].type)) {
+            throw new UnsupportedError(`math value ${method} expects a numeric t`, span);
+          }
+          return returnsSelf;
+        case "octahedron_encode":
+          if (kind !== "vector3") {
+            throw new UnsupportedError("octahedron_encode is only supported on Vector3", span);
+          }
+          expectCount(0);
+          return { type: "math", container: mathContainer("vector2") };
+        case "reflect":
+        case "slide":
+        case "bounce":
+          if (kind !== "vector2" && kind !== "vector3") {
+            throw new UnsupportedError(`${method} is only supported on Vector2 and Vector3`, span);
+          }
+          expectCount(1);
+          expectSameKind(0);
+          return returnsSelf;
+        case "project":
+          if (kind !== "vector2" && kind !== "vector3") {
+            throw new UnsupportedError("project is only supported on Vector2 and Vector3", span);
+          }
+          expectCount(1);
+          expectSameKind(0);
+          return returnsSelf;
+        case "limit_length":
+          if (kind !== "vector2" && kind !== "vector3") {
+            throw new UnsupportedError("limit_length is only supported on Vector2 and Vector3", span);
+          }
+          if (args.length > 1 || (args[0] !== undefined && !isNumeric(args[0].type))) {
+            throw new UnsupportedError("math value limit_length expects an optional numeric length", span);
+          }
+          return returnsSelf;
+        case "move_toward":
+          if (kind !== "vector2" && kind !== "vector3") {
+            throw new UnsupportedError("move_toward is only supported on Vector2 and Vector3", span);
+          }
+          expectCount(2);
+          expectSameKind(0);
+          if (args[1] === undefined || !isNumeric(args[1].type)) {
+            throw new UnsupportedError("math value move_toward expects a numeric delta", span);
+          }
+          return returnsSelf;
+        case "posmod":
+          if (isIntegerMathKind(kind)) {
+            throw new UnsupportedError("math value posmod is only on float vectors", span);
+          }
+          expectCount(1);
+          if (args[0] === undefined || !isNumeric(args[0].type)) {
+            throw new UnsupportedError("math value posmod expects a numeric modulus", span);
+          }
+          return returnsSelf;
+        case "posmodv":
+          if (isIntegerMathKind(kind)) {
+            throw new UnsupportedError("math value posmodv is only on float vectors", span);
+          }
+          expectCount(1);
+          expectSameKind(0);
+          return returnsSelf;
+        case "inverse":
+          if (kind !== "vector3" && kind !== "vector4") {
+            throw new UnsupportedError("inverse is only supported on Vector3 and Vector4", span);
+          }
+          expectCount(0);
+          return returnsSelf;
+        case "signed_angle_to":
+          if (kind !== "vector3") {
+            throw new UnsupportedError("signed_angle_to is only supported on Vector3", span);
+          }
+          expectCount(2);
+          expectSameKind(0);
+          expectSameKind(1);
+          return { type: "float", container: NO_CONTAINER };
+        default:
+          throw new UnsupportedError(`math value method '${method}' is outside P13/P22/P24`, span);
+      }
+    }
+  return undefined;
+}
