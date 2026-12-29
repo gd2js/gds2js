@@ -240,6 +240,12 @@ export abstract class TypeLowering extends LowerCore {
     if (target.type === "string" && (value.type === "stringName" || value.type === "nodePath")) {
       return value;
     }
+    if (target.type === "float" && (value.type === "int" || value.type === "enum")) {
+      return { kind: "convert", value, fromType: value.type, type: "float", container: NO_CONTAINER, span };
+    }
+    if (target.type === "int" && value.type === "float") {
+      return { kind: "convert", value, fromType: value.type, type: "int", container: NO_CONTAINER, span };
+    }
     if (!sameType(value, target.type, target.container)) {
       throw new UnsupportedError(`type mismatch: expected ${target.type}, got ${value.type}`, span);
     }

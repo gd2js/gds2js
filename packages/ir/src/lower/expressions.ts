@@ -133,6 +133,7 @@ export abstract class ExpressionLowering extends MemberCallsLowering {
           break;
         case "box":
         case "copy":
+        case "convert":
           visitExpression(expression.value, bound);
           break;
         case "unary":
@@ -229,7 +230,9 @@ export abstract class ExpressionLowering extends MemberCallsLowering {
         expected.container.elementType === "array" ||
         expected.container.elementType === "dict" ||
         expected.container.elementType === "callable" ||
-        expected.container.elementType === "signal"
+        expected.container.elementType === "signal" ||
+        expected.container.elementType === "int" ||
+        expected.container.elementType === "float"
       ) {
         const elementType: ResolvedType = {
           type: expected.container.elementType,
@@ -266,7 +269,13 @@ export abstract class ExpressionLowering extends MemberCallsLowering {
         expectedValueType === "dict" ||
         expectedValueType === "callable" ||
         expectedValueType === "signal";
+      const typedPrimitive =
+        keyType !== undefined &&
+        keyType !== "variant" &&
+        expectedValueType !== undefined &&
+        expectedValueType !== "variant";
       if (
+        typedPrimitive ||
         keyType === "math" ||
         keyType === "packed" ||
         keyType === "float" ||

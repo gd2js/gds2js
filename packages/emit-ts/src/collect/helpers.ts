@@ -1347,6 +1347,10 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
       addBoxHelper(expression.sourceType, sets);
       collectExpressionHelpers(expression.value, sets);
       break;
+    case "convert":
+      sets.runtimeValues.add(expression.type === "float" ? "gdFloatFromInt" : "gdIntFromFloat");
+      collectExpressionHelpers(expression.value, sets);
+      break;
     case "copy":
       collectExpressionHelpers(expression.value, sets);
       break;

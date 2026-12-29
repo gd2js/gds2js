@@ -110,8 +110,7 @@ describe("unsupported inputs", () => {
     ["packed array parameter mismatch", "func f(p: PackedInt32Array) -> void:\n\tpass\nvar q := PackedFloat32Array([1.0])\nf(q)\n"],
     ["unknown Vector2 method", "var v := Vector2(1.0, 2.0)\nprint(v.is_same(v))\n"],
     ["unknown Vector2 member", "var v := Vector2(1.0, 2.0)\nprint(v.z)\n"],
-    ["Vector2 field type mismatch", "var v := Vector2(1.0, 2.0)\nv.x = 3\n"],
-    ["Vector2i field type mismatch", "var i := Vector2i(1, 2)\ni.x = 1.0\n"],
+
     ["Vector3 constructor wrong arity", "print(Vector3(1.0, 2.0))\n"],
     ["Vector3 from Vector2", "print(Vector3(Vector2(1.0, 2.0)))\n"],
     ["Vector2 from Vector3", "print(Vector2(Vector3(1.0, 2.0, 3.0)))\n"],
@@ -130,14 +129,14 @@ describe("unsupported inputs", () => {
     ["Rect2 three args", "print(Rect2(1.0, 2.0, 3.0))\n"],
     ["Rect2i intersects include_borders", "print(Rect2i(0, 0, 1, 1).intersects(Rect2i(0, 0, 1, 1), true))\n"],
     ["rect method on Vector2", "print(Vector2(1.0, 2.0).merge(Vector2(3.0, 4.0)))\n"],
-    ["Rect2 end component type mismatch", "var r := Rect2(1.0, 2.0, 3.0, 4.0)\nr.end.x = 1\n"],
+
     ["Color ordering comparison", "var c := Color(1, 0, 0)\nprint(c < c)\n"],
     ["unknown Color method", "var c := Color(1, 0, 0)\nprint(c.gamma())\n"],
     ["unknown Color member", "var c := Color(1, 0, 0)\nprint(c.h)\n"],
     ["Color r8 member", "var c := Color(1, 0, 0)\nprint(c.r8)\n"],
     ["Color two numeric args", "print(Color(1, 2))\n"],
     ["Color five args", "print(Color(1, 2, 3, 4, 5))\n"],
-    ["Color field type mismatch", "var c := Color(1, 0, 0)\nc.r = 1\n"],
+
     ["Color.hex non-int", 'print(Color.hex("ff0000"))\n'],
     ["Color.hex64 float", "print(Color.hex64(1.5))\n"],
     ["Color.html non-String", "print(Color.html(255))\n"],
@@ -3284,6 +3283,16 @@ describe("P125 Variant callables and dictionary boundary compiler slices", () =>
     ["Variant callv with non-array", "var cb: Variant = func() -> int: return 1\ncb.callv(1)\n"],
   ])("rejects %s", (_name, source) => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
+describe("P148 implicit numeric coercion compiler slices", () => {
+  it("coerces int and float across bindings, calls, returns, literals and math fields", () => {
+    const source = compileGd(
+      'func take_float(a: float) -> float:\n\treturn a\nfunc take_int(a: int) -> int:\n\treturn a\nfunc ret_float() -> float:\n\treturn 1\nfunc ret_int() -> int:\n\treturn 2.9\nvar x: float = 1\nx = 2\nvar n: int = 1.9\nn = 2.8\nvar arr: Array[float] = [1, 2]\nvar arr2: Array[int] = [4.9, 5]\nvar df: Dictionary[String, float] = {"a": 1}\nvar di: Dictionary[String, int] = {"a": 1.9}\nvar dk: Dictionary[float, String] = {1: "a"}\nprint(take_float(5), take_int(6.9), ret_float(), ret_int(), x, n, arr, arr2, df, di, dk)\nvar v := Vector2(1, 2)\nv.x = 3\nvar vi := Vector2i(1, 2)\nvi.x = 1.9\nvar c := Color(1, 0, 0)\nc.r = 1\nvar r := Rect2(1, 2, 3, 4)\nr.end.x = 1\nprint(v, vi, c, r)\n',
+    );
+    expect(source).toContain("gdFloatFromInt(");
+    expect(source).toContain("gdIntFromFloat(");
   });
 });
 

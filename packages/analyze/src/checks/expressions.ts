@@ -567,6 +567,7 @@ export function checkExpression(expression: IrExpression, program: IrProgram): v
       }
       return;
     case "box":
+    case "convert":
       checkExpression(expression.value, program);
       return;
     case "unary":

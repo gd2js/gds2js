@@ -465,7 +465,7 @@ export abstract class DeclarationLowering extends GlobalsLowering {
               const overrides = new Map<string, IrExpression>(info.constValues);
               this.expressionOverrides.push(overrides);
               try {
-                initializer = valueCopy(this.lowerExpressionFor(field.initializer, resolved), field.span);
+                initializer = valueCopy(this.coerce(this.lowerExpressionFor(field.initializer, resolved), resolved, field.span), field.span);
               } finally {
                 this.expressionOverrides.pop();
               }

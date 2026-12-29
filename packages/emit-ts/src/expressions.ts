@@ -270,6 +270,10 @@ export function emitExpression(expression: IrExpression): string {
       return emitBox(expression);
     case "copy":
       return `${emitExpression(expression.value)}.copy()`;
+    case "convert": {
+      const converted = emitExpression(expression.value);
+      return expression.type === "float" ? `gdFloatFromInt(${converted})` : `gdIntFromFloat(${converted})`;
+    }
     case "unary": {
       const operand = emitExpression(expression.operand);
       if (expression.op === "await") {

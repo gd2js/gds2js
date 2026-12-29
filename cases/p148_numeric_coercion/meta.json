@@ -1,0 +1,12 @@
+{
+  "id": "p148_numeric_coercion",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "implicit int to float and float to int coercion in typed variables, params, returns and defaults",
+    "numeric coercion in typed Array and Dictionary literals",
+    "numeric coercion in math value field assignments and truncation toward zero"
+  ]
+}

@@ -80,6 +80,7 @@ export type IrExpression =
   | IrCallableRef
   | IrBox
   | IrCopy
+  | IrConvert
   | IrUnary
   | IrBinary
   | IrTernary;
@@ -187,6 +188,12 @@ export interface IrBox extends IrExpressionBase {
 export interface IrCopy extends IrExpressionBase {
   readonly kind: "copy";
   readonly value: IrExpression;
+}
+export interface IrConvert extends IrExpressionBase {
+  readonly kind: "convert";
+  readonly value: IrExpression;
+  readonly fromType: IrType;
+  readonly type: "int" | "float";
 }
 export interface IrUnary extends IrExpressionBase {
   readonly kind: "unary";
