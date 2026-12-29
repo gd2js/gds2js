@@ -178,6 +178,8 @@ export function elementKind(type: IrType | undefined): string {
     case "math":
     case "packed":
     case "class":
+    case "array":
+    case "dict":
       return "Variant";
     default:
       throw new UnsupportedError(`unsupported container element type '${type}'`);

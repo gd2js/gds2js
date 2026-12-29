@@ -16,7 +16,10 @@ export interface ImportSets {
   variantArrayHelpers: boolean;
   boxDictKeyHelper: boolean;
   dictGetVariantHelper: boolean;
-  variantContainerHelpers: boolean;
+  variantIsTypedArrayHelper: boolean;
+  variantIsTypedDictHelper: boolean;
+  variantAsArrayHelper: boolean;
+  variantAsDictionaryHelper: boolean;
   variantCompareHelpers: boolean;
   variantTruthHelpers: boolean;
   variantInHelpers: boolean;

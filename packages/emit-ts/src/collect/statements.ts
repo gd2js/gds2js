@@ -65,6 +65,16 @@ export function collectStatementHelpers(statements: readonly IrStatement[], sets
             sets.variantAsPackedKinds.add(statement.container.packedKind);
             sets.containerTypes.add("Variant");
           }
+          if (statement.iterable.container.elementType === "array") {
+            sets.variantAsArrayHelper = true;
+            sets.containerTypes.add("Variant");
+            sets.containerTypes.add("GdArray");
+          }
+          if (statement.iterable.container.elementType === "dict") {
+            sets.variantAsDictionaryHelper = true;
+            sets.containerTypes.add("Variant");
+            sets.containerTypes.add("GdDict");
+          }
         } else if (statement.iterable.type === "dict") {
           sets.containerValues.add("gdDictKeys");
           if (statement.iterable.container.keyType === "variant") {
@@ -72,7 +82,6 @@ export function collectStatementHelpers(statements: readonly IrStatement[], sets
             sets.containerTypes.add("Variant");
             sets.containerValues.add("variantInt");
             sets.containerValues.add("variantString");
-            sets.containerValues.add("variantNull");
           }
         } else if (statement.iterable.type === "variant") {
           sets.variantIterHelpers = true;

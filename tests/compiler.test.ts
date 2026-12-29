@@ -2889,7 +2889,17 @@ describe("P118 typed math and class containers compiler slices", () => {
   it.each([
     ["math array mismatch", "var a: Array[Vector2] = [Vector3(1.0, 2.0, 3.0)]\n"],
     ["math dict mismatch", 'var d: Dictionary[String, Vector2] = {"a": Vector3(1.0, 2.0, 3.0)}\n'],
+    ["nested typed array", "var a: Array[Array[int]] = []\n"],
+    ["nested typed dict", "var d: Dictionary[String, Dictionary[String, int]] = {}\n"],
   ])("rejects %s", (_name, source) => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+
+  it("compiles nested untyped Array and Dictionary annotations", () => {
+    const source = compileGd(
+      'var a: Array[Array] = [[1, 2]]\nvar d: Dictionary[String, Dictionary] = {"x": {"y": 1}}\na.append([4, 5])\nprint(a[0][1], d["x"]["y"])\n',
+    );
+    expect(source).toContain("$variantAsArray");
+    expect(source).toContain("$variantAsDictionary");
   });
 });

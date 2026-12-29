@@ -69,11 +69,15 @@ export abstract class TypeLowering extends LowerCore {
           throw new UnsupportedError("Array needs exactly one element type", annotation.span);
         }
         const resolved = this.resolveType(element, annotation.span);
+        const nestedUntyped =
+          (resolved.type === "array" && resolved.container.elementType === "variant") ||
+          (resolved.type === "dict" && resolved.container.keyType === "variant" && resolved.container.valueType === "variant");
         const allowed =
           (isPrimitive(resolved.type) && resolved.type !== "void") ||
           resolved.type === "math" ||
           resolved.type === "packed" ||
-          resolved.type === "class";
+          resolved.type === "class" ||
+          nestedUntyped;
         if (!allowed) {
           throw new UnsupportedError("nested typed arrays are not supported", annotation.span);
         }
@@ -83,7 +87,7 @@ export abstract class TypeLowering extends LowerCore {
             elementType: resolved.type,
             keyType: undefined,
             valueType: undefined,
-            ...(resolved.type === "math" || resolved.type === "packed" || resolved.type === "class"
+            ...(["math", "packed", "class", "array", "dict"].includes(resolved.type)
               ? { elementContainer: resolved.container }
               : {}),
           },
@@ -112,11 +116,17 @@ export abstract class TypeLowering extends LowerCore {
         ) {
           throw new UnsupportedError("dictionary keys must be int, string-like or Variant", annotation.span);
         }
+        const nestedUntypedValue =
+          (resolvedValue.type === "array" && resolvedValue.container.elementType === "variant") ||
+          (resolvedValue.type === "dict" &&
+            resolvedValue.container.keyType === "variant" &&
+            resolvedValue.container.valueType === "variant");
         const valueAllowed =
           (isPrimitive(resolvedValue.type) && resolvedValue.type !== "void") ||
           resolvedValue.type === "math" ||
           resolvedValue.type === "packed" ||
-          resolvedValue.type === "class";
+          resolvedValue.type === "class" ||
+          nestedUntypedValue;
         if (!valueAllowed) {
           throw new UnsupportedError("unsupported dictionary value type", annotation.span);
         }
@@ -126,7 +136,7 @@ export abstract class TypeLowering extends LowerCore {
             elementType: undefined,
             keyType: resolvedKey.type,
             valueType: resolvedValue.type,
-            ...(resolvedValue.type === "math" || resolvedValue.type === "packed" || resolvedValue.type === "class"
+            ...(["math", "packed", "class", "array", "dict"].includes(resolvedValue.type)
               ? { valueContainer: resolvedValue.container }
               : {}),
           },

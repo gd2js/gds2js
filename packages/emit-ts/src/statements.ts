@@ -71,9 +71,15 @@ export function emitStatements(statements: readonly IrStatement[], indent: strin
             (targetObject.type === "dict" && targetType.valueType === "class");
           const boxedValue =
             ((targetObject.type === "array" &&
-              (targetType.elementType === "math" || targetType.elementType === "packed")) ||
+              (targetType.elementType === "math" ||
+                targetType.elementType === "packed" ||
+                targetType.elementType === "array" ||
+                targetType.elementType === "dict")) ||
               (targetObject.type === "dict" &&
-                (targetType.valueType === "math" || targetType.valueType === "packed"))) &&
+                (targetType.valueType === "math" ||
+                  targetType.valueType === "packed" ||
+                  targetType.valueType === "array" ||
+                  targetType.valueType === "dict"))) &&
             statement.value.type !== "variant"
               ? emitVariantOperand(statement.value)
               : targetIsClass
@@ -120,13 +126,22 @@ export function emitStatements(statements: readonly IrStatement[], indent: strin
                   ? `$variantIterable(${iterable})`
                   : `gdArrayValues(${iterable})`;
           const arrayElementType = statement.iterable.type === "array" ? statement.iterable.container.elementType : undefined;
-          if (arrayElementType === "math" || arrayElementType === "packed") {
-            const helper =
-              arrayElementType === "math"
-                ? `$variantAsMath_${statement.container.mathKind ?? ""}`
-                : `$variantAsPacked_${statement.container.packedKind ?? ""}`;
+          if (
+            arrayElementType === "math" ||
+            arrayElementType === "packed" ||
+            arrayElementType === "array" ||
+            arrayElementType === "dict"
+          ) {
+            const call =
+              arrayElementType === "array"
+                ? "$variantAsArray(item as Variant)"
+                : arrayElementType === "dict"
+                  ? "$variantAsDictionary(item as Variant)"
+                  : arrayElementType === "math"
+                    ? `$variantAsMath_${statement.container.mathKind ?? ""}(item as Variant)`
+                    : `$variantAsPacked_${statement.container.packedKind ?? ""}(item as Variant)`;
             lines.push(
-              `${indent}for (const ${statement.variable} of (${raw}).map((item) => ${helper}(item as Variant))) {`,
+              `${indent}for (const ${statement.variable} of (${raw}).map((item) => ${call})) {`,
             );
           } else {
             const cast =

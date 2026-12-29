@@ -25,22 +25,14 @@ export function memberCallArray(
         valueType: undefined,
         ...(object.container.elementContainer === undefined ? {} : { elementContainer: object.container.elementContainer }),
       });
-      const matchesElement = (): boolean => {
-        const argument = args[0];
-        return (
-          argument !== undefined &&
-          argument.type !== "void" &&
-          (untypedElement || sameType(argument, elementType, elementContainer))
-        );
-      };
-      const matchesElementAt = (index: number): boolean => {
+      const matchesElement = (index = 0): boolean => {
         const argument = args[index];
-        return (
-          argument !== undefined &&
-          argument.type !== "void" &&
-          (untypedElement || sameType(argument, elementType, elementContainer))
-        );
+        if (argument === undefined || argument.type === "void") return false;
+        if (untypedElement) return true;
+        if (elementType === "array" || elementType === "dict") return argument.type === elementType;
+        return sameType(argument, elementType, elementContainer);
       };
+      const matchesElementAt = (index: number): boolean => matchesElement(index);
       const arrayOfElement = (argument: IrExpression | undefined): boolean =>
         argument !== undefined &&
         argument.type === "array" &&

@@ -28,7 +28,10 @@ export function emitTypeScript(program: IrProgram): string {
     variantArrayHelpers: false,
     boxDictKeyHelper: false,
     dictGetVariantHelper: false,
-    variantContainerHelpers: false,
+    variantIsTypedArrayHelper: false,
+    variantIsTypedDictHelper: false,
+    variantAsArrayHelper: false,
+    variantAsDictionaryHelper: false,
     variantCompareHelpers: false,
     variantTruthHelpers: false,
     variantInHelpers: false,
@@ -530,18 +533,33 @@ export function emitTypeScript(program: IrProgram): string {
         "",
       ]
     : [];
-  const variantContainerHelpers = sets.variantContainerHelpers
+  const variantIsTypedArrayHelper = sets.variantIsTypedArrayHelper
     ? [
         "function $variantIsTypedArray(value: Variant, kind: string): boolean {",
         "  return value.kind === \"array\" && value.value.elementKind === kind;",
         "}",
+        "",
+      ]
+    : [];
+  const variantIsTypedDictHelper = sets.variantIsTypedDictHelper
+    ? [
         "function $variantIsTypedDict(value: Variant, kind: string): boolean {",
         "  return value.kind === \"dict\" && value.value.valueKind === kind;",
         "}",
+        "",
+      ]
+    : [];
+  const variantAsArrayHelper = sets.variantAsArrayHelper
+    ? [
         "function $variantAsArray(value: Variant): GdArray {",
         "  if (value.kind === \"array\") return value.value;",
         "  throw new Error(\"Invalid cast to Array\");",
         "}",
+        "",
+      ]
+    : [];
+  const variantAsDictionaryHelper = sets.variantAsDictionaryHelper
+    ? [
         "function $variantAsDictionary(value: Variant): GdDict {",
         "  if (value.kind === \"dict\") return value.value;",
         "  throw new Error(\"Invalid cast to Dictionary\");",
@@ -880,7 +898,10 @@ export function emitTypeScript(program: IrProgram): string {
     ...variantInHelpers,
     ...variantTruthHelpers,
     ...variantCompareHelpers,
-    ...variantContainerHelpers,
+    ...variantIsTypedArrayHelper,
+    ...variantIsTypedDictHelper,
+    ...variantAsArrayHelper,
+    ...variantAsDictionaryHelper,
     ...boxDictKeyHelper,
     ...dictGetVariantHelper,
     ...variantArrayHelpers,

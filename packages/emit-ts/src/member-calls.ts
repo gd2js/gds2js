@@ -14,6 +14,12 @@ function unboxVariantValue(raw: string, type: IrType, container: ContainerTypeIn
   if (type === "class") {
     return `((${raw}) as never as ${emitType(type, container)})`;
   }
+  if (type === "array") {
+    return `$variantAsArray((${raw}) as Variant)`;
+  }
+  if (type === "dict") {
+    return `$variantAsDictionary((${raw}) as Variant)`;
+  }
   return asType(raw, type, container);
 }
 export function emitMemberCall(expression: Extract<IrExpression, { kind: "memberCall" }>): string {
@@ -470,7 +476,12 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
     };
     const elementType = expression.object.container.elementType;
     const untyped = elementType === "variant";
-    const boxedElements = untyped || elementType === "math" || elementType === "packed";
+    const boxedElements =
+      untyped ||
+      elementType === "math" ||
+      elementType === "packed" ||
+      elementType === "array" ||
+      elementType === "dict";
     const callbackArg = method === "bsearch_custom" ? expression.args[1] : expression.args[0];
     const callbackReturnsVariant =
       untyped && callbackArg?.type === "callable" && callbackArg.container.callableReturn === "variant";
@@ -578,7 +589,14 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
       }
       const raw = `${object}.${emittedMethod}(${arrayArgs.join(", ")})`;
       const elementReturnMethods = ["front", "back", "pop_back", "pop_front", "min", "max", "pick_random"];
-      if (elementReturnMethods.includes(method) && (elementType === "math" || elementType === "packed" || elementType === "class")) {
+      if (
+        elementReturnMethods.includes(method) &&
+        (elementType === "math" ||
+          elementType === "packed" ||
+          elementType === "class" ||
+          elementType === "array" ||
+          elementType === "dict")
+      ) {
         return unboxVariantValue(raw, expression.type, expression.container);
       }
       if (method === "reduce") {
@@ -601,7 +619,8 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
     const untypedKey = expression.object.container.keyType === "variant";
     const untypedValue = expression.object.container.valueType === "variant";
     const valueType = expression.object.container.valueType;
-    const boxedValue = untypedValue || valueType === "math" || valueType === "packed";
+    const boxedValue =
+      untypedValue || valueType === "math" || valueType === "packed" || valueType === "array" || valueType === "dict";
     const dictArgs = expression.args.map((argument, index) => {
       const valueArgument =
         (method === "get" || method === "get_or_add") && index === 1
@@ -650,13 +669,7 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
         }
         return `new GdArray(${raw}, "${elementKind(expression.container.elementType)}")`;
       }
-      if (
-        boxedValue &&
-        !untypedValue &&
-        (method === "get_or_add" || method === "values") &&
-        expression.type !== "array" &&
-        expression.type !== "void"
-      ) {
+      if (boxedValue && !untypedValue && method === "get_or_add") {
         return unboxVariantValue(raw, expression.type, expression.container);
       }
       return expression.type === "void" ? raw : asType(raw, expression.type, expression.container);

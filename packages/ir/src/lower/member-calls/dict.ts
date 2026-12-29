@@ -50,6 +50,7 @@ export function memberCallDict(
         if (untypedValue) {
           return ["int", "float", "string", "bool", "null", "variant", "math", "packed", "array", "dict"].includes(argument.type);
         }
+        if (valueType === "array" || valueType === "dict") return argument.type === valueType;
         return sameType(argument, valueType, valueContainer);
       };
       const arrayOfKeys = (argument: IrExpression | undefined): boolean =>

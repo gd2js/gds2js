@@ -22,8 +22,17 @@ export function emitIndex(expression: IrIndex): string {
   const raw = `${emitExpression(expression.object)}.get(${emitExpression(expression.index)})`;
   if (
     (expression.object.type === "array" || expression.object.type === "dict") &&
-    (expression.type === "math" || expression.type === "packed")
+    (expression.type === "math" ||
+      expression.type === "packed" ||
+      expression.type === "array" ||
+      expression.type === "dict")
   ) {
+    if (expression.type === "array") {
+      return `$variantAsArray((${raw}) as Variant)`;
+    }
+    if (expression.type === "dict") {
+      return `$variantAsDictionary((${raw}) as Variant)`;
+    }
     const helper =
       expression.type === "math"
         ? `$variantAsMath_${expression.container.mathKind ?? ""}`
@@ -59,7 +68,9 @@ export function emitExpression(expression: IrExpression): string {
       const boxed =
         expression.container.elementType === "variant" ||
         expression.container.elementType === "math" ||
-        expression.container.elementType === "packed";
+        expression.container.elementType === "packed" ||
+        expression.container.elementType === "array" ||
+        expression.container.elementType === "dict";
       const items =
         expression.container.elementType === "class"
           ? expression.items.map((item) => `(${emitExpression(item)} as never)`)
@@ -74,7 +85,9 @@ export function emitExpression(expression: IrExpression): string {
       const valuesBoxed =
         expression.container.valueType === "variant" ||
         expression.container.valueType === "math" ||
-        expression.container.valueType === "packed";
+        expression.container.valueType === "packed" ||
+        expression.container.valueType === "array" ||
+        expression.container.valueType === "dict";
       const entries = expression.entries
         .map((entry) => {
           const value =

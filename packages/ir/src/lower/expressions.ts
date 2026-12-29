@@ -185,14 +185,16 @@ export abstract class ExpressionLowering extends MemberCallsLowering {
       if (
         expected.container.elementType === "math" ||
         expected.container.elementType === "packed" ||
-        expected.container.elementType === "class"
+        expected.container.elementType === "class" ||
+        expected.container.elementType === "array" ||
+        expected.container.elementType === "dict"
       ) {
         const elementType: ResolvedType = {
           type: expected.container.elementType,
           container: expected.container.elementContainer ?? NO_CONTAINER,
         };
         const items = expression.items.map((item) => {
-          const lowered = this.lowerExpression(item);
+          const lowered = this.lowerExpressionFor(item, elementType);
           return valueCopy(this.coerce(lowered, elementType, item.span), item.span);
         });
         return { kind: "arrayLiteral", items, type: "array", container: expected.container, span: expression.span };
@@ -214,7 +216,13 @@ export abstract class ExpressionLowering extends MemberCallsLowering {
       }
       const keyType = expected.container.keyType;
       const expectedValueType = expected.container.valueType;
-      if (expectedValueType === "math" || expectedValueType === "packed" || expectedValueType === "class") {
+      if (
+        expectedValueType === "math" ||
+        expectedValueType === "packed" ||
+        expectedValueType === "class" ||
+        expectedValueType === "array" ||
+        expectedValueType === "dict"
+      ) {
         const valueType: ResolvedType = {
           type: expectedValueType,
           container: expected.container.valueContainer ?? NO_CONTAINER,
@@ -228,7 +236,7 @@ export abstract class ExpressionLowering extends MemberCallsLowering {
             ? this.lowerExpression(entry.key)
             : this.coerce(this.lowerExpression(entry.key), keyTypeResolved, entry.key.span);
           const value = valueCopy(
-            this.coerce(this.lowerExpression(entry.value), valueType, entry.value.span),
+            this.coerce(this.lowerExpressionFor(entry.value, valueType), valueType, entry.value.span),
             entry.value.span,
           );
           return { key, value };
