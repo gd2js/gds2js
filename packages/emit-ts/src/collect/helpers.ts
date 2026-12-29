@@ -575,6 +575,14 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           case "Vector2.from_angle":
             sets.containerValues.add("gdVector2FromAngle");
             break;
+          case "len": {
+            const argument = expression.args[0];
+            if (argument?.type === "variant") {
+              sets.variantLenHelper = true;
+              sets.containerTypes.add("Variant");
+            }
+            break;
+          }
           case "Quaternion.from_euler":
             sets.containerValues.add("gdQuaternionFromEuler");
             sets.containerValues.add("GdQuaternion");

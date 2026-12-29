@@ -664,6 +664,59 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       if (values.length !== 2) throw new UnsupportedError("atan2 expects two arguments", expression.span);
       return `Math.atan2(${values[0]}, ${values[1]})`;
     }
+    case "angle_difference": {
+      const from = args[0];
+      const to = args[1];
+      if (from === undefined || to === undefined) {
+        throw new UnsupportedError("angle_difference expects two arguments", expression.span);
+      }
+      return `(() => { const $from = ${emitExpression(from)}; const $to = ${emitExpression(to)}; return Math.atan2(Math.sin($to - $from), Math.cos($to - $from)); })()`;
+    }
+    case "lerp_angle": {
+      const from = args[0];
+      const to = args[1];
+      const weight = args[2];
+      if (from === undefined || to === undefined || weight === undefined) {
+        throw new UnsupportedError("lerp_angle expects three arguments", expression.span);
+      }
+      return `(() => { const $from = ${emitExpression(from)}; const $to = ${emitExpression(to)}; const $weight = ${emitExpression(weight)}; return $from + Math.atan2(Math.sin($to - $from), Math.cos($to - $from)) * $weight; })()`;
+    }
+    case "rotate_toward": {
+      const from = args[0];
+      const to = args[1];
+      const delta = args[2];
+      if (from === undefined || to === undefined || delta === undefined) {
+        throw new UnsupportedError("rotate_toward expects three arguments", expression.span);
+      }
+      return `(() => { const $from = ${emitExpression(from)}; const $to = ${emitExpression(to)}; const $delta = ${emitExpression(delta)}; const $diff = Math.atan2(Math.sin($to - $from), Math.cos($to - $from)); if (Math.abs($diff) <= $delta) return $to; return $from + ($diff > 0 ? $delta : -$delta); })()`;
+    }
+    case "linear_to_db": {
+      const value = args[0];
+      if (value === undefined) throw new UnsupportedError("linear_to_db is missing its argument", expression.span);
+      return `((20 * Math.log(${emitExpression(value)})) / Math.LN10)`;
+    }
+    case "db_to_linear": {
+      const value = args[0];
+      if (value === undefined) throw new UnsupportedError("db_to_linear is missing its argument", expression.span);
+      return `Math.pow(10, ${emitExpression(value)} / 20)`;
+    }
+    case "fmod": {
+      const left = args[0];
+      const right = args[1];
+      if (left === undefined || right === undefined) {
+        throw new UnsupportedError("fmod expects two arguments", expression.span);
+      }
+      return `(${emitExpression(left)} % ${emitExpression(right)})`;
+    }
+    case "len": {
+      const value = args[0];
+      if (value === undefined) throw new UnsupportedError("len is missing its argument", expression.span);
+      if (value.type === "variant") return `$variantLen(${emitExpression(value)})`;
+      if (value.type === "string" || value.type === "stringName" || value.type === "nodePath") {
+        return `[...(${emitExpression(value)})].length`;
+      }
+      return `(${emitExpression(value)}).size()`;
+    }
     case "lerpf": {
       const values = args.map(emitExpression);
       if (values.length !== 3) throw new UnsupportedError("lerpf expects three arguments", expression.span);

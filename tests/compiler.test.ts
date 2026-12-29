@@ -3287,6 +3287,27 @@ describe("P125 Variant callables and dictionary boundary compiler slices", () =>
   });
 });
 
+describe("P143 additional global builtins compiler slices", () => {
+  it("compiles angle, db, fmod and len builtins", () => {
+    const source = compileGd(
+      'print(angle_difference(0.0, 1.0), lerp_angle(0.0, 1.0, 0.5), rotate_toward(0.0, 1.0, 0.25))\nprint(linear_to_db(0.5), db_to_linear(-6.0), fmod(7.5, 2.0))\nprint(len("abc"), len([1, 2]), len({"a": 1}), len(PackedInt32Array([1, 2, 3])))\nvar v: Variant = "abc"\nprint(len(v))\n',
+    );
+    expect(source).toContain("Math.atan2(Math.sin(");
+    expect(source).toContain("Math.LN10");
+    expect(source).toContain("Math.pow(10,");
+    expect(source).toContain("$variantLen(");
+    expect(source).toContain("[...(");
+  });
+
+  it.each([
+    ["len with invalid argument", "print(len(Vector2(1, 2)))\n"],
+    ["fmod wrong arity", "print(fmod(1.0))\n"],
+    ["linear_to_db wrong type", 'print(linear_to_db("x"))\n'],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
 describe("P142 Signal methods and flags compiler slices", () => {
   it("compiles Signal get_name, is_null, get_connections and connect flags", () => {
     const source = compileGd(

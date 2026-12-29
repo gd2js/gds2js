@@ -1,0 +1,12 @@
+{
+  "id": "p143_missing_builtins",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "angle_difference, lerp_angle and rotate_toward global functions",
+    "linear_to_db and db_to_linear functions",
+    "fmod function and len for strings, arrays, dictionaries, packed arrays and Variants"
+  ]
+}

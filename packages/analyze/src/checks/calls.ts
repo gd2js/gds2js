@@ -376,10 +376,35 @@ export function checkCall(
             }
             break;
           case "randfn":
+          case "angle_difference":
+          case "fmod":
             if (expression.args.length !== 2 || expression.args.some((argument) => argument.type !== "float")) {
-              throw new UnsupportedError("randfn expects two float arguments", expression.span);
+              throw new UnsupportedError(`${expression.callee} expects two float arguments`, expression.span);
             }
             break;
+          case "lerp_angle":
+          case "rotate_toward":
+            if (expression.args.length !== 3 || expression.args.some((argument) => argument.type !== "float")) {
+              throw new UnsupportedError(`${expression.callee} expects three float arguments`, expression.span);
+            }
+            break;
+          case "linear_to_db":
+          case "db_to_linear":
+            if (expression.args.length !== 1 || expression.args[0]?.type !== "float") {
+              throw new UnsupportedError(`${expression.callee} expects one float argument`, expression.span);
+            }
+            break;
+          case "len": {
+            const argument = expression.args[0];
+            if (
+              expression.args.length !== 1 ||
+              argument === undefined ||
+              !["string", "stringName", "nodePath", "array", "dict", "packed", "variant"].includes(argument.type)
+            ) {
+              throw new UnsupportedError("len expects a String, Array, Dictionary, packed array or Variant", expression.span);
+            }
+            break;
+          }
           case "Color": {
             const isColor = (argument: { readonly type: string; readonly container: { readonly mathKind?: string } } | undefined): boolean =>
               argument !== undefined && argument.type === "math" && argument.container.mathKind === "color";

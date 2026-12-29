@@ -577,10 +577,30 @@ export abstract class BuiltinsLowering extends TypeLowering {
       case "cubic_interpolate_angle_in_time":
       case "randfn":
         return { type: "float", container: NO_CONTAINER };
+      case "angle_difference":
+      case "lerp_angle":
+      case "rotate_toward":
+      case "linear_to_db":
+      case "db_to_linear":
+      case "fmod":
+        return { type: "float", container: NO_CONTAINER };
       case "is_finite":
       case "is_equal_approx":
       case "is_zero_approx":
         return { type: "bool", container: NO_CONTAINER };
+      case "len": {
+        if (args.length !== 1) {
+          throw new UnsupportedError("len expects one argument", span);
+        }
+        const argument = args[0];
+        if (
+          argument === undefined ||
+          !["string", "stringName", "nodePath", "array", "dict", "packed", "variant"].includes(argument.type)
+        ) {
+          throw new UnsupportedError("len expects a String, Array, Dictionary, packed array or Variant", span);
+        }
+        return { type: "int", container: NO_CONTAINER };
+      }
       default:
         throw new UnsupportedError(`builtin '${name}' is not on the P7 whitelist`, span);
     }
@@ -667,6 +687,12 @@ export abstract class BuiltinsLowering extends TypeLowering {
       "is_equal_approx",
       "is_zero_approx",
       "randfn",
+      "angle_difference",
+      "lerp_angle",
+      "rotate_toward",
+      "linear_to_db",
+      "db_to_linear",
+      "fmod",
       "PI",
       "TAU",
       "INF",
@@ -755,6 +781,12 @@ export abstract class BuiltinsLowering extends TypeLowering {
       is_equal_approx: 2,
       is_zero_approx: 1,
       randfn: 2,
+      angle_difference: 2,
+      lerp_angle: 3,
+      rotate_toward: 3,
+      linear_to_db: 1,
+      db_to_linear: 1,
+      fmod: 2,
       PI: 0,
       TAU: 0,
       INF: 0,

@@ -43,6 +43,7 @@ export function emitTypeScript(program: IrProgram): string {
     variantIndexReadHelper: false,
     variantIndexWriteHelper: false,
     callableHashHelper: false,
+    variantLenHelper: false,
     dictGetVariantHelper: false,
     variantIsTypedArrayHelper: false,
     variantIsTypedDictHelper: false,
@@ -596,6 +597,16 @@ export function emitTypeScript(program: IrProgram): string {
         "    const c0 = a20 * a31 - a21 * a30;",
         "    return Math.fround(s0 * c5 - s1 * c4 + s2 * c3 + s3 * c2 - s4 * c1 + s5 * c0);",
         "  }",
+        "}",
+        "",
+      ]
+    : [];
+  const variantLenHelper = sets.variantLenHelper
+    ? [
+        "function $variantLen(value: Variant): number {",
+        "  if (value.kind === \"string\") return [...value.value].length;",
+        "  if (value.kind === \"array\" || value.kind === \"dict\" || value.kind === \"packed\") return value.value.size();",
+        "  throw new Error(\"len expects a String, Array, Dictionary or packed array\");",
         "}",
         "",
       ]
@@ -2333,6 +2344,7 @@ export function emitTypeScript(program: IrProgram): string {
     ...variantIndexReadHelper,
     ...variantIndexWriteHelper,
     ...callableHashHelper,
+    ...variantLenHelper,
     ...dictGetVariantHelper,
     ...variantArrayHelpers,
     ...callableResultHelper,
