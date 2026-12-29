@@ -344,7 +344,7 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
         throw new UnsupportedError("typeof is missing its argument", expression.span);
       }
       if (argument.type === "variant") {
-        return `variantTypeCode(${emitExpression(argument)})`;
+        return `$variantTypeCode(${emitExpression(argument)})`;
       }
       if (argument.type === "packed") {
         const code = PACKED_TYPE_CODES[argument.container.packedKind ?? ""];

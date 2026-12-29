@@ -123,8 +123,10 @@ export function addValueArgumentHelpers(argument: IrExpression, sets: ImportSets
 export function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): void {
   switch (expression.kind) {
     case "call":
-      for (const argument of expression.args) {
-        collectExpressionHelpers(argument, sets);
+      if (!(expression.builtin && expression.callee === "typeof" && expression.args[0]?.type !== "variant")) {
+        for (const argument of expression.args) {
+          collectExpressionHelpers(argument, sets);
+        }
       }
       if (expression.builtin) {
         if (expression.callee.startsWith("Variant.")) {
@@ -207,7 +209,11 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             break;
           }
           case "typeof":
-            if (expression.args[0]?.type === "variant") sets.containerValues.add("variantTypeCode");
+            if (expression.args[0]?.type === "variant") {
+              sets.variantTypeCodeHelper = true;
+              sets.containerTypes.add("Variant");
+              sets.containerValues.add("variantTypeCode");
+            }
             break;
           case "var_to_str":
             sets.containerValues.add("gdVarToStr");
@@ -937,7 +943,11 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
         ["==", "!=", "<", "<=", ">", ">="].includes(expression.op) &&
         (expression.left.type === "variant" || expression.right.type === "variant")
       ) {
-        sets.variantCompareHelpers = true;
+        if (expression.op === "==" || expression.op === "!=") {
+          sets.variantEqualsValueHelper = true;
+        } else {
+          sets.variantOrderHelper = true;
+        }
         sets.containerTypes.add("Variant");
         if (expression.left.type !== "variant") {
           addBoxHelper(expression.left.type, sets);
@@ -999,6 +1009,9 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             } else if (target.type === "dict") {
               sets.variantIsTypedDictHelper = true;
             }
+          } else if (target.type === "string" || target.type === "stringName" || target.type === "nodePath") {
+            sets.variantTypeCodeHelper = true;
+            sets.containerValues.add("variantTypeCode");
           } else {
             sets.containerValues.add("variantTypeCode");
           }
@@ -1014,8 +1027,12 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.variantAsIntHelper = true;
           } else if (target.type === "float") {
             sets.variantAsFloatHelper = true;
-          } else if (target.type === "string" || target.type === "stringName" || target.type === "nodePath") {
+          } else if (target.type === "string") {
             sets.variantAsStringHelper = true;
+          } else if (target.type === "stringName") {
+            sets.variantAsStringNameHelper = true;
+          } else if (target.type === "nodePath") {
+            sets.variantAsNodePathHelper = true;
           } else if (target.type === "bool") {
             sets.variantAsBoolHelper = true;
           } else if (target.type === "math" && target.container.mathKind !== undefined) {

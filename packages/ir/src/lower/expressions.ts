@@ -204,7 +204,7 @@ export abstract class ExpressionLowering extends MemberCallsLowering {
       if (expected.container.elementType === "variant") {
         const items = expression.items.map((item) => {
           const lowered = this.lowerExpression(item);
-          if (!["int", "float", "string", "bool", "null", "variant", "array", "dict", "math", "packed"].includes(lowered.type)) {
+          if (!["int", "float", "string", "stringName", "nodePath", "bool", "null", "variant", "array", "dict", "math", "packed"].includes(lowered.type)) {
             throw new UnsupportedError(`untyped Array literal elements of type '${lowered.type}' cannot be boxed into Variant`, item.span);
           }
           return lowered;
@@ -242,7 +242,7 @@ export abstract class ExpressionLowering extends MemberCallsLowering {
           let value: IrExpression;
           if (expectedValueType === "variant") {
             value = this.lowerExpression(entry.value);
-            if (!["int", "float", "string", "bool", "null", "variant", "array", "dict", "math", "packed"].includes(value.type)) {
+            if (!["int", "float", "string", "stringName", "nodePath", "bool", "null", "variant", "array", "dict", "math", "packed"].includes(value.type)) {
               throw new UnsupportedError(
                 `untyped Dictionary values of type '${value.type}' cannot be boxed into Variant`,
                 entry.value.span,
@@ -271,7 +271,7 @@ export abstract class ExpressionLowering extends MemberCallsLowering {
           }
           let value = this.lowerExpression(entry.value);
           if (valueType === "variant") {
-            if (!["int", "float", "string", "bool", "null", "variant", "array", "dict", "math", "packed"].includes(value.type)) {
+            if (!["int", "float", "string", "stringName", "nodePath", "bool", "null", "variant", "array", "dict", "math", "packed"].includes(value.type)) {
               throw new UnsupportedError(
                 `untyped Dictionary values of type '${value.type}' cannot be boxed into Variant`,
                 entry.value.span,
@@ -555,7 +555,7 @@ export abstract class ExpressionLowering extends MemberCallsLowering {
         }
         if (!items.every((item) => item.type === first.type)) {
           for (const item of items) {
-            if (!["int", "float", "string", "bool", "null", "variant", "array", "dict", "math", "packed"].includes(item.type)) {
+            if (!["int", "float", "string", "stringName", "nodePath", "bool", "null", "variant", "array", "dict", "math", "packed"].includes(item.type)) {
               throw new UnsupportedError(`array elements of type '${item.type}' cannot be boxed into Variant`, item.span);
             }
           }
@@ -598,7 +598,7 @@ export abstract class ExpressionLowering extends MemberCallsLowering {
             if (!["int", "string", "stringName", "nodePath"].includes(entry.key.type)) {
               throw new UnsupportedError("untyped Dictionary keys must be int or String", entry.key.span);
             }
-            if (!["int", "float", "string", "bool", "null", "variant", "array", "dict", "math", "packed"].includes(entry.value.type)) {
+            if (!["int", "float", "string", "stringName", "nodePath", "bool", "null", "variant", "array", "dict", "math", "packed"].includes(entry.value.type)) {
               throw new UnsupportedError(
                 `untyped Dictionary values of type '${entry.value.type}' cannot be boxed into Variant`,
                 entry.value.span,
@@ -1356,7 +1356,11 @@ export abstract class ExpressionLowering extends MemberCallsLowering {
             }
           }
           if (expression.op === "as" && left.type === "variant") {
-            if (!["int", "float", "string", "bool", "array", "dict", "math", "packed"].includes(target.type)) {
+            if (
+              !["int", "float", "string", "stringName", "nodePath", "bool", "array", "dict", "math", "packed"].includes(
+                target.type,
+              )
+            ) {
               throw new UnsupportedError(`'as ${target.type}' on Variant is not supported yet`, expression.span);
             }
           }

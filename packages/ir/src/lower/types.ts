@@ -211,9 +211,6 @@ export abstract class TypeLowering extends LowerCore {
       throw new UnsupportedError("a void expression cannot be used as a value", span);
     }
     if (target.type === "variant" && value.type !== "variant") {
-      if (value.type === "stringName" || value.type === "nodePath") {
-        throw new UnsupportedError("StringName and NodePath cannot be boxed into Variant", span);
-      }
       return { kind: "box", value, sourceType: value.type, type: "variant", container: NO_CONTAINER, span };
     }
     if (

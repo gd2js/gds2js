@@ -318,6 +318,13 @@ export function emitExpression(expression: IrExpression): string {
           if (code === undefined) {
             throw new UnsupportedError("cannot emit built-in type test for this type", expression.span);
           }
+          if (
+            expression.right.type === "string" ||
+            expression.right.type === "stringName" ||
+            expression.right.type === "nodePath"
+          ) {
+            return `($variantTypeCode(${value}) === ${String(code)})`;
+          }
           return `(variantTypeCode(${value}) === ${String(code)})`;
         }
         if (expression.op === "as" && expression.left.type === "variant") {
@@ -328,6 +335,10 @@ export function emitExpression(expression: IrExpression): string {
               return `$variantAsFloat(${value})`;
             case "string":
               return `$variantAsString(${value})`;
+            case "stringName":
+              return `$variantAsStringName(${value})`;
+            case "nodePath":
+              return `$variantAsNodePath(${value})`;
             case "bool":
               return `$variantAsBool(${value})`;
             case "array":

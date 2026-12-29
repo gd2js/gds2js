@@ -14,6 +14,10 @@ export function emitBox(expression: IrExpression): string {
       return `variantFloat(${value})`;
     case "string":
       return `variantString(${value})`;
+    case "stringName":
+      return `({ kind: "string" as const, value: ${value}, $stringKind: "stringName" } as never)`;
+    case "nodePath":
+      return `({ kind: "string" as const, value: ${value}, $stringKind: "nodePath" } as never)`;
     case "bool":
       return `variantBool(${value})`;
     case "null":

@@ -35,7 +35,11 @@ export function emitTypeScript(program: IrProgram): string {
     variantIsTypedDictHelper: false,
     variantAsArrayHelper: false,
     variantAsDictionaryHelper: false,
-    variantCompareHelpers: false,
+    variantTypeCodeHelper: false,
+    variantAsStringNameHelper: false,
+    variantAsNodePathHelper: false,
+    variantEqualsValueHelper: false,
+    variantOrderHelper: false,
     variantTruthHelpers: false,
     variantInHelpers: false,
     variantArithHelpers: false,
@@ -503,7 +507,7 @@ export function emitTypeScript(program: IrProgram): string {
         "",
       ]
     : [];
-  const variantCompareHelpers = sets.variantCompareHelpers
+  const variantEqualsValueHelper = sets.variantEqualsValueHelper
     ? [
         "function $variantEqualsValue(left: Variant, right: Variant): boolean {",
         "  if ((left.kind === \"int\" || left.kind === \"float\") && (right.kind === \"int\" || right.kind === \"float\")) {",
@@ -520,6 +524,11 @@ export function emitTypeScript(program: IrProgram): string {
         "  }",
         "  return left === right;",
         "}",
+        "",
+      ]
+    : [];
+  const variantOrderHelper = sets.variantOrderHelper
+    ? [
         "function $variantOrder(left: Variant, right: Variant): number {",
         "  if ((left.kind === \"int\" || left.kind === \"float\") && (right.kind === \"int\" || right.kind === \"float\")) {",
         "    return left.value < right.value ? -1 : left.value > right.value ? 1 : 0;",
@@ -566,6 +575,37 @@ export function emitTypeScript(program: IrProgram): string {
         "function $variantAsDictionary(value: Variant): GdDict {",
         "  if (value.kind === \"dict\") return value.value;",
         "  throw new Error(\"Invalid cast to Dictionary\");",
+        "}",
+        "",
+      ]
+    : [];
+  const variantTypeCodeHelper = sets.variantTypeCodeHelper
+    ? [
+        "function $variantTypeCode(value: Variant): number {",
+        "  if (value.kind === \"string\") {",
+        "    const stringKind = (value as never as { readonly $stringKind?: string }).$stringKind;",
+        "    if (stringKind === \"stringName\") return 21;",
+        "    if (stringKind === \"nodePath\") return 22;",
+        "  }",
+        "  return variantTypeCode(value);",
+        "}",
+        "",
+      ]
+    : [];
+  const variantAsStringNameHelper = sets.variantAsStringNameHelper
+    ? [
+        "function $variantAsStringName(value: Variant): string {",
+        "  if (value.kind === \"string\") return value.value;",
+        "  throw new Error(\"Invalid cast to StringName\");",
+        "}",
+        "",
+      ]
+    : [];
+  const variantAsNodePathHelper = sets.variantAsNodePathHelper
+    ? [
+        "function $variantAsNodePath(value: Variant): string {",
+        "  if (value.kind === \"string\") return value.value;",
+        "  throw new Error(\"Invalid cast to NodePath\");",
         "}",
         "",
       ]
@@ -996,11 +1036,15 @@ export function emitTypeScript(program: IrProgram): string {
     ...variantArithHelpers,
     ...variantInHelpers,
     ...variantTruthHelpers,
-    ...variantCompareHelpers,
+    ...variantEqualsValueHelper,
+    ...variantOrderHelper,
     ...variantIsTypedArrayHelper,
     ...variantIsTypedDictHelper,
     ...variantAsArrayHelper,
     ...variantAsDictionaryHelper,
+    ...variantTypeCodeHelper,
+    ...variantAsStringNameHelper,
+    ...variantAsNodePathHelper,
     ...boxDictKeyHelper,
     ...dictGetVariantHelper,
     ...variantArrayHelpers,

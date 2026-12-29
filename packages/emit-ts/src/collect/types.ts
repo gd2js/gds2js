@@ -23,7 +23,11 @@ export interface ImportSets {
   variantIsTypedDictHelper: boolean;
   variantAsArrayHelper: boolean;
   variantAsDictionaryHelper: boolean;
-  variantCompareHelpers: boolean;
+  variantTypeCodeHelper: boolean;
+  variantAsStringNameHelper: boolean;
+  variantAsNodePathHelper: boolean;
+  variantEqualsValueHelper: boolean;
+  variantOrderHelper: boolean;
   variantTruthHelpers: boolean;
   variantInHelpers: boolean;
   variantArithHelpers: boolean;

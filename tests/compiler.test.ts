@@ -1953,7 +1953,6 @@ describe("P61 StringName and NodePath compiler slices", () => {
 
   it.each([
     ["NodePath method call", 'print(^"a/b".get_name())\n'],
-    ["boxing StringName into Variant", 'var v: Variant = &"a"\n'],
     ["StringName is String mismatch", 'var sn: StringName = &"a"\nprint(sn is String)\n'],
   ])("rejects %s", (_name, source) => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
@@ -2109,10 +2108,10 @@ describe("P70 Variant built-in cast compiler slices", () => {
     expect(source).toContain("$variantAsBool(");
   });
 
-  it.each([
-    ["Variant as StringName", 'var v: Variant = &"a"\nprint(v as StringName)\n'],
-  ])("rejects %s", (_name, source) => {
-    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  it("compiles Variant as StringName and NodePath", () => {
+    const source = compileGd('var v: Variant = &"a"\nprint(v as StringName, v as NodePath)\n');
+    expect(source).toContain("$variantAsStringName(");
+    expect(source).toContain("$variantAsNodePath(");
   });
 });
 
@@ -2197,9 +2196,15 @@ describe("P75 Variant container boxing and is checks compiler slices", () => {
     expect(source).toContain("$variantIsTypedDict(");
   });
 
-  it("still rejects boxing StringName and NodePath into Variant", () => {
-    expect(() => compileGd('var v: Variant = &"a"\n')).toThrow(UnsupportedError);
-    expect(() => compileGd('var v: Variant = ^"a"\n')).toThrow(UnsupportedError);
+  it("boxes StringName and NodePath into Variant with type identity", () => {
+    const source = compileGd(
+      'var a: Variant = &"a"\nvar b: Variant = ^"a/b"\nprint(typeof(a), typeof(b), a is StringName, a is String, b is NodePath, b is String, a as StringName, b as NodePath)\n',
+    );
+    expect(source).toContain('$stringKind: "stringName"');
+    expect(source).toContain('$stringKind: "nodePath"');
+    expect(source).toContain("$variantTypeCode(");
+    expect(source).toContain("$variantAsStringName(");
+    expect(source).toContain("$variantAsNodePath(");
   });
 });
 
@@ -2212,12 +2217,6 @@ describe("P76 Variant container cast compiler slices", () => {
     expect(source).toContain("$variantAsDictionary(");
   });
 
-  it.each([
-    ["Variant as StringName", 'var v: Variant = &"a"\nprint(v as StringName)\n'],
-    ["Variant as NodePath", 'var v: Variant = ^"a"\nprint(v as NodePath)\n'],
-  ])("rejects %s", (_name, source) => {
-    expect(() => compileGd(source)).toThrow(UnsupportedError);
-  });
 });
 
 describe("P77 untyped signals compiler slices", () => {

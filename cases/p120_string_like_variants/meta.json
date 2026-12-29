@@ -1,0 +1,13 @@
+{
+  "id": "p120_string_like_variants",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "StringName and NodePath boxed into Variant",
+    "typeof and is checks for boxed StringName and NodePath",
+    "Variant as StringName and NodePath",
+    "untyped array storage of StringName and NodePath"
+  ]
+}
