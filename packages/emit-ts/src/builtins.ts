@@ -60,6 +60,28 @@ export function varToStrKind(expression: IrExpression, span: IrExpression["span"
   }
 }
 
+function hashElementKindName(type: IrType | undefined): string {
+  switch (type) {
+    case "int":
+    case "enum":
+      return "int";
+    case "float":
+      return "float";
+    case "string":
+    case "stringName":
+    case "nodePath":
+      return "String";
+    case "bool":
+      return "bool";
+    case "null":
+      return "null";
+    case "variant":
+      return "Variant";
+    default:
+      return "Variant";
+  }
+}
+
 export function hashKindSpec(expression: IrExpression, span: IrExpression["span"]): string {
   switch (expression.type) {
     case "int":
@@ -82,7 +104,7 @@ export function hashKindSpec(expression: IrExpression, span: IrExpression["span"
     case "packed":
       return `packed:${expression.container.packedKind ?? ""}`;
     case "array":
-      return `array:${gdVarKindName(expression.container.elementType, span)}`;
+      return `array:${hashElementKindName(expression.container.elementType)}`;
     case "dict":
       return `dict:${gdVarKindName(expression.container.keyType, span)}:${gdVarKindName(expression.container.valueType, span)}`;
     case "variant":

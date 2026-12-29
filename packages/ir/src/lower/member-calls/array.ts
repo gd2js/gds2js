@@ -96,6 +96,14 @@ export function memberCallArray(
         case "reverse":
           if (args.length !== 0) throw new UnsupportedError("Array.reverse takes no arguments", span);
           return { type: "void", container: NO_CONTAINER };
+        case "hash":
+          if (args.length !== 0) throw new UnsupportedError("Array.hash takes no arguments", span);
+          return { type: "int", container: NO_CONTAINER };
+        case "pop_at":
+          if (args.length !== 1 || args[0]?.type !== "int") {
+            throw new UnsupportedError("Array.pop_at expects one int index", span);
+          }
+          return { type: elementType, container: elementContainer };
         case "assign":
           if (args.length !== 1 || args[0]?.type !== "array") {
             throw new UnsupportedError("Array.assign expects one Array argument", span);

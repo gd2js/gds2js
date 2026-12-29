@@ -1,0 +1,12 @@
+{
+  "id": "p151_array_hash_pop_at",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "Array.hash for typed and untyped arrays with exact Godot hash values",
+    "Array.pop_at with positive and negative indices and typed element returns",
+    "Variant dynamic Array hash and pop_at dispatch hooks"
+  ]
+}

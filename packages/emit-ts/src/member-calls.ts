@@ -760,6 +760,21 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
       }
       return `(() => { const $a = ${object}; const $s = ${emitExpression(sourceArg)}; const $items = $s.values().map(($item) => ${conversion}); $a.clear(); for (const $item of $items) $a.append(($item) as never); })()`;
     }
+    if (method === "hash") {
+      return emitHashExpression(expression.object, expression.span);
+    }
+    if (method === "pop_at") {
+      const indexArg = arrayArgs[0] ?? "0";
+      const missing = elementType === "variant" ? "variantNull()" : "(null as never)";
+      const raw = `(() => { const $a = ${object}; const $rawIndex = ${indexArg}; const $i = $rawIndex < 0 ? $a.size() + $rawIndex : $rawIndex; if ($i < 0 || $i >= $a.size()) return ${missing}; const $v = $a.get($i); $a.removeAt($i); return $v; })()`;
+      if (isComplexStorageType(elementType)) {
+        return unboxVariantValue(raw, expression.type, expression.container);
+      }
+      if (elementType === "variant") {
+        return `(${raw} as never as ${emitType(expression.type, expression.container)})`;
+      }
+      return asType(raw, expression.type, expression.container);
+    }
     if (method === "find_custom" || method === "rfind_custom") {
       const callback = arrayArgs[0];
       if (callback === undefined) {

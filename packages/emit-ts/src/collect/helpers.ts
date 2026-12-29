@@ -754,6 +754,7 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
         expression.method === "back" ||
         expression.method === "pop_back" ||
         expression.method === "pop_front" ||
+        expression.method === "pop_at" ||
         expression.method === "min" ||
         expression.method === "max" ||
         expression.method === "pick_random" ||
@@ -838,6 +839,9 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
         }
         if (expression.method === "duplicate_deep") {
           addDictDeepCopyDeps(sets);
+        }
+        if (expression.method === "hash") {
+          sets.containerValues.add("gdHashValue");
         }
         if (expression.method === "map") {
           sets.containerValues.add("GdArray");

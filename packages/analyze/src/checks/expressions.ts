@@ -173,6 +173,8 @@ export function checkExpression(expression: IrExpression, program: IrProgram): v
                 "get",
                 "set",
                 "pop_back",
+                "pop_at",
+                "hash",
                 "push_back",
                 "push_front",
                 "reverse",

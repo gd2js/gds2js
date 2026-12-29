@@ -130,6 +130,7 @@ export function emitTypeScript(program: IrProgram): string {
     sets.containerTypes.add("Variant");
   }
   if (sets.variantMemberCallHelper) {
+    sets.containerValues.add("gdHashValue");
     sets.containerValues.add("GdPackedStringArray");
     sets.containerValues.add("GdPackedFloat64Array");
     for (const name of [
@@ -1657,7 +1658,20 @@ export function emitTypeScript(program: IrProgram): string {
         "  }",
         "  if (receiver.kind === \"vector2\" || receiver.kind === \"vector2i\" || receiver.kind === \"vector3\" || receiver.kind === \"vector3i\" || receiver.kind === \"vector4\" || receiver.kind === \"vector4i\" || receiver.kind === \"rect2\" || receiver.kind === \"rect2i\" || receiver.kind === \"color\" || receiver.kind === \"plane\" || receiver.kind === \"quaternion\") return $callMath(receiver.value as never as object);",
         "  if (receiver.kind === \"array\") {",
-        "    if ([\"append\", \"push_back\", \"set\", \"push_front\", \"insert\", \"remove_at\", \"fill\", \"resize\", \"erase\", \"clear\", \"append_array\", \"sort\", \"sort_custom\", \"shuffle\", \"pop_back\", \"pop_front\", \"reverse\", \"assign\"].includes(name) && ((receiver.value as never as { $readOnly?: boolean }).$readOnly === true)) return variantNull();",
+        "    if ([\"append\", \"push_back\", \"set\", \"push_front\", \"insert\", \"remove_at\", \"fill\", \"resize\", \"erase\", \"clear\", \"append_array\", \"sort\", \"sort_custom\", \"shuffle\", \"pop_back\", \"pop_front\", \"pop_at\", \"reverse\", \"assign\"].includes(name) && ((receiver.value as never as { $readOnly?: boolean }).$readOnly === true)) return variantNull();",
+        "    if (name === \"pop_at\") {",
+        "      const $array = receiver.value;",
+        "      const $rawIndex = Number($rawArgs[0] ?? 0);",
+        "      const $index = $rawIndex < 0 ? $array.size() + $rawIndex : $rawIndex;",
+        "      if ($index < 0 || $index >= $array.size()) return variantNull();",
+        "      const $value = $array.get($index);",
+        "      $array.removeAt($index);",
+        "      return $variantBoxRaw($value as never);",
+        "    }",
+        "    if (name === \"hash\") {",
+        "      const $kind = receiver.value.elementKind === undefined ? \"Variant\" : receiver.value.elementKind;",
+        "      return variantInt(gdHashValue(receiver.value, \"array:\" + $kind));",
+        "    }",
         "    if (name === \"find\") {",
         "      const $values = receiver.value.values();",
         "      const $start = $rawArgs.length > 1 ? Number($rawArgs[1]) : 0;",

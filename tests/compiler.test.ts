@@ -3286,6 +3286,21 @@ describe("P125 Variant callables and dictionary boundary compiler slices", () =>
   });
 });
 
+describe("P151 Array hash and pop_at compiler slices", () => {
+  it("compiles Array.hash and Array.pop_at for typed, untyped, math and Variant receivers", () => {
+    const source = compileGd(
+      'var a: Array[int] = [1, 2, 3]\nprint(a.hash(), a.pop_at(1), a)\nvar d: Array[Vector2] = [Vector2(1, 2)]\nvar p: Vector2 = d.pop_at(0)\nprint(p)\nvar v: Variant = [10, 20]\nprint(v.hash(), v.pop_at(0))\n',
+    );
+    expect(source).toContain("gdHashValue(");
+    expect(source).toContain(".removeAt($i)");
+    expect(source).toContain("gdHashValue(receiver.value");
+  });
+
+  it("rejects Array.pop_at without an int index", () => {
+    expect(() => compileGd('var a: Array[int] = [1]\na.pop_at("0")\n')).toThrow(UnsupportedError);
+  });
+});
+
 describe("P150 Dictionary numeric key coercion compiler slices", () => {
   it("coerces numeric keys in typed Dictionary methods, indexing and has_all", () => {
     const source = compileGd(
