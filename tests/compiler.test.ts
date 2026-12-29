@@ -64,7 +64,7 @@ describe("unsupported inputs", () => {
     ["typeof with no arguments", "print(typeof())\n"],
     ["unknown String method", 'var s: String = "a"\nprint(s.oops())\n'],
     ["wrong String.substr argument", 'var s: String = "a"\nprint(s.substr("x"))\n'],
-    ["unknown Array method", "var a: Array[int] = [1]\na.push_back(2)\n"],
+    ["unknown Array method", "var a: Array[int] = [1]\na.oops(2)\n"],
     ["unknown Dictionary method", 'var d: Dictionary[String, int] = {"a": 1}\nprint(d.fetch("a"))\n'],
     ["void method used as a value", 'var d: Dictionary[String, int] = {"a": 1}\nvar x = d.clear()\n'],
     ["unknown host namespace", 'print(Node.get_name())\n'],
@@ -3282,6 +3282,37 @@ describe("P125 Variant callables and dictionary boundary compiler slices", () =>
 
   it.each([
     ["Variant callv with non-array", "var cb: Variant = func() -> int: return 1\ncb.callv(1)\n"],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
+describe("P139 Array remaining methods and read-only guards compiler slices", () => {
+  it("compiles Array push_back, reverse, assign, duplicate_deep and custom finders", () => {
+    const source = compileGd(
+      'var a: Array[int] = [1, 2, 2, 3]\nprint(a.find_custom(func(x: int) -> bool: return x == 2), a.rfind_custom(func(x: int) -> bool: return x == 2), a.find_custom(func(x: int) -> bool: return x == 2, 2))\na.reverse()\na.push_back(7)\nvar b: Array[int] = []\nb.assign([4, 5])\nvar nested := [[1], [2]]\nvar c := nested.duplicate_deep()\nprint(a, b, c)\n',
+    );
+    expect(source).toContain("$copyValueDeep(");
+    expect(source).toContain("values().slice().reverse()");
+    expect(source).toContain("$s.values().map(");
+    expect(source).toContain("const $fn = ");
+    expect(source).toContain(".append(7)");
+  });
+
+  it("guards Array mutations and const containers with read-only state", () => {
+    const source = compileGd(
+      'const CA: Array[int] = [1, 2]\nconst CD: Dictionary = {"a": 1}\nvar a: Array[int] = [1, 2]\na.make_read_only()\na.append(3)\na.erase(1)\na.sort()\na.resize(3)\nvar d: Dictionary = {"a": 1}\nd.make_read_only()\nd["b"] = 2\nprint(CA.is_read_only(), CD.is_read_only(), a, d)\n',
+    );
+    expect(source).toContain("$readOnly = true");
+    expect(source).toContain("$readOnly === true");
+    expect(source).toContain("return 0;");
+    expect(source).toContain("const $target = ");
+  });
+
+  it.each([
+    ["Array.find_custom wrong predicate return", "var a: Array[int] = [1]\nprint(a.find_custom(func(x: int) -> int: return x))\n"],
+    ["Array.assign non-array", "var a: Array[int] = []\na.assign(1)\n"],
+    ["Array.duplicate_deep with argument", "var a: Array[int] = []\nprint(a.duplicate_deep(1))\n"],
   ])("rejects %s", (_name, source) => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
   });

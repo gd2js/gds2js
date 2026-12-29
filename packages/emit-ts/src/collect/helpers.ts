@@ -11,6 +11,7 @@ import {
   dictValueFormatKind,
   mathClass,
   packedClass,
+  sameDictStorageType,
 } from "../type-mapping.ts";
 import type { DictConversionDeps } from "../type-mapping.ts";
 import { collectStatementHelpers } from "./statements.ts";
@@ -757,6 +758,23 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
         }
       }
       if (expression.object.type === "array") {
+        if (expression.method === "assign") {
+          const sourceArg = expression.args[0];
+          if (sourceArg?.type === "array") {
+            const sourceType = sourceArg.container.elementType ?? "variant";
+            const sourceContainer = sourceArg.container.elementContainer ?? EMPTY_CONTAINER;
+            const targetType = expression.object.container.elementType ?? "variant";
+            const targetContainer = expression.object.container.elementContainer ?? EMPTY_CONTAINER;
+            if (!sameDictStorageType(sourceType, sourceContainer, targetType, targetContainer)) {
+              const deps = dictConversionDeps(sets);
+              convertDictValueArgument("$item", sourceType, sourceContainer, targetType, targetContainer, deps);
+            }
+            sets.containerValues.add("GdArray");
+          }
+        }
+        if (expression.method === "duplicate_deep") {
+          addDictDeepCopyDeps(sets);
+        }
         if (expression.method === "map") {
           sets.containerValues.add("GdArray");
         }
@@ -842,7 +860,9 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           expression.method === "any" ||
           expression.method === "filter" ||
           expression.method === "sort_custom" ||
-          expression.method === "bsearch_custom"
+          expression.method === "bsearch_custom" ||
+          expression.method === "find_custom" ||
+          expression.method === "rfind_custom"
         ) {
           const callback = expression.method === "bsearch_custom" ? expression.args[1] : expression.args[0];
           if (callback?.type === "callable" && callback.container.callableReturn === "variant") {

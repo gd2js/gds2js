@@ -72,10 +72,33 @@ export function memberCallArray(
       };
       switch (method) {
         case "append":
+        case "push_back":
           if (args.length !== 1 || !matchesElement()) {
-            throw new UnsupportedError("Array.append expects one element of the array type", span);
+            throw new UnsupportedError(`Array.${method} expects one element of the array type`, span);
           }
           return { type: "void", container: NO_CONTAINER };
+        case "reverse":
+          if (args.length !== 0) throw new UnsupportedError("Array.reverse takes no arguments", span);
+          return { type: "void", container: NO_CONTAINER };
+        case "assign":
+          if (args.length !== 1 || args[0]?.type !== "array") {
+            throw new UnsupportedError("Array.assign expects one Array argument", span);
+          }
+          return { type: "void", container: NO_CONTAINER };
+        case "duplicate_deep":
+          if (args.length !== 0) throw new UnsupportedError("Array.duplicate_deep takes no arguments", span);
+          return { type: "array", container: withElementContainer() };
+        case "find_custom":
+        case "rfind_custom":
+          if (
+            args.length < 1 ||
+            args.length > 2 ||
+            !predicateReturningBool(args[0]) ||
+            args.slice(1).some((argument) => argument.type !== "int")
+          ) {
+            throw new UnsupportedError(`Array.${method} expects a predicate callable and an optional int`, span);
+          }
+          return { type: "int", container: NO_CONTAINER };
         case "size":
         case "clear":
         case "sort":

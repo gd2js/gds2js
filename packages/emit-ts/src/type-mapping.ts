@@ -312,7 +312,7 @@ export function markDictReadOnlyExpression(code: string): string {
   return `(() => { const $dict = ${code}; (($dict) as never as { $readOnly?: boolean }).$readOnly = true; return $dict; })()`;
 }
 
-function sameDictStorageType(
+export function sameDictStorageType(
   sourceType: IrType,
   sourceContainer: ContainerTypeInfo | undefined,
   targetType: IrType,

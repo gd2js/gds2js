@@ -1,0 +1,13 @@
+{
+  "id": "p139_array_remaining_and_readonly",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "Array.find_custom and Array.rfind_custom with optional start index",
+    "Array.reverse and Array.push_back",
+    "Array.assign for typed arrays",
+    "Array.duplicate_deep and read-only flags for arrays and const containers"
+  ]
+}

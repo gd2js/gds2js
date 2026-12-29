@@ -138,8 +138,37 @@ export function emitExpression(expression: IrExpression): string {
     }
     case "index":
       return emitIndex(expression);
-    case "memberCall":
-      return emitMemberCall(expression);
+    case "memberCall": {
+      const call = emitMemberCall(expression);
+      if (
+        expression.object.type === "array" &&
+        [
+          "append",
+          "push_back",
+          "push_front",
+          "insert",
+          "remove_at",
+          "fill",
+          "resize",
+          "erase",
+          "clear",
+          "append_array",
+          "sort",
+          "sort_custom",
+          "shuffle",
+          "pop_back",
+          "pop_front",
+          "reverse",
+          "assign",
+        ].includes(expression.method)
+      ) {
+        const object = emitExpression(expression.object);
+        const fallback =
+          expression.type === "void" ? "return;" : expression.type === "int" ? "return 0;" : "return null as never;";
+        return `(() => { const $ro = ${object}; if ((($ro) as never as { $readOnly?: boolean }).$readOnly === true) { ${fallback} } return (${call}); })()`;
+      }
+      return call;
+    }
     case "memberRef": {
       const object = emitExpression(expression.object);
       if (expression.object.type === "variant") {

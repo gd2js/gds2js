@@ -12,6 +12,7 @@ import {
   elementTypeSignature,
   emitType,
   godotTypeCode,
+  sameDictStorageType,
   tagDictExpression,
 } from "./type-mapping.ts";
 import { emitVariantOperand } from "./values.ts";
@@ -700,8 +701,51 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
         }
       }
     }
+    if (method === "reverse") {
+      return `(() => { const $a = ${object}; const $values = $a.values().slice().reverse(); $a.clear(); for (const $item of $values) $a.append(($item) as never); })()`;
+    }
+    if (method === "duplicate_deep") {
+      return `($copyValueDeep(${object}) as never as ${emitType(expression.type, expression.container)})`;
+    }
+    if (method === "assign") {
+      const sourceArg = expression.args[0];
+      if (sourceArg === undefined) {
+        throw new UnsupportedError("Array.assign is missing its source array", expression.span);
+      }
+      const sourceType = sourceArg.container.elementType ?? "variant";
+      const sourceContainer = sourceArg.container.elementContainer ?? EMPTY_CONTAINER;
+      const targetType = elementType ?? "variant";
+      const targetContainer = expression.object.container.elementContainer ?? EMPTY_CONTAINER;
+      let conversion = "$item";
+      if (!sameDictStorageType(sourceType, sourceContainer, targetType, targetContainer)) {
+        const converted = convertDictValueArgument("$item", sourceType, sourceContainer, targetType, targetContainer);
+        if (converted === undefined) {
+          throw new UnsupportedError("Array.assign cannot convert between these array element types", expression.span);
+        }
+        conversion = converted;
+      }
+      return `(() => { const $a = ${object}; const $s = ${emitExpression(sourceArg)}; const $items = $s.values().map(($item) => ${conversion}); $a.clear(); for (const $item of $items) $a.append(($item) as never); })()`;
+    }
+    if (method === "find_custom" || method === "rfind_custom") {
+      const callback = arrayArgs[0];
+      if (callback === undefined) {
+        throw new UnsupportedError(`Array.${method} is missing its predicate callback`, expression.span);
+      }
+      const sourceContainer = expression.object.container.elementContainer ?? EMPTY_CONTAINER;
+      const testValue = isComplexStorageType(elementType) ? emitStorageUnbox("item", elementType, sourceContainer) : "item as never";
+      const predicate = callbackReturnsVariant
+        ? `$variantToBool(($fn)(${testValue}))`
+        : `Boolean(($fn)(${testValue}))`;
+      const reverse = method === "rfind_custom";
+      const fromArg = arrayArgs[1] ?? (reverse ? "-1" : "0");
+      if (reverse) {
+        return `(() => { const $a = ${object}; const $values = $a.values(); const $fn = ${callback}; const $from = ${fromArg}; const $start = $from < 0 ? $values.length - 1 : Math.min($from, $values.length - 1); for (let $i = $start; $i >= 0; $i -= 1) { const item = $values[$i]; if (${predicate}) return $i; } return -1; })()`;
+      }
+      return `(() => { const $a = ${object}; const $values = $a.values(); const $fn = ${callback}; const $from = ${fromArg}; if ($from < 0) return -1; for (let $i = $from; $i < $values.length; $i += 1) { const item = $values[$i]; if (${predicate}) return $i; } return -1; })()`;
+    }
     const methodMap: Readonly<Record<string, string>> = {
       append: "append",
+      push_back: "append",
       size: "size",
       clear: "clear",
       has: "has",

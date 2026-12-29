@@ -22,7 +22,7 @@ export function emitStatements(statements: readonly IrStatement[], indent: strin
           if (statement.initializer !== undefined) {
             const initializer = emitExpression(statement.initializer);
             const value =
-              statement.constant === true && statement.type === "dict"
+              statement.constant === true && (statement.type === "dict" || statement.type === "array")
                 ? markDictReadOnlyExpression(initializer)
                 : initializer;
             lines.push(`${indent}${statement.name} = ${value};`);
@@ -37,7 +37,10 @@ export function emitStatements(statements: readonly IrStatement[], indent: strin
         break;
       case "constDecl": {
         const initializer = emitExpression(statement.initializer);
-        const value = statement.type === "dict" ? markDictReadOnlyExpression(initializer) : initializer;
+        const value =
+          statement.type === "dict" || statement.type === "array"
+            ? markDictReadOnlyExpression(initializer)
+            : initializer;
         lines.push(`${indent}const ${statement.name}: ${emitType(statement.type, statement.container)} = ${value};`);
         break;
       }
@@ -110,7 +113,9 @@ export function emitStatements(statements: readonly IrStatement[], indent: strin
             targetObject.type === "dict"
               ? emitDictionaryKey(statement.target.index, targetType.keyType, targetType.keyContainer)
               : emitExpression(statement.target.index);
-          lines.push(`${indent}${emitExpression(targetObject)}.set(${targetKey}, ${boxedValue});`);
+          lines.push(
+            `${indent}(() => { const $target = ${emitExpression(targetObject)}; if ((($target) as never as { $readOnly?: boolean }).$readOnly === true) return; $target.set(${targetKey}, ${boxedValue}); })();`,
+          );
         }
         break;
       }
@@ -245,7 +250,9 @@ export function emitClass(declaration: IrClassDecl): string[] {
     if (field.initializer !== undefined) {
       const initializer = emitExpression(field.initializer);
       const value =
-        field.type === "dict" && field.constant === true ? markDictReadOnlyExpression(initializer) : initializer;
+        (field.type === "dict" || field.type === "array") && field.constant === true
+          ? markDictReadOnlyExpression(initializer)
+          : initializer;
       return `  ${modifier}${field.name}: ${type} = ${value};`;
     }
     const defaultValue =
@@ -264,7 +271,9 @@ export function emitClass(declaration: IrClassDecl): string[] {
       return `  ${modifier}${field.name}!: ${type};`;
     }
     const value =
-      field.type === "dict" && field.constant === true ? markDictReadOnlyExpression(defaultValue) : defaultValue;
+      (field.type === "dict" || field.type === "array") && field.constant === true
+        ? markDictReadOnlyExpression(defaultValue)
+        : defaultValue;
     return `  ${modifier}${field.name}: ${type} = ${value};`;
   });
   const enums = declaration.enums.flatMap((item) => emitEnum(item, "  ", "static readonly "));
