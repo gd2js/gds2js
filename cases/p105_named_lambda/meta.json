@@ -1,0 +1,10 @@
+{
+  "id": "p105_named_lambda",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "named lambda expressions"
+  ]
+}

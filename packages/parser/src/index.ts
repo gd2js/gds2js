@@ -613,8 +613,15 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
         token.kind === "stringNameLiteral" ? "stringName" : token.kind === "nodePathLiteral" ? "nodePath" : "string";
       return parsePostfix({ kind: "stringLiteral", value: token.value ?? "", stringKind, span: token.span });
     }
-    if (token.kind === "identifier" && token.text === "func" && peek(1)?.kind === "operator" && peek(1)?.text === "(") {
+    const lambdaNameFollows =
+      peek(1)?.kind === "identifier" && peek(2)?.kind === "operator" && peek(2)?.text === "(";
+    if (
+      token.kind === "identifier" &&
+      token.text === "func" &&
+      ((peek(1)?.kind === "operator" && peek(1)?.text === "(") || lambdaNameFollows)
+    ) {
       const start = advance();
+      if (lambdaNameFollows) advance();
       const params = parseParamList();
       let returnType: TypeAnnotation | undefined;
       if (isOperator("->")) {

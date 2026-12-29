@@ -2666,3 +2666,11 @@ describe("P104 await expressions and class pass compiler slices", () => {
     expect(() => compileGd('signal ping\nfunc f() -> void:\n\tawait ping\n')).toThrow(UnsupportedError);
   });
 });
+
+describe("P105 named lambda compiler slices", () => {
+  it("compiles named lambda expressions", () => {
+    const source = compileGd('var f := func my_lambda(x: int) -> int:\n\treturn x ** 2\nprint(f.call(4))\n');
+    expect(source).toContain("let f:");
+    expect(source).toContain("f(4)");
+  });
+});
