@@ -2740,3 +2740,11 @@ describe("P109 Signal type annotations compiler slices", () => {
     expect(source).toContain("class $GdSignal");
   });
 });
+
+describe("P110 Unicode identifiers compiler slices", () => {
+  it("compiles Unicode identifiers in variables, functions and parameters", () => {
+    const source = compileGd('var 变量 := 1\nfunc 加一(值: int) -> int:\n\treturn 值 + 1\nprint(变量, 加一(变量))\n');
+    expect(source).toContain("let 变量: number = 1;");
+    expect(source).toContain("function 加一(host: Host, 值: number): number");
+  });
+});
