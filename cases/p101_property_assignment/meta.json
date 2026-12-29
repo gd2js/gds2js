@@ -1,0 +1,12 @@
+{
+  "id": "p101_property_assignment",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "property getter and setter assignment syntax",
+    "inferred property types from accessor functions",
+    "direct backing access inside accessor functions"
+  ]
+}

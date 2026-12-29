@@ -252,6 +252,8 @@ export interface CstVarDecl {
   readonly initializer: CstExpression | undefined;
   readonly getter: readonly CstStatement[] | undefined;
   readonly setter: CstPropertySetter | undefined;
+  readonly getterRef?: string;
+  readonly setterRef?: string;
   readonly span: SourceSpan;
 }
 
@@ -960,25 +962,52 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
     let type: TypeAnnotation | undefined;
     let inferred = false;
     let initializer: CstExpression | undefined;
-    if (isOperator(":=")) {
-      advance();
-      inferred = true;
-      initializer = parseExpression();
-    } else if (isOperator(":")) {
-      advance();
-      type = parseTypeAnnotation();
-      if (isOperator("=")) {
-        advance();
-        initializer = parseExpression();
-      }
-    } else if (isOperator("=")) {
-      advance();
-      initializer = parseExpression();
-    }
     let getter: readonly CstStatement[] | undefined;
     let setter: CstPropertySetter | undefined;
-    if (isOperator(":")) {
+    let getterRef: string | undefined;
+    let setterRef: string | undefined;
+    let accessorEnd: SourceSpan["end"] | undefined;
+    const isAccessorRefStart = (): boolean => {
+      const first = peek();
+      if (first?.kind !== "identifier" || (first.text !== "get" && first.text !== "set")) {
+        return false;
+      }
+      const second = peek(1);
+      return second?.kind === "operator" && second.text === "=";
+    };
+    const parseAccessorRef = (): void => {
+      const keyword = peek();
+      if (keyword?.kind !== "identifier" || (keyword.text !== "get" && keyword.text !== "set")) {
+        throw new UnsupportedError("expected 'get' or 'set' in property block", keyword?.span);
+      }
       advance();
+      expectOperator("=");
+      const ref = expectIdentifier(undefined);
+      if (keyword.text === "get") {
+        if (getter !== undefined || getterRef !== undefined) {
+          throw new UnsupportedError("duplicate getter", keyword.span);
+        }
+        getterRef = ref.text;
+      } else {
+        if (setter !== undefined || setterRef !== undefined) {
+          throw new UnsupportedError("duplicate setter", keyword.span);
+        }
+        setterRef = ref.text;
+      }
+      accessorEnd = ref.span.end;
+    };
+    const parseAccessorsAfterColon = (): void => {
+      if (isAccessorRefStart()) {
+        for (;;) {
+          parseAccessorRef();
+          if (isOperator(",")) {
+            advance();
+            continue;
+          }
+          break;
+        }
+        return;
+      }
       if (peek()?.kind !== "newline") {
         throw new UnsupportedError("expected a newline after property ':'", peek()?.span);
       }
@@ -990,38 +1019,52 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
       skipNewlines();
       while (peek()?.kind !== "dedent" && peek()?.kind !== "eof") {
         const member = peek();
-        if (member?.kind === "identifier" && member.text === "get") {
-          advance();
-          if (isOperator("=")) {
-            throw new UnsupportedError("getter assignment form is not supported yet", member.span);
+        if (member?.kind === "identifier" && (member.text === "get" || member.text === "set")) {
+          if (isAccessorRefStart()) {
+            parseAccessorRef();
+            if (isOperator(",")) {
+              advance();
+              if (!isAccessorRefStart()) {
+                throw new UnsupportedError("expected 'get' or 'set' in property block", peek()?.span);
+              }
+              continue;
+            }
+          } else {
+            advance();
+            if (member.text === "get") {
+              if (getter !== undefined || getterRef !== undefined) {
+                throw new UnsupportedError("duplicate getter", member.span);
+              }
+              getter = parseSuite();
+              accessorEnd = bodyEnd(getter, member.span).end;
+            } else {
+              expectOperator("(");
+              const param = expectIdentifier(undefined);
+              expectOperator(")");
+              if (setter !== undefined || setterRef !== undefined) {
+                throw new UnsupportedError("duplicate setter", member.span);
+              }
+              const body = parseSuite();
+              setter = {
+                param: param.text,
+                body,
+                span: { start: member.span.start, end: bodyEnd(body, param.span).end },
+              };
+              accessorEnd = setter.span.end;
+            }
           }
-          if (getter !== undefined) {
-            throw new UnsupportedError("duplicate getter", member.span);
-          }
-          getter = parseSuite();
-        } else if (member?.kind === "identifier" && member.text === "set") {
-          advance();
-          if (isOperator("=")) {
-            throw new UnsupportedError("setter assignment form is not supported yet", member.span);
-          }
-          expectOperator("(");
-          const param = expectIdentifier(undefined);
-          expectOperator(")");
-          if (setter !== undefined) {
-            throw new UnsupportedError("duplicate setter", member.span);
-          }
-          const body = parseSuite();
-          setter = {
-            param: param.text,
-            body,
-            span: { start: member.span.start, end: bodyEnd(body, param.span).end },
-          };
         } else {
           throw new UnsupportedError("expected 'get' or 'set' in property block", member?.span);
         }
         while (isOperator(";")) {
           advance();
-          skipNewlines();
+        }
+        if (isOperator(",")) {
+          advance();
+          if (!isAccessorRefStart()) {
+            throw new UnsupportedError("expected 'get' or 'set' in property block", peek()?.span);
+          }
+          continue;
         }
         skipNewlines();
       }
@@ -1029,12 +1072,64 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
         throw new UnsupportedError("expected a dedent to close the property block", peek()?.span);
       }
       advance();
+    };
+    if (isOperator(":=")) {
+      advance();
+      inferred = true;
+      initializer = parseExpression();
+    } else if (isOperator(":")) {
+      advance();
+      if (isOperator(":")) {
+        throw new UnsupportedError("unexpected ':' in variable declaration", peek()?.span);
+      }
+      if (isAccessorRefStart() || peek()?.kind === "newline") {
+        parseAccessorsAfterColon();
+      } else {
+        type = parseTypeAnnotation();
+        if (isOperator("=")) {
+          advance();
+          initializer = parseExpression();
+        }
+        if (isOperator(":")) {
+          advance();
+          parseAccessorsAfterColon();
+        }
+      }
+    } else if (isOperator("=")) {
+      advance();
+      initializer = parseExpression();
+      if (isOperator(":")) {
+        advance();
+        parseAccessorsAfterColon();
+      }
+    }
+    if (getterRef !== undefined && (setter !== undefined || (setterRef !== undefined && getter !== undefined))) {
+      throw new UnsupportedError("property getters and setters must use the same notation", start.span);
+    }
+    if (setterRef !== undefined && getter !== undefined) {
+      throw new UnsupportedError("property getters and setters must use the same notation", start.span);
+    }
+    if (getter !== undefined && setterRef !== undefined) {
+      throw new UnsupportedError("property getters and setters must use the same notation", start.span);
     }
     const end =
+      accessorEnd ??
       setter?.span.end ??
       (getter !== undefined ? bodyEnd(getter, name.span).end : initializer?.span.end ?? type?.span.end ?? name.span.end);
     expectEnd();
-    return { kind: "varDecl", name: name.text, type, inferred, isStatic, initializer, getter, setter, span: { start: start.span.start, end } };
+    return {
+      kind: "varDecl",
+      name: name.text,
+      type,
+      inferred,
+      isStatic,
+      initializer,
+      getter,
+      setter,
+      ...(getterRef === undefined ? {} : { getterRef }),
+      ...(setterRef === undefined ? {} : { setterRef }),
+      span: { start: start.span.start, end },
+    };
   };
 
   const parseConstDecl = (): CstStatement => {

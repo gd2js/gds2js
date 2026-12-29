@@ -984,6 +984,7 @@ class LowerContext {
   private currentStatic = false;
   private readonly expressionOverrides: Map<string, IrExpression>[] = [];
   private readonly anonymousEnumValues = new Map<string, number>();
+  private readonly globalPropertyAccessors = new Map<string, { readonly field: string; readonly resolved: ResolvedType }[]>();
   private readonly globalVarNames = new Set<string>();
   private readonly topVarCandidates: {
     readonly name: string;
@@ -5836,7 +5837,7 @@ class LowerContext {
 
   private registerGlobalVariables(statements: readonly CstStatement[]): void {
     for (const statement of statements) {
-      if (statement.kind !== "varDecl" || statement.getter !== undefined || statement.setter !== undefined) {
+      if (statement.kind !== "varDecl" || this.hasPropertyAccessors(statement)) {
         continue;
       }
       let resolved: ResolvedType;
@@ -5905,27 +5906,104 @@ class LowerContext {
     return scriptVars;
   }
 
+  private hasPropertyAccessors(field: CstVarDecl): boolean {
+    return (
+      field.getter !== undefined ||
+      field.setter !== undefined ||
+      field.getterRef !== undefined ||
+      field.setterRef !== undefined
+    );
+  }
+
+  private addGlobalPropertyAccessor(name: string, field: string, resolved: ResolvedType): void {
+    const entries = this.globalPropertyAccessors.get(name) ?? [];
+    entries.push({ field, resolved });
+    this.globalPropertyAccessors.set(name, entries);
+  }
+
+  private accessorName(field: CstVarDecl, kind: "get" | "set"): string | undefined {
+    if (kind === "get") {
+      return field.getterRef ?? (field.getter === undefined ? undefined : `$get_${field.name}`);
+    }
+    return field.setterRef ?? (field.setter === undefined ? undefined : `$set_${field.name}`);
+  }
+
+  private signatureAccessorType(
+    signature: IrFunctionSignature | undefined,
+    kind: "get" | "set",
+    refName: string,
+    span: SourceSpan,
+  ): ResolvedType {
+    if (signature === undefined) {
+      throw new UnsupportedError(`unknown property accessor function '${refName}'`, span);
+    }
+    if (kind === "get") {
+      return { type: signature.returnType, container: signature.returnContainer };
+    }
+    const param = signature.params[0];
+    if (param === undefined) {
+      throw new UnsupportedError(`property setter '${refName}' must take one parameter`, span);
+    }
+    return { type: param.type, container: param.container };
+  }
+
+  private resolvePropertyType(
+    field: CstVarDecl,
+    getGetter: (name: string) => ResolvedType,
+    getSetter: (name: string) => ResolvedType,
+  ): ResolvedType | undefined {
+    const explicit = field.type === undefined ? undefined : this.resolveType(field.type, field.span);
+    const getterResolved = field.getterRef === undefined ? undefined : getGetter(field.getterRef);
+    const setterResolved = field.setterRef === undefined ? undefined : getSetter(field.setterRef);
+    if (explicit !== undefined) {
+      if (getterResolved !== undefined) this.checkAccessorType(explicit, getterResolved, field, "getter");
+      if (setterResolved !== undefined) this.checkAccessorType(explicit, setterResolved, field, "setter");
+      return explicit;
+    }
+    return getterResolved ?? setterResolved;
+  }
+
+  private checkAccessorType(
+    propertyType: ResolvedType,
+    accessorType: ResolvedType,
+    field: CstVarDecl,
+    kind: "getter" | "setter",
+  ): void {
+    if (propertyType.type === "variant" || accessorType.type === "variant") return;
+    if (propertyType.type !== accessorType.type) {
+      throw new UnsupportedError(
+        `property '${field.name}' ${kind} type '${accessorType.type}' does not match '${propertyType.type}'`,
+        field.span,
+      );
+    }
+  }
+
   private registerGlobalProperties(statements: readonly CstStatement[]): {
     readonly statements: readonly CstStatement[];
     readonly functions: readonly IrFunction[];
     readonly scriptVars: readonly IrScriptVar[];
   } {
     const properties = statements.filter(
-      (statement): statement is CstVarDecl =>
-        statement.kind === "varDecl" && (statement.getter !== undefined || statement.setter !== undefined),
+      (statement): statement is CstVarDecl => statement.kind === "varDecl" && this.hasPropertyAccessors(statement),
     );
     if (properties.length === 0) {
       return { statements, functions: [], scriptVars: [] };
     }
     const resolvedTypes = new Map<string, ResolvedType>();
     for (const field of properties) {
-      if (field.type === undefined) {
+      const resolved = this.resolvePropertyType(
+        field,
+        (name) => this.signatureAccessorType(this.signatures.get(name), "get", name, field.span),
+        (name) => this.signatureAccessorType(this.signatures.get(name), "set", name, field.span),
+      );
+      if (resolved === undefined) {
         throw new UnsupportedError("top-level property accessors require an explicit type annotation", field.span);
       }
-      const resolved = this.resolveType(field.type, field.span);
       if (this.scopes[0]?.has(field.name) === true) {
         throw new UnsupportedError(`duplicate declaration of '${field.name}'`, field.span);
       }
+      const getter = this.accessorName(field, "get");
+      const setter = this.accessorName(field, "set");
       this.bind(
         field.name,
         resolved.type,
@@ -5935,11 +6013,17 @@ class LowerContext {
         undefined,
         undefined,
         {
-          ...(field.getter === undefined ? {} : { getter: `$get_${field.name}` }),
-          ...(field.setter === undefined ? {} : { setter: `$set_${field.name}` }),
+          ...(getter === undefined ? {} : { getter }),
+          ...(setter === undefined ? {} : { setter }),
           global: true,
         },
       );
+      if (field.getterRef !== undefined) {
+        this.addGlobalPropertyAccessor(field.getterRef, field.name, resolved);
+      }
+      if (field.setterRef !== undefined) {
+        this.addGlobalPropertyAccessor(field.setterRef, field.name, resolved);
+      }
       resolvedTypes.set(field.name, resolved);
     }
     const scriptVars: IrScriptVar[] = [];
@@ -6041,7 +6125,7 @@ class LowerContext {
     }
     return {
       statements: statements.filter(
-        (statement) => !(statement.kind === "varDecl" && (statement.getter !== undefined || statement.setter !== undefined)),
+        (statement) => !(statement.kind === "varDecl" && this.hasPropertyAccessors(statement)),
       ),
       functions,
       scriptVars,
@@ -6053,7 +6137,7 @@ class LowerContext {
     for (const statement of statements) {
       switch (statement.kind) {
         case "varDecl": {
-          if (statement.getter !== undefined || statement.setter !== undefined) {
+          if (this.hasPropertyAccessors(statement)) {
             throw new UnsupportedError("property accessors are only supported on class fields", statement.span);
           }
           if (this.globalVarNames.has(statement.name) && this.scopes.length === 1) {
@@ -6765,10 +6849,12 @@ class LowerContext {
         info.fieldTypes.set(declaration.name, resolved);
       }
       for (const field of info.cstFields) {
-        let resolved: ResolvedType;
-        if (field.type !== undefined) {
-          resolved = this.resolveType(field.type, field.span);
-        } else if (field.initializer !== undefined) {
+        let resolved = this.resolvePropertyType(
+          field,
+          (name) => this.classAccessorType(info.name, name, "get", field.span),
+          (name) => this.classAccessorType(info.name, name, "set", field.span),
+        );
+        if (resolved === undefined && field.initializer !== undefined) {
           const overrides = new Map<string, IrExpression>(info.constValues);
           this.expressionOverrides.push(overrides);
           let initializer: IrExpression;
@@ -6778,7 +6864,8 @@ class LowerContext {
             this.expressionOverrides.pop();
           }
           resolved = { type: initializer.type, container: initializer.container };
-        } else {
+        }
+        if (resolved === undefined) {
           throw new UnsupportedError(`class field '${field.name}' needs a type or initializer`, field.span);
         }
         info.fieldTypes.set(field.name, resolved);
@@ -6808,10 +6895,12 @@ class LowerContext {
         });
       }
       for (const field of info.cstFields) {
-        if (field.getter === undefined && field.setter === undefined) continue;
+        if (!this.hasPropertyAccessors(field)) continue;
+        const getter = this.accessorName(field, "get");
+        const setter = this.accessorName(field, "set");
         info.propertyAccessors.set(field.name, {
-          ...(field.getter === undefined ? {} : { getter: `$get_${field.name}` }),
-          ...(field.setter === undefined ? {} : { setter: `$set_${field.name}` }),
+          ...(getter === undefined ? {} : { getter }),
+          ...(setter === undefined ? {} : { setter }),
         });
       }
       for (const field of info.cstFields) {
@@ -6955,6 +7044,38 @@ class LowerContext {
     return undefined;
   }
 
+  private classAccessorType(
+    className: string,
+    refName: string,
+    kind: "get" | "set",
+    span: SourceSpan,
+  ): ResolvedType {
+    const seen = new Set<string>();
+    let current: string | undefined = className;
+    while (current !== undefined && !seen.has(current)) {
+      seen.add(current);
+      const info = this.classInfos.get(current);
+      if (info === undefined) break;
+      const declaration = info.cstMethods.find((method) => method.name === refName);
+      if (declaration !== undefined) {
+        if (kind === "get") {
+          return declaration.returnType === undefined
+            ? { type: "variant", container: NO_CONTAINER }
+            : this.resolveType(declaration.returnType, declaration.span);
+        }
+        const param = declaration.params[0];
+        if (param === undefined) {
+          throw new UnsupportedError(`property setter '${refName}' must take one parameter`, span);
+        }
+        return param.type === undefined
+          ? { type: "variant", container: NO_CONTAINER }
+          : this.resolveType(param.type, param.span);
+      }
+      current = info.extendsName;
+    }
+    throw new UnsupportedError(`unknown property accessor function '${refName}'`, span);
+  }
+
   private lowerPropertyAccessor(
     className: string,
     field: CstVarDecl,
@@ -7064,7 +7185,13 @@ class LowerContext {
     return this.lookupMethod(info.extendsName, method);
   }
 
-  private bindClassFields(className: string, span: SourceSpan, staticOnly = false, directProperty?: string): void {
+  private bindClassFields(
+    className: string,
+    span: SourceSpan,
+    staticOnly = false,
+    directProperty?: string,
+    directAccessorName?: string,
+  ): void {
     const seen = new Set<string>();
     const chain: ClassInfo[] = [];
     let current: string | undefined = className;
@@ -7087,17 +7214,20 @@ class LowerContext {
         if (this.scopes[this.scopes.length - 1]?.has(name) === true) {
           continue;
         }
+        const accessor = info.propertyAccessors.get(name);
+        const bypassAccessor =
+          name === directProperty ||
+          (directAccessorName !== undefined &&
+            (accessor?.getter === directAccessorName || accessor?.setter === directAccessorName));
         if (isStatic) {
-          const accessor = info.propertyAccessors.get(name);
-          if (accessor !== undefined && name !== directProperty) {
+          if (accessor !== undefined && !bypassAccessor) {
             this.bind(name, resolved.type, resolved.container, isConst, span, -1, info.name, { ...accessor, owner: info.name });
           } else {
             this.bind(name, resolved.type, resolved.container, isConst, span, -1, info.name);
           }
           continue;
         }
-        const accessor = info.propertyAccessors.get(name);
-        if (accessor !== undefined && name !== directProperty) {
+        if (accessor !== undefined && !bypassAccessor) {
           this.bind(name, resolved.type, resolved.container, false, span, -1, undefined, { ...accessor, owner: info.name });
         } else {
           this.bind(name, resolved.type, resolved.container, false, span, -1);
@@ -7224,7 +7354,21 @@ class LowerContext {
     }
     this.pushScope();
     if (className !== undefined) {
-      this.bindClassFields(className, declaration.span, declaration.isStatic);
+      this.bindClassFields(className, declaration.span, declaration.isStatic, undefined, declaration.name);
+    } else {
+      for (const entry of this.globalPropertyAccessors.get(declaration.name) ?? []) {
+        this.bind(
+          entry.field,
+          entry.resolved.type,
+          entry.resolved.container,
+          false,
+          declaration.span,
+          undefined,
+          undefined,
+          undefined,
+          `$prop_${entry.field}`,
+        );
+      }
     }
     for (const param of signature.params) {
       const scope = this.scopes[this.scopes.length - 1];

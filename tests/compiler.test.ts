@@ -2583,3 +2583,32 @@ describe("P100 syntax extensions compiler slices", () => {
     expect(source).toContain("static readonly Y: number = 3;");
   });
 });
+
+describe("P101 property accessor assignment syntax compiler slices", () => {
+  it("compiles get = and set = property accessors on classes and scripts", () => {
+    const source = compileGd(
+      'class Person:\n\tvar _name := ""\n\tfunc get_name() -> String:\n\t\treturn _name\n\tfunc set_name(value: String) -> void:\n\t\t_name = value\n\tvar name: String: get = get_name, set = set_name\n\tvar upper: get = get_upper\n\tfunc get_upper() -> String:\n\t\treturn _name.to_upper()\nvar p := Person.new()\np.name = "alice"\nprint(p.name, p.upper)\nvar _v := 0\nfunc get_v() -> int:\n\treturn _v + 1\nfunc set_v(value: int) -> void:\n\t_v = value * 2\nvar v: get = get_v, set = set_v\nv = 5\nprint(v)\n',
+    );
+    expect(source).toContain("(p.set_name(host, \"alice\") as void)");
+    expect(source).toContain("(p.get_name(host) as string)");
+    expect(source).toContain("(p.get_upper(host) as string)");
+    expect(source).toContain("get_v(host)");
+    expect(source).toContain("set_v(host, 5)");
+  });
+
+  it("compiles indented get/set assignment accessors and direct backing access", () => {
+    const source = compileGd(
+      'class C:\n\tvar p: int = 1:\n\t\tget = get_p, set = set_p\n\tfunc get_p() -> int:\n\t\treturn p\n\tfunc set_p(v: int) -> void:\n\t\tp = v * 2\nvar c := C.new()\nprint(c.p)\nc.p = 5\nprint(c.p)\n',
+    );
+    expect(source).toContain("get_p(host: Host): number");
+    expect(source).toContain("return this.p;");
+  });
+
+  it.each([
+    ["unknown accessor function", 'class C:\n\tvar p: int: get = missing\n'],
+    ["mismatched getter type", 'class C:\n\tfunc get_p() -> String:\n\t\treturn "x"\n\tvar p: int: get = get_p\n'],
+    ["mixed accessor notations", 'func set_p(v: int) -> void:\n\tpass\nvar p: int: get:\n\t\treturn 1\n\tset = set_p\n'],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
