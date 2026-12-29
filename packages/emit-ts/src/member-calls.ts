@@ -126,7 +126,7 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
       const callValues = bound.length === 0 ? "...$rest" : boundValues;
       return `(() => { const $fn = (${extract}) as never as (...args: never[]) => object | number | string | boolean | null | undefined; ${prelude} const $bound = ((...$rest: never[]) => $fn(${callValues})) as never; return ({ kind: "json", printValue: "<anonymous lambda>(lambda)", jsonValue: "null", rawValue: null, $variantType: "callable", $typeCode: 25, $callable: $bound } as never); })()`;
     }
-    throw new UnsupportedError(`cannot emit Variant method '${method}'`, expression.span);
+    return `$variantMemberCall(host, ${object}, ${JSON.stringify(method)}${args.length === 0 ? "" : `, ${args.join(", ")}`})`;
   }
   if (expression.object.type === "math") {
     const methodMap: Readonly<Record<string, string>> = {

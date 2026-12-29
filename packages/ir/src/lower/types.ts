@@ -746,6 +746,12 @@ export abstract class TypeLowering extends LowerCore {
       }
       return packedElementResolved(kind);
     }
+    if (object.type === "variant") {
+      if (index.type === "void") {
+        throw new UnsupportedError("Variant index cannot be void", span);
+      }
+      return { type: "variant", container: NO_CONTAINER };
+    }
     throw new UnsupportedError("indexing is only supported on Array, Dictionary and packed arrays", span);
   }
 

@@ -9,6 +9,7 @@ export function collectStatementHelpers(statements: readonly IrStatement[], sets
         break;
       case "assignment":
         if (statement.target.kind === "index") {
+          if (statement.target.object.type === "variant") sets.variantIndexWriteHelper = true;
           collectExpressionHelpers(statement.target.object, sets);
           collectExpressionHelpers(statement.target.index, sets);
           if (statement.target.object.type === "dict" && statement.target.object.container.keyType === "math") {
@@ -22,6 +23,7 @@ export function collectStatementHelpers(statements: readonly IrStatement[], sets
             sets.untypedDictKeyHelpers = true;
           }
         } else if (statement.target.kind === "member") {
+          if (statement.target.object.type === "variant") sets.variantMemberWriteHelper = true;
           collectExpressionHelpers(statement.target.object, sets);
           const objectKind = statement.target.object.type === "math" ? statement.target.object.container.mathKind : undefined;
           if (objectKind !== "rect2" && objectKind !== "rect2i") {

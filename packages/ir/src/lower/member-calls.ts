@@ -166,7 +166,7 @@ export abstract class MemberCallsLowering extends BuiltinsLowering {
         }
         return { type: "variant", container: NO_CONTAINER };
       }
-      throw new UnsupportedError(`member call '${method}' on Variant is not supported`, span);
+      return { type: "variant", container: NO_CONTAINER };
     }
     throw new UnsupportedError(`member calls on '${object.type}' are outside P5`, span);
   }

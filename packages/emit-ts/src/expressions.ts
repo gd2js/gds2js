@@ -30,6 +30,9 @@ export function emitDictionaryKey(expression: IrExpression, keyType: IrType | un
 }
 
 export function emitIndex(expression: IrIndex): string {
+  if (expression.object.type === "variant") {
+    return `$variantIndexGet(${emitExpression(expression.object)}, ${emitExpression(expression.index)})`;
+  }
   if (expression.object.type === "math" && expression.object.container.mathKind === "transform2d") {
     return `${emitExpression(expression.object)}.at(${emitExpression(expression.index)})`;
   }
@@ -139,6 +142,9 @@ export function emitExpression(expression: IrExpression): string {
       return emitMemberCall(expression);
     case "memberRef": {
       const object = emitExpression(expression.object);
+      if (expression.object.type === "variant") {
+        return `$variantMemberRead(${object}, ${JSON.stringify(expression.member)})`;
+      }
       if (expression.object.type === "math") {
         const kind = expression.object.container.mathKind;
         if (kind === "rect2" || kind === "rect2i") {

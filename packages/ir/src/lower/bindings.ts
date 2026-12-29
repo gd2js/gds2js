@@ -401,6 +401,15 @@ export abstract class BindingLowering extends ExpressionLowering {
                 };
               }
               targetType = resolved;
+            } else if (object.type === "variant") {
+              target = {
+                kind: "member",
+                object,
+                member: statement.target.member,
+                type: "variant",
+                container: NO_CONTAINER,
+              };
+              targetType = { type: "variant", container: NO_CONTAINER };
             } else {
               if (object.type !== "math") {
                 throw new UnsupportedError("member assignment is only supported on math value types", statement.span);

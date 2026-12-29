@@ -54,7 +54,9 @@ export function emitStatements(statements: readonly IrStatement[], indent: strin
         } else if (statement.target.kind === "member") {
           const object = emitExpression(statement.target.object);
           const objectKind = statement.target.object.type === "math" ? statement.target.object.container.mathKind : undefined;
-          if (objectKind === "rect2" || objectKind === "rect2i") {
+          if (statement.target.object.type === "variant") {
+            lines.push(`${indent}$variantMemberWrite(${object}, ${JSON.stringify(statement.target.member)}, ${value});`);
+          } else if (objectKind === "rect2" || objectKind === "rect2i") {
             const setter = rectSetterName(statement.target.member);
             if (setter === undefined) {
               throw new UnsupportedError(`cannot emit rect member assignment '${statement.target.member}'`, statement.span);
@@ -73,6 +75,12 @@ export function emitStatements(statements: readonly IrStatement[], indent: strin
           }
         } else {
           const targetObject = statement.target.object;
+          if (targetObject.type === "variant") {
+            lines.push(
+              `${indent}$variantIndexSet(${emitExpression(targetObject)}, ${emitExpression(statement.target.index)}, ${value});`,
+            );
+            break;
+          }
           const targetType = targetObject.container;
           const targetIsClass =
             targetObject.type === "array"

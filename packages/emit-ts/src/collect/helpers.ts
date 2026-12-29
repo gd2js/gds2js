@@ -645,10 +645,14 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
       }
       break;
     case "memberRef":
+      if (expression.object.type === "variant") sets.variantMemberReadHelper = true;
       collectExpressionHelpers(expression.object, sets);
       break;
     case "index":
       addTypeHelpers(expression.type, expression.container, sets);
+      if (expression.object.type === "variant") {
+        sets.variantIndexReadHelper = true;
+      }
       if (expression.object.type === "dict" && expression.object.container.keyType === "variant") {
         sets.untypedDictKeyHelpers = true;
         if (expression.index.type !== "variant") addBoxHelper(expression.index.type, sets);
@@ -699,6 +703,9 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
       }
       if (expression.object.type === "variant") {
         sets.containerTypes.add("Variant");
+        if (expression.method !== "call" && expression.method !== "callv" && expression.method !== "bind") {
+          sets.variantMemberCallHelper = true;
+        }
         if (expression.method === "call" || expression.method === "callv") {
           sets.callableResultHelper = true;
           sets.containerValues.add("variantInt");

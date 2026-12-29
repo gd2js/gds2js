@@ -1576,6 +1576,16 @@ export abstract class ExpressionLowering extends MemberCallsLowering {
             span: expression.span,
           };
         }
+        if (object.type === "variant") {
+          return {
+            kind: "memberRef",
+            object,
+            member: expression.member,
+            type: "variant",
+            container: NO_CONTAINER,
+            span: expression.span,
+          };
+        }
         throw new UnsupportedError("member references are outside P5", expression.span);
       }
       case "lambda": {

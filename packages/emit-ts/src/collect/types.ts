@@ -25,6 +25,11 @@ export interface ImportSets {
   boxDictKeyHelper: boolean;
   untypedDictKeyHelpers: boolean;
   untypedDictBoxKeyHelper: boolean;
+  variantMemberReadHelper: boolean;
+  variantMemberWriteHelper: boolean;
+  variantMemberCallHelper: boolean;
+  variantIndexReadHelper: boolean;
+  variantIndexWriteHelper: boolean;
   dictGetVariantHelper: boolean;
   variantIsTypedArrayHelper: boolean;
   variantIsTypedDictHelper: boolean;

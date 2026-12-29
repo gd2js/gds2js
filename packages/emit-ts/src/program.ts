@@ -37,6 +37,11 @@ export function emitTypeScript(program: IrProgram): string {
     boxDictKeyHelper: false,
     untypedDictKeyHelpers: false,
     untypedDictBoxKeyHelper: false,
+    variantMemberReadHelper: false,
+    variantMemberWriteHelper: false,
+    variantMemberCallHelper: false,
+    variantIndexReadHelper: false,
+    variantIndexWriteHelper: false,
     dictGetVariantHelper: false,
     variantIsTypedArrayHelper: false,
     variantIsTypedDictHelper: false,
@@ -111,6 +116,33 @@ export function emitTypeScript(program: IrProgram): string {
     sets.containerValues.add("variantString");
     sets.containerValues.add("variantBool");
     sets.containerValues.add("variantNull");
+  }
+  const variantMemberBox = sets.variantMemberReadHelper || sets.variantMemberCallHelper || sets.variantIndexReadHelper;
+  const variantMemberUnwrap =
+    sets.variantMemberWriteHelper || sets.variantMemberCallHelper || sets.variantIndexReadHelper || sets.variantIndexWriteHelper;
+  if (variantMemberBox || variantMemberUnwrap) {
+    sets.containerTypes.add("Variant");
+  }
+  if (variantMemberBox) {
+    sets.containerValues.add("variantInt");
+    sets.containerValues.add("variantFloat");
+    sets.containerValues.add("variantString");
+    sets.containerValues.add("variantBool");
+    sets.containerValues.add("variantNull");
+    sets.containerValues.add("GdArray");
+    sets.containerValues.add("GdDict");
+    sets.containerValues.add("GdVector2");
+    sets.containerValues.add("GdVector2i");
+    sets.containerValues.add("GdVector3");
+    sets.containerValues.add("GdVector3i");
+    sets.containerValues.add("GdVector4");
+    sets.containerValues.add("GdVector4i");
+    sets.containerValues.add("GdRect2");
+    sets.containerValues.add("GdRect2i");
+    sets.containerValues.add("GdColor");
+    sets.containerValues.add("GdPlane");
+    sets.containerValues.add("GdQuaternion");
+    sets.godotObjectFormatHelper = true;
   }
   for (const kind of [
     ...sets.variantAsMathKinds,
@@ -1288,6 +1320,239 @@ export function emitTypeScript(program: IrProgram): string {
         "",
       ]
     : [];
+  const variantMemberUnwrapHelper = variantMemberUnwrap
+    ? [
+        "function $variantUnwrapRaw(value: object | number | string | boolean | null | undefined): object | number | string | boolean | null {",
+        "  if (value === null || value === undefined) return null;",
+        "  if (typeof value !== \"object\") return value;",
+        "  const $meta = value as never as { kind?: string; value?: object | number | string | boolean | null; $variantType?: string; $transform2d?: object; $mathValue?: object; $object?: object; $callable?: object; $signal?: object };",
+        "  if ($meta.kind === undefined) return value;",
+        "  if ($meta.kind === \"json\") {",
+        "    if ($meta.$variantType === \"transform2d\") return $meta.$transform2d ?? null;",
+        "    if ($meta.$variantType === \"object\") return $meta.$object ?? null;",
+        "    if ($meta.$variantType === \"callable\") return $meta.$callable ?? null;",
+        "    if ($meta.$variantType === \"signal\") return $meta.$signal ?? null;",
+        "    if ($meta.$variantType === \"transform3d\" || $meta.$variantType === \"basis\" || $meta.$variantType === \"aabb\" || $meta.$variantType === \"projection\") return $meta.$mathValue ?? null;",
+        "    return null;",
+        "  }",
+        "  if ($meta.kind === \"null\") return null;",
+        "  if ($meta.kind === \"int\" || $meta.kind === \"float\" || $meta.kind === \"string\" || $meta.kind === \"bool\" || $meta.kind === \"vector2\" || $meta.kind === \"vector2i\" || $meta.kind === \"vector3\" || $meta.kind === \"vector3i\" || $meta.kind === \"vector4\" || $meta.kind === \"vector4i\" || $meta.kind === \"rect2\" || $meta.kind === \"rect2i\" || $meta.kind === \"color\" || $meta.kind === \"plane\" || $meta.kind === \"quaternion\" || $meta.kind === \"packed\" || $meta.kind === \"array\" || $meta.kind === \"dict\") return $meta.value ?? null;",
+        "  return value;",
+        "}",
+        "",
+      ]
+    : [];
+  const variantMemberBoxHelper = variantMemberBox
+    ? [
+        "function $variantBoxRaw(raw: object | number | string | boolean | null | undefined): Variant {",
+        "  if (raw === null || raw === undefined) return variantNull();",
+        "  if (typeof raw === \"number\") return Number.isInteger(raw) ? variantInt(raw) : variantFloat(raw);",
+        "  if (typeof raw === \"string\") return variantString(raw);",
+        "  if (typeof raw === \"boolean\") return variantBool(raw);",
+        "  if (typeof raw === \"function\") {",
+        "    const $fnName = (raw as never as { $gdName?: string }).$gdName;",
+        "    return ({ kind: \"json\", printValue: ($fnName === undefined ? \"<anonymous lambda>\" : $fnName) + \"(lambda)\", jsonValue: \"null\", rawValue: null, $variantType: \"callable\", $typeCode: 25, $callable: raw } as never);",
+        "  }",
+        "  const $wrapperKind = (raw as never as { kind?: string }).kind;",
+        "  if ($wrapperKind !== undefined) return raw as never as Variant;",
+        "  if (raw instanceof GdArray) return ({ kind: \"array\", value: raw } as never as Variant);",
+        "  if (raw instanceof GdDict) return ({ kind: \"dict\", value: raw } as never as Variant);",
+        "  if (raw instanceof GdVector2) return ({ kind: \"vector2\", value: raw } as never as Variant);",
+        "  if (raw instanceof GdVector2i) return ({ kind: \"vector2i\", value: raw } as never as Variant);",
+        "  if (raw instanceof GdVector3) return ({ kind: \"vector3\", value: raw } as never as Variant);",
+        "  if (raw instanceof GdVector3i) return ({ kind: \"vector3i\", value: raw } as never as Variant);",
+        "  if (raw instanceof GdVector4) return ({ kind: \"vector4\", value: raw } as never as Variant);",
+        "  if (raw instanceof GdVector4i) return ({ kind: \"vector4i\", value: raw } as never as Variant);",
+        "  if (raw instanceof GdRect2) return ({ kind: \"rect2\", value: raw } as never as Variant);",
+        "  if (raw instanceof GdRect2i) return ({ kind: \"rect2i\", value: raw } as never as Variant);",
+        "  if (raw instanceof GdColor) return ({ kind: \"color\", value: raw } as never as Variant);",
+        "  if (raw instanceof GdPlane) return ({ kind: \"plane\", value: raw } as never as Variant);",
+        "  if (raw instanceof GdQuaternion) return ({ kind: \"quaternion\", value: raw } as never as Variant);",
+        "  const $custom = raw as never as { toPrintString?: () => string; toKeyString?: () => string; determinant?: () => number; origin?: object; basis?: object; position?: object; size?: object; x?: object; y?: object; z?: object; w?: object };",
+        "  if (typeof $custom.toPrintString === \"function\") {",
+        "    const $print = $custom.toPrintString();",
+        "    if ($custom.basis !== undefined && $custom.origin !== undefined && typeof $custom.toKeyString === \"function\") return ({ kind: \"json\", printValue: $print, jsonValue: \"null\", rawValue: null, $variantType: \"transform3d\", $typeCode: 18, $mathValue: raw } as never as Variant);",
+        "    if ($custom.origin !== undefined && $custom.x !== undefined && $custom.y !== undefined && $custom.basis === undefined) return ({ kind: \"json\", printValue: $print, jsonValue: \"null\", rawValue: null, $variantType: \"transform2d\", $typeCode: 11, $transform2d: raw } as never as Variant);",
+        "    if ($custom.position !== undefined && $custom.size !== undefined) return ({ kind: \"json\", printValue: $print, jsonValue: \"null\", rawValue: null, $variantType: \"aabb\", $typeCode: 16, $mathValue: raw } as never as Variant);",
+        "    if ($custom.x !== undefined && $custom.y !== undefined && $custom.z !== undefined && $custom.w !== undefined) return ({ kind: \"json\", printValue: $print, jsonValue: \"null\", rawValue: null, $variantType: \"projection\", $typeCode: 19, $mathValue: raw } as never as Variant);",
+        "    if ($custom.x !== undefined && $custom.y !== undefined && $custom.z !== undefined && typeof $custom.determinant === \"function\") return ({ kind: \"json\", printValue: $print, jsonValue: \"null\", rawValue: null, $variantType: \"basis\", $typeCode: 17, $mathValue: raw } as never as Variant);",
+        "  }",
+        "  return ({ kind: \"json\", printValue: $formatGodotObject(raw as object), jsonValue: \"null\", rawValue: null, $variantType: \"object\", $typeCode: 24, $object: raw } as never as Variant);",
+        "}",
+        "",
+      ]
+    : [];
+  const variantMemberReadHelper = sets.variantMemberReadHelper
+    ? [
+        "function $variantMemberRead(receiver: Variant, name: string): Variant {",
+        "  if (receiver.kind === \"vector2\") { const $v = receiver.value; if (name === \"x\") return variantFloat($v.x); if (name === \"y\") return variantFloat($v.y); }",
+        "  if (receiver.kind === \"vector3\") { const $v = receiver.value; if (name === \"x\") return variantFloat($v.x); if (name === \"y\") return variantFloat($v.y); if (name === \"z\") return variantFloat($v.z); }",
+        "  if (receiver.kind === \"vector4\") { const $v = receiver.value; if (name === \"x\") return variantFloat($v.x); if (name === \"y\") return variantFloat($v.y); if (name === \"z\") return variantFloat($v.z); if (name === \"w\") return variantFloat($v.w); }",
+        "  if (receiver.kind === \"vector2i\") { const $v = receiver.value; if (name === \"x\") return variantInt($v.x); if (name === \"y\") return variantInt($v.y); }",
+        "  if (receiver.kind === \"vector3i\") { const $v = receiver.value; if (name === \"x\") return variantInt($v.x); if (name === \"y\") return variantInt($v.y); if (name === \"z\") return variantInt($v.z); }",
+        "  if (receiver.kind === \"vector4i\") { const $v = receiver.value; if (name === \"x\") return variantInt($v.x); if (name === \"y\") return variantInt($v.y); if (name === \"z\") return variantInt($v.z); if (name === \"w\") return variantInt($v.w); }",
+        "  if (receiver.kind === \"color\") { const $v = receiver.value; if (name === \"r\") return variantFloat($v.r); if (name === \"g\") return variantFloat($v.g); if (name === \"b\") return variantFloat($v.b); if (name === \"a\") return variantFloat($v.a); }",
+        "  if (receiver.kind === \"plane\") { const $v = receiver.value; if (name === \"normal\") return ({ kind: \"vector3\", value: $v.normal } as never as Variant); if (name === \"d\") return variantFloat($v.d); }",
+        "  if (receiver.kind === \"quaternion\") { const $v = receiver.value; if (name === \"x\") return variantFloat($v.x); if (name === \"y\") return variantFloat($v.y); if (name === \"z\") return variantFloat($v.z); if (name === \"w\") return variantFloat($v.w); }",
+        "  if (receiver.kind === \"rect2\") { const $v = receiver.value; if (name === \"position\") return ({ kind: \"vector2\", value: $v.getPosition() } as never as Variant); if (name === \"size\") return ({ kind: \"vector2\", value: $v.getSize() } as never as Variant); if (name === \"end\") return ({ kind: \"vector2\", value: $v.getEnd() } as never as Variant); }",
+        "  if (receiver.kind === \"rect2i\") { const $v = receiver.value; if (name === \"position\") return ({ kind: \"vector2i\", value: $v.getPosition() } as never as Variant); if (name === \"size\") return ({ kind: \"vector2i\", value: $v.getSize() } as never as Variant); if (name === \"end\") return ({ kind: \"vector2i\", value: $v.getEnd() } as never as Variant); }",
+        "  if (receiver.kind === \"json\") {",
+        "    const $meta = receiver as never as { $variantType?: string; $transform2d?: { x: object; y: object; origin: object }; $mathValue?: { x?: object; y?: object; z?: object; w?: object; position?: object; size?: object; basis?: object; origin?: object }; $object?: object };",
+        "    if ($meta.$variantType === \"transform2d\" && $meta.$transform2d !== undefined) { const $t = $meta.$transform2d; if (name === \"x\") return ({ kind: \"vector2\", value: $t.x } as never as Variant); if (name === \"y\") return ({ kind: \"vector2\", value: $t.y } as never as Variant); if (name === \"origin\") return ({ kind: \"vector2\", value: $t.origin } as never as Variant); }",
+        "    if ($meta.$variantType === \"basis\" && $meta.$mathValue !== undefined) { const $m = $meta.$mathValue; if (name === \"x\" && $m.x !== undefined) return ({ kind: \"vector3\", value: $m.x } as never as Variant); if (name === \"y\" && $m.y !== undefined) return ({ kind: \"vector3\", value: $m.y } as never as Variant); if (name === \"z\" && $m.z !== undefined) return ({ kind: \"vector3\", value: $m.z } as never as Variant); }",
+        "    if ($meta.$variantType === \"transform3d\" && $meta.$mathValue !== undefined) { const $m = $meta.$mathValue; if (name === \"basis\" && $m.basis !== undefined) return ({ kind: \"json\", printValue: ($m.basis as never as { toPrintString(): string }).toPrintString(), jsonValue: \"null\", rawValue: null, $variantType: \"basis\", $typeCode: 17, $mathValue: $m.basis } as never as Variant); if (name === \"origin\" && $m.origin !== undefined) return ({ kind: \"vector3\", value: $m.origin } as never as Variant); }",
+        "    if ($meta.$variantType === \"aabb\" && $meta.$mathValue !== undefined) { const $m = $meta.$mathValue; if (name === \"position\" && $m.position !== undefined) return ({ kind: \"vector3\", value: $m.position } as never as Variant); if (name === \"size\" && $m.size !== undefined) return ({ kind: \"vector3\", value: $m.size } as never as Variant); }",
+        "    if ($meta.$variantType === \"projection\" && $meta.$mathValue !== undefined) { const $m = $meta.$mathValue; if (name === \"x\" && $m.x !== undefined) return ({ kind: \"vector4\", value: $m.x } as never as Variant); if (name === \"y\" && $m.y !== undefined) return ({ kind: \"vector4\", value: $m.y } as never as Variant); if (name === \"z\" && $m.z !== undefined) return ({ kind: \"vector4\", value: $m.z } as never as Variant); if (name === \"w\" && $m.w !== undefined) return ({ kind: \"vector4\", value: $m.w } as never as Variant); }",
+        "    if ($meta.$variantType === \"object\" && $meta.$object !== undefined) { const $obj = $meta.$object as never as { [key: string]: object | number | string | boolean | null | undefined }; return $variantBoxRaw($obj[name]); }",
+        "  }",
+        "  throw new Error(\"Invalid member '\" + name + \"' on Variant\");",
+        "}",
+        "",
+      ]
+    : [];
+  const variantMemberWriteHelper = sets.variantMemberWriteHelper
+    ? [
+        "function $variantMemberWrite(receiver: Variant, name: string, value: Variant): void {",
+        "  const $raw = $variantUnwrapRaw(value);",
+        "  if (receiver.kind === \"vector2\" || receiver.kind === \"vector3\" || receiver.kind === \"vector4\" || receiver.kind === \"vector2i\" || receiver.kind === \"vector3i\" || receiver.kind === \"vector4i\" || receiver.kind === \"color\" || receiver.kind === \"quaternion\" || receiver.kind === \"plane\") {",
+        "    const $target = receiver.value as never as { [key: string]: object | number | string | boolean | null | undefined };",
+        "    $target[name] = $raw;",
+        "    return;",
+        "  }",
+        "  if (receiver.kind === \"rect2\" || receiver.kind === \"rect2i\") {",
+        "    const $target = receiver.value as never as { setPosition(value: never): void; setSize(value: never): void; setEnd(value: never): void };",
+        "    if (name === \"position\") { $target.setPosition($raw as never); return; }",
+        "    if (name === \"size\") { $target.setSize($raw as never); return; }",
+        "    if (name === \"end\") { $target.setEnd($raw as never); return; }",
+        "  }",
+        "  if (receiver.kind === \"json\") {",
+        "    const $meta = receiver as never as { $transform2d?: object; $mathValue?: object; $object?: object };",
+        "    if ($meta.$transform2d !== undefined) { const $target = $meta.$transform2d as never as { [key: string]: object | number | string | boolean | null | undefined }; $target[name] = $raw; return; }",
+        "    if ($meta.$mathValue !== undefined) { const $target = $meta.$mathValue as never as { [key: string]: object | number | string | boolean | null | undefined }; $target[name] = $raw; return; }",
+        "    if ($meta.$object !== undefined) { const $target = $meta.$object as never as { [key: string]: object | number | string | boolean | null | undefined }; const $current = $target[name]; if ($current !== null && $current !== undefined && typeof $current === \"object\" && \"kind\" in $current) { $target[name] = value as never; } else { $target[name] = $raw; } return; }",
+        "  }",
+        "  throw new Error(\"Cannot assign member '\" + name + \"' on Variant\");",
+        "}",
+        "",
+      ]
+    : [];
+  const variantMemberCallHelper = sets.variantMemberCallHelper
+    ? [
+        "function $variantCamelName(name: string): string {",
+        "  if (!name.includes(\"_\")) return name;",
+        "  const $parts = name.split(\"_\");",
+        "  let $out = $parts[0] ?? \"\";",
+        "  for (let $i = 1; $i < $parts.length; $i += 1) { const $part = $parts[$i] ?? \"\"; if ($part.length > 0) $out += $part.charAt(0).toUpperCase() + $part.slice(1); }",
+        "  return $out;",
+        "}",
+        "function $variantMemberCall(host: Host, receiver: Variant, name: string, ...args: (object | number | string | boolean | null | undefined)[]): Variant {",
+        "  const $rawArgs = args.map((arg: object | number | string | boolean | null | undefined) => $variantUnwrapRaw(arg));",
+        "  const $floatMethods = [\"length\", \"length_squared\", \"lengthSquared\", \"distance_to\", \"distanceTo\", \"distance_squared_to\", \"distanceSquaredTo\", \"dot\", \"angle\", \"angle_to\", \"angleTo\", \"angle_to_point\", \"angleToPoint\", \"determinant\", \"get_volume\", \"getVolume\", \"get_area\", \"getArea\", \"get_luminance\", \"getLuminance\", \"aspect\", \"get_rotation\", \"getRotation\", \"get_skew\", \"getSkew\"];",
+        "  const $callMath = (target: object): Variant => {",
+        "    const $methods = target as never as { [key: string]: (...a: never[]) => object | number | string | boolean | null | undefined };",
+        "    const $camel = $variantCamelName(name);",
+        "    const $fn = $methods[$camel];",
+        "    if (typeof $fn !== \"function\") throw new Error(\"Invalid method '\" + name + \"' on Variant\");",
+        "    const $invoke = $fn as never as { call(thisArg: object, ...a: never[]): object | number | string | boolean | null | undefined };",
+        "    const $result = $invoke.call(target, ...($rawArgs as never[]));",
+        "    if (typeof $result === \"number\" && ($floatMethods.includes(name) || $floatMethods.includes($camel))) return variantFloat($result);",
+        "    if (typeof $result === \"boolean\") return variantBool($result);",
+        "    if (typeof $result === \"string\") return variantString($result);",
+        "    if ($result === null || $result === undefined) return variantNull();",
+        "    return $variantBoxRaw($result);",
+        "  };",
+        "  if (receiver.kind === \"json\") {",
+        "    const $meta = receiver as never as { $variantType?: string; $object?: object; $transform2d?: object; $mathValue?: object };",
+        "    if ($meta.$variantType === \"object\" && $meta.$object !== undefined) {",
+        "      const $methods = $meta.$object as never as { [key: string]: (host: Host, ...a: never[]) => object | number | string | boolean | null | undefined };",
+        "      const $fn = $methods[name];",
+        "      if (typeof $fn !== \"function\") throw new Error(\"Invalid method '\" + name + \"' on Variant\");",
+        "      const $invoke = $fn as never as { call(thisArg: object, host: Host, ...a: never[]): object | number | string | boolean | null | undefined };",
+        "      return $variantBoxRaw($invoke.call($meta.$object, host, ...($rawArgs as never[])));",
+        "    }",
+        "    if ($meta.$variantType === \"transform2d\" && $meta.$transform2d !== undefined) return $callMath($meta.$transform2d);",
+        "    if (($meta.$variantType === \"transform3d\" || $meta.$variantType === \"basis\" || $meta.$variantType === \"aabb\" || $meta.$variantType === \"projection\") && $meta.$mathValue !== undefined) return $callMath($meta.$mathValue);",
+        "  }",
+        "  if (receiver.kind === \"vector2\" || receiver.kind === \"vector2i\" || receiver.kind === \"vector3\" || receiver.kind === \"vector3i\" || receiver.kind === \"vector4\" || receiver.kind === \"vector4i\" || receiver.kind === \"rect2\" || receiver.kind === \"rect2i\" || receiver.kind === \"color\" || receiver.kind === \"plane\" || receiver.kind === \"quaternion\") return $callMath(receiver.value as never as object);",
+        "  if (receiver.kind === \"array\") {",
+        "    if (name === \"find\") {",
+        "      const $values = receiver.value.values();",
+        "      const $start = $rawArgs.length > 1 ? Number($rawArgs[1]) : 0;",
+        "      if ($start < 0) return variantInt(-1);",
+        "      for (let $i = $start; $i < $values.length; $i += 1) { if ($values[$i] === $rawArgs[0]) return variantInt($i); }",
+        "      return variantInt(-1);",
+        "    }",
+        "    const $target = receiver.value as never as object;",
+        "    const $methods = $target as never as { [key: string]: (...a: never[]) => object | number | string | boolean | null | undefined };",
+        "    const $camel = name === \"push_back\" ? \"append\" : $variantCamelName(name);",
+        "    const $fn = $methods[$camel];",
+        "    if (typeof $fn !== \"function\") throw new Error(\"Invalid method '\" + name + \"' on Variant\");",
+        "    const $invoke = $fn as never as { call(thisArg: object, ...a: never[]): object | number | string | boolean | null | undefined };",
+        "    const $result = $invoke.call($target, ...($rawArgs as never[]));",
+        "    if (name === \"size\" || name === \"count\" || name === \"rfind\" || name === \"bsearch\" || name === \"bsearch_custom\") return variantInt(Number($result));",
+        "    if (typeof $result === \"boolean\") return variantBool($result);",
+        "    if ($result === null || $result === undefined) return variantNull();",
+        "    return $variantBoxRaw($result);",
+        "  }",
+        "  if (receiver.kind === \"dict\") {",
+        "    if (name === \"keys\") {",
+        "      const $rawKeys = receiver.value.keys() as never as (object | number | string | boolean | null)[];",
+        "      return ({ kind: \"array\", value: new GdArray($rawKeys.map((key: object | number | string | boolean | null) => $variantBoxRaw(key)), \"Variant\") } as never as Variant);",
+        "    }",
+        "    const $target = receiver.value as never as object;",
+        "    const $methods = $target as never as { [key: string]: (...a: never[]) => object | number | string | boolean | null | undefined };",
+        "    const $fn = $methods[$variantCamelName(name)];",
+        "    if (typeof $fn !== \"function\") throw new Error(\"Invalid method '\" + name + \"' on Variant\");",
+        "    const $invoke = $fn as never as { call(thisArg: object, ...a: never[]): object | number | string | boolean | null | undefined };",
+        "    const $result = $invoke.call($target, ...($rawArgs as never[]));",
+        "    if (name === \"size\" || name === \"hash\") return variantInt(Number($result));",
+        "    if (typeof $result === \"boolean\") return variantBool($result);",
+        "    if (typeof $result === \"string\") return variantString($result);",
+        "    if ($result === null || $result === undefined) return variantNull();",
+        "    return $variantBoxRaw($result);",
+        "  }",
+        "  if (receiver.kind === \"string\") {",
+        "    const $text = receiver.value;",
+        "    if (name === \"length\") return variantInt($text.length);",
+        "    if (name === \"to_upper\") return variantString($text.toUpperCase());",
+        "    if (name === \"to_lower\") return variantString($text.toLowerCase());",
+        "    if (name === \"begins_with\") return variantBool($text.startsWith(String($rawArgs[0] ?? \"\")));",
+        "    if (name === \"ends_with\") return variantBool($text.endsWith(String($rawArgs[0] ?? \"\")));",
+        "    if (name === \"contains\") return variantBool($text.includes(String($rawArgs[0] ?? \"\")));",
+        "    if (name === \"is_empty\") return variantBool($text.length === 0);",
+        "    if (name === \"find\") return variantInt($text.indexOf(String($rawArgs[0] ?? \"\")));",
+        "    if (name === \"strip_edges\") return variantString($text.trim());",
+        "  }",
+        "  if (receiver.kind === \"packed\") return $callMath(receiver.value as never as object);",
+        "  throw new Error(\"Invalid method '\" + name + \"' on Variant\");",
+        "}",
+        "",
+      ]
+    : [];
+  const variantIndexReadHelper = sets.variantIndexReadHelper
+    ? [
+        "function $variantIndexGet(receiver: Variant, index: object | number | string | boolean | null | undefined): Variant {",
+        "  const $rawIndex = $variantUnwrapRaw(index);",
+        "  if (receiver.kind === \"array\") { const $array = receiver.value; const $i = Number($rawIndex); return $variantBoxRaw($array.get($i) as never); }",
+        "  if (receiver.kind === \"dict\") { const $dict = receiver.value; return $variantBoxRaw($dict.get($rawIndex as never) as never); }",
+        "  if (receiver.kind === \"string\") { const $text = receiver.value; return variantString($text.charAt(Number($rawIndex))); }",
+        "  throw new Error(\"Invalid Variant index read\");",
+        "}",
+        "",
+      ]
+    : [];
+  const variantIndexWriteHelper = sets.variantIndexWriteHelper
+    ? [
+        "function $variantIndexSet(receiver: Variant, index: object | number | string | boolean | null | undefined, value: Variant): void {",
+        "  const $rawIndex = $variantUnwrapRaw(index);",
+        "  const $rawValue = $variantUnwrapRaw(value);",
+        "  if (receiver.kind === \"array\") { const $array = receiver.value; const $stored = $array.elementKind === undefined || $array.elementKind === \"Variant\" ? value : $rawValue; $array.set(Number($rawIndex), $stored as never); return; }",
+        "  if (receiver.kind === \"dict\") { const $dict = receiver.value; const $stored = $dict.valueKind === undefined || $dict.valueKind === \"Variant\" ? value : $rawValue; $dict.set($rawIndex as never, $stored as never); return; }",
+        "  throw new Error(\"Invalid Variant index write\");",
+        "}",
+        "",
+      ]
+    : [];
   const dictGetVariantHelper = sets.dictGetVariantHelper
     ? [
         "function $dictGetVariant(dict: GdDict, key: number | string | boolean | object | null, fallback: Variant | undefined): Variant {",
@@ -1963,6 +2228,13 @@ export function emitTypeScript(program: IrProgram): string {
     ...boxDictKeyHelper,
     ...untypedDictKeyHelpers,
     ...untypedDictBoxKeyHelper,
+    ...variantMemberUnwrapHelper,
+    ...variantMemberBoxHelper,
+    ...variantMemberReadHelper,
+    ...variantMemberWriteHelper,
+    ...variantMemberCallHelper,
+    ...variantIndexReadHelper,
+    ...variantIndexWriteHelper,
     ...dictGetVariantHelper,
     ...variantArrayHelpers,
     ...callableResultHelper,

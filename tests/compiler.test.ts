@@ -3281,10 +3281,31 @@ describe("P125 Variant callables and dictionary boundary compiler slices", () =>
   });
 
   it.each([
-    ["unknown Variant method", "var v: Variant = 1\nv.foo()\n"],
     ["Variant callv with non-array", "var cb: Variant = func() -> int: return 1\ncb.callv(1)\n"],
   ])("rejects %s", (_name, source) => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
+describe("P137 Variant member access compiler slices", () => {
+  it("compiles dynamic property reads and writes on Variant", () => {
+    const source = compileGd(
+      'class K:\n\tvar id: int = 3\nvar v: Variant = Vector2(1, 2)\nprint(v.x, v.y)\nv.x = 5\nvar k: K = K.new()\nvar kv: Variant = k\nprint(kv.id)\nkv.id = 9\nprint(k.id)\n',
+    );
+    expect(source).toContain("$variantMemberRead(");
+    expect(source).toContain("$variantMemberWrite(");
+    expect(source).toContain("$variantUnwrapRaw(");
+    expect(source).toContain("$variantBoxRaw(");
+  });
+
+  it("compiles dynamic method calls and indexing on Variant", () => {
+    const source = compileGd(
+      'var v: Variant = Vector2(3, 4)\nprint(v.length(), v.normalized(), v.dot(Vector2(1, 0)))\nvar arr: Variant = [1, 2]\nprint(arr.size(), arr[0])\narr[1] = 5\narr.push_back(3)\nvar d: Variant = {"a": 1}\nprint(d.has("a"), d.get("a"), d.keys())\nd["b"] = 2\n',
+    );
+    expect(source).toContain("$variantMemberCall(");
+    expect(source).toContain("$variantIndexGet(");
+    expect(source).toContain("$variantIndexSet(");
+    expect(source).toContain("$variantCamelName(");
   });
 });
 

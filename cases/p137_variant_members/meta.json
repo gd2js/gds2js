@@ -1,0 +1,13 @@
+{
+  "id": "p137_variant_members",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "dynamic Variant property reads and writes for math values and class instances",
+    "dynamic Variant method calls for vectors, AABB, arrays, dictionaries and classes",
+    "dynamic Variant indexing reads and writes for arrays and dictionaries",
+    "Variant member printing, typeof and mutation semantics"
+  ]
+}
