@@ -1282,6 +1282,7 @@ export abstract class ExpressionLowering extends MemberCallsLowering {
           kind: "lambda",
           params,
           returnType: returnResolved.type,
+          returnContainer: returnResolved.container,
           body,
           ...(captures.length === 0 ? {} : { captures }),
           type: "callable",
@@ -1290,6 +1291,7 @@ export abstract class ExpressionLowering extends MemberCallsLowering {
             keyType: undefined,
             valueType: undefined,
             callableParams: lambdaFixed.map((param) => param.type),
+            callableParamContainers: lambdaFixed.map((param) => param.container),
             callableParamNames: lambdaFixed.map((param) => param.name),
             ...(() => {
               const required = lambdaFixed.filter((param) => param.defaultValue === undefined).length;
@@ -1297,6 +1299,7 @@ export abstract class ExpressionLowering extends MemberCallsLowering {
             })(),
             ...(lambdaRest ? { callableRest: true } : {}),
             callableReturn: returnResolved.type,
+            callableReturnContainer: returnResolved.container,
           },
           span: expression.span,
         };

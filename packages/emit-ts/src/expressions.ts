@@ -3,7 +3,7 @@ import { emitDynamicStringFormat, emitStringFormat } from "./format.ts";
 import { emitMathBinary } from "./math.ts";
 import { emitMemberCall } from "./member-calls.ts";
 import { emitCondition, emitStatements } from "./statements.ts";
-import { COMPARISON_OPS, EMPTY_CONTAINER, asType, elementKind, emitFloat, emitType, godotTypeCode } from "./type-mapping.ts";
+import { COMPARISON_OPS, asType, elementKind, emitFloat, emitType, godotTypeCode } from "./type-mapping.ts";
 import { emitBox, emitVariantOperand } from "./values.ts";
 import { UnsupportedError } from "@gd2js/common";
 import type { ContainerTypeInfo, IrExpression, IrIndex, IrType } from "@gd2js/ir";
@@ -152,7 +152,7 @@ export function emitExpression(expression: IrExpression): string {
       }
       const captures = expression.captures ?? [];
       const lambda = [
-        `((${paramList.join(", ")}): ${emitType(expression.returnType, EMPTY_CONTAINER)} => {`,
+        `((${paramList.join(", ")}): ${emitType(expression.returnType, expression.returnContainer)} => {`,
         ...(restParam === undefined
           ? []
           : [`  let ${restParam.name}: GdArray = new GdArray($${restParam.name}, "Variant");`]),

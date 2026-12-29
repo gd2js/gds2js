@@ -32,10 +32,12 @@ export abstract class TypeLowering extends LowerCore {
         keyType: undefined,
         valueType: undefined,
         callableParams: fixed.map((param) => param.type),
+        callableParamContainers: fixed.map((param) => param.container),
         callableParamNames: fixed.map((param) => param.name),
         ...(required < fixed.length ? { callableRequired: required } : {}),
         ...(rest ? { callableRest: true } : {}),
         callableReturn: fn.returnType,
+        callableReturnContainer: fn.returnContainer,
       },
       span,
     };

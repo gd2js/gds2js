@@ -134,19 +134,28 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       return `(($callable: object, ${params}) => ((...$rest: never[]) => ((($callable) as never) as (...args: never[]) => void)(${values}, ...$rest)))(${emitExpression(callable)}, ${args})`;
     }
     const remainingParams = expression.container.callableParams ?? [];
+    const remainingContainers = expression.container.callableParamContainers ?? remainingParams.map(() => EMPTY_CONTAINER);
     const remainingNames = expression.container.callableParamNames ?? remainingParams.map((_, index) => `arg${String(index)}`);
     const remainingParamText = remainingParams
-      .map((paramType, index) => `${remainingNames[index] ?? `arg${String(index)}`}: ${emitType(paramType, EMPTY_CONTAINER)}`)
+      .map(
+        (paramType, index) =>
+          `${remainingNames[index] ?? `arg${String(index)}`}: ${emitType(paramType, remainingContainers[index] ?? EMPTY_CONTAINER)}`,
+      )
       .join(", ");
     const originalTypes = [...remainingParams, ...boundArgs.map((argument) => argument.type)];
+    const originalContainers = [...remainingContainers, ...boundArgs.map((argument) => argument.container)];
     const originalNames = [...remainingNames, ...boundArgs.map((_, index) => `$b${String(index)}`)];
     const callableType = emitType("callable", {
       elementType: undefined,
       keyType: undefined,
       valueType: undefined,
       callableParams: originalTypes,
+      callableParamContainers: originalContainers,
       callableParamNames: originalNames,
       ...(expression.container.callableReturn === undefined ? {} : { callableReturn: expression.container.callableReturn }),
+      ...(expression.container.callableReturnContainer === undefined
+        ? {}
+        : { callableReturnContainer: expression.container.callableReturnContainer }),
     });
     const iifeParameters = [
       `$callable: ${callableType}`,

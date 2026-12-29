@@ -31,10 +31,12 @@ export interface ContainerTypeInfo {
   readonly className?: string;
   readonly enumName?: string;
   readonly callableParams?: readonly IrType[];
+  readonly callableParamContainers?: readonly ContainerTypeInfo[];
   readonly callableParamNames?: readonly string[];
   readonly callableRequired?: number;
   readonly callableRest?: boolean;
   readonly callableReturn?: IrType;
+  readonly callableReturnContainer?: ContainerTypeInfo;
   readonly packedKind?: IrPackedKind;
   readonly mathKind?: IrMathKind;
 }
@@ -145,6 +147,7 @@ export interface IrLambda extends IrExpressionBase {
   readonly type: "callable";
   readonly params: readonly IrParam[];
   readonly returnType: IrType;
+  readonly returnContainer: ContainerTypeInfo;
   readonly body: readonly IrStatement[];
   readonly captures?: readonly IrCapture[];
 }

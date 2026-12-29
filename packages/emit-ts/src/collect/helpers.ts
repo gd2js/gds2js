@@ -465,6 +465,9 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
         collectExpressionHelpers(entry.value, sets);
       }
       break;
+    case "memberRef":
+      collectExpressionHelpers(expression.object, sets);
+      break;
     case "index":
       addTypeHelpers(expression.type, expression.container, sets);
       collectExpressionHelpers(expression.object, sets);
@@ -534,6 +537,30 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
         if (expression.object.container.elementType === "dict") {
           sets.variantAsDictionaryHelper = true;
           sets.containerTypes.add("GdDict");
+        }
+      }
+      if (expression.object.type === "array") {
+        if (expression.method === "map") {
+          sets.containerValues.add("GdArray");
+        }
+        addTypeHelpers(expression.type, expression.container, sets);
+        if (expression.type === "math" && expression.container.mathKind !== undefined) {
+          sets.variantAsMathKinds.add(expression.container.mathKind);
+          sets.containerTypes.add("Variant");
+        }
+        if (expression.type === "packed" && expression.container.packedKind !== undefined) {
+          sets.variantAsPackedKinds.add(expression.container.packedKind);
+          sets.containerTypes.add("Variant");
+        }
+        if (expression.type === "array" && expression.method === "reduce") {
+          sets.variantAsArrayHelper = true;
+          sets.containerTypes.add("GdArray");
+          sets.containerTypes.add("Variant");
+        }
+        if (expression.type === "dict" && expression.method === "reduce") {
+          sets.variantAsDictionaryHelper = true;
+          sets.containerTypes.add("GdDict");
+          sets.containerTypes.add("Variant");
         }
       }
       if (expression.object.type === "array" && expression.object.container.elementType === "variant") {
@@ -846,6 +873,7 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
       }
       break;
     case "lambda":
+      addTypeHelpers(expression.returnType, expression.returnContainer, sets);
       for (const param of expression.params) {
         addTypeHelpers(param.type, param.container, sets);
         if (param.defaultValue !== undefined) collectExpressionHelpers(param.defaultValue, sets);

@@ -41,13 +41,32 @@ export function memberCallArray(
             sameContainerDetails(argument.container.elementContainer, object.container.elementContainer)));
       const callableInfo = (argument: IrExpression | undefined) =>
         argument?.type === "callable" ? argument.container : undefined;
+      const matchesParam = (
+        info: NonNullable<ReturnType<typeof callableInfo>>,
+        index: number,
+        type: string,
+        container: ResolvedType["container"],
+      ): boolean =>
+        info.callableParams?.[index] === type &&
+        (info.callableParamContainers?.[index] === undefined ||
+          sameContainerDetails(info.callableParamContainers[index], container));
+      const supportedCallbackElement = (type: string): boolean =>
+        type !== "void" &&
+        (isPrimitive(type as never) ||
+          type === "math" ||
+          type === "packed" ||
+          type === "class" ||
+          type === "array" ||
+          type === "dict" ||
+          type === "callable" ||
+          type === "signal");
 
       const predicateReturningBool = (argument: IrExpression | undefined): boolean => {
         const info = callableInfo(argument);
         return (
           info !== undefined &&
           info.callableParams?.length === 1 &&
-          info.callableParams[0] === elementType &&
+          matchesParam(info, 0, elementType, elementContainer) &&
           (info.callableReturn === "bool" || (untypedElement && info.callableReturn === "variant"))
         );
       };
@@ -155,30 +174,45 @@ export function memberCallArray(
             args.length !== 1 ||
             info === undefined ||
             info.callableParams?.length !== 1 ||
-            info.callableParams[0] !== elementType ||
+            !matchesParam(info, 0, elementType, elementContainer) ||
             returnType === undefined ||
-            returnType === "void" ||
-            !isPrimitive(returnType)
+            !supportedCallbackElement(returnType)
           ) {
             throw new UnsupportedError("Array.map expects a Callable(element: T) -> V", span);
           }
-          return { type: "array", container: { elementType: returnType, keyType: undefined, valueType: undefined } };
+          const returnContainer = info.callableReturnContainer ?? NO_CONTAINER;
+          return {
+            type: "array",
+            container: {
+              elementType: returnType,
+              keyType: undefined,
+              valueType: undefined,
+              ...(["math", "packed", "class", "array", "dict"].includes(returnType)
+                ? { elementContainer: returnContainer }
+                : {}),
+            },
+          };
         }
         case "reduce": {
           const info = callableInfo(args[0]);
-          const accumulatorType = info?.callableParams?.[0];
+          const accumulatorArgument = args[1];
+          const accumulatorType = accumulatorArgument?.type;
+          const accumulatorContainer = accumulatorArgument?.container ?? NO_CONTAINER;
           if (
             args.length !== 2 ||
             info === undefined ||
             info.callableParams?.length !== 2 ||
             accumulatorType === undefined ||
-            info.callableParams[1] !== elementType ||
+            !supportedCallbackElement(accumulatorType) ||
+            !matchesParam(info, 0, accumulatorType, accumulatorContainer) ||
+            !matchesParam(info, 1, elementType, elementContainer) ||
             info.callableReturn !== accumulatorType ||
-            args[1]?.type !== accumulatorType
+            (info.callableReturnContainer !== undefined &&
+              !sameContainerDetails(info.callableReturnContainer, accumulatorContainer))
           ) {
             throw new UnsupportedError("Array.reduce expects a Callable(accumulator, element) and an initial value", span);
           }
-          return { type: accumulatorType, container: NO_CONTAINER };
+          return { type: accumulatorType, container: accumulatorContainer };
         }
         case "bsearch":
           if (
@@ -198,8 +232,8 @@ export function memberCallArray(
             !matchesElement() ||
             info === undefined ||
             info.callableParams?.length !== 2 ||
-            info.callableParams[0] !== elementType ||
-            info.callableParams[1] !== elementType ||
+            !matchesParam(info, 0, elementType, elementContainer) ||
+            !matchesParam(info, 1, elementType, elementContainer) ||
             (info.callableReturn !== "bool" && !(untypedElement && info.callableReturn === "variant")) ||
             (args[2] !== undefined && args[2].type !== "bool")
           ) {
@@ -216,8 +250,8 @@ export function memberCallArray(
             args.length !== 1 ||
             info === undefined ||
             info.callableParams?.length !== 2 ||
-            info.callableParams[0] !== elementType ||
-            info.callableParams[1] !== elementType ||
+            !matchesParam(info, 0, elementType, elementContainer) ||
+            !matchesParam(info, 1, elementType, elementContainer) ||
             (info.callableReturn !== "bool" && !(untypedElement && info.callableReturn === "variant"))
           ) {
             throw new UnsupportedError("Array.sort_custom expects a Callable(element, element) -> bool", span);

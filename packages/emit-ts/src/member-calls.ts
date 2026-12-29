@@ -1,24 +1,66 @@
 import { varToStrKind } from "./builtins.ts";
 import { emitDictionaryKey, emitExpression } from "./expressions.ts";
-import { asType, elementKind, emitType } from "./type-mapping.ts";
+import { EMPTY_CONTAINER, asType, elementKind, emitType } from "./type-mapping.ts";
 import { emitVariantOperand } from "./values.ts";
 import { UnsupportedError } from "@gd2js/common";
 import type { ContainerTypeInfo, IrExpression, IrType } from "@gd2js/ir";
+const BOXED_STORAGE_TYPES: readonly IrType[] = ["math", "packed", "array", "dict"];
+const COMPLEX_STORAGE_TYPES: readonly IrType[] = [
+  "math",
+  "packed",
+  "array",
+  "dict",
+  "class",
+  "callable",
+  "signal",
+];
+
+function isBoxedStorageType(type: IrType | undefined): boolean {
+  return type !== undefined && BOXED_STORAGE_TYPES.includes(type);
+}
+
+function isComplexStorageType(type: IrType | undefined): boolean {
+  return type !== undefined && COMPLEX_STORAGE_TYPES.includes(type);
+}
+
+function emitStorageUnbox(raw: string, type: IrType | undefined, container: ContainerTypeInfo | undefined): string {
+  if (type === undefined || type === "variant") return raw;
+  if (isBoxedStorageType(type)) {
+    return unboxVariantValue(raw, type, container ?? EMPTY_CONTAINER);
+  }
+  return raw;
+}
+
+function emitStorageBox(raw: string, type: IrType | undefined, container: ContainerTypeInfo | undefined): string {
+  switch (type) {
+    case "math":
+      return `({ kind: "${container?.mathKind ?? ""}" as const, value: ${raw} })`;
+    case "packed":
+      return `({ kind: "packed" as const, packedKind: "${container?.packedKind ?? ""}", value: ${raw} })`;
+    case "array":
+      return `({ kind: "array" as const, value: ${raw} })`;
+    case "dict":
+      return `({ kind: "dict" as const, value: ${raw} })`;
+    default:
+      return raw;
+  }
+}
+
 function unboxVariantValue(raw: string, type: IrType, container: ContainerTypeInfo): string {
   if (type === "math") {
-    return `$variantAsMath_${container.mathKind ?? ""}((${raw}) as Variant)`;
+    return `$variantAsMath_${container.mathKind ?? ""}((${raw}) as never as Variant)`;
   }
   if (type === "packed") {
-    return `$variantAsPacked_${container.packedKind ?? ""}((${raw}) as Variant)`;
+    return `$variantAsPacked_${container.packedKind ?? ""}((${raw}) as never as Variant)`;
   }
   if (type === "class" || type === "callable" || type === "signal") {
     return `((${raw}) as never as ${emitType(type, container)})`;
   }
   if (type === "array") {
-    return `$variantAsArray((${raw}) as Variant)`;
+    return `$variantAsArray((${raw}) as never as Variant)`;
   }
   if (type === "dict") {
-    return `$variantAsDictionary((${raw}) as Variant)`;
+    return `$variantAsDictionary((${raw}) as never as Variant)`;
   }
   return asType(raw, type, container);
 }
@@ -591,6 +633,67 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
           return expression.type === "void" ? raw : asType(raw, expression.type, expression.container);
         }
       }
+      const sourceComplex = isComplexStorageType(elementType);
+      const sourceContainer = expression.object.container.elementContainer ?? EMPTY_CONTAINER;
+      const unboxSource = (raw: string): string => emitStorageUnbox(raw, elementType, sourceContainer);
+      const resultElementType = expression.container.elementType;
+      const resultContainer = expression.container.elementContainer ?? EMPTY_CONTAINER;
+      if (sourceComplex && (method === "all" || method === "any" || method === "filter")) {
+        const fn = arrayArgs[0];
+        if (fn !== undefined) {
+          const wrapped = `((item: never) => (${fn})(${unboxSource("item")})) as never`;
+          const raw = `${object}.${emittedMethod}(${wrapped})`;
+          return expression.type === "void" ? raw : asType(raw, expression.type, expression.container);
+        }
+      }
+      if (sourceComplex && method === "sort_custom") {
+        const fn = arrayArgs[0];
+        if (fn !== undefined) {
+          const wrapped = `((left: never, right: never) => (${fn})(${unboxSource("left")}, ${unboxSource("right")})) as never`;
+          return `${object}.sortCustom(${wrapped})`;
+        }
+      }
+      if (sourceComplex && method === "bsearch_custom") {
+        const valueArg = arrayArgs[0];
+        const fn = arrayArgs[1];
+        if (valueArg !== undefined && fn !== undefined) {
+          const beforeArg = arrayArgs[2];
+          const wrapped = `((left: never, right: never) => (${fn})(${unboxSource("left")}, ${unboxSource("right")})) as never`;
+          const raw = `${object}.bsearchCustom(${valueArg}, ${wrapped}${beforeArg === undefined ? "" : `, ${beforeArg}`})`;
+          return expression.type === "void" ? raw : asType(raw, expression.type, expression.container);
+        }
+      }
+      if (method === "map") {
+        const fn = arrayArgs[0];
+        if (fn !== undefined && resultElementType !== undefined) {
+          const stored = emitStorageBox(`(${fn})(${unboxSource("item")})`, resultElementType, resultContainer);
+          const wrapped = `((item: never) => ${stored}) as never`;
+          const mapped = `(${object}).values().map(${wrapped})`;
+          const kind = isComplexStorageType(resultElementType) ? "Variant" : elementKind(resultElementType);
+          return `new GdArray((${mapped}) as never, "${kind}")`;
+        }
+      }
+      if (method === "reduce") {
+        const fn = arrayArgs[0];
+        const initialExpression = expression.args[1];
+        if (fn !== undefined && initialExpression !== undefined) {
+          let initial = emitExpression(initialExpression);
+          if (isBoxedStorageType(expression.type)) {
+            initial = emitStorageBox(initial, expression.type, expression.container);
+          }
+          const accInput = isBoxedStorageType(expression.type)
+            ? emitStorageUnbox("acc", expression.type, expression.container)
+            : "acc";
+          const resultStored = isBoxedStorageType(expression.type)
+            ? emitStorageBox(`(${fn})(${accInput}, ${unboxSource("item")})`, expression.type, expression.container)
+            : `(${fn})(${accInput}, ${unboxSource("item")})`;
+          const wrapped = `((acc: never, item: never) => ${resultStored}) as never`;
+          const reduced = `(${object}).values().reduce(${wrapped}, (${initial}) as never)`;
+          return isBoxedStorageType(expression.type)
+            ? unboxVariantValue(`(${reduced})`, expression.type, expression.container)
+            : `((${reduced}) as never as ${emitType(expression.type, expression.container)})`;
+        }
+      }
       const raw = `${object}.${emittedMethod}(${arrayArgs.join(", ")})`;
       const elementReturnMethods = ["front", "back", "pop_back", "pop_front", "min", "max", "pick_random"];
       if (
@@ -604,19 +707,6 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
           elementType === "dict")
       ) {
         return unboxVariantValue(raw, expression.type, expression.container);
-      }
-      if (method === "reduce") {
-        const callback = arrayArgs[0];
-        const initial = arrayArgs[1];
-        if (callback !== undefined && initial !== undefined) {
-          return `(${object}.reduce((${callback} as never), ${initial}) as ${emitType(expression.type, expression.container)})`;
-        }
-      }
-      if (method === "map") {
-        const elementType = expression.container.elementType;
-        if (elementType !== undefined && ["int", "float", "string", "bool", "null", "variant"].includes(elementType)) {
-          return `new GdArray((${raw}).values(), "${elementKind(elementType)}")`;
-        }
       }
       return expression.type === "void" ? raw : asType(raw, expression.type, expression.container);
     }

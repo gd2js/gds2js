@@ -145,14 +145,15 @@ export function emitType(type: IrType, container: ContainerTypeInfo): string {
       const names = container.callableParamNames ?? params.map((_, index) => `arg${String(index)}`);
       const required = container.callableRequired ?? params.length;
       const returnType = container.callableReturn ?? "void";
+      const paramContainers = container.callableParamContainers;
       const parameterList = params.map(
         (param, index) =>
-          `${names[index] ?? `arg${String(index)}`}${index >= required ? "?" : ""}: ${emitType(param, EMPTY_CONTAINER)}`,
+          `${names[index] ?? `arg${String(index)}`}${index >= required ? "?" : ""}: ${emitType(param, paramContainers?.[index] ?? EMPTY_CONTAINER)}`,
       );
       if (container.callableRest === true) {
         parameterList.push("...args: Variant[]");
       }
-      return `((${parameterList.join(", ")}) => ${emitType(returnType, EMPTY_CONTAINER)})`;
+      return `((${parameterList.join(", ")}) => ${emitType(returnType, container.callableReturnContainer ?? EMPTY_CONTAINER)})`;
     }
   }
 }

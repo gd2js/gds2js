@@ -67,7 +67,10 @@ export abstract class MemberCallsLowering extends BuiltinsLowering {
       const callableRest = object.container.callableRest === true;
       if (expected === undefined) {
         if (method === "call") {
-          return { type: object.container.callableReturn ?? "variant", container: NO_CONTAINER };
+          return {
+            type: object.container.callableReturn ?? "variant",
+            container: object.container.callableReturnContainer ?? NO_CONTAINER,
+          };
         }
         if (method === "bind") {
           return { type: "callable", container: NO_CONTAINER };
@@ -76,7 +79,10 @@ export abstract class MemberCallsLowering extends BuiltinsLowering {
           if (args.length !== 1 || args[0]?.type !== "array") {
             throw new UnsupportedError("Callable.callv expects one Array argument", span);
           }
-          return { type: object.container.callableReturn ?? "variant", container: NO_CONTAINER };
+          return {
+            type: object.container.callableReturn ?? "variant",
+            container: object.container.callableReturnContainer ?? NO_CONTAINER,
+          };
         }
         throw new UnsupportedError(`Callable method '${method}' is outside P5`, span);
       }
@@ -98,7 +104,10 @@ export abstract class MemberCallsLowering extends BuiltinsLowering {
             throw new UnsupportedError(`argument ${String(index + 1)} has the wrong type for Callable.call`, span);
           }
         }
-        return { type: object.container.callableReturn ?? "void", container: NO_CONTAINER };
+        return {
+          type: object.container.callableReturn ?? "void",
+          container: object.container.callableReturnContainer ?? NO_CONTAINER,
+        };
       }
       if (method === "bind") {
         if (callableRest) {
@@ -114,6 +123,9 @@ export abstract class MemberCallsLowering extends BuiltinsLowering {
           }
         }
         const remaining = expected.slice(0, bindStart);
+        const remainingContainers = (
+          object.container.callableParamContainers ?? expected.map(() => NO_CONTAINER)
+        ).slice(0, bindStart);
         const names = (object.container.callableParamNames ?? expected.map((_, index) => `arg${String(index)}`)).slice(0, bindStart);
         const remainingRequired = Math.min(object.container.callableRequired ?? bindStart, bindStart);
         return {
@@ -123,9 +135,13 @@ export abstract class MemberCallsLowering extends BuiltinsLowering {
             keyType: undefined,
             valueType: undefined,
             callableParams: remaining,
+            callableParamContainers: remainingContainers,
             callableParamNames: names,
             ...(remainingRequired < remaining.length ? { callableRequired: remainingRequired } : {}),
             ...(object.container.callableReturn === undefined ? {} : { callableReturn: object.container.callableReturn }),
+            ...(object.container.callableReturnContainer === undefined
+              ? {}
+              : { callableReturnContainer: object.container.callableReturnContainer }),
           },
         };
       }
@@ -133,7 +149,10 @@ export abstract class MemberCallsLowering extends BuiltinsLowering {
         if (args.length !== 1 || args[0]?.type !== "array") {
           throw new UnsupportedError("Callable.callv expects one Array argument", span);
         }
-        return { type: object.container.callableReturn ?? "void", container: NO_CONTAINER };
+        return {
+          type: object.container.callableReturn ?? "void",
+          container: object.container.callableReturnContainer ?? NO_CONTAINER,
+        };
       }
       throw new UnsupportedError(`Callable method '${method}' is outside P5`, span);
     }

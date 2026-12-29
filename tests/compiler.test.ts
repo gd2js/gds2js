@@ -2903,6 +2903,34 @@ describe("P118 typed math and class containers compiler slices", () => {
   });
 });
 
+describe("P122 complex typed Array callbacks compiler slices", () => {
+  it("compiles map/filter/reduce/sort_custom/bsearch_custom on complex element types", () => {
+    const source = compileGd(
+      'var a: Array[Vector2] = [Vector2(1, 2), Vector2(3, 4)]\nvar mapped := a.map(func(v: Vector2) -> Vector3: return Vector3(v.x, v.y, 0))\nprint(mapped[0].z)\nvar f := a.filter(func(v: Vector2) -> bool: return v.x > 1)\nprint(f[0].x)\nvar total := a.reduce(func(acc: Vector2, v: Vector2) -> Vector2: return acc + v, Vector2.ZERO)\nprint(total.x)\nvar cp := a.duplicate()\ncp.sort_custom(func(l: Vector2, r: Vector2) -> bool: return l.x > r.x)\nprint(cp.bsearch_custom(Vector2(3, 4), func(l: Vector2, r: Vector2) -> bool: return l.x < r.x))\nvar nums: Array[int] = [1, 2]\nvar vs := nums.map(func(n: int) -> Vector2: return Vector2(n, n))\nprint(vs[0].y)\n',
+    );
+    expect(source).toContain("$variantAsMath_vector2");
+    expect(source).toContain("$variantAsMath_vector3");
+    expect(source).toContain(".sortCustom(");
+  });
+
+  it.each([
+    [
+      "filter with wrong math container",
+      "var a: Array[Vector2] = [Vector2(1, 2)]\nprint(a.filter(func(v: Vector3) -> bool: return true))\n",
+    ],
+    [
+      "map with wrong math container",
+      "var a: Array[Vector2] = [Vector2(1, 2)]\nprint(a.map(func(v: Vector3) -> Vector2: return Vector2.ZERO))\n",
+    ],
+    [
+      "reduce with wrong accumulator container",
+      "var a: Array[Vector2] = [Vector2(1, 2)]\nprint(a.reduce(func(acc: Vector3, v: Vector2) -> Vector3: return acc, Vector2.ZERO))\n",
+    ],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
 describe("P119 math dictionary keys and Callable/Signal containers compiler slices", () => {
   it("compiles math-key dictionaries with encode, decode and print helpers", () => {
     const source = compileGd(

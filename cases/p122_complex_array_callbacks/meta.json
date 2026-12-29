@@ -1,0 +1,14 @@
+{
+  "id": "p122_complex_array_callbacks",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "Array.map on complex element and result types",
+    "Array.filter/all/any on complex element types",
+    "Array.reduce with complex accumulator and element types",
+    "Array.sort_custom and bsearch_custom on complex element types",
+    "class and nested array callback element boxing and unboxing"
+  ]
+}
