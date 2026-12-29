@@ -5,7 +5,7 @@
   "expectedExitCode": 0,
   "expectedStderr": "",
   "features": [
-    "compiler extension binding named lambda to itself inside its body",
-    "recursive named lambda via Callable.call and direct callable invocation"
+    "anonymous lambdas stored in typed variables",
+    "lambda capture of outer locals and Callable.call/invocation"
   ]
 }

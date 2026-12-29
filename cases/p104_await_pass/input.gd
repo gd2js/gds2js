@@ -6,4 +6,4 @@ func get_value() -> Variant:
 	return await get_five()
 func run() -> void:
 	await get_five()
-print(Empty.new() is Empty, get_value(), await get_five())
+print(Empty.new() is Empty, await get_value(), await get_five())

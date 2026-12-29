@@ -2429,7 +2429,9 @@ export function emitTypeScript(program: IrProgram): string {
         ? "$formatGodotObject(item as never as object)"
         : kind === "callable"
           ? "$formatDictKey_callable(item as never as object)"
-          : "$formatDictKey_signal(item as never as $GdSignal)";
+          : kind === "stringName"
+            ? "(\"&\" + JSON.stringify(String(item)))"
+            : "$formatDictKey_signal(item as never as $GdSignal)";
     return [
       `function $printTypedArray_${kind}_${className}(array: GdArray): string {`,
       `  return \"[\" + array.values().map((item) => ${elementExpr}).join(\", \") + \"]\";`,

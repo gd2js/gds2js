@@ -350,6 +350,23 @@ function buildGodotWrapper(input: string): string {
       pendingAnnotations.length = 0;
       continue;
     }
+    if (/^const[ \t]/.test(line)) {
+      const block = takeBlock();
+      propertyBlocks.push(...pendingAnnotations, ...block, "");
+      pendingAnnotations.length = 0;
+      continue;
+    }
+    if (/^static[ \t]+var[ \t]/.test(line)) {
+      const block = takeBlock();
+      propertyBlocks.push(...pendingAnnotations, ...block, "");
+      pendingAnnotations.length = 0;
+      continue;
+    }
+    if (/^static[ \t]+func[ \t]/.test(line)) {
+      functionBlocks.push(...pendingAnnotations, ...takeBlock(), "");
+      pendingAnnotations.length = 0;
+      continue;
+    }
     if (/^class[ \t]/.test(line)) {
       classBlocks.push(...pendingAnnotations, ...takeBlock(), "");
       pendingAnnotations.length = 0;

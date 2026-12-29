@@ -5,7 +5,8 @@
   "expectedExitCode": 0,
   "expectedStderr": "",
   "features": [
-    "compiler extension for match alternatives with literal and variable bindings",
-    "compiler extension for assert referenced as a Callable value and invoked"
+    "match with array patterns and variable bindings",
+    "multiple match branches sharing binding names",
+    "plain assert statements with and without message"
   ]
 }

@@ -9,14 +9,18 @@ class Person:
 	func get_upper() -> String:
 		return _name.to_upper()
 
-var p := Person.new()
-p.name = "alice"
-print(p.name, p.upper)
 var _v := 0
 func get_v() -> int:
 	return _v + 1
 func set_v(value: int) -> void:
 	_v = value * 2
 var v: get = get_v, set = set_v
-v = 5
-print(v, _v)
+
+func run() -> void:
+	var p := Person.new()
+	p.name = "alice"
+	print(p.name, p.upper)
+	v = 5
+	print(v, _v)
+
+run()

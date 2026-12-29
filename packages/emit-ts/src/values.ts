@@ -112,6 +112,9 @@ export function emitValueArgument(expression: IrExpression): string {
         const className = elementType === "class" ? expression.container.elementContainer?.className ?? "" : "";
         return `$printTypedArray_${elementType}_${className}(${value})`;
       }
+      if (elementType === "stringName") {
+        return `$printTypedArray_stringName_(${value})`;
+      }
       return `gdValueToPrint(${value})`;
     }
     case "dict":

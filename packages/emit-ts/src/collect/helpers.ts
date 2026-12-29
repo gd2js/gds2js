@@ -242,6 +242,9 @@ export function addValueArgumentHelpers(argument: IrExpression, sets: ImportSets
           sets.signalType = true;
           sets.signalFormatHelper = true;
         }
+      } else if (elementType === "stringName") {
+        sets.typedArrayPrintSpecs.add("stringName|");
+        sets.containerTypes.add("GdArray");
       } else {
         sets.containerValues.add("gdValueToPrint");
       }

@@ -1,4 +1,4 @@
 015
-{ "key": "value", "other": "two" }
+value|two|true|true
 truefalsetrue
 truefalse

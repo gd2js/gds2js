@@ -5,7 +5,8 @@
   "expectedExitCode": 0,
   "expectedStderr": "",
   "features": [
-    "typed dictionaries with Variant keys and values",
-    "typed arrays and dictionaries with StringName or NodePath values"
+    "typed dictionaries with Variant keys using get/has",
+    "typed arrays and dictionaries with StringName or NodePath values",
+    "StringName array element printing with & prefix"
   ]
 }

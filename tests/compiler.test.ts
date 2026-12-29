@@ -3286,6 +3286,16 @@ describe("P125 Variant callables and dictionary boundary compiler slices", () =>
   });
 });
 
+describe("P154 StringName array printing compiler slices", () => {
+  it("prints typed Array[StringName] elements with the StringName prefix", () => {
+    const source = compileGd(
+      'var a: Array[StringName] = [&"x", &"y"]\nprint(a, a[0], a.has(&"y"))\n',
+    );
+    expect(source).toContain("$printTypedArray_stringName_(");
+    expect(source).toContain('"&" + JSON.stringify(String(item))');
+  });
+});
+
 describe("P153 AABB support intersection and axis compiler slices", () => {
   it("compiles AABB axis, support, endpoint and intersection methods", () => {
     const source = compileGd(

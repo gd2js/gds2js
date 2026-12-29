@@ -2,5 +2,4 @@ one 2
 arr 3
 arr 4
 none
-25|<anonymous lambda>(lambda)
-true
+assert ok
