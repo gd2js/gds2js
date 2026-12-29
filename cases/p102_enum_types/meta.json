@@ -1,0 +1,12 @@
+{
+  "id": "p102_enum_types",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "enum type annotations",
+    "named class enums as static constants",
+    "qualified class enum member access"
+  ]
+}

@@ -2612,3 +2612,23 @@ describe("P101 property accessor assignment syntax compiler slices", () => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
   });
 });
+
+describe("P102 enum type annotations and class enum access compiler slices", () => {
+  it("compiles enum type annotations for variables and parameters", () => {
+    const source = compileGd(
+      'enum Shade { RED, GREEN }\nvar a: Shade = Shade.GREEN\nfunc f(s: Shade) -> int:\n\treturn s + 10\nprint(a, f(Shade.RED), typeof(a))\n',
+    );
+    expect(source).toContain("const Shade = { RED: 0, GREEN: 1 } as const;");
+    expect(source).toContain("let a: number = Shade.GREEN;");
+    expect(source).toContain("function f(host: Host, s: number): number");
+  });
+
+  it("compiles named class enums as static constants with qualified access", () => {
+    const source = compileGd(
+      'class Foo:\n\tenum E { A = 2, B = 3 }\n\tvar local: E = E.B\n\tstatic func get_a() -> int:\n\t\treturn E.A\nprint(Foo.get_a(), Foo.E.A, Foo.E.B, Foo.new().local)\n',
+    );
+    expect(source).toContain("static readonly E = { A: 2, B: 3 } as const;");
+    expect(source).toContain("return 2;");
+    expect(source).not.toContain("const E =");
+  });
+});

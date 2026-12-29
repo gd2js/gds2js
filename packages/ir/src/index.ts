@@ -977,6 +977,7 @@ class LowerContext {
   private readonly classInfos = new Map<string, ClassInfo>();
   private readonly classPaths = new Map<string, string>();
   private readonly enumValues = new Map<string, IrEnumDecl>();
+  private readonly classEnums = new Map<string, Map<string, IrEnumDecl>>();
   private nextSlotId = 0;
   private matchCounter = 0;
   private currentClass: string | undefined;
@@ -1186,6 +1187,12 @@ class LowerContext {
         return { type: "math", container: mathContainer(mathKindOf(annotation.name, annotation.span)) };
       }
       default: {
+        if (annotation.args.length === 0) {
+          const enumDecl = this.enumValues.get(annotation.name) ?? this.resolveEnumAnnotation(annotation.name);
+          if (enumDecl !== undefined) {
+            return { type: "int", container: NO_CONTAINER };
+          }
+        }
         const className = this.resolveClassPath(annotation.name);
         if (className !== undefined) {
           return { type: "class", container: { elementType: undefined, keyType: undefined, valueType: undefined, className } };
@@ -5094,6 +5101,17 @@ class LowerContext {
             };
           }
         }
+        if (expression.object.kind === "memberRef" && expression.object.object.kind === "identifier") {
+          const classPath = this.resolveClassPath(expression.object.object.name);
+          const classEnum = classPath === undefined ? undefined : this.classEnums.get(classPath)?.get(expression.object.member);
+          if (classEnum !== undefined) {
+            const entry = classEnum.values.find((item) => item.name === expression.member);
+            if (entry === undefined) {
+              throw new UnsupportedError(`enum '${classEnum.name}' has no member '${expression.member}'`, expression.span);
+            }
+            return { kind: "intLiteral", value: entry.value, type: "int", container: NO_CONTAINER, span: expression.span };
+          }
+        }
         if (expression.object.kind === "identifier") {
           const enumDecl = this.enumValues.get(expression.object.name);
           if (enumDecl !== undefined) {
@@ -5117,6 +5135,16 @@ class LowerContext {
               container: NO_CONTAINER,
               span: expression.span,
             };
+          }
+          if (this.currentClass !== undefined) {
+            const classEnum = this.lookupClassEnum(this.currentClass, expression.object.name);
+            if (classEnum !== undefined) {
+              const entry = classEnum.values.find((item) => item.name === expression.member);
+              if (entry === undefined) {
+                throw new UnsupportedError(`enum '${classEnum.name}' has no member '${expression.member}'`, expression.span);
+              }
+              return { kind: "intLiteral", value: entry.value, type: "int", container: NO_CONTAINER, span: expression.span };
+            }
           }
           const vectorKind = MATH_TYPE_NAMES[expression.object.name];
           if (
@@ -6829,7 +6857,9 @@ class LowerContext {
             info.fieldTypes.set(entry.name, { type: "int", container: NO_CONTAINER });
           }
         } else {
-          this.enumValues.set(declaration.name, lowered);
+          const enums = this.classEnums.get(info.name) ?? new Map<string, IrEnumDecl>();
+          enums.set(declaration.name, lowered);
+          this.classEnums.set(info.name, enums);
         }
       }
       for (const declaration of info.cstConsts) {
@@ -6936,6 +6966,33 @@ class LowerContext {
       current = info.extendsName;
     }
     return false;
+  }
+
+  private lookupClassEnum(className: string, name: string): IrEnumDecl | undefined {
+    const seen = new Set<string>();
+    let current: string | undefined = className;
+    while (current !== undefined && !seen.has(current)) {
+      seen.add(current);
+      const found = this.classEnums.get(current)?.get(name);
+      if (found !== undefined) return found;
+      current = this.classInfos.get(current)?.extendsName;
+    }
+    return undefined;
+  }
+
+  private resolveEnumAnnotation(name: string): IrEnumDecl | undefined {
+    if (this.currentClass !== undefined) {
+      const found = this.lookupClassEnum(this.currentClass, name);
+      if (found !== undefined) return found;
+    }
+    const dot = name.lastIndexOf(".");
+    if (dot > 0) {
+      const resolved = this.resolveClassPath(name.slice(0, dot));
+      if (resolved !== undefined) {
+        return this.classEnums.get(resolved)?.get(name.slice(dot + 1));
+      }
+    }
+    return undefined;
   }
 
   private resolveClassPath(name: string): string | undefined {

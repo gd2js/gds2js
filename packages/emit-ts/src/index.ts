@@ -2674,9 +2674,9 @@ function emitFunction(declaration: IrFunction, keyword = "function", indent = ""
   ];
 }
 
-function emitEnum(declaration: IrEnumDecl, indent = ""): string[] {
+function emitEnum(declaration: IrEnumDecl, indent = "", modifiers = ""): string[] {
   const entries = declaration.values.map((value) => `${value.name}: ${String(value.value)}`).join(", ");
-  return [`${indent}const ${declaration.name} = { ${entries} } as const;`, ""];
+  return [`${indent}${modifiers === "" ? "const " : modifiers}${declaration.name} = { ${entries} } as const;`, ""];
 }
 
 function emitClass(declaration: IrClassDecl): string[] {
@@ -2704,7 +2704,7 @@ function emitClass(declaration: IrClassDecl): string[] {
     }
     return `  ${modifier}${field.name}: ${type} = ${defaultValue};`;
   });
-  const enums = declaration.enums.flatMap((item) => emitEnum(item, "  "));
+  const enums = declaration.enums.flatMap((item) => emitEnum(item, "  ", "static readonly "));
   const signals = declaration.signals.map((signal) => `  ${signal.name}: $GdSignal = new $GdSignal();`);
   const methods = declaration.methods.flatMap((method) => {
     if (method.abstract === true) {
