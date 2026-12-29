@@ -3287,6 +3287,27 @@ describe("P125 Variant callables and dictionary boundary compiler slices", () =>
   });
 });
 
+describe("P141 Callable introspection compiler slices", () => {
+  it("compiles Callable metadata methods for lambdas, method references and bind", () => {
+    const source = compileGd(
+      'func top(a: int) -> int:\n\treturn a\nvar f := func add(a: int, b: int = 2) -> int:\n\treturn a + b\nvar bound := f.bind(5)\nprint(f.get_method(), f.get_argument_count(), f.is_custom(), f.is_null(), f.is_valid(), f.is_standard())\nprint(bound.get_method(), bound.get_argument_count(), bound.get_bound_arguments(), bound.call(3))\nprint(top.get_method(), top.get_argument_count(), top.is_standard())\nvar n: Callable\nprint(n.is_null(), n.is_valid(), n.get_method(), n.get_argument_count(), n.hash())\nvar v: Variant = f\nprint(v.get_method(), v.get_argument_count(), v.is_custom(), v.get_bound_arguments())\n',
+    );
+    expect(source).toContain("$gdName = ");
+    expect(source).toContain("$gdArity = ");
+    expect(source).toContain("$gdStandard = true");
+    expect(source).toContain("$gdBoundArgs");
+    expect(source).toContain("$callableHash(");
+  });
+
+  it("compiles bound callable metadata for untyped Callable targets", () => {
+    const source = compileGd(
+      'func apply(cb: Callable) -> Callable:\n\treturn cb.bind(3)\nvar bound := apply(func(x: int, y: int) -> int: return x + y)\nprint(bound.get_bound_arguments(), bound.get_argument_count(), bound.call(4))\n',
+    );
+    expect(source).toContain("$gdBoundArgs");
+    expect(source).toContain("$gdArity");
+  });
+});
+
 describe("P140 Transform3D/Basis/AABB extra methods compiler slices", () => {
   it("compiles Transform3D rotation, scale and translation helpers plus Basis/AABB predicates", () => {
     const source = compileGd(

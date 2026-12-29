@@ -1159,7 +1159,10 @@ export abstract class ExpressionLowering extends MemberCallsLowering {
         }
         const args = this.coerceCallArguments(getArgs(genericParams), genericParams);
         const result = this.memberCallResult(object, expression.method, args, expression.span);
-        if (object.type === "callable") {
+        if (
+          object.type === "callable" &&
+          (expression.method === "call" || expression.method === "bind" || expression.method === "callv")
+        ) {
           const expected = object.container.callableParams;
           const callableRest = object.container.callableRest === true;
           if (expression.method === "callv") {

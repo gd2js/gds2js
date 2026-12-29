@@ -84,6 +84,27 @@ export abstract class MemberCallsLowering extends BuiltinsLowering {
             container: object.container.callableReturnContainer ?? NO_CONTAINER,
           };
         }
+        if (
+          method === "get_method" ||
+          method === "get_argument_count" ||
+          method === "get_bound_arguments" ||
+          method === "is_null" ||
+          method === "is_valid" ||
+          method === "is_custom" ||
+          method === "is_standard" ||
+          method === "hash"
+        ) {
+          if (args.length !== 0) throw new UnsupportedError(`Callable.${method} takes no arguments`, span);
+          if (method === "get_method") return { type: "stringName", container: NO_CONTAINER };
+          if (method === "get_argument_count" || method === "hash") return { type: "int", container: NO_CONTAINER };
+          if (method === "get_bound_arguments") {
+            return {
+              type: "array",
+              container: { elementType: "variant", keyType: undefined, valueType: undefined },
+            };
+          }
+          return { type: "bool", container: NO_CONTAINER };
+        }
         throw new UnsupportedError(`Callable method '${method}' is outside P5`, span);
       }
       if (method === "call") {
@@ -152,6 +173,25 @@ export abstract class MemberCallsLowering extends BuiltinsLowering {
         return {
           type: object.container.callableReturn ?? "void",
           container: object.container.callableReturnContainer ?? NO_CONTAINER,
+        };
+      }
+      if (method === "get_method") {
+        if (args.length !== 0) throw new UnsupportedError("Callable.get_method takes no arguments", span);
+        return { type: "stringName", container: NO_CONTAINER };
+      }
+      if (method === "get_argument_count" || method === "hash") {
+        if (args.length !== 0) throw new UnsupportedError(`Callable.${method} takes no arguments`, span);
+        return { type: "int", container: NO_CONTAINER };
+      }
+      if (method === "is_null" || method === "is_valid" || method === "is_custom" || method === "is_standard") {
+        if (args.length !== 0) throw new UnsupportedError(`Callable.${method} takes no arguments`, span);
+        return { type: "bool", container: NO_CONTAINER };
+      }
+      if (method === "get_bound_arguments") {
+        if (args.length !== 0) throw new UnsupportedError("Callable.get_bound_arguments takes no arguments", span);
+        return {
+          type: "array",
+          container: { elementType: "variant", keyType: undefined, valueType: undefined },
         };
       }
       throw new UnsupportedError(`Callable method '${method}' is outside P5`, span);

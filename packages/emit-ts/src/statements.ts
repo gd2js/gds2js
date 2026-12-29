@@ -30,7 +30,9 @@ export function emitStatements(statements: readonly IrStatement[], indent: strin
         } else {
           lines.push(
             statement.initializer === undefined
-              ? `${indent}let ${statement.name}: ${emitType(statement.type, statement.container)};`
+              ? statement.type === "callable"
+                ? `${indent}let ${statement.name}: ${emitType(statement.type, statement.container)} = null as never;`
+                : `${indent}let ${statement.name}: ${emitType(statement.type, statement.container)};`
               : `${indent}let ${statement.name}: ${emitType(statement.type, statement.container)} = ${emitExpression(statement.initializer)};`,
           );
         }

@@ -129,6 +129,26 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
     }
     return `$variantMemberCall(host, ${object}, ${JSON.stringify(method)}${args.length === 0 ? "" : `, ${args.join(", ")}`})`;
   }
+  if (expression.object.type === "callable") {
+    switch (method) {
+      case "get_method":
+        return `(() => { const $fn = (${object}) as never as { $gdName?: string } | null | undefined; if ($fn === null || $fn === undefined) return ""; return $fn.$gdName ?? "<anonymous lambda>"; })()`;
+      case "get_argument_count":
+        return `(() => { const $fn = (${object}) as never as { $gdArity?: number } | null | undefined; if ($fn === null || $fn === undefined) return 0; return $fn.$gdArity ?? 0; })()`;
+      case "get_bound_arguments":
+        return `(() => { const $fn = (${object}) as never as { $gdBoundArgs?: readonly (object | number | string | boolean | null)[] } | null | undefined; const $args = $fn === null || $fn === undefined ? [] : ($fn.$gdBoundArgs ?? []); return new GdArray($args as never, "Variant"); })()`;
+      case "is_null":
+        return `(() => { const $fn = (${object}) as never as object | null | undefined; return $fn === null || $fn === undefined; })()`;
+      case "is_valid":
+        return `(() => { const $fn = (${object}) as never as object | null | undefined; return $fn !== null && $fn !== undefined; })()`;
+      case "is_custom":
+        return `(() => { const $fn = (${object}) as never as { $gdStandard?: boolean } | null | undefined; return $fn !== null && $fn !== undefined && $fn.$gdStandard !== true; })()`;
+      case "is_standard":
+        return `(() => { const $fn = (${object}) as never as { $gdStandard?: boolean } | null | undefined; return $fn !== null && $fn !== undefined && $fn.$gdStandard === true; })()`;
+      case "hash":
+        return `$callableHash((${object}) as never as object | null | undefined)`;
+    }
+  }
   if (expression.object.type === "math") {
     const methodMap: Readonly<Record<string, string>> = {
       abs: "abs",

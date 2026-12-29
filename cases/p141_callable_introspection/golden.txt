@@ -1,0 +1,8 @@
+add|2|true|false|true|false
+<anonymous lambda>|21
+add|1|[5]|8
+method1|2|6|true|true|false|[]
+top|10|true
+true|false|0|[]||21
+true|false|true
+add|2|true|false|[]|true

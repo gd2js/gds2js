@@ -189,8 +189,12 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
     if (expression.container.callableParams === undefined) {
       const params = boundArgs.map((_, index) => `$b${String(index)}: never`).join(", ");
       const values = boundArgs.map((_, index) => `$b${String(index)}`).join(", ");
-      const args = boundArgs.map((argument) => `(${emitExpression(argument)} as never)`).join(", ");
-      return `(($callable: object, ${params}) => ((...$rest: never[]) => ((($callable) as never) as (...args: never[]) => void)(${values}, ...$rest)))(${emitExpression(callable)}, ${args})`;
+      const targetCode = emitExpression(callable);
+      const boundDecls = boundArgs
+        .map((argument, index) => `const $bd${String(index)} = (${emitExpression(argument)} as never);`)
+        .join(" ");
+      const boundVars = boundArgs.map((_, index) => `$bd${String(index)}`).join(", ");
+      return `(() => { const $target = ${targetCode}; ${boundDecls} const $fn = (($callable: object, ${params}) => ((...$rest: never[]) => ((($callable) as never) as (...args: never[]) => void)(${values}, ...$rest)))($target, ${boundVars}); const $t = $target as never as { $gdName?: string; $gdStandard?: boolean; $gdArity?: number; $gdBoundArgs?: (object | number | string | boolean | null)[] }; const $meta = $fn as never as { $gdName?: string; $gdStandard?: boolean; $gdArity?: number; $gdBoundArgs?: (object | number | string | boolean | null)[] }; if ($t.$gdName !== undefined) $meta.$gdName = $t.$gdName; if ($t.$gdStandard === true) $meta.$gdStandard = true; $meta.$gdArity = Math.max(0, ($t.$gdArity ?? 0) - ${String(boundArgs.length)}); $meta.$gdBoundArgs = [...($t.$gdBoundArgs ?? []), ${boundVars}]; return $fn; })()`;
     }
     const remainingParams = expression.container.callableParams ?? [];
     const remainingContainers = expression.container.callableParamContainers ?? remainingParams.map(() => EMPTY_CONTAINER);
@@ -221,7 +225,13 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       ...boundArgs.map((argument, index) => `$b${String(index)}: ${emitType(argument.type, argument.container)}`),
     ].join(", ");
     const callValues = [...remainingNames, ...boundArgs.map((_, index) => `$b${String(index)}`)].join(", ");
-    return `((${iifeParameters}) => ((${remainingParamText}) => $callable(${callValues})))(${[[callable, ...boundArgs].map(emitExpression)].flat().join(", ")})`;
+    const targetCode = emitExpression(callable);
+    const boundDecls = boundArgs
+      .map((argument, index) => `const $bd${String(index)} = (${emitExpression(argument)} as never);`)
+      .join(" ");
+    const boundVars = boundArgs.map((_, index) => `$bd${String(index)}`).join(", ");
+    const boundIifeArgs = ["$target", ...boundArgs.map((_, index) => `$bd${String(index)}`)].join(", ");
+    return `(() => { const $target = ${targetCode}; ${boundDecls} const $fn = ((${iifeParameters}) => ((${remainingParamText}) => $callable(${callValues})))(${boundIifeArgs}); const $t = $target as never as { $gdName?: string; $gdStandard?: boolean; $gdBoundArgs?: (object | number | string | boolean | null)[] }; const $meta = $fn as never as { $gdName?: string; $gdStandard?: boolean; $gdArity?: number; $gdBoundArgs?: (object | number | string | boolean | null)[] }; if ($t.$gdName !== undefined) $meta.$gdName = $t.$gdName; if ($t.$gdStandard === true) $meta.$gdStandard = true; $meta.$gdArity = ${String(remainingParams.length)}; $meta.$gdBoundArgs = [...($t.$gdBoundArgs ?? []), ${boundVars}]; return $fn; })()`;
   }
   if (expression.callee === "Callable.callv") {
     const callable = args[0];

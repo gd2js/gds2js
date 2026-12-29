@@ -1,0 +1,12 @@
+{
+  "id": "p141_callable_introspection",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "Callable get_method, get_argument_count, get_bound_arguments",
+    "Callable is_null, is_valid, is_custom, is_standard and hash",
+    "named lambda and method reference metadata for Typed and Variant callables"
+  ]
+}

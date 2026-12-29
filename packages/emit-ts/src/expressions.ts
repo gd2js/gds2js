@@ -208,9 +208,22 @@ export function emitExpression(expression: IrExpression): string {
       const captureArgs = captures.map((capture) => capture.name).join(", ");
       const baseLambda =
         captures.length === 0 ? lambda : `((${captureParams}) => (${lambda}))(${captureArgs})`;
-      if (expression.name === undefined) return baseLambda;
       const callableType = emitType(expression.type, expression.container);
-      return `(() => { const ${expression.name}: ${callableType} = ${baseLambda}; ((${expression.name}) as never as { $gdName?: string }).$gdName = ${JSON.stringify(expression.name)}; return ${expression.name}; })()`;
+      const lambdaName = expression.name ?? "$fn";
+      const declaration =
+        expression.name === undefined
+          ? `const $fn = ${baseLambda};`
+          : `const ${expression.name}: ${callableType} = ${baseLambda};`;
+      return [
+        "(() => {",
+        `  ${declaration}`,
+        ...(expression.name === undefined
+          ? []
+          : [`  ((${lambdaName}) as never as { $gdName?: string }).$gdName = ${JSON.stringify(expression.name)};`]),
+        `  ((${lambdaName}) as never as { $gdArity?: number }).$gdArity = ${String(fixed.length)};`,
+        `  return ${lambdaName};`,
+        "})()",
+      ].join("\n");
     }
     case "callableRef": {
       const hasRest = expression.params.length > 0 && expression.params[expression.params.length - 1]?.rest === true;
@@ -226,13 +239,28 @@ export function emitExpression(expression: IrExpression): string {
       }
       const paramText = paramList.join(", ");
       const callArgs = callArgList.join(", ");
-      if (expression.receiver === undefined) {
-        const target = expression.className === undefined ? expression.name : `${expression.className}.${expression.name}`;
-        return `((${paramText}) => ${target}(${callArgs}))`;
-      }
-      const receiver = emitExpression(expression.receiver);
-      const receiverType = emitType(expression.receiver.type, expression.receiver.container);
-      return `(($receiver: ${receiverType}) => ((${paramText}) => $receiver.${expression.name}(${callArgs})))(${receiver})`;
+      const baseRef =
+        expression.receiver === undefined
+          ? (() => {
+              const target =
+                expression.className === undefined ? expression.name : `${expression.className}.${expression.name}`;
+              return `((${paramText}) => ${target}(${callArgs}))`;
+            })()
+          : (() => {
+              const receiver = emitExpression(expression.receiver);
+              const receiverType = emitType(expression.receiver.type, expression.receiver.container);
+              return `(($receiver: ${receiverType}) => ((${paramText}) => $receiver.${expression.name}(${callArgs})))(${receiver})`;
+            })();
+      return [
+        "(() => {",
+        `  const $fn = ${baseRef};`,
+        `  const $meta = $fn as never as { $gdName?: string; $gdArity?: number; $gdStandard?: boolean };`,
+        `  $meta.$gdName = ${JSON.stringify(expression.name)};`,
+        `  $meta.$gdArity = ${String(fixed.length)};`,
+        "  $meta.$gdStandard = true;",
+        "  return $fn;",
+        "})()",
+      ].join("\n");
     }
     case "box":
       return emitBox(expression);

@@ -42,6 +42,7 @@ export function emitTypeScript(program: IrProgram): string {
     variantMemberCallHelper: false,
     variantIndexReadHelper: false,
     variantIndexWriteHelper: false,
+    callableHashHelper: false,
     dictGetVariantHelper: false,
     variantIsTypedArrayHelper: false,
     variantIsTypedDictHelper: false,
@@ -117,6 +118,7 @@ export function emitTypeScript(program: IrProgram): string {
     sets.containerValues.add("variantBool");
     sets.containerValues.add("variantNull");
   }
+  if (sets.variantMemberCallHelper) sets.callableHashHelper = true;
   const variantMemberBox = sets.variantMemberReadHelper || sets.variantMemberCallHelper || sets.variantIndexReadHelper;
   const variantMemberUnwrap =
     sets.variantMemberWriteHelper || sets.variantMemberCallHelper || sets.variantIndexReadHelper || sets.variantIndexWriteHelper;
@@ -593,6 +595,23 @@ export function emitTypeScript(program: IrProgram): string {
         "    const c0 = a20 * a31 - a21 * a30;",
         "    return Math.fround(s0 * c5 - s1 * c4 + s2 * c3 + s3 * c2 - s4 * c1 + s5 * c0);",
         "  }",
+        "}",
+        "",
+      ]
+    : [];
+  const callableHashHelper = sets.callableHashHelper
+    ? [
+        "const $callableHashIds = new Map<object, number>();",
+        "let $callableHashNext = 1;",
+        "function $callableHash(value: object | null | undefined): number {",
+        "  if (value === null || value === undefined) return 0;",
+        "  let $id = $callableHashIds.get(value);",
+        "  if ($id === undefined) {",
+        "    $id = $callableHashNext;",
+        "    $callableHashNext += 1;",
+        "    $callableHashIds.set(value, $id);",
+        "  }",
+        "  return $id;",
         "}",
         "",
       ]
@@ -1508,6 +1527,17 @@ export function emitTypeScript(program: IrProgram): string {
         "  };",
         "  if (receiver.kind === \"json\") {",
         "    const $meta = receiver as never as { $variantType?: string; $object?: object; $transform2d?: object; $mathValue?: object };",
+        "    if ($meta.$variantType === \"callable\" && ($meta as never as { $callable?: object }).$callable !== undefined) {",
+        "      const $fn = ($meta as never as { $callable: { $gdName?: string; $gdArity?: number; $gdStandard?: boolean; $gdBoundArgs?: (object | number | string | boolean | null)[] } }).$callable;",
+        "      if (name === \"get_method\") return ({ kind: \"string\", value: $fn.$gdName ?? \"<anonymous lambda>\", $stringKind: \"stringName\" } as never as Variant);",
+        "      if (name === \"get_argument_count\") return variantInt($fn.$gdArity ?? 0);",
+        "      if (name === \"get_bound_arguments\") return ({ kind: \"array\", value: new GdArray(($fn.$gdBoundArgs ?? []) as never, \"Variant\") } as never as Variant);",
+        "      if (name === \"is_null\") return variantBool(false);",
+        "      if (name === \"is_valid\") return variantBool(true);",
+        "      if (name === \"is_custom\") return variantBool($fn.$gdStandard !== true);",
+        "      if (name === \"is_standard\") return variantBool($fn.$gdStandard === true);",
+        "      if (name === \"hash\") return variantInt($callableHash($fn as never as object));",
+        "    }",
         "    if ($meta.$variantType === \"object\" && $meta.$object !== undefined) {",
         "      const $methods = $meta.$object as never as { [key: string]: (host: Host, ...a: never[]) => object | number | string | boolean | null | undefined };",
         "      const $fn = $methods[name];",
@@ -2301,6 +2331,7 @@ export function emitTypeScript(program: IrProgram): string {
     ...variantMemberCallHelper,
     ...variantIndexReadHelper,
     ...variantIndexWriteHelper,
+    ...callableHashHelper,
     ...dictGetVariantHelper,
     ...variantArrayHelpers,
     ...callableResultHelper,

@@ -1097,6 +1097,12 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           }
         }
       }
+      if (expression.object.type === "callable" && expression.method === "get_bound_arguments") {
+        sets.containerValues.add("GdArray");
+      }
+      if (expression.object.type === "callable" && expression.method === "hash") {
+        sets.callableHashHelper = true;
+      }
       if (expression.object.type === "nodePath") {
         sets.nodePathHelpers = true;
       }
