@@ -1,5 +1,16 @@
 import { formatArgumentExpressions, parseStringFormat } from "../format.ts";
-import { EMPTY_CONTAINER, dictKeyClassName, dictValueFormatKind, mathClass, packedClass } from "../type-mapping.ts";
+import {
+  EMPTY_CONTAINER,
+  convertDictKeyArgument,
+  convertDictKeyStorage,
+  convertDictValueArgument,
+  convertDictValueStorage,
+  dictKeyClassName,
+  dictValueFormatKind,
+  mathClass,
+  packedClass,
+} from "../type-mapping.ts";
+import type { DictConversionDeps } from "../type-mapping.ts";
 import { collectStatementHelpers } from "./statements.ts";
 import type { FormatSegment } from "../format.ts";
 import type { ImportSets } from "./types.ts";
@@ -46,6 +57,34 @@ export function addTypeHelpers(type: IrType, container: ContainerTypeInfo, sets:
     default:
       return;
   }
+}
+
+function dictConversionDeps(sets: ImportSets): DictConversionDeps {
+  return {
+    runtime: (name) => sets.runtimeValues.add(name),
+    containerValue: (name) => sets.containerValues.add(name),
+    containerType: (name) => sets.containerTypes.add(name),
+    encodeDictMathKey: (kind) => {
+      sets.dictMathKeyEncodeKinds.add(kind);
+      sets.containerTypes.add(mathClass(kind));
+    },
+    variantAsInt: () => {
+      sets.variantAsIntHelper = true;
+      sets.containerTypes.add("Variant");
+    },
+    variantAsFloat: () => {
+      sets.variantAsFloatHelper = true;
+      sets.containerTypes.add("Variant");
+    },
+    variantAsString: () => {
+      sets.variantAsStringHelper = true;
+      sets.containerTypes.add("Variant");
+    },
+    variantAsBool: () => {
+      sets.variantAsBoolHelper = true;
+      sets.containerTypes.add("Variant");
+    },
+  };
 }
 
 export function addBoxHelper(sourceType: IrType, sets: ImportSets): void {
@@ -719,6 +758,63 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           if (fallback !== undefined && fallback.type !== "variant") {
             addBoxHelper(fallback.type, sets);
           }
+        }
+        if (expression.method === "hash") {
+          sets.containerValues.add("gdHashValue");
+        }
+        if (expression.method === "sort" && dictKeyType === "math" && dictKeyContainer?.mathKind !== undefined) {
+          const kind = dictKeyContainer.mathKind;
+          if (["vector2", "vector2i", "vector3", "vector3i", "vector4", "vector4i"].includes(kind)) {
+            sets.dictMathKeyDecodeKinds.add(kind);
+            sets.containerValues.add(mathClass(kind));
+          }
+        }
+        if (expression.method === "get_typed_key_script" || expression.method === "get_typed_value_script") {
+          sets.containerTypes.add("Variant");
+          sets.containerValues.add("variantNull");
+        }
+        if (expression.method === "set") {
+          const keyArg = expression.args[0];
+          const valueArg = expression.args[1];
+          if (keyArg !== undefined && valueArg !== undefined) {
+            const deps = dictConversionDeps(sets);
+            convertDictKeyArgument(
+              "$k",
+              keyArg.type,
+              keyArg.container,
+              dictKeyType ?? "variant",
+              dictKeyContainer,
+              deps,
+            );
+            convertDictValueArgument(
+              "$v",
+              valueArg.type,
+              valueArg.container,
+              dictValueType ?? "variant",
+              expression.object.container.valueContainer,
+              deps,
+            );
+          }
+        }
+        if (expression.method === "assign" && expression.args[0]?.type === "dict") {
+          const sourceArg = expression.args[0];
+          const deps = dictConversionDeps(sets);
+          convertDictKeyStorage(
+            "key",
+            sourceArg.container.keyType ?? "variant",
+            sourceArg.container.keyContainer,
+            dictKeyType ?? "variant",
+            dictKeyContainer,
+            deps,
+          );
+          convertDictValueStorage(
+            "value",
+            sourceArg.container.valueType ?? "variant",
+            sourceArg.container.valueContainer,
+            dictValueType ?? "variant",
+            expression.object.container.valueContainer,
+            deps,
+          );
         }
       }
       if (expression.object.type === "nodePath") {

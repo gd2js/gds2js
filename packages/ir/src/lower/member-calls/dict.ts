@@ -23,12 +23,14 @@ export function memberCallDict(
         valueType: typeof valueType;
         keyContainer?: typeof keyContainer;
         valueContainer?: typeof valueContainer;
+        dictInferred?: boolean;
       } => ({
         elementType: undefined,
         keyType,
         valueType,
         ...(object.container.keyContainer === undefined ? {} : { keyContainer: object.container.keyContainer }),
         ...(object.container.valueContainer === undefined ? {} : { valueContainer: object.container.valueContainer }),
+        ...(object.container.dictInferred === true ? { dictInferred: true } : {}),
       });
       if (
         (untypedKey || untypedValue) &&
@@ -113,7 +115,7 @@ export function memberCallDict(
           if (args.length !== 1 || !matchesKey()) {
             throw new UnsupportedError("Dictionary.erase expects one key", span);
           }
-          return { type: "void", container: NO_CONTAINER };
+          return { type: "bool", container: NO_CONTAINER };
         case "size":
           if (args.length !== 0) throw new UnsupportedError("Dictionary.size takes no arguments", span);
           return { type: "int", container: NO_CONTAINER };
@@ -179,6 +181,85 @@ export function memberCallDict(
             throw new UnsupportedError("Dictionary.duplicate_deep expects an optional int argument", span);
           }
           return { type: "dict", container: withValueContainer() };
+        case "assign": {
+          const source = args[0];
+          if (args.length !== 1 || source === undefined || source.type !== "dict") {
+            throw new UnsupportedError("Dictionary.assign expects one Dictionary argument", span);
+          }
+          return { type: "void", container: NO_CONTAINER };
+        }
+        case "set": {
+          const key = args[0];
+          const value = args[1];
+          if (args.length !== 2 || key === undefined || value === undefined) {
+            throw new UnsupportedError("Dictionary.set expects a key and a value", span);
+          }
+          if (untypedKey) {
+            if (!["int", "string", "stringName", "nodePath"].includes(key.type)) {
+              throw new UnsupportedError("untyped Dictionary keys must be int or String", span);
+            }
+          }
+          if (untypedValue) {
+            if (
+              ![
+                "int",
+                "float",
+                "string",
+                "stringName",
+                "nodePath",
+                "bool",
+                "null",
+                "variant",
+                "math",
+                "packed",
+                "array",
+                "dict",
+              ].includes(value.type)
+            ) {
+              throw new UnsupportedError(
+                `untyped Dictionary values of type '${value.type}' cannot be boxed into Variant`,
+                value.span,
+              );
+            }
+          }
+          return { type: "bool", container: NO_CONTAINER };
+        }
+        case "hash":
+          if (args.length !== 0) throw new UnsupportedError("Dictionary.hash takes no arguments", span);
+          return { type: "int", container: NO_CONTAINER };
+        case "is_read_only":
+          if (args.length !== 0) throw new UnsupportedError("Dictionary.is_read_only takes no arguments", span);
+          return { type: "bool", container: NO_CONTAINER };
+        case "make_read_only":
+          if (args.length !== 0) throw new UnsupportedError("Dictionary.make_read_only takes no arguments", span);
+          return { type: "void", container: NO_CONTAINER };
+        case "is_typed":
+        case "is_typed_key":
+        case "is_typed_value":
+          if (args.length !== 0) throw new UnsupportedError(`Dictionary.${method} takes no arguments`, span);
+          return { type: "bool", container: NO_CONTAINER };
+        case "is_same_typed":
+        case "is_same_typed_key":
+        case "is_same_typed_value":
+          if (args.length !== 1 || args[0]?.type !== "dict") {
+            throw new UnsupportedError(`Dictionary.${method} expects one Dictionary argument`, span);
+          }
+          return { type: "bool", container: NO_CONTAINER };
+        case "get_typed_key_builtin":
+        case "get_typed_value_builtin":
+          if (args.length !== 0) throw new UnsupportedError(`Dictionary.${method} takes no arguments`, span);
+          return { type: "int", container: NO_CONTAINER };
+        case "get_typed_key_class_name":
+        case "get_typed_value_class_name":
+          if (args.length !== 0) throw new UnsupportedError(`Dictionary.${method} takes no arguments`, span);
+          return { type: "stringName", container: NO_CONTAINER };
+        case "get_typed_key_script":
+        case "get_typed_value_script":
+          if (args.length !== 0) throw new UnsupportedError(`Dictionary.${method} takes no arguments`, span);
+          return { type: "variant", container: NO_CONTAINER };
+        case "sort":
+          if (args.length !== 0) throw new UnsupportedError("Dictionary.sort takes no arguments", span);
+          return { type: "void", container: NO_CONTAINER };
         default:
           throw new UnsupportedError(`Dictionary method '${method}' is outside P3/P12/P15`, span);
       }

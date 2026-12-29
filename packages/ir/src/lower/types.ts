@@ -235,6 +235,15 @@ export abstract class TypeLowering extends LowerCore {
     if (!sameType(value, target.type, target.container)) {
       throw new UnsupportedError(`type mismatch: expected ${target.type}, got ${value.type}`, span);
     }
+    if (
+      target.type === "dict" &&
+      value.type === "dict" &&
+      value.kind === "dictLiteral" &&
+      value.container.dictInferred === true &&
+      target.container.dictInferred !== true
+    ) {
+      return { ...value, container: target.container };
+    }
     return value;
   }
 

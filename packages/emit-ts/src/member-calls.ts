@@ -1,6 +1,17 @@
-import { varToStrKind } from "./builtins.ts";
+import { hashKindSpec, varToStrKind } from "./builtins.ts";
 import { emitDictionaryKey, emitExpression } from "./expressions.ts";
-import { EMPTY_CONTAINER, asType, elementKind, emitType } from "./type-mapping.ts";
+import {
+  EMPTY_CONTAINER,
+  asType,
+  convertDictKeyArgument,
+  convertDictKeyStorage,
+  convertDictValueArgument,
+  convertDictValueStorage,
+  elementKind,
+  emitType,
+  godotTypeCode,
+  tagDictExpression,
+} from "./type-mapping.ts";
 import { emitVariantOperand } from "./values.ts";
 import { UnsupportedError } from "@gd2js/common";
 import type { ContainerTypeInfo, IrExpression, IrType } from "@gd2js/ir";
@@ -21,6 +32,21 @@ function isBoxedStorageType(type: IrType | undefined): boolean {
 
 function isComplexStorageType(type: IrType | undefined): boolean {
   return type !== undefined && COMPLEX_STORAGE_TYPES.includes(type);
+}
+
+function dictBuiltinTypeCode(type: IrType | undefined, container: ContainerTypeInfo | undefined): number {
+  if (type === undefined) return 0;
+  if (type === "class" || type === "file" || type === "dir") return 24;
+  if (type === "callable") return 25;
+  if (type === "signal") return 26;
+  if (type === "enum") return 2;
+  return godotTypeCode(type, container ?? EMPTY_CONTAINER) ?? 0;
+}
+
+function dictClassNameForTyping(type: IrType | undefined): string {
+  if (type === "class") return "RefCounted";
+  if (type === "file" || type === "dir") return "RefCounted";
+  return "";
 }
 
 function emitStorageUnbox(raw: string, type: IrType | undefined, container: ContainerTypeInfo | undefined): string {
@@ -719,6 +745,144 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
     const valueType = expression.object.container.valueType;
     const boxedValue =
       untypedValue || valueType === "math" || valueType === "packed" || valueType === "array" || valueType === "dict";
+    const valueContainer = expression.object.container.valueContainer;
+    if (method === "set") {
+      const keyArg = expression.args[0];
+      const valueArg = expression.args[1];
+      if (keyArg === undefined || valueArg === undefined) {
+        throw new UnsupportedError("Dictionary.set is missing its arguments", expression.span);
+      }
+      const keyConversion = convertDictKeyArgument(
+        "$k",
+        keyArg.type,
+        keyArg.container,
+        keyType ?? "variant",
+        keyContainer,
+      );
+      const valueConversion = convertDictValueArgument(
+        "$v",
+        valueArg.type,
+        valueArg.container,
+        valueType ?? "variant",
+        valueContainer,
+      );
+      const action =
+        keyConversion === undefined || valueConversion === undefined
+          ? "return false;"
+          : `$d.set((${keyConversion}) as never, (${valueConversion}) as never); return true;`;
+      return `(() => { const $d = ${object}; const $k = ${emitExpression(keyArg)}; const $v = ${emitExpression(valueArg)}; if ((($d) as never as { $readOnly?: boolean }).$readOnly === true) return false; ${action} })()`;
+    }
+    if (method === "assign") {
+      const sourceArg = expression.args[0];
+      if (sourceArg === undefined) {
+        throw new UnsupportedError("Dictionary.assign is missing its source dictionary", expression.span);
+      }
+      const sourceContainer = sourceArg.container;
+      const keyConversion = convertDictKeyStorage(
+        "key",
+        sourceContainer.keyType ?? "variant",
+        sourceContainer.keyContainer,
+        keyType ?? "variant",
+        keyContainer,
+      );
+      const valueConversion = convertDictValueStorage(
+        "value",
+        sourceContainer.valueType ?? "variant",
+        sourceContainer.valueContainer,
+        valueType ?? "variant",
+        valueContainer,
+      );
+      if (keyConversion === undefined || valueConversion === undefined) {
+        throw new UnsupportedError("Dictionary.assign cannot convert these dictionary types", expression.span);
+      }
+      return `(() => { const $d = ${object}; const $s = ${emitExpression(sourceArg)}; const $entries = $s.keys().map((key) => [key, $s.get(key)] as const); $d.clear(); for (const [key, value] of $entries) { $d.set((${keyConversion}) as never, (${valueConversion}) as never); } })()`;
+    }
+    if (method === "sort") {
+      let comparator: string;
+      switch (keyType ?? "variant") {
+        case "int":
+        case "float":
+        case "enum":
+          comparator = "Number(left[0]) - Number(right[0])";
+          break;
+        case "bool":
+          comparator = "Number(left[0]) - Number(right[0])";
+          break;
+        case "string":
+        case "stringName":
+        case "nodePath":
+          comparator =
+            'String(left[0]) < String(right[0]) ? -1 : String(left[0]) > String(right[0]) ? 1 : 0';
+          break;
+        case "variant":
+          comparator =
+            '(() => { const $l = left[0]; const $r = right[0]; if (typeof $l === "number" && typeof $r === "number") return $l - $r; if (typeof $l === "string" && typeof $r === "string") return $l < $r ? -1 : $l > $r ? 1 : 0; if (typeof $l === "boolean" && typeof $r === "boolean") return Number($l) - Number($r); return 0; })()';
+          break;
+        case "math": {
+          const kind = keyContainer?.mathKind;
+          if (
+            kind === undefined ||
+            !["vector2", "vector2i", "vector3", "vector3i", "vector4", "vector4i"].includes(kind)
+          ) {
+            throw new UnsupportedError("Dictionary.sort does not support this math key type", expression.span);
+          }
+          comparator = `(() => { const $l = $decodeDictKey_${kind}(String(left[0])); const $r = $decodeDictKey_${kind}(String(right[0])); return $l.lessThan($r) ? -1 : $r.lessThan($l) ? 1 : 0; })()`;
+          break;
+        }
+        default:
+          throw new UnsupportedError("Dictionary.sort does not support this key type", expression.span);
+      }
+      return `(() => { const $d = ${object}; if ((($d) as never as { $readOnly?: boolean }).$readOnly === true) return; const $entries = $d.keys().map((key) => [key, $d.get(key)] as const); $entries.sort((left, right) => ${comparator}); $d.clear(); for (const [key, value] of $entries) $d.set(key, value); })()`;
+    }
+    if (method === "is_read_only") {
+      return `(((${object}) as never as { $readOnly?: boolean }).$readOnly === true)`;
+    }
+    if (method === "make_read_only") {
+      return `(() => { const $d = ${object}; (($d) as never as { $readOnly?: boolean }).$readOnly = true; })()`;
+    }
+    if (method === "is_typed" || method === "is_typed_key" || method === "is_typed_value") {
+      const keyCheck = method !== "is_typed_value";
+      const valueCheck = method !== "is_typed_key";
+      const parts: string[] = [];
+      if (keyCheck) parts.push("$m.$keyTyping");
+      if (valueCheck) parts.push("$m.$valueTyping");
+      return `(() => { const $m = (${object}) as never as { $keyTyping?: string; $valueTyping?: string }; return Boolean(${parts.join(" || ")}); })()`;
+    }
+    if (method === "is_same_typed" || method === "is_same_typed_key" || method === "is_same_typed_value") {
+      const other = expression.args[0];
+      if (other === undefined) {
+        throw new UnsupportedError(`Dictionary.${method} is missing its argument`, expression.span);
+      }
+      const keyCheck = method !== "is_same_typed_value";
+      const valueCheck = method !== "is_same_typed_key";
+      const comparisons: string[] = [];
+      if (keyCheck) comparisons.push('(($a.$keyTyping ?? "") === ($b.$keyTyping ?? ""))');
+      if (valueCheck) comparisons.push('(($a.$valueTyping ?? "") === ($b.$valueTyping ?? ""))');
+      return `(() => { const $a = (${object}) as never as { $keyTyping?: string; $valueTyping?: string }; const $b = (${emitExpression(other)}) as never as { $keyTyping?: string; $valueTyping?: string }; return ${comparisons.join(" && ")}; })()`;
+    }
+    if (method === "get_typed_key_builtin" || method === "get_typed_value_builtin") {
+      const isKey = method === "get_typed_key_builtin";
+      const type = isKey ? keyType : valueType;
+      const container = isKey ? keyContainer : valueContainer;
+      const code = dictBuiltinTypeCode(type, container);
+      if (code === 0) return "0";
+      const prop = isKey ? "$keyTyping" : "$valueTyping";
+      return `(() => { const $m = (${object}) as never as { ${prop}?: string }; return $m.${prop} === undefined ? 0 : ${code}; })()`;
+    }
+    if (method === "get_typed_key_class_name" || method === "get_typed_value_class_name") {
+      const isKey = method === "get_typed_key_class_name";
+      const type = isKey ? keyType : valueType;
+      const className = dictClassNameForTyping(type);
+      if (className === "") return '""';
+      const prop = isKey ? "$keyTyping" : "$valueTyping";
+      return `(() => { const $m = (${object}) as never as { ${prop}?: string }; return $m.${prop} === undefined ? "" : ${JSON.stringify(className)}; })()`;
+    }
+    if (method === "get_typed_key_script" || method === "get_typed_value_script") {
+      return `(() => { const $d = ${object}; void $d; return variantNull(); })()`;
+    }
+    if (method === "hash") {
+      return `gdHashValue(${object}, ${JSON.stringify(hashKindSpec(expression.object, expression.span))})`;
+    }
     const keyArgument = (method === "has" || method === "erase" || method === "get" || method === "get_or_add") && expression.args.length > 0;
     const dictArgs = expression.args.map((argument, index) => {
       if (keyArgument && index === 0) {
@@ -736,6 +900,19 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
       }
       return emitExpression(argument);
     });
+    if (method === "erase") {
+      const keyArg = dictArgs[0];
+      if (keyArg === undefined) {
+        throw new UnsupportedError("Dictionary.erase is missing its key", expression.span);
+      }
+      return `(() => { const $d = ${object}; const $k = ${keyArg}; if ((($d) as never as { $readOnly?: boolean }).$readOnly === true) return false; return $d.erase($k); })()`;
+    }
+    if (method === "clear") {
+      return `(() => { const $d = ${object}; if ((($d) as never as { $readOnly?: boolean }).$readOnly !== true) $d.clear(); })()`;
+    }
+    if (method === "merge") {
+      return `(() => { const $d = ${object}; if ((($d) as never as { $readOnly?: boolean }).$readOnly === true) return; $d.merge(${dictArgs.join(", ")}); })()`;
+    }
     if (boxedValue && method === "get") {
       const keyArg = dictArgs[0];
       if (keyArg === undefined) {
@@ -802,6 +979,9 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
       }
       if (boxedValue && !untypedValue && method === "get_or_add") {
         return unboxVariantValue(raw, expression.type, expression.container);
+      }
+      if (method === "duplicate" || method === "merged" || method === "duplicate_deep") {
+        return asType(tagDictExpression(raw, expression.container), expression.type, expression.container);
       }
       return expression.type === "void" ? raw : asType(raw, expression.type, expression.container);
     }

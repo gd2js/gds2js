@@ -1,6 +1,6 @@
 import { emitExpression } from "./expressions.ts";
 import { emitCondition } from "./statements.ts";
-import { EMPTY_CONTAINER, MATH_TYPE_CODES, PACKED_TYPE_CODES, TYPE_CODES, elementKind, emitType, mathClass, packedClass } from "./type-mapping.ts";
+import { EMPTY_CONTAINER, MATH_TYPE_CODES, PACKED_TYPE_CODES, TYPE_CODES, elementKind, emitType, mathClass, packedClass, tagDictExpression } from "./type-mapping.ts";
 import { emitValueArgument, emitVariantOperand } from "./values.ts";
 import { UnsupportedError } from "@gd2js/common";
 import type { IrExpression, IrType } from "@gd2js/ir";
@@ -244,7 +244,10 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       }
       const from = emitExpression(argument);
       const valueType = argument.container.valueType ?? "null";
-      return `(() => { const $copy = new GdDict([], "${elementKind(valueType)}"); for (const $key of (${from}).keys()) { $copy.set($key, (${from}).get($key)); } return $copy; })()`;
+      return tagDictExpression(
+        `(() => { const $copy = new GdDict([], "${elementKind(valueType)}"); for (const $key of (${from}).keys()) { $copy.set($key, (${from}).get($key)); } return $copy; })()`,
+        argument.container,
+      );
     }
     case "type_string": {
       const argument = args[0];

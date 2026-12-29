@@ -3,7 +3,7 @@ import { emitDynamicStringFormat, emitStringFormat } from "./format.ts";
 import { emitMathBinary } from "./math.ts";
 import { emitMemberCall } from "./member-calls.ts";
 import { emitCondition, emitStatements } from "./statements.ts";
-import { COMPARISON_OPS, asType, elementKind, emitFloat, emitType, godotTypeCode } from "./type-mapping.ts";
+import { COMPARISON_OPS, asType, elementKind, emitFloat, emitType, godotTypeCode, tagDictExpression } from "./type-mapping.ts";
 import { emitBox, emitVariantOperand } from "./values.ts";
 import { UnsupportedError } from "@gd2js/common";
 import type { ContainerTypeInfo, IrExpression, IrIndex, IrType } from "@gd2js/ir";
@@ -122,7 +122,10 @@ export function emitExpression(expression: IrExpression): string {
           return `[${key}, ${value}]`;
         })
         .join(", ");
-      return `new GdDict([${entries}], "${elementKind(expression.container.valueType)}")`;
+      return tagDictExpression(
+        `new GdDict([${entries}], "${elementKind(expression.container.valueType)}")`,
+        expression.container,
+      );
     }
     case "index":
       return emitIndex(expression);

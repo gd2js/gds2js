@@ -291,6 +291,13 @@ export abstract class ExpressionLowering extends MemberCallsLowering {
         return { kind: "dictLiteral", entries, type: "dict", container: expected.container, span: expression.span };
       }
     }
+    if (expected !== undefined && expression.kind === "dictLiteral" && expected.type === "dict") {
+      const lowered = this.lowerExpression(expression);
+      if (lowered.type === "dict" && sameType(lowered, expected.type, expected.container)) {
+        return { ...lowered, container: expected.container };
+      }
+      return lowered;
+    }
     return this.lowerExpression(expression);
   }
 
@@ -648,6 +655,7 @@ export abstract class ExpressionLowering extends MemberCallsLowering {
             ...(["math", "packed", "class", "array", "dict"].includes(first.value.type)
               ? { valueContainer: first.value.container }
               : {}),
+            dictInferred: true,
           },
           span: expression.span,
         };

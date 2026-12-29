@@ -37,6 +37,7 @@ export interface ContainerTypeInfo {
   readonly callableRest?: boolean;
   readonly callableReturn?: IrType;
   readonly callableReturnContainer?: ContainerTypeInfo;
+  readonly dictInferred?: boolean;
   readonly packedKind?: IrPackedKind;
   readonly mathKind?: IrMathKind;
 }

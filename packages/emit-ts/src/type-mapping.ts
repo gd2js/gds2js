@@ -219,6 +219,414 @@ export function dictValueFormatKind(type: IrType | undefined): string {
   }
 }
 
+export interface DictConversionDeps {
+  runtime(name: string): void;
+  containerValue(name: string): void;
+  containerType(name: string): void;
+  encodeDictMathKey?(kind: string): void;
+  variantAsInt?(): void;
+  variantAsFloat?(): void;
+  variantAsString?(): void;
+  variantAsBool?(): void;
+}
+
+function dictTypeSpec(type: IrType | undefined, container: ContainerTypeInfo | undefined): string {
+  if (type === undefined || type === "variant") return "";
+  switch (type) {
+    case "int":
+      return "int";
+    case "float":
+      return "float";
+    case "string":
+      return "String";
+    case "stringName":
+      return "StringName";
+    case "nodePath":
+      return "NodePath";
+    case "bool":
+      return "bool";
+    case "null":
+      return "null";
+    case "enum":
+      return "int";
+    case "math":
+      return `math:${container?.mathKind ?? ""}`;
+    case "packed":
+      return `packed:${container?.packedKind ?? ""}`;
+    case "class":
+      return `class:${container?.className ?? ""}`;
+    case "array":
+      return `Array<${dictTypeSpec(container?.elementType, container?.elementContainer)}>`;
+    case "dict":
+      return `Dictionary<${dictTypeSpec(container?.keyType, container?.keyContainer)},${dictTypeSpec(container?.valueType, container?.valueContainer)}>`;
+    case "callable":
+      return "Callable";
+    case "signal":
+      return "Signal";
+    case "file":
+      return "FileAccess";
+    case "dir":
+      return "DirAccess";
+    case "void":
+      return "";
+  }
+}
+
+export function dictTypingSpecs(container: ContainerTypeInfo): { key: string; value: string } {
+  if (container.dictInferred === true) return { key: "", value: "" };
+  return {
+    key: dictTypeSpec(container.keyType, container.keyContainer),
+    value: dictTypeSpec(container.valueType, container.valueContainer),
+  };
+}
+
+export function tagDictExpression(code: string, container: ContainerTypeInfo): string {
+  const { key, value } = dictTypingSpecs(container);
+  if (key === "" && value === "") return code;
+  const assignments: string[] = [];
+  if (key !== "") assignments.push(`$meta.$keyTyping = ${JSON.stringify(key)};`);
+  if (value !== "") assignments.push(`$meta.$valueTyping = ${JSON.stringify(value)};`);
+  return `(() => { const $dict = ${code}; const $meta = ($dict) as never as { $keyTyping?: string; $valueTyping?: string }; ${assignments.join(" ")} return $dict; })()`;
+}
+
+export function markDictReadOnlyExpression(code: string): string {
+  return `(() => { const $dict = ${code}; (($dict) as never as { $readOnly?: boolean }).$readOnly = true; return $dict; })()`;
+}
+
+function sameDictStorageType(
+  sourceType: IrType,
+  sourceContainer: ContainerTypeInfo | undefined,
+  targetType: IrType,
+  targetContainer: ContainerTypeInfo | undefined,
+): boolean {
+  if (sourceType !== targetType) return false;
+  if (targetType === "math") return sourceContainer?.mathKind === targetContainer?.mathKind;
+  if (targetType === "packed") return sourceContainer?.packedKind === targetContainer?.packedKind;
+  if (targetType === "class") return sourceContainer?.className === targetContainer?.className;
+  return true;
+}
+
+function useVariantAs(
+  kind: "Int" | "Float" | "String" | "Bool",
+  deps: DictConversionDeps | undefined,
+): void {
+  if (deps === undefined) return;
+  deps.containerType("Variant");
+  switch (kind) {
+    case "Int":
+      deps.variantAsInt?.();
+      break;
+    case "Float":
+      deps.variantAsFloat?.();
+      break;
+    case "String":
+      deps.variantAsString?.();
+      break;
+    case "Bool":
+      deps.variantAsBool?.();
+      break;
+  }
+}
+
+function numericConversion(
+  sourceType: IrType,
+  targetType: IrType,
+  raw: string,
+  deps: DictConversionDeps | undefined,
+): string | undefined {
+  if (targetType === "float") {
+    if (sourceType === "int" || sourceType === "float") return raw;
+    if (sourceType === "bool") {
+      deps?.runtime("gdFloatFromBool");
+      return `gdFloatFromBool((${raw}) as never as boolean)`;
+    }
+    return undefined;
+  }
+  if (targetType === "int") {
+    if (sourceType === "int" || sourceType === "enum") return raw;
+    if (sourceType === "float") {
+      deps?.runtime("gdIntFromFloat");
+      return `gdIntFromFloat((${raw}) as never as number)`;
+    }
+    if (sourceType === "bool") {
+      deps?.runtime("gdIntFromBool");
+      return `gdIntFromBool((${raw}) as never as boolean)`;
+    }
+    return undefined;
+  }
+  return undefined;
+}
+
+function boxVariantPrimitive(
+  sourceType: IrType,
+  raw: string,
+  deps: DictConversionDeps | undefined,
+): string | undefined {
+  switch (sourceType) {
+    case "int":
+    case "enum":
+      deps?.containerValue("variantInt");
+      return `variantInt((${raw}) as never as number)`;
+    case "float":
+      deps?.containerValue("variantFloat");
+      return `variantFloat((${raw}) as never as number)`;
+    case "string":
+    case "stringName":
+    case "nodePath":
+      deps?.containerValue("variantString");
+      return `variantString((${raw}) as never as string)`;
+    case "bool":
+      deps?.containerValue("variantBool");
+      return `variantBool((${raw}) as never as boolean)`;
+    case "null":
+      deps?.containerValue("variantNull");
+      return "variantNull()";
+    default:
+      return undefined;
+  }
+}
+
+function unboxVariantPrimitive(
+  targetType: IrType,
+  raw: string,
+  deps: DictConversionDeps | undefined,
+): string | undefined {
+  switch (targetType) {
+    case "int":
+    case "enum":
+      useVariantAs("Int", deps);
+      return `$variantAsInt((${raw}) as never as Variant)`;
+    case "float":
+      useVariantAs("Float", deps);
+      return `$variantAsFloat((${raw}) as never as Variant)`;
+    case "string":
+    case "stringName":
+    case "nodePath":
+      useVariantAs("String", deps);
+      return `$variantAsString((${raw}) as never as Variant)`;
+    case "bool":
+      useVariantAs("Bool", deps);
+      return `$variantAsBool((${raw}) as never as Variant)`;
+    default:
+      return undefined;
+  }
+}
+
+export function convertDictKeyArgument(
+  raw: string,
+  sourceType: IrType,
+  sourceContainer: ContainerTypeInfo | undefined,
+  targetType: IrType,
+  targetContainer: ContainerTypeInfo | undefined,
+  deps?: DictConversionDeps,
+): string | undefined {
+  if (targetType === "variant") {
+    return ["int", "string", "stringName", "nodePath"].includes(sourceType) ? raw : undefined;
+  }
+  if (targetType === "math") {
+    if (sourceType !== "math" || sourceContainer?.mathKind !== targetContainer?.mathKind) return undefined;
+    const kind = targetContainer?.mathKind ?? "";
+    deps?.encodeDictMathKey?.(kind);
+    return `$encodeDictKey_${kind}((${raw}) as never as ${mathClass(targetContainer?.mathKind)})`;
+  }
+  if (targetType === "class" || targetType === "callable" || targetType === "signal") {
+    if (!sameDictStorageType(sourceType, sourceContainer, targetType, targetContainer) && sourceType !== "variant") {
+      return undefined;
+    }
+    return `((${raw}) as never)`;
+  }
+  if (targetType === "string" || targetType === "stringName" || targetType === "nodePath") {
+    if (sourceType === "string" || sourceType === "stringName" || sourceType === "nodePath") return raw;
+    if (sourceType === "variant") {
+      useVariantAs("String", deps);
+      return `$variantAsString((${raw}) as never as Variant)`;
+    }
+    return undefined;
+  }
+  if (targetType === "bool") {
+    if (sourceType === "bool") return raw;
+    if (sourceType === "variant") {
+      useVariantAs("Bool", deps);
+      return `$variantAsBool((${raw}) as never as Variant)`;
+    }
+    return undefined;
+  }
+  if (sourceType === "variant") {
+    if (targetType === "int" || targetType === "enum") {
+      useVariantAs("Int", deps);
+      return `$variantAsInt((${raw}) as never as Variant)`;
+    }
+    if (targetType === "float") {
+      useVariantAs("Float", deps);
+      return `$variantAsFloat((${raw}) as never as Variant)`;
+    }
+    return undefined;
+  }
+  return numericConversion(sourceType, targetType, raw, deps);
+}
+
+export function convertDictValueArgument(
+  raw: string,
+  sourceType: IrType,
+  sourceContainer: ContainerTypeInfo | undefined,
+  targetType: IrType,
+  targetContainer: ContainerTypeInfo | undefined,
+  deps?: DictConversionDeps,
+): string | undefined {
+  if (targetType === "variant") {
+    if (sourceType === "variant") return raw;
+    const boxed = boxVariantPrimitive(sourceType, raw, deps);
+    if (boxed !== undefined) return boxed;
+    if (sourceType === "math") {
+      return `({ kind: ${JSON.stringify(sourceContainer?.mathKind ?? "")} as const, value: ${raw} })`;
+    }
+    if (sourceType === "packed") {
+      return `({ kind: "packed" as const, packedKind: ${JSON.stringify(sourceContainer?.packedKind ?? "")}, value: ${raw} })`;
+    }
+    if (sourceType === "array") {
+      return `({ kind: "array" as const, value: ${raw} })`;
+    }
+    if (sourceType === "dict") {
+      return `({ kind: "dict" as const, value: ${raw} })`;
+    }
+    return undefined;
+  }
+  if (targetType === "math") {
+    if (sourceType === "math" && sameDictStorageType(sourceType, sourceContainer, targetType, targetContainer)) {
+      return `({ kind: ${JSON.stringify(targetContainer?.mathKind ?? "")} as const, value: ${raw} })`;
+    }
+    if (sourceType === "variant") return `((${raw}) as never)`;
+    return undefined;
+  }
+  if (targetType === "packed" || targetType === "array" || targetType === "dict") {
+    if (sourceType === targetType && sameDictStorageType(sourceType, sourceContainer, targetType, targetContainer)) {
+      if (targetType === "packed") {
+        return `({ kind: "packed" as const, packedKind: ${JSON.stringify(targetContainer?.packedKind ?? "")}, value: ${raw} })`;
+      }
+      return `({ kind: ${JSON.stringify(targetType)} as const, value: ${raw} })`;
+    }
+    if (sourceType === "variant") return `((${raw}) as never)`;
+    return undefined;
+  }
+  if (targetType === "class" || targetType === "callable" || targetType === "signal") {
+    if (sourceType === "variant") return `((${raw}) as never)`;
+    if (!sameDictStorageType(sourceType, sourceContainer, targetType, targetContainer)) return undefined;
+    return raw;
+  }
+  if (sourceType === "variant") {
+    const unboxed = unboxVariantPrimitive(targetType, raw, deps);
+    if (unboxed !== undefined) return unboxed;
+    return undefined;
+  }
+  if (sourceType === targetType) {
+    if (targetType === "string" || targetType === "stringName" || targetType === "nodePath") return raw;
+    return raw;
+  }
+  if (
+    (sourceType === "string" || sourceType === "stringName" || sourceType === "nodePath") &&
+    (targetType === "string" || targetType === "stringName" || targetType === "nodePath")
+  ) {
+    return raw;
+  }
+  return numericConversion(sourceType, targetType, raw, deps);
+}
+
+export function convertDictKeyStorage(
+  raw: string,
+  sourceType: IrType,
+  sourceContainer: ContainerTypeInfo | undefined,
+  targetType: IrType,
+  targetContainer: ContainerTypeInfo | undefined,
+  deps?: DictConversionDeps,
+): string | undefined {
+  if (targetType === "variant") {
+    if (sourceType === "variant") return raw;
+    if (sourceType === "int" || sourceType === "float" || sourceType === "string" || sourceType === "stringName" || sourceType === "nodePath" || sourceType === "bool") {
+      return raw;
+    }
+    if (sourceType === "class" || sourceType === "callable" || sourceType === "signal") {
+      return `((${raw}) as never)`;
+    }
+    return undefined;
+  }
+  if (targetType === "math") {
+    if (sourceType !== "math" || sourceContainer?.mathKind !== targetContainer?.mathKind) return undefined;
+    return raw;
+  }
+  if (targetType === "class" || targetType === "callable" || targetType === "signal") {
+    if (sourceType === "variant") return `((${raw}) as never)`;
+    if (!sameDictStorageType(sourceType, sourceContainer, targetType, targetContainer)) return undefined;
+    return `((${raw}) as never)`;
+  }
+  if (targetType === "string" || targetType === "stringName" || targetType === "nodePath") {
+    if (sourceType === "string" || sourceType === "stringName" || sourceType === "nodePath") return raw;
+    if (sourceType === "variant") return `String((${raw}) as never)`;
+    if (sourceType === "int" || sourceType === "float" || sourceType === "bool") return `String((${raw}) as never)`;
+    return undefined;
+  }
+  if (targetType === "bool") {
+    if (sourceType === "bool") return raw;
+    if (sourceType === "variant" || sourceType === "int" || sourceType === "float") {
+      return `Boolean((${raw}) as never)`;
+    }
+    return undefined;
+  }
+  if (sourceType === "variant") {
+    if (targetType === "int" || targetType === "enum") {
+      deps?.runtime("gdIntFromFloat");
+      deps?.runtime("gdIntFromString");
+      return `(typeof (${raw}) === "number" ? gdIntFromFloat((${raw}) as never as number) : gdIntFromString(String((${raw}) as never)))`;
+    }
+    if (targetType === "float") {
+      return `Number((${raw}) as never)`;
+    }
+    return undefined;
+  }
+  const numeric = numericConversion(sourceType, targetType, raw, deps);
+  if (numeric !== undefined) return numeric;
+  return undefined;
+}
+
+export function convertDictValueStorage(
+  raw: string,
+  sourceType: IrType,
+  sourceContainer: ContainerTypeInfo | undefined,
+  targetType: IrType,
+  targetContainer: ContainerTypeInfo | undefined,
+  deps?: DictConversionDeps,
+): string | undefined {
+  if (targetType === "variant") {
+    if (sourceType === "variant") return raw;
+    const boxed = boxVariantPrimitive(sourceType, raw, deps);
+    if (boxed !== undefined) return boxed;
+    if (sourceType === "math" || sourceType === "packed" || sourceType === "array" || sourceType === "dict") {
+      return `((${raw}) as never)`;
+    }
+    return undefined;
+  }
+  if (targetType === "math" || targetType === "packed" || targetType === "array" || targetType === "dict") {
+    if (sourceType === "variant") return `((${raw}) as never)`;
+    if (!sameDictStorageType(sourceType, sourceContainer, targetType, targetContainer)) return undefined;
+    return `((${raw}) as never)`;
+  }
+  if (targetType === "class" || targetType === "callable" || targetType === "signal") {
+    if (sourceType === "variant") return `((${raw}) as never)`;
+    if (!sameDictStorageType(sourceType, sourceContainer, targetType, targetContainer)) return undefined;
+    return raw;
+  }
+  if (sourceType === "variant") {
+    return unboxVariantPrimitive(targetType, raw, deps);
+  }
+  if (sourceType === targetType) return raw;
+  if (
+    (sourceType === "string" || sourceType === "stringName" || sourceType === "nodePath") &&
+    (targetType === "string" || targetType === "stringName" || targetType === "nodePath")
+  ) {
+    return raw;
+  }
+  return numericConversion(sourceType, targetType, raw, deps);
+}
+
 export function asType(value: string, type: IrType, container: ContainerTypeInfo): string {
   if (type === "class" || type === "callable" || type === "signal") {
     return `(${value} as never as ${emitType(type, container)})`;

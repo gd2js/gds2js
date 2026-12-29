@@ -1,7 +1,7 @@
 import { emitDictionaryKey, emitExpression } from "./expressions.ts";
 import { emitVariantOperand } from "./values.ts";
 import { rectSetterName } from "./math.ts";
-import { elementKind, emitType } from "./type-mapping.ts";
+import { elementKind, emitType, markDictReadOnlyExpression, tagDictExpression } from "./type-mapping.ts";
 import { UnsupportedError } from "@gd2js/common";
 import type { IrClassDecl, IrEnumDecl, IrExpression, IrFunction, IrStatement } from "@gd2js/ir";
 export function emitCondition(expression: IrExpression): string {
@@ -30,9 +30,12 @@ export function emitStatements(statements: readonly IrStatement[], indent: strin
           );
         }
         break;
-      case "constDecl":
-        lines.push(`${indent}const ${statement.name}: ${emitType(statement.type, statement.container)} = ${emitExpression(statement.initializer)};`);
+      case "constDecl": {
+        const initializer = emitExpression(statement.initializer);
+        const value = statement.type === "dict" ? markDictReadOnlyExpression(initializer) : initializer;
+        lines.push(`${indent}const ${statement.name}: ${emitType(statement.type, statement.container)} = ${value};`);
         break;
+      }
       case "assignment": {
         const value = emitExpression(statement.value);
         if (statement.target.kind === "variable") {
@@ -227,7 +230,10 @@ export function emitClass(declaration: IrClassDecl): string[] {
     const type = emitType(field.type, field.container);
     const modifier = field.constant === true ? "static readonly " : field.static === true ? "static " : "";
     if (field.initializer !== undefined) {
-      return `  ${modifier}${field.name}: ${type} = ${emitExpression(field.initializer)};`;
+      const initializer = emitExpression(field.initializer);
+      const value =
+        field.type === "dict" && field.constant === true ? markDictReadOnlyExpression(initializer) : initializer;
+      return `  ${modifier}${field.name}: ${type} = ${value};`;
     }
     const defaultValue =
       field.type === "int" || field.type === "float"
@@ -239,12 +245,14 @@ export function emitClass(declaration: IrClassDecl): string[] {
             : field.type === "array"
               ? `new GdArray([], "${elementKind(field.container.elementType)}")`
               : field.type === "dict"
-                ? `new GdDict([], "${elementKind(field.container.valueType)}")`
+                ? tagDictExpression(`new GdDict([], "${elementKind(field.container.valueType)}")`, field.container)
                 : undefined;
     if (defaultValue === undefined) {
       return `  ${modifier}${field.name}!: ${type};`;
     }
-    return `  ${modifier}${field.name}: ${type} = ${defaultValue};`;
+    const value =
+      field.type === "dict" && field.constant === true ? markDictReadOnlyExpression(defaultValue) : defaultValue;
+    return `  ${modifier}${field.name}: ${type} = ${value};`;
   });
   const enums = declaration.enums.flatMap((item) => emitEnum(item, "  ", "static readonly "));
   const signals = declaration.signals.map(

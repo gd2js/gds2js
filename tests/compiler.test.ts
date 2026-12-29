@@ -66,7 +66,7 @@ describe("unsupported inputs", () => {
     ["wrong String.substr argument", 'var s: String = "a"\nprint(s.substr("x"))\n'],
     ["unknown Array method", "var a: Array[int] = [1]\na.push_back(2)\n"],
     ["unknown Dictionary method", 'var d: Dictionary[String, int] = {"a": 1}\nprint(d.fetch("a"))\n'],
-    ["void method used as a value", 'var d: Dictionary[String, int] = {"a": 1}\nvar x = d.erase("a")\n'],
+    ["void method used as a value", 'var d: Dictionary[String, int] = {"a": 1}\nvar x = d.clear()\n'],
     ["unknown host namespace", 'print(Node.get_name())\n'],
     ["unknown FileAccess constant", 'var f = FileAccess.open("x", FileAccess.APPEND)\n'],
     ["wrong FileAccess.open arity", 'var f = FileAccess.open("x")\n'],
@@ -2868,9 +2868,11 @@ describe("P117 default values compiler slices", () => {
     );
     expect(source).toContain("let a: number = 0;");
     expect(source).toContain('let b: GdArray = new GdArray([], "String");');
-    expect(source).toContain('let c: GdDict = new GdDict([], "int");');
+    expect(source).toContain("let c: GdDict = ");
+    expect(source).toContain('new GdDict([], "int")');
     expect(source).toContain('xs: GdArray = new GdArray([], "int");');
-    expect(source).toContain('d: GdDict = new GdDict([], "String");');
+    expect(source).toContain("d: GdDict = ");
+    expect(source).toContain('new GdDict([], "String")');
     expect(source).toContain('text: string = "";');
   });
 });
@@ -2958,6 +2960,38 @@ describe("P123 object key dictionary operations compiler slices", () => {
       "find_key with wrong value type",
       "var d: Dictionary[Vector2, int] = {Vector2.ZERO: 1}\nprint(d.find_key(\"x\"))\n",
     ],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
+describe("P124 remaining Dictionary methods compiler slices", () => {
+  it("compiles assign, set, sort, hash, read-only and typed introspection methods", () => {
+    const source = compileGd(
+      'class K:\n\tvar id: int\nconst CD: Dictionary[String, int] = {"a": 1}\nvar a := {"a": 1}\nvar b: Dictionary = {"a": 1}\nvar c: Dictionary[String, int] = {"a": 1}\nvar d: Dictionary[String, Variant] = {"a": 1}\nvar e: Dictionary[Variant, int] = {"a": 1}\nvar k: K = K.new()\nvar kd: Dictionary[K, int] = {k: 1}\nprint(CD.is_read_only(), a.is_typed(), a.is_typed_key(), a.is_typed_value())\nprint(b.is_typed(), c.is_typed(), d.is_typed(), d.is_typed_value(), e.is_typed_key())\nprint(c.is_same_typed(c), c.is_same_typed(d), c.is_same_typed_key(d), c.is_same_typed_value(d))\nprint(c.get_typed_key_builtin(), c.get_typed_key_class_name(), c.get_typed_key_script() == null)\nprint(c.get_typed_value_builtin(), d.get_typed_value_builtin(), e.get_typed_key_builtin())\nprint(kd.get_typed_key_builtin(), kd.get_typed_key_class_name())\nvar ro: Dictionary[String, int] = {"k": 1}\nro.make_read_only()\nprint(ro.is_read_only(), ro.set("z", 1), ro.erase("k"))\nvar target: Dictionary[String, float] = {}\ntarget.assign({"x": 2, "y": 3.5})\nvar untyped: Dictionary = {"x": 2}\ntarget.assign(untyped)\nvar st: Dictionary[String, int] = {}\nprint(st.set("a", 2.9), st.set("a", "x"))\nvar s: Dictionary[Vector2, int] = {Vector2(2, 0): 2, Vector2(1, 0): 1}\ns.sort()\nprint(s.size(), c.hash() == hash(c), c.erase("a"))\n',
+    );
+    expect(source).toContain("$readOnly");
+    expect(source).toContain("$keyTyping");
+    expect(source).toContain("$valueTyping");
+    expect(source).toContain("$variantAsFloat");
+    expect(source).toContain("gdIntFromFloat");
+    expect(source).toContain("gdHashValue");
+    expect(source).toContain("$decodeDictKey_vector2");
+    expect(source).toContain("=== undefined ? 0 : 4");
+    expect(source).toContain("variantNull()");
+    expect(source).toContain("return false;");
+    expect(source).toContain('$meta.$keyTyping = "String"');
+  });
+
+  it.each([
+    ["assign non-dictionary", 'var d: Dictionary[String, int] = {}\nvar x := 1\nd.assign(x)\n'],
+    ["set missing value", 'var d: Dictionary[String, int] = {}\nd.set("a")\n'],
+    ["is_same_typed non-dictionary", 'var d: Dictionary[String, int] = {}\nprint(d.is_same_typed(1))\n'],
+    ["is_same_typed missing argument", 'var d: Dictionary[String, int] = {}\nprint(d.is_same_typed())\n'],
+    ["is_typed with argument", 'var d: Dictionary[String, int] = {}\nprint(d.is_typed(1))\n'],
+    ["hash with argument", 'var d: Dictionary[String, int] = {}\nprint(d.hash(1))\n'],
+    ["sort with argument", 'var d: Dictionary[String, int] = {}\nd.sort(1)\n'],
+    ["untyped set invalid key", 'var d: Dictionary = {}\nprint(d.set(Vector2(), 1))\n'],
   ])("rejects %s", (_name, source) => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
   });

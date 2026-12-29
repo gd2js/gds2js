@@ -1,0 +1,15 @@
+{
+  "id": "p124_dictionary_methods",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "const dictionary read-only state and assignment",
+    "Dictionary typed introspection and type comparison",
+    "Dictionary.assign type conversion and replacement",
+    "Dictionary.set conversions and boolean return value",
+    "Dictionary.sort for numeric, string, untyped and math keys",
+    "Dictionary.hash, erase bool return value and make_read_only"
+  ]
+}
