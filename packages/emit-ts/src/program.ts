@@ -44,6 +44,8 @@ export function emitTypeScript(program: IrProgram): string {
     variantIndexWriteHelper: false,
     callableHashHelper: false,
     variantLenHelper: false,
+    floatKeyDictPrintSpecs: new Set<string>(),
+    packedDictKeyHelper: false,
     dictGetVariantHelper: false,
     variantIsTypedArrayHelper: false,
     variantIsTypedDictHelper: false,
@@ -119,6 +121,7 @@ export function emitTypeScript(program: IrProgram): string {
     sets.containerValues.add("variantBool");
     sets.containerValues.add("variantNull");
   }
+  if (sets.packedDictKeyHelper) sets.containerTypes.add("Variant");
   if (sets.variantMemberCallHelper) sets.callableHashHelper = true;
   const variantMemberBox = sets.variantMemberReadHelper || sets.variantMemberCallHelper || sets.variantIndexReadHelper;
   const variantMemberUnwrap =
@@ -1393,6 +1396,31 @@ export function emitTypeScript(program: IrProgram): string {
         "",
       ]
     : [];
+  const packedDictKeyHelpers = sets.packedDictKeyHelper
+    ? [
+        "const $packedDictKeyCache = new Map<string, object>();",
+        "function $packedDictKey(value: object, kind: string): never {",
+        "  const $print = (value as never as { toPrintString(): string }).toPrintString();",
+        "  const $id = kind + \":\" + $print;",
+        "  let $key = $packedDictKeyCache.get($id);",
+        "  if ($key === undefined) {",
+        "    $key = { $packedKind: kind, $packedValue: value, toString: () => $print } as never as object;",
+        "    $packedDictKeyCache.set($id, $key);",
+        "  }",
+        "  return $key as never;",
+        "}",
+        "function $packedDictKeyValue(key: never): object {",
+        "  const $meta = key as never as { $packedValue?: object };",
+        "  return $meta.$packedValue ?? (key as never as object);",
+        "}",
+        "function $packedDictKeyVariant(key: never): Variant {",
+        "  const $meta = key as never as { $packedKind?: string; $packedValue?: object };",
+        "  if ($meta.$packedKind === undefined || $meta.$packedValue === undefined) throw new Error(\"Invalid packed Dictionary key\");",
+        "  return ({ kind: \"packed\", packedKind: $meta.$packedKind, value: $meta.$packedValue } as never);",
+        "}",
+        "",
+      ]
+    : [];
   const untypedDictKeyHelpers = sets.untypedDictKeyHelpers
     ? [
         "const $untypedDictKeyCache = new Map<string, object>();",
@@ -2226,6 +2254,14 @@ export function emitTypeScript(program: IrProgram): string {
       "",
     ];
   });
+  const floatKeyDictPrintHelpers = [...sets.floatKeyDictPrintSpecs].flatMap((formatKind) => [
+    `function $printFloatKeyDict_${formatKind}(dict: GdDict): string {`,
+    "  const keys = dict.keys();",
+    "  if (keys.length === 0) return \"{  }\";",
+    `  return \"{ \" + keys.map((key) => gdFormatFloat(Number(key)) + \": \" + ${dictPrintValueExpr(formatKind)}).join(\", \") + \" }\";`,
+    "}",
+    "",
+  ]);
   const classKeyNames = [
     ...new Set(
       objectKeyDictPrintSpecs
@@ -2488,6 +2524,8 @@ export function emitTypeScript(program: IrProgram): string {
     ...dictMathKeyDecodeHelpers,
     ...quotedVariantPrintHelper,
     ...mathKeyDictPrintHelpers,
+    ...floatKeyDictPrintHelpers,
+    ...packedDictKeyHelpers,
     ...godotObjectFormatHelpers,
     ...objectKeyFormatHelpers,
     ...objectKeyDictPrintHelpers,

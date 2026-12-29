@@ -3287,6 +3287,22 @@ describe("P125 Variant callables and dictionary boundary compiler slices", () =>
   });
 });
 
+describe("P147 typed Dictionary float bool and packed keys compiler slices", () => {
+  it("compiles typed Dictionary keys for float, bool and packed arrays", () => {
+    const source = compileGd(
+      'var f: Dictionary[float, String] = {1.0: "a"}\nf.set(2.0, "b")\nprint(f, f.get(1.0), f.has_all([1.0]))\nfor k in f:\n\tprint(k)\nvar b: Dictionary[bool, int] = {true: 1}\nprint(b, b.has(false), b.has_all([true]))\nfor k in b:\n\tprint(k)\nvar p: Dictionary[PackedInt32Array, int] = {PackedInt32Array([1]): 2}\nprint(p, p.has(PackedInt32Array([1])), p.keys(), p.get(PackedInt32Array([1])))\nfor k in p:\n\tprint(k)\n',
+    );
+    expect(source).toContain("$printFloatKeyDict_string");
+    expect(source).toContain("$packedDictKey(");
+    expect(source).toContain("$packedDictKeyVariant(");
+    expect(source).toContain("as never as readonly boolean[]");
+  });
+
+  it("rejects unsupported typed Dictionary key types", () => {
+    expect(() => compileGd("var d: Dictionary[Array, int] = {}\n")).toThrow(UnsupportedError);
+  });
+});
+
 describe("P146 expanded Variant String methods compiler slices", () => {
   it("compiles extended Variant dynamic String transformations and helpers", () => {
     const source = compileGd(

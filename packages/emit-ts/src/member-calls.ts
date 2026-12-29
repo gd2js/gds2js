@@ -1220,6 +1220,21 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
       }
       return `((${emitExpression(keysArg)}.values()).map((item) => $encodeDictKey_${kind}($variantAsMath_${kind}(item as Variant)))).every((key) => ${object}.has(key))`;
     }
+    if (method === "has_all" && keyType === "bool") {
+      const keysArg = expression.args[0];
+      if (keysArg === undefined) {
+        throw new UnsupportedError("Dictionary.has_all is missing its keys argument", expression.span);
+      }
+      return `((${emitExpression(keysArg)}).values()).every((item) => ${object}.has(item as never))`;
+    }
+    if (method === "has_all" && keyType === "packed") {
+      const kind = keyContainer?.packedKind ?? "";
+      const keysArg = expression.args[0];
+      if (keysArg === undefined) {
+        throw new UnsupportedError("Dictionary.has_all is missing its keys argument", expression.span);
+      }
+      return `((${emitExpression(keysArg)}.values()).map((item) => $packedDictKey($variantAsPacked_${kind}(item as Variant), ${JSON.stringify(kind)}))).every((key) => ${object}.has(key))`;
+    }
     if (
       method === "has_all" &&
       (keyType === "class" || keyType === "callable" || keyType === "signal")
@@ -1259,6 +1274,9 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
           const kind = keyContainer?.mathKind ?? "";
           return `new GdArray((${raw}).map((key) => ({ kind: "${kind}" as const, value: $decodeDictKey_${kind}(String(key)) })), "Variant")`;
         }
+        if (keyType === "packed") {
+          return `new GdArray((${raw}).map((key) => $packedDictKeyVariant(key as never)), "Variant")`;
+        }
         if (keyType === "class" || keyType === "callable" || keyType === "signal") {
           return `new GdArray((${raw}) as never, "Variant")`;
         }
@@ -1267,6 +1285,9 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
       if (method === "find_key" && keyType === "math") {
         const kind = keyContainer?.mathKind ?? "";
         return `(($key: number | string | null) => $key === null ? $key as never as ${emitType(expression.type, expression.container)} : $decodeDictKey_${kind}(String($key)))((${raw}) as never)`;
+      }
+      if (method === "find_key" && keyType === "packed") {
+        return `(($key: never) => $key === null || $key === undefined ? $key as never as ${emitType(expression.type, expression.container)} : $packedDictKeyValue($key) as never as ${emitType(expression.type, expression.container)})((${raw}) as never)`;
       }
       if (boxedValue && !untypedValue && method === "get_or_add") {
         return unboxVariantValue(raw, expression.type, expression.container);

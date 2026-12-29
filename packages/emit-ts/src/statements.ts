@@ -151,9 +151,13 @@ export function emitStatements(statements: readonly IrStatement[], indent: strin
             statement.iterable.type === "dict"
               ? statement.iterable.container.keyType === "variant"
                 ? `gdDictKeys(${iterable}).map((key) => $boxUntypedDictKey(key))`
-                : statement.iterable.container.keyType === "math"
-                  ? `gdDictKeys(${iterable}).map((key) => $decodeDictKey_${statement.container.mathKind ?? ""}(String(key)))`
-                  : `gdDictKeys(${iterable})`
+                : statement.iterable.container.keyType === "packed"
+                  ? `gdDictKeys(${iterable}).map((key) => $packedDictKeyValue(key as never))`
+                  : statement.iterable.container.keyType === "math"
+                    ? `gdDictKeys(${iterable}).map((key) => $decodeDictKey_${statement.container.mathKind ?? ""}(String(key)))`
+                    : statement.iterable.container.keyType === "bool"
+                      ? `(gdDictKeys(${iterable}) as never as readonly boolean[])`
+                      : `gdDictKeys(${iterable})`
               : statement.iterable.type === "packed"
                 ? `(${iterable}).values()`
                 : statement.iterable.type === "variant"

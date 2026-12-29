@@ -444,6 +444,12 @@ export function convertDictKeyArgument(
     if (boxedKey === undefined) return undefined;
     return `$untypedDictKey((${boxedKey}) as never)`;
   }
+  if (targetType === "packed") {
+    if (sourceType === "packed" && sourceContainer?.packedKind === targetContainer?.packedKind) {
+      return `$packedDictKey((${raw}) as never, ${JSON.stringify(targetContainer?.packedKind ?? "")})`;
+    }
+    return undefined;
+  }
   if (targetType === "math") {
     if (sourceType !== "math" || sourceContainer?.mathKind !== targetContainer?.mathKind) return undefined;
     const kind = targetContainer?.mathKind ?? "";

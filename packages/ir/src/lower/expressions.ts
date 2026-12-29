@@ -268,6 +268,9 @@ export abstract class ExpressionLowering extends MemberCallsLowering {
         expectedValueType === "signal";
       if (
         keyType === "math" ||
+        keyType === "packed" ||
+        keyType === "float" ||
+        keyType === "bool" ||
         keyType === "class" ||
         keyType === "callable" ||
         keyType === "signal" ||
@@ -1176,6 +1179,7 @@ export abstract class ExpressionLowering extends MemberCallsLowering {
           expression.method === "has_all" &&
           expression.args.length === 1 &&
           (object.container.keyType === "math" ||
+            object.container.keyType === "packed" ||
             object.container.keyType === "class" ||
             object.container.keyType === "callable" ||
             object.container.keyType === "signal")

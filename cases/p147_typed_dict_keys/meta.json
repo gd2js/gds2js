@@ -1,0 +1,12 @@
+{
+  "id": "p147_typed_dict_keys",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "Dictionary[float, ...] and Dictionary[bool, ...] typed keys",
+    "Dictionary[Packed*Array, ...] typed keys with interning and key boxing",
+    "keys(), values(), has_all(), find_key(), for iteration, duplicates and printing for typed keys"
+  ]
+}

@@ -113,17 +113,20 @@ export abstract class TypeLowering extends LowerCore {
         const resolvedValue = this.resolveType(value, annotation.span);
         if (
           resolvedKey.type !== "int" &&
+          resolvedKey.type !== "float" &&
+          resolvedKey.type !== "bool" &&
           resolvedKey.type !== "string" &&
           resolvedKey.type !== "stringName" &&
           resolvedKey.type !== "nodePath" &&
           resolvedKey.type !== "variant" &&
           resolvedKey.type !== "math" &&
+          resolvedKey.type !== "packed" &&
           resolvedKey.type !== "class" &&
           resolvedKey.type !== "callable" &&
           resolvedKey.type !== "signal"
         ) {
           throw new UnsupportedError(
-            "dictionary keys must be int, string-like, math, object, callable, signal or Variant",
+            "dictionary keys must be int, float, bool, string-like, math, packed, object, callable, signal or Variant",
             annotation.span,
           );
         }
@@ -149,7 +152,7 @@ export abstract class TypeLowering extends LowerCore {
             elementType: undefined,
             keyType: resolvedKey.type,
             valueType: resolvedValue.type,
-            ...(["math", "class", "callable", "signal"].includes(resolvedKey.type)
+            ...(["math", "packed", "class", "callable", "signal"].includes(resolvedKey.type)
               ? { keyContainer: resolvedKey.container }
               : {}),
             ...(["math", "packed", "class", "array", "dict"].includes(resolvedValue.type)
@@ -720,7 +723,7 @@ export abstract class TypeLowering extends LowerCore {
         ) {
           throw new UnsupportedError(`untyped Dictionary keys of type '${index.type}' are unsupported`, span);
         }
-      } else if (keyType === "math") {
+      } else if (keyType === "math" || keyType === "packed") {
         if (!sameType(index, keyType, object.container.keyContainer ?? NO_CONTAINER)) {
           throw new UnsupportedError("dictionary key type mismatch", span);
         }

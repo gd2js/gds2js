@@ -65,6 +65,10 @@ export function emitVariantOperand(expression: IrExpression): string {
 
 export function emitValueArgument(expression: IrExpression): string {
   const value = emitExpression(expression);
+  if (expression.type === "dict" && expression.container.keyType === "float") {
+    const formatKind = dictValueFormatKind(expression.container.valueType);
+    return `$printFloatKeyDict_${formatKind}(${value})`;
+  }
   if (expression.type === "dict" && expression.container.keyType === "math") {
     const keyKind = expression.container.keyContainer?.mathKind ?? "";
     const formatKind = dictValueFormatKind(expression.container.valueType);

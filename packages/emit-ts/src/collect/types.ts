@@ -32,6 +32,8 @@ export interface ImportSets {
   variantIndexWriteHelper: boolean;
   callableHashHelper: boolean;
   variantLenHelper: boolean;
+  readonly floatKeyDictPrintSpecs: Set<string>;
+  packedDictKeyHelper: boolean;
   dictGetVariantHelper: boolean;
   variantIsTypedArrayHelper: boolean;
   variantIsTypedDictHelper: boolean;

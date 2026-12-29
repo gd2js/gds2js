@@ -20,8 +20,11 @@ export function emitDictionaryKey(expression: IrExpression, keyType: IrType | un
   if (keyType === "math") {
     return `$encodeDictKey_${keyContainer?.mathKind ?? ""}(${raw})`;
   }
-  if (keyType === "class" || keyType === "callable" || keyType === "signal") {
+  if (keyType === "class" || keyType === "callable" || keyType === "signal" || keyType === "bool") {
     return `(${raw} as never)`;
+  }
+  if (keyType === "packed") {
+    return `$packedDictKey((${raw}) as never, ${JSON.stringify(keyContainer?.packedKind ?? "")})`;
   }
   if (keyType === "variant") {
     return `$untypedDictKey(${emitVariantOperand(expression)})`;
