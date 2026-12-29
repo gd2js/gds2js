@@ -409,6 +409,8 @@ export const GLOBAL_BUILTINS: readonly string[] = [
   "int",
   "float",
   "typeof",
+  "type_string",
+  "is_same",
   "var_to_str",
   "str_to_var",
   "var_to_bytes",
@@ -521,6 +523,46 @@ export const GLOBAL_BUILTINS: readonly string[] = [
 ];
 export const GLOBAL_CONSTANTS: readonly string[] = ["PI", "TAU", "INF", "NAN"];
 export const GLOBAL_INT_CONSTANTS: Readonly<Record<string, number>> = {
+  TYPE_NIL: 0,
+  TYPE_BOOL: 1,
+  TYPE_INT: 2,
+  TYPE_FLOAT: 3,
+  TYPE_STRING: 4,
+  TYPE_VECTOR2: 5,
+  TYPE_VECTOR2I: 6,
+  TYPE_RECT2: 7,
+  TYPE_RECT2I: 8,
+  TYPE_VECTOR3: 9,
+  TYPE_VECTOR3I: 10,
+  TYPE_TRANSFORM2D: 11,
+  TYPE_VECTOR4: 12,
+  TYPE_VECTOR4I: 13,
+  TYPE_PLANE: 14,
+  TYPE_QUATERNION: 15,
+  TYPE_AABB: 16,
+  TYPE_BASIS: 17,
+  TYPE_TRANSFORM3D: 18,
+  TYPE_PROJECTION: 19,
+  TYPE_COLOR: 20,
+  TYPE_STRING_NAME: 21,
+  TYPE_NODE_PATH: 22,
+  TYPE_RID: 23,
+  TYPE_OBJECT: 24,
+  TYPE_CALLABLE: 25,
+  TYPE_SIGNAL: 26,
+  TYPE_DICTIONARY: 27,
+  TYPE_ARRAY: 28,
+  TYPE_PACKED_BYTE_ARRAY: 29,
+  TYPE_PACKED_INT32_ARRAY: 30,
+  TYPE_PACKED_INT64_ARRAY: 31,
+  TYPE_PACKED_FLOAT32_ARRAY: 32,
+  TYPE_PACKED_FLOAT64_ARRAY: 33,
+  TYPE_PACKED_STRING_ARRAY: 34,
+  TYPE_PACKED_VECTOR2_ARRAY: 35,
+  TYPE_PACKED_VECTOR3_ARRAY: 36,
+  TYPE_PACKED_COLOR_ARRAY: 37,
+  TYPE_PACKED_VECTOR4_ARRAY: 38,
+  TYPE_MAX: 39,
   EULER_ORDER_XYZ: 0,
   EULER_ORDER_XZY: 1,
   EULER_ORDER_YXZ: 2,
@@ -1704,6 +1746,18 @@ class LowerContext {
       }
       case "range":
         return { type: "array", container: { elementType: "int", keyType: undefined, valueType: undefined } };
+      case "type_string": {
+        if (args.length !== 1 || args[0]?.type !== "int") {
+          throw new UnsupportedError("type_string expects one int argument", span);
+        }
+        return { type: "string", container: NO_CONTAINER };
+      }
+      case "is_same": {
+        if (args.length !== 2 || args[0]?.type === "void" || args[1]?.type === "void") {
+          throw new UnsupportedError("is_same expects two arguments", span);
+        }
+        return { type: "bool", container: NO_CONTAINER };
+      }
       case "Array": {
         const input = args[0];
         if (args.length > 1 || (input !== undefined && input.type !== "array")) {

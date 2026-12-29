@@ -484,6 +484,21 @@ function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call" }>): s
       const valueType = argument.container.valueType ?? "null";
       return `(() => { const $copy = new GdDict([], "${elementKind(valueType)}"); for (const $key of (${from}).keys()) { $copy.set($key, (${from}).get($key)); } return $copy; })()`;
     }
+    case "type_string": {
+      const argument = args[0];
+      if (argument === undefined) {
+        throw new UnsupportedError("type_string is missing its argument", expression.span);
+      }
+      return `$typeString(${emitExpression(argument)})`;
+    }
+    case "is_same": {
+      const left = args[0];
+      const right = args[1];
+      if (left === undefined || right === undefined) {
+        throw new UnsupportedError("is_same expects two arguments", expression.span);
+      }
+      return `$isSameVariant(${emitVariantOperand(left)}, ${emitVariantOperand(right)})`;
+    }
     case "StringName":
     case "NodePath": {
       const argument = args[0];
@@ -2725,6 +2740,8 @@ interface ImportSets {
   variantArithHelpers: boolean;
   variantMatchHelpers: boolean;
   variantIterHelpers: boolean;
+  typeStringHelper: boolean;
+  isSameHelper: boolean;
 }
 
 function addTypeHelpers(type: IrType, container: ContainerTypeInfo, sets: ImportSets): void {
@@ -2846,6 +2863,18 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
             );
             for (const argument of expression.args) {
               addValueArgumentHelpers(argument, sets);
+            }
+            break;
+          case "type_string":
+            sets.typeStringHelper = true;
+            break;
+          case "is_same":
+            sets.isSameHelper = true;
+            sets.containerTypes.add("Variant");
+            for (const argument of expression.args) {
+              if (argument.type !== "variant") {
+                addBoxHelper(argument.type, sets);
+              }
             }
             break;
           case "Array":
@@ -3729,6 +3758,8 @@ export function emitTypeScript(program: IrProgram): string {
     variantArithHelpers: false,
     variantMatchHelpers: false,
     variantIterHelpers: false,
+    typeStringHelper: false,
+    isSameHelper: false,
   };
   for (const declaration of program.functions) {
     addTypeHelpers(declaration.returnType, declaration.returnContainer, sets);
@@ -3901,6 +3932,40 @@ export function emitTypeScript(program: IrProgram): string {
         "    throw new Error(\"Not all arguments converted during string formatting\");",
         "  }",
         "  return result;",
+        "}",
+        "",
+      ]
+    : [];
+  const typeStringHelper = sets.typeStringHelper
+    ? [
+        "function $typeString(code: number): string {",
+        "  const names = [\"Nil\", \"bool\", \"int\", \"float\", \"String\", \"Vector2\", \"Vector2i\", \"Rect2\", \"Rect2i\", \"Vector3\", \"Vector3i\", \"Transform2D\", \"Vector4\", \"Vector4i\", \"Plane\", \"Quaternion\", \"AABB\", \"Basis\", \"Transform3D\", \"Projection\", \"Color\", \"StringName\", \"NodePath\", \"RID\", \"Object\", \"Callable\", \"Signal\", \"Dictionary\", \"Array\", \"PackedByteArray\", \"PackedInt32Array\", \"PackedInt64Array\", \"PackedFloat32Array\", \"PackedFloat64Array\", \"PackedStringArray\", \"PackedVector2Array\", \"PackedVector3Array\", \"PackedColorArray\", \"PackedVector4Array\"];",
+        "  return names[code] ?? \"<invalid type>\";",
+        "}",
+        "",
+      ]
+    : [];
+  const isSameHelper = sets.isSameHelper
+    ? [
+        "function $isSameVariant(left: Variant, right: Variant): boolean {",
+        "  if (left.kind !== right.kind) return false;",
+        "  if (left.kind === \"int\" || left.kind === \"float\") {",
+        "    return (left as { kind: \"int\" | \"float\"; value: number }).value === (right as { kind: \"int\" | \"float\"; value: number }).value;",
+        "  }",
+        "  if (left.kind === \"string\") {",
+        "    return (left as { kind: \"string\"; value: string }).value === (right as { kind: \"string\"; value: string }).value;",
+        "  }",
+        "  if (left.kind === \"bool\") {",
+        "    return (left as { kind: \"bool\"; value: boolean }).value === (right as { kind: \"bool\"; value: boolean }).value;",
+        "  }",
+        "  if (left.kind === \"null\") return true;",
+        "  if (left.kind === \"vector2\" || left.kind === \"vector2i\" || left.kind === \"vector3\" || left.kind === \"vector3i\" || left.kind === \"vector4\" || left.kind === \"vector4i\" || left.kind === \"rect2\" || left.kind === \"rect2i\" || left.kind === \"color\" || left.kind === \"plane\" || left.kind === \"quaternion\") {",
+        "    return (left as never as { readonly value: { toPrintString(): string } }).value.toPrintString() === (right as never as { readonly value: { toPrintString(): string } }).value.toPrintString();",
+        "  }",
+        "  if (left.kind === \"array\" || left.kind === \"dict\" || left.kind === \"packed\") {",
+        "    return (left as never as { readonly value: object }).value === (right as never as { readonly value: object }).value;",
+        "  }",
+        "  return left === right;",
         "}",
         "",
       ]
@@ -4429,6 +4494,8 @@ export function emitTypeScript(program: IrProgram): string {
     ...(programSignals.length > 0 ? [""] : []),
     ...nodePathHelpers,
     ...stringFormatHelpers,
+    ...typeStringHelper,
+    ...isSameHelper,
     ...variantIterHelpers,
     ...variantMatchHelpers,
     ...variantArithHelpers,

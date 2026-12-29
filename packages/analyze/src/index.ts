@@ -571,6 +571,18 @@ function checkExpression(expression: IrExpression, program: IrProgram): void {
               throw new UnsupportedError(`${expression.callee} cannot take a void value`, expression.span);
             }
             break;
+          case "type_string":
+            if (expression.args.length !== 1 || expression.args[0]?.type !== "int") {
+              throw new UnsupportedError("type_string expects one int argument", expression.span);
+            }
+            checkExpression(expression.args[0], program);
+            break;
+          case "is_same":
+            if (expression.args.length !== 2) {
+              throw new UnsupportedError("is_same expects two arguments", expression.span);
+            }
+            for (const argument of expression.args) checkExpression(argument, program);
+            break;
           case "Array":
             if (
               expression.args.length > 1 ||

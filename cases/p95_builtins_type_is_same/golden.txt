@@ -1,0 +1,4 @@
+Nil|int|String|Vector2|PackedVector4Array
+true|false|true|false|true
+true|false|true|false|true
+true|false

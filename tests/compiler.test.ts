@@ -2473,3 +2473,22 @@ describe("P94 Array/Dictionary constructors compiler slices", () => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
   });
 });
+
+describe("P95 type_string and is_same builtins compiler slices", () => {
+  it("compiles type_string, TYPE_* constants and is_same", () => {
+    const source = compileGd(
+      'print(type_string(TYPE_INT), type_string(TYPE_ARRAY))\nvar a: Array = [1, 2]\nvar b := a\nprint(is_same(a, b), is_same(a, [1, 2]), is_same(1, 1.0))\nvar v1: Variant = a\nvar v2: Variant = b\nprint(is_same(v1, v2), is_same(Vector2(1, 2), Vector2(1, 2)))\n',
+    );
+    expect(source).toContain("$typeString(");
+    expect(source).toContain("$isSameVariant(");
+  });
+
+  it.each([
+    ["type_string with no args", "print(type_string())\n"],
+    ["type_string with String", 'print(type_string("int"))\n'],
+    ["is_same with one arg", "print(is_same(1))\n"],
+    ["is_same with three args", "print(is_same(1, 1, 1))\n"],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});

@@ -1,0 +1,13 @@
+{
+  "id": "p95_builtins_type_is_same",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "type_string builtin",
+    "TYPE_* global constants",
+    "is_same builtin for primitives/math/arrays/dictionaries/Variants",
+    "is_same reference vs value semantics"
+  ]
+}
