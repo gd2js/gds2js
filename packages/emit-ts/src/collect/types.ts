@@ -47,6 +47,6 @@ export interface ImportSets {
   typeStringHelper: boolean;
   isSameHelper: boolean;
   signalType: boolean;
-  transform2dHelper: boolean;
+  readonly customMathKinds: Set<string>;
 }
 

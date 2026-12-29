@@ -702,6 +702,10 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
     case "Rect2":
     case "Rect2i":
     case "Transform2D":
+    case "Transform3D":
+    case "Basis":
+    case "AABB":
+    case "Projection":
     case "Color": {
       const className = mathClass(expression.container.mathKind);
       const rendered = args.map(emitExpression);

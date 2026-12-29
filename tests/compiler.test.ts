@@ -3038,6 +3038,52 @@ describe("P129 Transform2D compiler slices", () => {
   });
 });
 
+describe("P131 Transform3D, Basis, AABB and Projection compiler slices", () => {
+  it("compiles 3D math value constructors, properties, operators and methods", () => {
+    const source = compileGd(
+      'var b := Basis(Vector3(2, 1, 0), Vector3(0, 3, 1), Vector3(1, 0, 4))\nvar t := Transform3D(b, Vector3(5, 6, 7))\nvar a := AABB(Vector3(1, 2, 3), Vector3(4, 5, 6))\nvar p := Projection(Vector4(1, 0, 0.5, 0), Vector4(0, 2, 0, 0), Vector4(0.25, 0, 3, 0), Vector4(4, 5, 6, 1))\nprint(b.x, b.y, b.z, b.determinant(), b.transposed(), b.inverse(), b.orthonormalized(), b.scaled(Vector3(2, 0.5, 3)), b.rotated(Vector3(1, 0, 0), 0.25))\nprint(b * Vector3(1, 2, 3), b * b, b * 2.0, Basis.IDENTITY, Basis.FLIP_X, Basis.FLIP_Y, Basis.FLIP_Z)\nprint(t.basis, t.origin, t * Vector3(1, 2, 3), t * t, t * a, t.inverse(), t.affine_inverse(), t.orthonormalized(), t.is_equal_approx(t), t.is_finite())\nprint(a.position, a.size, a.get_center(), a.get_volume(), a.has_point(Vector3(2, 3, 4)), a.encloses(a), a.intersects(a), a.intersection(a), a.merge(a), a.expand(Vector3(9, 9, 9)), a.grow(1), a.abs())\nprint(p.x, p.y, p.z, p.w, p.determinant(), p * p, p * Vector4(1, 2, 3, 1), Projection.IDENTITY, Projection.ZERO)\n',
+    );
+    expect(source).toContain("class $GdBasis");
+    expect(source).toContain("class $GdTransform3D");
+    expect(source).toContain("class $GdAABB");
+    expect(source).toContain("class $GdProjection");
+    expect(source).toContain(".mulBasis(");
+    expect(source).toContain(".mulAabb(");
+    expect(source).toContain(".mulProjection(");
+  });
+
+  it("compiles Variant boxing, casts and typed containers for 3D math values", () => {
+    const source = compileGd(
+      'var b := Basis(Vector3(2, 1, 0), Vector3(0, 3, 1), Vector3(1, 0, 4))\nvar t := Transform3D(b, Vector3(5, 6, 7))\nvar a := AABB(Vector3(1, 2, 3), Vector3(4, 5, 6))\nvar p := Projection()\nvar arr: Array[Basis] = [b]\nvar d: Dictionary[String, Basis] = {"a": b}\nvar kd: Dictionary[Basis, int] = {b: 1}\nvar v: Variant = b\nprint(arr, d, kd, typeof(v), v is Basis, v as Basis, v == b)\n',
+    );
+    expect(source).toContain("$variantAsMath_basis");
+    expect(source).toContain("$encodeDictKey_basis");
+    expect(source).toContain("$decodeDictKey_basis");
+    expect(source).toContain("toKeyString");
+  });
+
+  it("boxes math values for membership in untyped arrays", () => {
+    const source = compileGd(
+      'var b := Basis()\nvar arr: Array = [b]\nprint(b in arr, b not in arr)\n',
+    );
+    expect(source).toContain("$variantIn(");
+    expect(source).toContain('kind: "json"');
+  });
+
+  it.each([
+    ["Basis wrong constructor arguments", "var b := Basis(Vector3(1, 0, 0))\n"],
+    ["Basis rotation with non-vector axis", "var b := Basis(Vector3(0, 1, 0), Vector3(1, 0, 0))\n"],
+    ["Transform3D wrong constructor arguments", "var t := Transform3D(Vector3(1, 2, 3))\n"],
+    ["AABB wrong constructor arguments", "var a := AABB(Vector3(1, 2, 3))\n"],
+    ["Projection wrong constructor arguments", "var p := Projection(Vector4(1, 0, 0, 0))\n"],
+    ["Basis unknown method", "var b := Basis()\nprint(b.foo())\n"],
+    ["AABB unknown method", "var a := AABB()\nprint(a.foo())\n"],
+    ["Transform3D addition", "var t := Transform3D()\nprint(t + t)\n"],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
 describe("P128 top-level const and typed printing compiler slices", () => {
   it("compiles top-level constants visible to functions and classes", () => {
     const source = compileGd(

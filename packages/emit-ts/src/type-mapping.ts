@@ -42,6 +42,10 @@ export const MATH_CLASS_NAMES: Readonly<Record<string, string>> = {
   rect2: "GdRect2",
   rect2i: "GdRect2i",
   transform2d: "$GdTransform2D",
+  transform3d: "$GdTransform3D",
+  basis: "$GdBasis",
+  aabb: "$GdAABB",
+  projection: "$GdProjection",
   color: "GdColor",
 };
 
@@ -57,6 +61,10 @@ export const MATH_TYPE_CODES: Readonly<Record<string, number>> = {
   rect2: 7,
   rect2i: 8,
   transform2d: 11,
+  transform3d: 18,
+  basis: 17,
+  aabb: 16,
+  projection: 19,
   color: 20,
 };
 
@@ -658,6 +666,25 @@ export function convertDictValueStorage(
   return numericConversion(sourceType, targetType, raw, deps);
 }
 
+export function customMathVariantInfo(
+  kind: string | undefined,
+): { readonly variantType: string; readonly typeCode: number; readonly field: string } | undefined {
+  switch (kind) {
+    case "transform2d":
+      return { variantType: "transform2d", typeCode: 11, field: "$transform2d" };
+    case "transform3d":
+      return { variantType: "transform3d", typeCode: 18, field: "$mathValue" };
+    case "basis":
+      return { variantType: "basis", typeCode: 17, field: "$mathValue" };
+    case "aabb":
+      return { variantType: "aabb", typeCode: 16, field: "$mathValue" };
+    case "projection":
+      return { variantType: "projection", typeCode: 19, field: "$mathValue" };
+    default:
+      return undefined;
+  }
+}
+
 export function asType(value: string, type: IrType, container: ContainerTypeInfo): string {
   if (type === "class" || type === "callable" || type === "signal") {
     return `(${value} as never as ${emitType(type, container)})`;
@@ -711,6 +738,14 @@ export function godotTypeCode(type: IrType, container: ContainerTypeInfo): numbe
           return 8;
         case "transform2d":
           return 11;
+        case "transform3d":
+          return 18;
+        case "basis":
+          return 17;
+        case "aabb":
+          return 16;
+        case "projection":
+          return 19;
         case "vector3":
           return 9;
         case "vector3i":

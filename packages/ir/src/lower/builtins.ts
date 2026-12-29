@@ -178,6 +178,89 @@ export abstract class BuiltinsLowering extends TypeLowering {
         }
         throw new UnsupportedError("Transform2D takes zero to four arguments", span);
       }
+      case "Basis": {
+        const result: ResolvedType = { type: "math", container: mathContainer(mathKindOf(name, span)) };
+        const mathKindAt = (index: number): IrMathKind | undefined => {
+          const argument = args[index];
+          return argument?.type === "math" ? argument.container.mathKind : undefined;
+        };
+        if (args.length === 0) return result;
+        if (args.length === 1) {
+          if (mathKindAt(0) === "basis") return result;
+          throw new UnsupportedError("Basis expects a Basis argument", span);
+        }
+        if (args.length === 2) {
+          if (mathKindAt(0) === "vector3" && isNumeric(args[1]?.type ?? "void")) return result;
+          throw new UnsupportedError("Basis expects a Vector3 axis and a numeric angle", span);
+        }
+        if (args.length === 3) {
+          if (args.every((argument) => argument.type === "math" && argument.container.mathKind === "vector3")) return result;
+          throw new UnsupportedError("Basis expects three Vector3 axis arguments", span);
+        }
+        throw new UnsupportedError("Basis takes zero, one, two or three arguments", span);
+      }
+      case "Transform3D": {
+        const result: ResolvedType = { type: "math", container: mathContainer(mathKindOf(name, span)) };
+        const mathKindAt = (index: number): IrMathKind | undefined => {
+          const argument = args[index];
+          return argument?.type === "math" ? argument.container.mathKind : undefined;
+        };
+        if (args.length === 0) return result;
+        if (args.length === 1) {
+          if (mathKindAt(0) === "transform3d") return result;
+          throw new UnsupportedError("Transform3D expects a Transform3D argument", span);
+        }
+        if (args.length === 2) {
+          if (mathKindAt(0) === "basis" && mathKindAt(1) === "vector3") return result;
+          throw new UnsupportedError("Transform3D expects a Basis and a Vector3 origin", span);
+        }
+        if (args.length === 4) {
+          if (
+            mathKindAt(0) === "vector3" &&
+            mathKindAt(1) === "vector3" &&
+            mathKindAt(2) === "vector3" &&
+            mathKindAt(3) === "vector3"
+          ) {
+            return result;
+          }
+          throw new UnsupportedError("Transform3D expects three Vector3 axes and a Vector3 origin", span);
+        }
+        throw new UnsupportedError("Transform3D takes zero, one, two or four arguments", span);
+      }
+      case "AABB": {
+        const result: ResolvedType = { type: "math", container: mathContainer(mathKindOf(name, span)) };
+        const mathKindAt = (index: number): IrMathKind | undefined => {
+          const argument = args[index];
+          return argument?.type === "math" ? argument.container.mathKind : undefined;
+        };
+        if (args.length === 0) return result;
+        if (args.length === 1) {
+          if (mathKindAt(0) === "aabb") return result;
+          throw new UnsupportedError("AABB expects an AABB argument", span);
+        }
+        if (args.length === 2) {
+          if (mathKindAt(0) === "vector3" && mathKindAt(1) === "vector3") return result;
+          throw new UnsupportedError("AABB expects a Vector3 position and size", span);
+        }
+        throw new UnsupportedError("AABB takes zero, one or two arguments", span);
+      }
+      case "Projection": {
+        const result: ResolvedType = { type: "math", container: mathContainer(mathKindOf(name, span)) };
+        const mathKindAt = (index: number): IrMathKind | undefined => {
+          const argument = args[index];
+          return argument?.type === "math" ? argument.container.mathKind : undefined;
+        };
+        if (args.length === 0) return result;
+        if (args.length === 1) {
+          if (mathKindAt(0) === "projection") return result;
+          throw new UnsupportedError("Projection expects a Projection argument", span);
+        }
+        if (args.length === 4) {
+          if (args.every((argument) => argument.type === "math" && argument.container.mathKind === "vector4")) return result;
+          throw new UnsupportedError("Projection expects four Vector4 columns", span);
+        }
+        throw new UnsupportedError("Projection takes zero, one or four arguments", span);
+      }
       case "Rect2":
       case "Rect2i": {
         const kind = mathKindOf(name, span);

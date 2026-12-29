@@ -3,7 +3,7 @@ import { importClause } from "./collect/index.ts";
 import { collectStatementHelpers } from "./collect/statements.ts";
 import { emitExpression } from "./expressions.ts";
 import { emitClass, emitEnum, emitFunction, emitStatements } from "./statements.ts";
-import { dictObjectPrintHelperName, emitType, mathClass, packedClass } from "./type-mapping.ts";
+import { customMathVariantInfo, dictObjectPrintHelperName, emitType, mathClass, packedClass } from "./type-mapping.ts";
 import type { ImportSets } from "./collect/types.ts";
 import type { IrProgram } from "@gd2js/ir";
 export function emitTypeScript(program: IrProgram): string {
@@ -59,7 +59,7 @@ export function emitTypeScript(program: IrProgram): string {
     typeStringHelper: false,
     isSameHelper: false,
     signalType: false,
-    transform2dHelper: false,
+    customMathKinds: new Set<string>(),
   };
   for (const declaration of program.functions) {
     addTypeHelpers(declaration.returnType, declaration.returnContainer, sets);
@@ -97,17 +97,27 @@ export function emitTypeScript(program: IrProgram): string {
     }
   }
 
-  const usesTransform2d =
-    sets.transform2dHelper ||
-    sets.variantAsMathKinds.has("transform2d") ||
-    sets.dictMathKeyEncodeKinds.has("transform2d") ||
-    sets.dictMathKeyDecodeKinds.has("transform2d") ||
-    [...sets.mathKeyDictPrintSpecs].some((spec) => spec.startsWith("transform2d|"));
-  if (usesTransform2d) {
-    sets.transform2dHelper = true;
+  for (const kind of [
+    ...sets.variantAsMathKinds,
+    ...sets.dictMathKeyEncodeKinds,
+    ...sets.dictMathKeyDecodeKinds,
+    ...[...sets.mathKeyDictPrintSpecs].map((spec) => spec.split("|")[0] ?? ""),
+  ]) {
+    if (customMathVariantInfo(kind) !== undefined) sets.customMathKinds.add(kind);
+  }
+  if (sets.customMathKinds.has("transform3d")) sets.customMathKinds.add("basis");
+  if (sets.customMathKinds.has("transform2d")) {
     sets.containerValues.add("GdVector2");
     sets.containerValues.add("GdRect2");
   }
+  if (
+    sets.customMathKinds.has("basis") ||
+    sets.customMathKinds.has("transform3d") ||
+    sets.customMathKinds.has("aabb")
+  ) {
+    sets.containerValues.add("GdVector3");
+  }
+  if (sets.customMathKinds.has("projection")) sets.containerValues.add("GdVector4");
   const runtimeImport = `import { ${importClause(sets.runtimeValues, sets.runtimeTypes)} } from "@gd2js/runtime";`;
   const containerClause = importClause(sets.containerValues, sets.containerTypes);
   const containerImport = containerClause === "" ? [] : [`import { ${containerClause} } from "@gd2js/containers";`];
@@ -142,7 +152,7 @@ export function emitTypeScript(program: IrProgram): string {
         "",
       ]
     : [];
-  const transform2dHelper = sets.transform2dHelper
+  const transform2dHelper = sets.customMathKinds.has("transform2d")
     ? [
         "class $GdTransform2D {",
         "  x: GdVector2;",
@@ -248,6 +258,249 @@ export function emitTypeScript(program: IrProgram): string {
         "    return new GdRect2(new GdVector2(minX, minY), new GdVector2(maxX - minX, maxY - minY));",
         "  }",
         "  at(index: number): GdVector2 { if (index === 0) return this.x.copy(); if (index === 1) return this.y.copy(); if (index === 2) return this.origin.copy(); throw new RangeError(\"Transform2D index out of range\"); }",
+        "}",
+        "",
+      ]
+    : [];
+  const basisHelper = sets.customMathKinds.has("basis")
+    ? [
+        "class $GdBasis {",
+        "  x: GdVector3;",
+        "  y: GdVector3;",
+        "  z: GdVector3;",
+        "  constructor(a?: $GdBasis | GdVector3 | number, b?: GdVector3 | number, c?: GdVector3) {",
+        "    if (a === undefined) {",
+        "      this.x = new GdVector3(1, 0, 0);",
+        "      this.y = new GdVector3(0, 1, 0);",
+        "      this.z = new GdVector3(0, 0, 1);",
+        "      return;",
+        "    }",
+        "    if (a instanceof $GdBasis) {",
+        "      this.x = a.x.copy();",
+        "      this.y = a.y.copy();",
+        "      this.z = a.z.copy();",
+        "      return;",
+        "    }",
+        "    if (a instanceof GdVector3 && typeof b === \"number\") {",
+        "      const axis = a.normalized();",
+        "      const angle = Math.fround(b);",
+        "      const cos = Math.fround(Math.cos(angle));",
+        "      const sin = Math.fround(Math.sin(angle));",
+        "      const t = Math.fround(1 - cos);",
+        "      this.x = new GdVector3(t * axis.x * axis.x + cos, t * axis.x * axis.y + sin * axis.z, t * axis.x * axis.z - sin * axis.y);",
+        "      this.y = new GdVector3(t * axis.x * axis.y - sin * axis.z, t * axis.y * axis.y + cos, t * axis.y * axis.z + sin * axis.x);",
+        "      this.z = new GdVector3(t * axis.x * axis.z + sin * axis.y, t * axis.y * axis.z - sin * axis.x, t * axis.z * axis.z + cos);",
+        "      return;",
+        "    }",
+        "    if (a instanceof GdVector3 && b instanceof GdVector3 && c instanceof GdVector3) {",
+        "      this.x = a.copy();",
+        "      this.y = b.copy();",
+        "      this.z = c.copy();",
+        "      return;",
+        "    }",
+        "    this.x = new GdVector3(1, 0, 0);",
+        "    this.y = new GdVector3(0, 1, 0);",
+        "    this.z = new GdVector3(0, 0, 1);",
+        "  }",
+        "  copy(): $GdBasis { return new $GdBasis(this.x.copy(), this.y.copy(), this.z.copy()); }",
+        "  equals(other: $GdBasis): boolean { return this.x.equals(other.x) && this.y.equals(other.y) && this.z.equals(other.z); }",
+        "  toPrintString(): string { return \"[X: \" + this.x.toPrintString() + \", Y: \" + this.y.toPrintString() + \", Z: \" + this.z.toPrintString() + \"]\"; }",
+        "  toKeyString(): string { return [this.x.x, this.x.y, this.x.z, this.y.x, this.y.y, this.y.z, this.z.x, this.z.y, this.z.z].map(String).join(\",\"); }",
+        "  static fromKeyString(key: string): $GdBasis { const p = key.split(\",\").map(Number); return new $GdBasis(new GdVector3(p[0] ?? 0, p[1] ?? 0, p[2] ?? 0), new GdVector3(p[3] ?? 0, p[4] ?? 0, p[5] ?? 0), new GdVector3(p[6] ?? 0, p[7] ?? 0, p[8] ?? 0)); }",
+        "  mulVector(v: GdVector3): GdVector3 { return this.x.scale(v.x).add(this.y.scale(v.y)).add(this.z.scale(v.z)); }",
+        "  mulBasis(other: $GdBasis): $GdBasis { return new $GdBasis(this.mulVector(other.x), this.mulVector(other.y), this.mulVector(other.z)); }",
+        "  determinant(): number { return Math.fround(this.x.dot(this.y.cross(this.z))); }",
+        "  transposed(): $GdBasis { return new $GdBasis(new GdVector3(this.x.x, this.y.x, this.z.x), new GdVector3(this.x.y, this.y.y, this.z.y), new GdVector3(this.x.z, this.y.z, this.z.z)); }",
+        "  inverse(): $GdBasis {",
+        "    const det = this.determinant();",
+        "    const c0 = this.y.cross(this.z);",
+        "    const c1 = this.z.cross(this.x);",
+        "    const c2 = this.x.cross(this.y);",
+        "    return new $GdBasis(new GdVector3(c0.x / det, c1.x / det, c2.x / det), new GdVector3(c0.y / det, c1.y / det, c2.y / det), new GdVector3(c0.z / det, c1.z / det, c2.z / det));",
+        "  }",
+        "  scale(scalar: number): $GdBasis { return new $GdBasis(this.x.scale(scalar), this.y.scale(scalar), this.z.scale(scalar)); }",
+        "  scaled(scale: GdVector3): $GdBasis { return new $GdBasis(this.x.mul(scale), this.y.mul(scale), this.z.mul(scale)); }",
+        "  rotated(axis: GdVector3, angle: number): $GdBasis { return new $GdBasis(axis, angle).mulBasis(this); }",
+        "  orthonormalized(): $GdBasis {",
+        "    const nx = this.x.normalized();",
+        "    const ny = this.y.sub(nx.scale(nx.dot(this.y))).normalized();",
+        "    let nz = this.z.sub(nx.scale(nx.dot(this.z))).sub(ny.scale(ny.dot(this.z))).normalized();",
+        "    if (this.determinant() < 0) nz = nz.negate();",
+        "    return new $GdBasis(nx, ny, nz);",
+        "  }",
+        "}",
+        "",
+      ]
+    : [];
+  const aabbHelper = sets.customMathKinds.has("aabb")
+    ? [
+        "class $GdAABB {",
+        "  position: GdVector3;",
+        "  size: GdVector3;",
+        "  constructor(a?: $GdAABB | GdVector3, b?: GdVector3) {",
+        "    if (a === undefined) {",
+        "      this.position = new GdVector3(0, 0, 0);",
+        "      this.size = new GdVector3(0, 0, 0);",
+        "      return;",
+        "    }",
+        "    if (a instanceof $GdAABB) {",
+        "      this.position = a.position.copy();",
+        "      this.size = a.size.copy();",
+        "      return;",
+        "    }",
+        "    if (a instanceof GdVector3 && b !== undefined) {",
+        "      this.position = a.copy();",
+        "      this.size = b.copy();",
+        "      return;",
+        "    }",
+        "    this.position = new GdVector3(0, 0, 0);",
+        "    this.size = new GdVector3(0, 0, 0);",
+        "  }",
+        "  copy(): $GdAABB { return new $GdAABB(this.position.copy(), this.size.copy()); }",
+        "  equals(other: $GdAABB): boolean { return this.position.equals(other.position) && this.size.equals(other.size); }",
+        "  toPrintString(): string { return \"[P: \" + this.position.toPrintString() + \", S: \" + this.size.toPrintString() + \"]\"; }",
+        "  toKeyString(): string { return [this.position.x, this.position.y, this.position.z, this.size.x, this.size.y, this.size.z].map(String).join(\",\"); }",
+        "  static fromKeyString(key: string): $GdAABB { const p = key.split(\",\").map(Number); return new $GdAABB(new GdVector3(p[0] ?? 0, p[1] ?? 0, p[2] ?? 0), new GdVector3(p[3] ?? 0, p[4] ?? 0, p[5] ?? 0)); }",
+        "  getCenter(): GdVector3 { return this.position.add(this.size.scale(0.5)); }",
+        "  getVolume(): number { return Math.fround(this.size.x * this.size.y * this.size.z); }",
+        "  hasPoint(point: GdVector3): boolean { return point.x >= this.position.x && point.x <= this.position.x + this.size.x && point.y >= this.position.y && point.y <= this.position.y + this.size.y && point.z >= this.position.z && point.z <= this.position.z + this.size.z; }",
+        "  intersects(other: $GdAABB): boolean { const end = this.position.add(this.size); const otherEnd = other.position.add(other.size); return this.position.x < otherEnd.x && end.x > other.position.x && this.position.y < otherEnd.y && end.y > other.position.y && this.position.z < otherEnd.z && end.z > other.position.z; }",
+        "  encloses(other: $GdAABB): boolean { const end = this.position.add(this.size); const otherEnd = other.position.add(other.size); return other.position.x >= this.position.x && other.position.y >= this.position.y && other.position.z >= this.position.z && otherEnd.x <= end.x && otherEnd.y <= end.y && otherEnd.z <= end.z; }",
+        "  merge(other: $GdAABB): $GdAABB {",
+        "    const end = this.position.add(this.size);",
+        "    const otherEnd = other.position.add(other.size);",
+        "    const min = new GdVector3(Math.min(this.position.x, other.position.x), Math.min(this.position.y, other.position.y), Math.min(this.position.z, other.position.z));",
+        "    const max = new GdVector3(Math.max(end.x, otherEnd.x), Math.max(end.y, otherEnd.y), Math.max(end.z, otherEnd.z));",
+        "    return new $GdAABB(min, max.sub(min));",
+        "  }",
+        "  expand(point: GdVector3): $GdAABB { return this.merge(new $GdAABB(point, new GdVector3(0, 0, 0))); }",
+        "  intersection(other: $GdAABB): $GdAABB { if (!this.intersects(other)) return new $GdAABB(); const min = new GdVector3(Math.max(this.position.x, other.position.x), Math.max(this.position.y, other.position.y), Math.max(this.position.z, other.position.z)); const end = this.position.add(this.size); const otherEnd = other.position.add(other.size); const max = new GdVector3(Math.min(end.x, otherEnd.x), Math.min(end.y, otherEnd.y), Math.min(end.z, otherEnd.z)); return new $GdAABB(min, max.sub(min)); }",
+        "  grow(amount: number): $GdAABB { const delta = new GdVector3(amount, amount, amount); return new $GdAABB(this.position.sub(delta), this.size.add(delta.scale(2))); }",
+        "  abs(): $GdAABB { const end = this.position.add(this.size); const min = new GdVector3(Math.min(this.position.x, end.x), Math.min(this.position.y, end.y), Math.min(this.position.z, end.z)); const max = new GdVector3(Math.max(this.position.x, end.x), Math.max(this.position.y, end.y), Math.max(this.position.z, end.z)); return new $GdAABB(min, max.sub(min)); }",
+        "}",
+        "",
+      ]
+    : [];
+  const transform3dHelper = sets.customMathKinds.has("transform3d")
+    ? [
+        "class $GdTransform3D {",
+        "  basis: $GdBasis;",
+        "  origin: GdVector3;",
+        "  constructor(a?: $GdTransform3D | $GdBasis | GdVector3, b?: GdVector3, c?: GdVector3, d?: GdVector3) {",
+        "    if (a === undefined) {",
+        "      this.basis = new $GdBasis();",
+        "      this.origin = new GdVector3(0, 0, 0);",
+        "      return;",
+        "    }",
+        "    if (a instanceof $GdTransform3D) {",
+        "      this.basis = a.basis.copy();",
+        "      this.origin = a.origin.copy();",
+        "      return;",
+        "    }",
+        "    if (a instanceof $GdBasis && b instanceof GdVector3) {",
+        "      this.basis = a.copy();",
+        "      this.origin = b.copy();",
+        "      return;",
+        "    }",
+        "    if (a instanceof GdVector3 && b instanceof GdVector3 && c instanceof GdVector3 && d instanceof GdVector3) {",
+        "      this.basis = new $GdBasis(a, b, c);",
+        "      this.origin = d.copy();",
+        "      return;",
+        "    }",
+        "    this.basis = new $GdBasis();",
+        "    this.origin = new GdVector3(0, 0, 0);",
+        "  }",
+        "  copy(): $GdTransform3D { return new $GdTransform3D(this.basis.copy(), this.origin.copy()); }",
+        "  equals(other: $GdTransform3D): boolean { return this.basis.equals(other.basis) && this.origin.equals(other.origin); }",
+        "  toPrintString(): string { return \"[X: \" + this.basis.x.toPrintString() + \", Y: \" + this.basis.y.toPrintString() + \", Z: \" + this.basis.z.toPrintString() + \", O: \" + this.origin.toPrintString() + \"]\"; }",
+        "  toKeyString(): string { return [this.basis.x.x, this.basis.x.y, this.basis.x.z, this.basis.y.x, this.basis.y.y, this.basis.y.z, this.basis.z.x, this.basis.z.y, this.basis.z.z, this.origin.x, this.origin.y, this.origin.z].map(String).join(\",\"); }",
+        "  static fromKeyString(key: string): $GdTransform3D { const p = key.split(\",\").map(Number); return new $GdTransform3D(new $GdBasis(new GdVector3(p[0] ?? 0, p[1] ?? 0, p[2] ?? 0), new GdVector3(p[3] ?? 0, p[4] ?? 0, p[5] ?? 0), new GdVector3(p[6] ?? 0, p[7] ?? 0, p[8] ?? 0)), new GdVector3(p[9] ?? 0, p[10] ?? 0, p[11] ?? 0)); }",
+        "  xform(v: GdVector3): GdVector3 { return this.basis.mulVector(v).add(this.origin); }",
+        "  basisXform(v: GdVector3): GdVector3 { return this.basis.mulVector(v); }",
+        "  basisXformInv(v: GdVector3): GdVector3 { return this.basis.transposed().mulVector(v); }",
+        "  inverse(): $GdTransform3D { const invBasis = this.basis.transposed(); return new $GdTransform3D(invBasis, invBasis.mulVector(this.origin.negate())); }",
+        "  affineInverse(): $GdTransform3D { const invBasis = this.basis.inverse(); return new $GdTransform3D(invBasis, invBasis.mulVector(this.origin.negate())); }",
+        "  orthonormalized(): $GdTransform3D { return new $GdTransform3D(this.basis.orthonormalized(), this.origin.copy()); }",
+        "  isEqualApprox(other: $GdTransform3D): boolean { return this.basis.x.isEqualApprox(other.basis.x) && this.basis.y.isEqualApprox(other.basis.y) && this.basis.z.isEqualApprox(other.basis.z) && this.origin.isEqualApprox(other.origin); }",
+        "  isFinite(): boolean { return this.basis.x.isFinite() && this.basis.y.isFinite() && this.basis.z.isFinite() && this.origin.isFinite(); }",
+        "  mulTransform(other: $GdTransform3D): $GdTransform3D { return new $GdTransform3D(this.basis.mulBasis(other.basis), this.xform(other.origin)); }",
+        "  mulAabb(box: $GdAABB): $GdAABB {",
+        "    const p = box.position;",
+        "    const s = box.size;",
+        "    let minX = Infinity; let minY = Infinity; let minZ = Infinity;",
+        "    let maxX = -Infinity; let maxY = -Infinity; let maxZ = -Infinity;",
+        "    for (let i = 0; i < 8; i += 1) {",
+        "      const corner = this.xform(new GdVector3(p.x + (i & 1 ? s.x : 0), p.y + (i & 2 ? s.y : 0), p.z + (i & 4 ? s.z : 0)));",
+        "      if (corner.x < minX) minX = corner.x; if (corner.x > maxX) maxX = corner.x;",
+        "      if (corner.y < minY) minY = corner.y; if (corner.y > maxY) maxY = corner.y;",
+        "      if (corner.z < minZ) minZ = corner.z; if (corner.z > maxZ) maxZ = corner.z;",
+        "    }",
+        "    return new $GdAABB(new GdVector3(minX, minY, minZ), new GdVector3(maxX - minX, maxY - minY, maxZ - minZ));",
+        "  }",
+        "}",
+        "",
+      ]
+    : [];
+  const projectionHelper = sets.customMathKinds.has("projection")
+    ? [
+        "class $GdProjection {",
+        "  x: GdVector4;",
+        "  y: GdVector4;",
+        "  z: GdVector4;",
+        "  w: GdVector4;",
+        "  constructor(a?: $GdProjection | GdVector4, b?: GdVector4, c?: GdVector4, d?: GdVector4) {",
+        "    if (a === undefined) {",
+        "      this.x = new GdVector4(1, 0, 0, 0);",
+        "      this.y = new GdVector4(0, 1, 0, 0);",
+        "      this.z = new GdVector4(0, 0, 1, 0);",
+        "      this.w = new GdVector4(0, 0, 0, 1);",
+        "      return;",
+        "    }",
+        "    if (a instanceof $GdProjection) {",
+        "      this.x = a.x.copy();",
+        "      this.y = a.y.copy();",
+        "      this.z = a.z.copy();",
+        "      this.w = a.w.copy();",
+        "      return;",
+        "    }",
+        "    if (a instanceof GdVector4 && b instanceof GdVector4 && c instanceof GdVector4 && d instanceof GdVector4) {",
+        "      this.x = a.copy();",
+        "      this.y = b.copy();",
+        "      this.z = c.copy();",
+        "      this.w = d.copy();",
+        "      return;",
+        "    }",
+        "    this.x = new GdVector4(1, 0, 0, 0);",
+        "    this.y = new GdVector4(0, 1, 0, 0);",
+        "    this.z = new GdVector4(0, 0, 1, 0);",
+        "    this.w = new GdVector4(0, 0, 0, 1);",
+        "  }",
+        "  copy(): $GdProjection { return new $GdProjection(this.x.copy(), this.y.copy(), this.z.copy(), this.w.copy()); }",
+        "  equals(other: $GdProjection): boolean { return this.x.equals(other.x) && this.y.equals(other.y) && this.z.equals(other.z) && this.w.equals(other.w); }",
+        "  toPrintString(): string { return \"[X: \" + this.x.toPrintString() + \", Y: \" + this.y.toPrintString() + \", Z: \" + this.z.toPrintString() + \", W: \" + this.w.toPrintString() + \"]\"; }",
+        "  toKeyString(): string { return [this.x.x, this.x.y, this.x.z, this.x.w, this.y.x, this.y.y, this.y.z, this.y.w, this.z.x, this.z.y, this.z.z, this.z.w, this.w.x, this.w.y, this.w.z, this.w.w].map(String).join(\",\"); }",
+        "  static fromKeyString(key: string): $GdProjection { const p = key.split(\",\").map(Number); return new $GdProjection(new GdVector4(p[0] ?? 0, p[1] ?? 0, p[2] ?? 0, p[3] ?? 0), new GdVector4(p[4] ?? 0, p[5] ?? 0, p[6] ?? 0, p[7] ?? 0), new GdVector4(p[8] ?? 0, p[9] ?? 0, p[10] ?? 0, p[11] ?? 0), new GdVector4(p[12] ?? 0, p[13] ?? 0, p[14] ?? 0, p[15] ?? 0)); }",
+        "  xform(v: GdVector4): GdVector4 { return this.x.scale(v.x).add(this.y.scale(v.y)).add(this.z.scale(v.z)).add(this.w.scale(v.w)); }",
+        "  mulProjection(other: $GdProjection): $GdProjection { return new $GdProjection(this.xform(other.x), this.xform(other.y), this.xform(other.z), this.xform(other.w)); }",
+        "  determinant(): number {",
+        "    const a00 = this.x.x; const a01 = this.y.x; const a02 = this.z.x; const a03 = this.w.x;",
+        "    const a10 = this.x.y; const a11 = this.y.y; const a12 = this.z.y; const a13 = this.w.y;",
+        "    const a20 = this.x.z; const a21 = this.y.z; const a22 = this.z.z; const a23 = this.w.z;",
+        "    const a30 = this.x.w; const a31 = this.y.w; const a32 = this.z.w; const a33 = this.w.w;",
+        "    const s0 = a00 * a11 - a01 * a10;",
+        "    const s1 = a00 * a12 - a02 * a10;",
+        "    const s2 = a00 * a13 - a03 * a10;",
+        "    const s3 = a01 * a12 - a02 * a11;",
+        "    const s4 = a01 * a13 - a03 * a11;",
+        "    const s5 = a02 * a13 - a03 * a12;",
+        "    const c5 = a22 * a33 - a23 * a32;",
+        "    const c4 = a21 * a33 - a23 * a31;",
+        "    const c3 = a21 * a32 - a22 * a31;",
+        "    const c2 = a20 * a33 - a23 * a30;",
+        "    const c1 = a20 * a32 - a22 * a30;",
+        "    const c0 = a20 * a31 - a21 * a30;",
+        "    return Math.fround(s0 * c5 - s1 * c4 + s2 * c3 + s3 * c2 - s4 * c1 + s5 * c0);",
+        "  }",
         "}",
         "",
       ]
@@ -605,6 +858,18 @@ export function emitTypeScript(program: IrProgram): string {
         "  if ((left.kind === \"int\" || left.kind === \"float\") && (right.kind === \"int\" || right.kind === \"float\")) {",
         "    return left.value === right.value;",
         "  }",
+        "  const leftMeta = left as never as { $variantType?: string; $transform2d?: { equals(other: never): boolean }; $mathValue?: { equals(other: never): boolean } };",
+        "  const rightMeta = right as never as { $variantType?: string; $transform2d?: { equals(other: never): boolean }; $mathValue?: { equals(other: never): boolean } };",
+        "  if (leftMeta.$variantType === \"transform2d\" || rightMeta.$variantType === \"transform2d\") {",
+        "    return leftMeta.$transform2d !== undefined && rightMeta.$transform2d !== undefined && leftMeta.$transform2d.equals(rightMeta.$transform2d as never);",
+        "  }",
+        "  if (",
+        "    leftMeta.$variantType === \"transform3d\" || leftMeta.$variantType === \"basis\" || leftMeta.$variantType === \"aabb\" || leftMeta.$variantType === \"projection\" ||",
+        "    rightMeta.$variantType === \"transform3d\" || rightMeta.$variantType === \"basis\" || rightMeta.$variantType === \"aabb\" || rightMeta.$variantType === \"projection\"",
+        "  ) {",
+        "    if (leftMeta.$variantType !== rightMeta.$variantType) return false;",
+        "    return leftMeta.$mathValue !== undefined && rightMeta.$mathValue !== undefined && leftMeta.$mathValue.equals(rightMeta.$mathValue as never);",
+        "  }",
         "  if (left.kind !== right.kind) return false;",
         "  if (left.kind === \"string\") {",
         "    return (left as { kind: \"string\"; value: string }).value === (right as { kind: \"string\"; value: string }).value;",
@@ -699,6 +964,17 @@ export function emitTypeScript(program: IrProgram): string {
         "    const leftTransform = leftMeta.$transform2d as never as { equals(other: never): boolean } | undefined;",
         "    const rightTransform = rightMeta.$transform2d as never as { equals(other: never): boolean } | undefined;",
         "    return leftTransform !== undefined && rightTransform !== undefined && leftTransform.equals(rightTransform as never);",
+        "  }",
+        "  const customMathLeft = leftMeta.$variantType;",
+        "  const customMathRight = rightMeta.$variantType;",
+        "  if (",
+        "    customMathLeft === \"transform3d\" || customMathLeft === \"basis\" || customMathLeft === \"aabb\" || customMathLeft === \"projection\" ||",
+        "    customMathRight === \"transform3d\" || customMathRight === \"basis\" || customMathRight === \"aabb\" || customMathRight === \"projection\"",
+        "  ) {",
+        "    if (customMathLeft !== customMathRight) return false;",
+        "    const leftValue = (leftMeta as never as { $mathValue?: { equals(other: never): boolean } }).$mathValue;",
+        "    const rightValue = (rightMeta as never as { $mathValue?: { equals(other: never): boolean } }).$mathValue;",
+        "    return leftValue !== undefined && rightValue !== undefined && leftValue.equals(rightValue as never);",
         "  }",
         "  if ((left.kind === \"int\" || left.kind === \"float\") && (right.kind === \"int\" || right.kind === \"float\")) {",
         "    return left.value === right.value;",
@@ -934,6 +1210,18 @@ export function emitTypeScript(program: IrProgram): string {
         "  return typeof value === \"object\" && value !== null && \"kind\" in value;",
         "}",
         "function $variantEquals(left: Variant, right: Variant): boolean {",
+        "  const leftMeta = left as never as { $variantType?: string; $transform2d?: { equals(other: never): boolean }; $mathValue?: { equals(other: never): boolean } };",
+        "  const rightMeta = right as never as { $variantType?: string; $transform2d?: { equals(other: never): boolean }; $mathValue?: { equals(other: never): boolean } };",
+        "  if (leftMeta.$variantType === \"transform2d\" || rightMeta.$variantType === \"transform2d\") {",
+        "    return leftMeta.$transform2d !== undefined && rightMeta.$transform2d !== undefined && leftMeta.$transform2d.equals(rightMeta.$transform2d as never);",
+        "  }",
+        "  if (",
+        "    leftMeta.$variantType === \"transform3d\" || leftMeta.$variantType === \"basis\" || leftMeta.$variantType === \"aabb\" || leftMeta.$variantType === \"projection\" ||",
+        "    rightMeta.$variantType === \"transform3d\" || rightMeta.$variantType === \"basis\" || rightMeta.$variantType === \"aabb\" || rightMeta.$variantType === \"projection\"",
+        "  ) {",
+        "    if (leftMeta.$variantType !== rightMeta.$variantType) return false;",
+        "    return leftMeta.$mathValue !== undefined && rightMeta.$mathValue !== undefined && leftMeta.$mathValue.equals(rightMeta.$mathValue as never);",
+        "  }",
         "  const kind = left.kind;",
         "  if (kind !== right.kind) return false;",
         "  if (kind === \"int\" || kind === \"float\") {",
@@ -1102,24 +1390,26 @@ export function emitTypeScript(program: IrProgram): string {
         "",
       ]
     : [];
-  const variantAsMathHelpers = [...sets.variantAsMathKinds].flatMap((kind) =>
-    kind === "transform2d"
-      ? [
-          "function $variantAsMath_transform2d(value: Variant): $GdTransform2D {",
-          "  const $v = value as never as { $variantType?: string; $transform2d?: $GdTransform2D };",
-          "  if ($v.$variantType === \"transform2d\" && $v.$transform2d !== undefined) return $v.$transform2d;",
-          "  throw new Error(\"Invalid cast to $GdTransform2D\");",
-          "}",
-          "",
-        ]
-      : [
-          `function $variantAsMath_${kind}(value: Variant): ${mathClass(kind)} {`,
-          `  if (value.kind === \"${kind}\") return value.value;`,
-          `  throw new Error(\"Invalid cast to ${mathClass(kind)}\");`,
-          "}",
-          "",
-        ],
-  );
+  const variantAsMathHelpers = [...sets.variantAsMathKinds].flatMap((kind) => {
+    const custom = customMathVariantInfo(kind);
+    if (custom !== undefined) {
+      return [
+        `function $variantAsMath_${kind}(value: Variant): ${mathClass(kind)} {`,
+        `  const $v = value as never as { $variantType?: string; ${custom.field}?: ${mathClass(kind)} };`,
+        `  if ($v.$variantType === ${JSON.stringify(custom.variantType)} && $v.${custom.field} !== undefined) return $v.${custom.field};`,
+        `  throw new Error("Invalid cast to ${mathClass(kind)}");`,
+        "}",
+        "",
+      ];
+    }
+    return [
+      `function $variantAsMath_${kind}(value: Variant): ${mathClass(kind)} {`,
+      `  if (value.kind === \"${kind}\") return value.value;`,
+      `  throw new Error(\"Invalid cast to ${mathClass(kind)}\");`,
+      "}",
+      "",
+    ];
+  });
   const variantAsPackedHelpers = [...sets.variantAsPackedKinds].flatMap((kind) => [
     `function $variantAsPacked_${kind}(value: Variant): ${packedClass(kind)} {`,
     `  if (value.kind === \"packed\" && value.packedKind === \"${kind}\") return value.value as ${packedClass(kind)};`,
@@ -1160,6 +1450,14 @@ export function emitTypeScript(program: IrProgram): string {
     }
   };
   const dictMathKeyEncodeHelpers = [...sets.dictMathKeyEncodeKinds].flatMap((kind) => {
+    if (customMathVariantInfo(kind) !== undefined) {
+      return [
+        `function $encodeDictKey_${kind}(value: ${mathClass(kind)}): string {`,
+        "  return value.toKeyString();",
+        "}",
+        "",
+      ];
+    }
     const parts = mathKeyParts(kind, "value");
     if (parts.length === 0) return [];
     const encoded = parts.map((part) => `String(${part})`).join(", ");
@@ -1171,6 +1469,14 @@ export function emitTypeScript(program: IrProgram): string {
     ];
   });
   const dictMathKeyDecodeHelpers = [...sets.dictMathKeyDecodeKinds].flatMap((kind) => {
+    if (customMathVariantInfo(kind) !== undefined) {
+      return [
+        `function $decodeDictKey_${kind}(key: string): ${mathClass(kind)} {`,
+        `  return ${mathClass(kind)}.fromKeyString(key);`,
+        "}",
+        "",
+      ];
+    }
     const parts = mathKeyParts(kind, "value");
     if (parts.length === 0) return [];
     const ctorArgs = parts.map((_, index) => `Number(parts[${String(index)}] ?? 0)`).join(", ");
@@ -1458,6 +1764,10 @@ export function emitTypeScript(program: IrProgram): string {
     "",
     ...signalHelper,
     ...transform2dHelper,
+    ...basisHelper,
+    ...aabbHelper,
+    ...transform3dHelper,
+    ...projectionHelper,
     ...programSignals,
     ...(programSignals.length > 0 ? [""] : []),
     ...nodePathHelpers,

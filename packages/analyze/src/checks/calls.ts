@@ -630,6 +630,66 @@ export function checkCall(
             }
             throw new UnsupportedError("Transform2D takes zero to four arguments", expression.span);
           }
+          case "Basis": {
+            const kindAt = (index: number): string | undefined => {
+              const argument = expression.args[index];
+              return argument?.type === "math" ? argument.container.mathKind : undefined;
+            };
+            const count = expression.args.length;
+            if (count === 0) break;
+            if (count === 1 && kindAt(0) === "basis") break;
+            if (
+              count === 2 &&
+              kindAt(0) === "vector3" &&
+              (expression.args[1]?.type === "int" || expression.args[1]?.type === "float")
+            ) {
+              break;
+            }
+            if (count === 3 && expression.args.every((argument) => argument.type === "math" && argument.container.mathKind === "vector3")) break;
+            throw new UnsupportedError("Basis expects a Basis, a Vector3 axis and angle, or three Vector3 axes", expression.span);
+          }
+          case "Transform3D": {
+            const kindAt = (index: number): string | undefined => {
+              const argument = expression.args[index];
+              return argument?.type === "math" ? argument.container.mathKind : undefined;
+            };
+            const count = expression.args.length;
+            if (count === 0) break;
+            if (count === 1 && kindAt(0) === "transform3d") break;
+            if (count === 2 && kindAt(0) === "basis" && kindAt(1) === "vector3") break;
+            if (
+              count === 4 &&
+              kindAt(0) === "vector3" &&
+              kindAt(1) === "vector3" &&
+              kindAt(2) === "vector3" &&
+              kindAt(3) === "vector3"
+            ) {
+              break;
+            }
+            throw new UnsupportedError("Transform3D expects a Transform3D, Basis and Vector3, or four Vector3 arguments", expression.span);
+          }
+          case "AABB": {
+            const kindAt = (index: number): string | undefined => {
+              const argument = expression.args[index];
+              return argument?.type === "math" ? argument.container.mathKind : undefined;
+            };
+            const count = expression.args.length;
+            if (count === 0) break;
+            if (count === 1 && kindAt(0) === "aabb") break;
+            if (count === 2 && kindAt(0) === "vector3" && kindAt(1) === "vector3") break;
+            throw new UnsupportedError("AABB expects an AABB or two Vector3 arguments", expression.span);
+          }
+          case "Projection": {
+            const kindAt = (index: number): string | undefined => {
+              const argument = expression.args[index];
+              return argument?.type === "math" ? argument.container.mathKind : undefined;
+            };
+            const count = expression.args.length;
+            if (count === 0) break;
+            if (count === 1 && kindAt(0) === "projection") break;
+            if (count === 4 && expression.args.every((argument) => argument.type === "math" && argument.container.mathKind === "vector4")) break;
+            throw new UnsupportedError("Projection expects a Projection or four Vector4 columns", expression.span);
+          }
           case "Rect2":
           case "Rect2i": {
             const vectorKind = expression.callee === "Rect2" ? "vector2" : "vector2i";

@@ -5,6 +5,7 @@ import {
   convertDictKeyStorage,
   convertDictValueArgument,
   convertDictValueStorage,
+  customMathVariantInfo,
   dictKeyClassName,
   dictValueFormatKind,
   mathClass,
@@ -17,9 +18,8 @@ import type { ImportSets } from "./types.ts";
 import type { ContainerTypeInfo, IrExpression, IrType } from "@gd2js/ir";
 export function addMathClassImport(kind: string | undefined, sets: ImportSets, asValue = false): void {
   if (kind === undefined) return;
-  if (kind === "transform2d") {
-    sets.transform2dHelper = true;
-    sets.containerValues.add("GdVector2");
+  if (customMathVariantInfo(kind) !== undefined) {
+    sets.customMathKinds.add(kind);
     return;
   }
   if (asValue) {
@@ -551,6 +551,10 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           case "Rect2":
           case "Rect2i":
           case "Transform2D":
+          case "Transform3D":
+          case "Basis":
+          case "AABB":
+          case "Projection":
           case "Color":
             addMathClassImport(expression.container.mathKind, sets, true);
             break;

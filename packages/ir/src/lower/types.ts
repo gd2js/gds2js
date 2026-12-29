@@ -195,6 +195,10 @@ export abstract class TypeLowering extends LowerCore {
       case "Rect2":
       case "Rect2i":
       case "Transform2D":
+      case "Transform3D":
+      case "Basis":
+      case "AABB":
+      case "Projection":
       case "Color": {
         if (annotation.args.length !== 0) {
           throw new UnsupportedError(`${annotation.name} does not take type arguments`, annotation.span);
@@ -419,7 +423,7 @@ export abstract class TypeLowering extends LowerCore {
       }
       if (right.type === "array") {
         const element = right.container.elementType;
-        if (element !== undefined && left.type !== element) {
+        if (element !== undefined && element !== "variant" && left.type !== element) {
           throw new UnsupportedError(`'${op}' element type mismatch`, span);
         }
         return { type: "bool", container: NO_CONTAINER };
@@ -519,6 +523,44 @@ export abstract class TypeLowering extends LowerCore {
         throw new UnsupportedError("packed arrays only support '==' and '!=' comparisons", span);
       }
       return { type: "bool", container: NO_CONTAINER };
+    }
+    if (
+      leftMath === "basis" ||
+      rightMath === "basis" ||
+      leftMath === "transform3d" ||
+      rightMath === "transform3d" ||
+      leftMath === "aabb" ||
+      rightMath === "aabb" ||
+      leftMath === "projection" ||
+      rightMath === "projection"
+    ) {
+      if (op === "*") {
+        if (leftMath === "basis" && rightMath === "basis") {
+          return { type: "math", container: mathContainer("basis") };
+        }
+        if (leftMath === "basis" && rightMath === "vector3") {
+          return { type: "math", container: mathContainer("vector3") };
+        }
+        if (leftMath === "basis" && isNumeric(right.type)) {
+          return { type: "math", container: mathContainer("basis") };
+        }
+        if (leftMath === "transform3d" && rightMath === "transform3d") {
+          return { type: "math", container: mathContainer("transform3d") };
+        }
+        if (leftMath === "transform3d" && rightMath === "vector3") {
+          return { type: "math", container: mathContainer("vector3") };
+        }
+        if (leftMath === "transform3d" && rightMath === "aabb") {
+          return { type: "math", container: mathContainer("aabb") };
+        }
+        if (leftMath === "projection" && rightMath === "projection") {
+          return { type: "math", container: mathContainer("projection") };
+        }
+        if (leftMath === "projection" && rightMath === "vector4") {
+          return { type: "math", container: mathContainer("vector4") };
+        }
+      }
+      throw new UnsupportedError(`operator '${op}' is not supported on these math value types`, span);
     }
     if (leftMath === "transform2d" || rightMath === "transform2d") {
       if (op === "*") {

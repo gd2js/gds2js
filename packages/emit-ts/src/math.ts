@@ -37,6 +37,27 @@ export function emitMathBinary(expression: Extract<IrExpression, { kind: "binary
         if (leftKind === "transform2d" && rightKind === "rect2") {
           return `${left}.mulRect(${right})`;
         }
+        if (leftKind === "basis" && rightKind === "basis") {
+          return `${left}.mulBasis(${right})`;
+        }
+        if (leftKind === "basis" && rightKind === "vector3") {
+          return `${left}.mulVector(${right})`;
+        }
+        if (leftKind === "transform3d" && rightKind === "transform3d") {
+          return `${left}.mulTransform(${right})`;
+        }
+        if (leftKind === "transform3d" && rightKind === "vector3") {
+          return `${left}.xform(${right})`;
+        }
+        if (leftKind === "transform3d" && rightKind === "aabb") {
+          return `${left}.mulAabb(${right})`;
+        }
+        if (leftKind === "projection" && rightKind === "projection") {
+          return `${left}.mulProjection(${right})`;
+        }
+        if (leftKind === "projection" && rightKind === "vector4") {
+          return `${left}.xform(${right})`;
+        }
         if (leftKind === "quaternion" && rightKind === "vector3") {
           return `${left}.mulVector(${right})`;
         }
@@ -48,7 +69,11 @@ export function emitMathBinary(expression: Extract<IrExpression, { kind: "binary
       const mathSide = leftMath ? left : right;
       const scalarSide = leftMath ? right : left;
       const scalarType = leftMath ? expression.right.type : expression.left.type;
-      if (mathSide === left && expression.left.type === "math" && expression.left.container.mathKind === "transform2d") {
+      if (
+        mathSide === left &&
+        expression.left.type === "math" &&
+        (expression.left.container.mathKind === "transform2d" || expression.left.container.mathKind === "basis")
+      ) {
         return `${mathSide}.scale(${scalarSide})`;
       }
       if (kind === "vector2i" || kind === "vector3i" || kind === "vector4i") {

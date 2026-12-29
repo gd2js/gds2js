@@ -1,5 +1,5 @@
 import { emitExpression } from "./expressions.ts";
-import { EMPTY_CONTAINER, dictKeyClassName, dictObjectPrintHelperName, dictValueFormatKind } from "./type-mapping.ts";
+import { EMPTY_CONTAINER, customMathVariantInfo, dictKeyClassName, dictObjectPrintHelperName, dictValueFormatKind } from "./type-mapping.ts";
 import { UnsupportedError } from "@gd2js/common";
 import type { IrExpression } from "@gd2js/ir";
 export function emitBox(expression: IrExpression): string {
@@ -33,8 +33,9 @@ export function emitBox(expression: IrExpression): string {
       if (kind === undefined) {
         throw new UnsupportedError("math value is missing its kind", expression.span);
       }
-      if (kind === "transform2d") {
-        return `({ kind: "json", printValue: (${value}).toPrintString(), jsonValue: "null", rawValue: null, $variantType: "transform2d", $typeCode: 11, $transform2d: ${value} } as never)`;
+      const custom = customMathVariantInfo(kind);
+      if (custom !== undefined) {
+        return `({ kind: "json", printValue: (${value}).toPrintString(), jsonValue: "null", rawValue: null, $variantType: ${JSON.stringify(custom.variantType)}, $typeCode: ${String(custom.typeCode)}, ${custom.field}: ${value} } as never)`;
       }
       return `({ kind: "${kind}" as const, value: ${value} })`;
     }

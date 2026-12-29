@@ -121,6 +121,10 @@ export const GLOBAL_BUILTINS: readonly string[] = [
   "Rect2",
   "Rect2i",
   "Transform2D",
+  "Transform3D",
+  "Basis",
+  "AABB",
+  "Projection",
   "Color",
 ];
 export const GLOBAL_CONSTANTS: readonly string[] = ["PI", "TAU", "INF", "NAN"];

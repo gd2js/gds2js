@@ -1,0 +1,16 @@
+{
+  "id": "p131_transform3d_value_types",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "Basis constructors, constants, properties and operators",
+    "Basis determinant, transpose, inverse, orthonormalize, scale and rotation methods",
+    "Transform3D constructors, constants, basis/origin properties and operators",
+    "Transform3D inverse, affine inverse, orthonormalized and comparison methods",
+    "AABB constructors, properties, volume, containment, intersection, merge, expand, grow and abs",
+    "Projection constructors, constants, columns, determinant, multiplication and vector transform",
+    "Variant boxing, typeof, is/as casts, equality and typed containers for 3D math value types"
+  ]
+}

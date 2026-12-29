@@ -316,6 +316,140 @@ export function memberCallMath(
             throw new UnsupportedError(`Transform2D method '${method}' is outside Transform2D`, span);
         }
       }
+      if (kind === "basis") {
+        const expectVector3 = (index: number): void => {
+          const argument = args[index];
+          if (argument === undefined || argument.type !== "math" || argument.container.mathKind !== "vector3") {
+            throw new UnsupportedError(`Basis method ${method} expects a Vector3 argument`, span);
+          }
+        };
+        switch (method) {
+          case "determinant":
+            expectCount(0);
+            return { type: "float", container: NO_CONTAINER };
+          case "transposed":
+          case "inverse":
+          case "orthonormalized":
+            expectCount(0);
+            return returnsSelf;
+          case "scaled":
+            expectCount(1);
+            expectVector3(0);
+            return returnsSelf;
+          case "rotated":
+            if (args.length !== 2) {
+              throw new UnsupportedError("Basis.rotated expects a Vector3 axis and a numeric angle", span);
+            }
+            expectVector3(0);
+            if (args[1] === undefined || !isNumeric(args[1].type)) {
+              throw new UnsupportedError("Basis.rotated expects a numeric angle", span);
+            }
+            return returnsSelf;
+          default:
+            throw new UnsupportedError(`Basis method '${method}' is outside Basis`, span);
+        }
+      }
+      if (kind === "transform3d") {
+        const expectVector3 = (index: number): void => {
+          const argument = args[index];
+          if (argument === undefined || argument.type !== "math" || argument.container.mathKind !== "vector3") {
+            throw new UnsupportedError(`Transform3D method ${method} expects a Vector3 argument`, span);
+          }
+        };
+        const expectTransform3D = (index: number): void => {
+          const argument = args[index];
+          if (argument === undefined || argument.type !== "math" || argument.container.mathKind !== "transform3d") {
+            throw new UnsupportedError(`Transform3D method ${method} expects a Transform3D argument`, span);
+          }
+        };
+        switch (method) {
+          case "inverse":
+          case "affine_inverse":
+          case "orthonormalized":
+            expectCount(0);
+            return returnsSelf;
+          case "basis_xform":
+          case "basis_xform_inv":
+            expectCount(1);
+            expectVector3(0);
+            return { type: "math", container: mathContainer("vector3") };
+          case "is_equal_approx":
+            expectCount(1);
+            expectTransform3D(0);
+            return { type: "bool", container: NO_CONTAINER };
+          case "is_finite":
+            expectCount(0);
+            return { type: "bool", container: NO_CONTAINER };
+          default:
+            throw new UnsupportedError(`Transform3D method '${method}' is outside Transform3D`, span);
+        }
+      }
+      if (kind === "aabb") {
+        const expectVector3 = (index: number): void => {
+          const argument = args[index];
+          if (argument === undefined || argument.type !== "math" || argument.container.mathKind !== "vector3") {
+            throw new UnsupportedError(`AABB method ${method} expects a Vector3 argument`, span);
+          }
+        };
+        const expectAabb = (index: number): void => {
+          const argument = args[index];
+          if (argument === undefined || argument.type !== "math" || argument.container.mathKind !== "aabb") {
+            throw new UnsupportedError(`AABB method ${method} expects an AABB argument`, span);
+          }
+        };
+        switch (method) {
+          case "abs":
+            expectCount(0);
+            return returnsSelf;
+          case "get_center":
+            expectCount(0);
+            return { type: "math", container: mathContainer("vector3") };
+          case "get_volume":
+            expectCount(0);
+            return { type: "float", container: NO_CONTAINER };
+          case "has_point":
+            expectCount(1);
+            expectVector3(0);
+            return { type: "bool", container: NO_CONTAINER };
+          case "encloses":
+            expectCount(1);
+            expectAabb(0);
+            return { type: "bool", container: NO_CONTAINER };
+          case "intersects":
+            expectCount(1);
+            expectAabb(0);
+            return { type: "bool", container: NO_CONTAINER };
+          case "merge":
+            expectCount(1);
+            expectAabb(0);
+            return returnsSelf;
+          case "intersection":
+            expectCount(1);
+            expectAabb(0);
+            return returnsSelf;
+          case "expand":
+            expectCount(1);
+            expectVector3(0);
+            return returnsSelf;
+          case "grow":
+            expectCount(1);
+            if (args[0] === undefined || !isNumeric(args[0].type)) {
+              throw new UnsupportedError("AABB.grow expects a numeric amount", span);
+            }
+            return returnsSelf;
+          default:
+            throw new UnsupportedError(`AABB method '${method}' is outside AABB`, span);
+        }
+      }
+      if (kind === "projection") {
+        switch (method) {
+          case "determinant":
+            expectCount(0);
+            return { type: "float", container: NO_CONTAINER };
+          default:
+            throw new UnsupportedError(`Projection method '${method}' is outside Projection`, span);
+        }
+      }
       if (isRectMathKind(kind)) {
         const pointKind: IrMathKind = kind === "rect2" ? "vector2" : "vector2i";
         const pointLabel = kind === "rect2" ? "Vector2" : "Vector2i";

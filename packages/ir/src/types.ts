@@ -1,6 +1,22 @@
 import type { SourceSpan } from "@gd2js/common";
 export type IrPackedKind = "string" | "int32" | "float32" | "byte" | "int64" | "float64" | "vector2" | "vector3" | "vector4" | "color";
-export type IrMathKind = "vector2" | "vector2i" | "vector3" | "vector3i" | "vector4" | "vector4i" | "rect2" | "rect2i" | "transform2d" | "color" | "plane" | "quaternion";
+export type IrMathKind =
+  | "vector2"
+  | "vector2i"
+  | "vector3"
+  | "vector3i"
+  | "vector4"
+  | "vector4i"
+  | "rect2"
+  | "rect2i"
+  | "transform2d"
+  | "transform3d"
+  | "basis"
+  | "aabb"
+  | "projection"
+  | "color"
+  | "plane"
+  | "quaternion";
 export type IrType =
   | "int"
   | "float"

@@ -12,7 +12,26 @@ import type { PatternBinding, ResolvedType } from "./state.ts";
 import type { SourceSpan } from "@gd2js/common";
 import type { CstStatement } from "@gd2js/parser";
 import type { CstExpression, CstPattern } from "@gd2js/parser";
+type Vector3Tuple = readonly [number, number, number];
+
 export abstract class ExpressionLowering extends MemberCallsLowering {
+  protected vectorLiteralCall(callee: string, components: readonly number[], span: SourceSpan): IrExpression {
+    return {
+      kind: "call",
+      callee,
+      args: components.map((component) => ({
+        kind: "floatLiteral" as const,
+        value: component,
+        type: "float" as const,
+        container: NO_CONTAINER,
+        span,
+      })),
+      builtin: true,
+      type: "math",
+      container: mathContainer(callee === "Vector2" ? "vector2" : callee === "Vector3" ? "vector3" : "vector4"),
+      span,
+    };
+  }
   protected variantNull(span: SourceSpan): IrExpression {
     return {
       kind: "box",
@@ -1311,6 +1330,85 @@ export abstract class ExpressionLowering extends MemberCallsLowering {
               span: expression.span,
             };
           }
+          if (expression.object.name === "Basis") {
+            const basisConstants: Readonly<Record<string, readonly Vector3Tuple[]>> = {
+              IDENTITY: [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
+              FLIP_X: [[-1, 0, 0], [0, 1, 0], [0, 0, 1]],
+              FLIP_Y: [[1, 0, 0], [0, -1, 0], [0, 0, 1]],
+              FLIP_Z: [[1, 0, 0], [0, 1, 0], [0, 0, -1]],
+            };
+            const constant = basisConstants[expression.member];
+            if (constant === undefined) {
+              throw new UnsupportedError(`Basis.${expression.member} is outside Basis`, expression.span);
+            }
+            return {
+              kind: "call",
+              callee: "Basis",
+              args: constant.map((axis) => this.vectorLiteralCall("Vector3", axis, expression.span)),
+              builtin: true,
+              type: "math",
+              container: mathContainer("basis"),
+              span: expression.span,
+            };
+          }
+          if (expression.object.name === "Transform3D") {
+            if (expression.member !== "IDENTITY") {
+              throw new UnsupportedError(`Transform3D.${expression.member} is outside Transform3D`, expression.span);
+            }
+            return {
+              kind: "call",
+              callee: "Transform3D",
+              args: [
+                {
+                  kind: "call",
+                  callee: "Basis",
+                  args: [
+                    this.vectorLiteralCall("Vector3", [1, 0, 0], expression.span),
+                    this.vectorLiteralCall("Vector3", [0, 1, 0], expression.span),
+                    this.vectorLiteralCall("Vector3", [0, 0, 1], expression.span),
+                  ],
+                  builtin: true,
+                  type: "math",
+                  container: mathContainer("basis"),
+                  span: expression.span,
+                },
+                this.vectorLiteralCall("Vector3", [0, 0, 0], expression.span),
+              ],
+              builtin: true,
+              type: "math",
+              container: mathContainer("transform3d"),
+              span: expression.span,
+            };
+          }
+          if (expression.object.name === "Projection") {
+            const projectionConstants: Readonly<Record<string, readonly number[]>> = {
+              IDENTITY: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1],
+              ZERO: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+            };
+            const constant = projectionConstants[expression.member];
+            if (constant === undefined) {
+              throw new UnsupportedError(`Projection.${expression.member} is outside Projection`, expression.span);
+            }
+            const columns: IrExpression[] = [];
+            for (let index = 0; index < 4; index += 1) {
+              columns.push(
+                this.vectorLiteralCall(
+                  "Vector4",
+                  constant.slice(index * 4, index * 4 + 4),
+                  expression.span,
+                ),
+              );
+            }
+            return {
+              kind: "call",
+              callee: "Projection",
+              args: columns,
+              builtin: true,
+              type: "math",
+              container: mathContainer("projection"),
+              span: expression.span,
+            };
+          }
           if (expression.object.name === "FileAccess") {
             const value = FILE_MODE_VALUES[expression.member];
             if (value === undefined) {
@@ -1563,7 +1661,22 @@ export abstract class ExpressionLowering extends MemberCallsLowering {
           right = this.lowerExpression(expression.right);
         }
         const resolved = this.inferBinary(expression.op, left, right, expression.span);
-        return { kind: "binary", op: expression.op, left, right, type: resolved.type, container: resolved.container, span: expression.span };
+        const membershipLeft =
+          (expression.op === "in" || expression.op === "not in") &&
+          right.type === "array" &&
+          right.container.elementType === "variant" &&
+          left.type !== "variant"
+            ? this.coerce(left, { type: "variant", container: NO_CONTAINER }, left.span)
+            : left;
+        return {
+          kind: "binary",
+          op: expression.op,
+          left: membershipLeft,
+          right,
+          type: resolved.type,
+          container: resolved.container,
+          span: expression.span,
+        };
       }
       case "typeExpression":
         throw new UnsupportedError("a type expression is only valid on the right side of 'is' or 'as'", expression.span);

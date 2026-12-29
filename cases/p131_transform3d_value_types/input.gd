@@ -1,0 +1,53 @@
+func run() -> void:
+	var b := Basis()
+	var b2 := Basis(Vector3(2, 1, 0), Vector3(0, 3, 1), Vector3(1, 0, 4))
+	print(b, "|", Basis.IDENTITY, "|", Basis.FLIP_X, "|", Basis.FLIP_Y, "|", Basis.FLIP_Z)
+	print(b2, "|", b2.x, "|", b2.y, "|", b2.z)
+	print(b2.determinant(), "|", b2.transposed(), "|", b2.inverse())
+	var b3 := Basis(Vector3(0, 1, 0), 0.5)
+	print(b3, "|", b3.orthonormalized())
+	print(b2 * Vector3(1, 2, 3), "|", b2 * b3)
+	print(b2 * 2.0, "|", b2.scaled(Vector3(2, 0.5, 3)), "|", b2.rotated(Vector3(1, 0, 0), 0.25))
+	print(b2 == Basis(Vector3(2, 1, 0), Vector3(0, 3, 1), Vector3(1, 0, 4)), "|", b2 != b3)
+	var t := Transform3D()
+	var t2 := Transform3D(b2, Vector3(5, 6, 7))
+	var t3 := Transform3D(Vector3(1, 0, 0), Vector3(0, 1, 0), Vector3(0, 0, 1), Vector3(1, 2, 3))
+	var t4 := Transform3D(b3, Vector3(1, 0, 0))
+	print(t, "|", Transform3D.IDENTITY, "|", t2)
+	print(t2.basis, "|", t2.origin, "|", t2 * Vector3(1, 2, 3))
+	print(t2 * t4, "|", t2 * t)
+	print(t2.inverse(), "|", t2.affine_inverse(), "|", t2.basis * Vector3(1, 2, 3))
+	print(t2.orthonormalized(), "|", t2.is_equal_approx(t2), "|", t2.is_finite(), "|", t2 == Transform3D(b2, Vector3(5, 6, 7)), "|", t2 != t3)
+	var a := AABB()
+	var a2 := AABB(Vector3(1, 2, 3), Vector3(4, 5, 6))
+	var neg := AABB(Vector3(3, 3, 3), Vector3(-4, -2, -1))
+	print(a, "|", a2, "|", a2.position, "|", a2.size)
+	print(a2.get_center(), "|", a2.get_volume(), "|", a2.has_point(Vector3(2, 3, 4)), "|", a2.has_point(Vector3(9, 9, 9)))
+	print(a2.encloses(a), "|", a2.encloses(AABB(Vector3(0, 0, 0), Vector3(2, 2, 2))), "|", a2.intersects(AABB(Vector3(0, 0, 0), Vector3(2, 2, 2))))
+	print(a2.intersection(AABB(Vector3(3, 4, 5), Vector3(4, 4, 4))), "|", a2.intersection(a))
+	print(a2.merge(a), "|", a2.expand(Vector3(10, 10, 10)), "|", a2.grow(1.5), "|", neg.abs())
+	print(t2 * a2, "|", a2 == AABB(Vector3(1, 2, 3), Vector3(4, 5, 6)), "|", a2 != a)
+	var p := Projection()
+	var p2 := Projection(Vector4(1, 0, 0.5, 0), Vector4(0, 2, 0, 0), Vector4(0.25, 0, 3, 0), Vector4(4, 5, 6, 1))
+	var p3 := Projection(Vector4(0, 1, 0, 0), Vector4(-1, 0, 0, 0), Vector4(0, 0, 1, 0), Vector4(0, 0, 0, 1))
+	print(p, "|", Projection.IDENTITY, "|", Projection.ZERO, "|", p2)
+	print(p2.x, "|", p2.y, "|", p2.z, "|", p2.w, "|", p2.determinant())
+	print(p2 * Vector4(1, 2, 3, 1), "|", p2 * p3)
+	print(p2 == Projection(Vector4(1, 0, 0.5, 0), Vector4(0, 2, 0, 0), Vector4(0.25, 0, 3, 0), Vector4(4, 5, 6, 1)), "|", p2 != p)
+	var arr: Array[Basis] = [b2, b3]
+	var d: Dictionary[String, Basis] = {"a": b2}
+	print(arr, "|", arr[0], "|", d, "|", d["a"])
+	var variants: Array = [b2, t2, a2, p2]
+	print(variants)
+	var v: Variant = b2
+	print(typeof(v), "|", v is Basis, "|", v as Basis, "|", v == b2, "|", v == b3)
+	var vt: Variant = t2
+	var va: Variant = a2
+	var vp: Variant = p2
+	print(typeof(vt), "|", typeof(va), "|", typeof(vp))
+	print(vt is Transform3D, "|", va is AABB, "|", vp is Projection)
+	print(vt as Transform3D, "|", va as AABB, "|", vp as Projection)
+	print(b2 in variants, "|", t2 in variants, "|", a2 in variants, "|", p2 in variants, "|", b3 in variants)
+	var keyed: Dictionary[Basis, int] = {b2: 1}
+	print(keyed, "|", keyed[b2], "|", keyed.size())
+run()

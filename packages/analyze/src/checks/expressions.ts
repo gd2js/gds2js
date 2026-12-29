@@ -288,6 +288,14 @@ export function checkExpression(expression: IrExpression, program: IrProgram): v
                       "normalized",
                       "project",
                     ]
+                  : expression.object.container.mathKind === "basis"
+                  ? ["determinant", "transposed", "inverse", "orthonormalized", "scaled", "rotated"]
+                  : expression.object.container.mathKind === "transform3d"
+                  ? ["inverse", "affine_inverse", "orthonormalized", "basis_xform", "basis_xform_inv", "is_equal_approx", "is_finite"]
+                  : expression.object.container.mathKind === "aabb"
+                  ? ["abs", "get_center", "get_volume", "has_point", "encloses", "intersects", "merge", "intersection", "expand", "grow"]
+                  : expression.object.container.mathKind === "projection"
+                  ? ["determinant"]
                   : expression.object.container.mathKind === "transform2d"
                   ? [
                       "affine_inverse",

@@ -7,6 +7,7 @@ import {
   convertDictKeyStorage,
   convertDictValueArgument,
   convertDictValueStorage,
+  customMathVariantInfo,
   elementKind,
   emitType,
   godotTypeCode,
@@ -59,8 +60,14 @@ function emitStorageUnbox(raw: string, type: IrType | undefined, container: Cont
 
 function emitStorageBox(raw: string, type: IrType | undefined, container: ContainerTypeInfo | undefined): string {
   switch (type) {
-    case "math":
-      return `({ kind: "${container?.mathKind ?? ""}" as const, value: ${raw} })`;
+    case "math": {
+      const kind = container?.mathKind ?? "";
+      const custom = customMathVariantInfo(kind);
+      if (custom !== undefined) {
+        return `({ kind: "json", printValue: (${raw}).toPrintString(), jsonValue: "null", rawValue: null, $variantType: ${JSON.stringify(custom.variantType)}, $typeCode: ${String(custom.typeCode)}, ${custom.field}: ${raw} } as never)`;
+      }
+      return `({ kind: "${kind}" as const, value: ${raw} })`;
+    }
     case "packed":
       return `({ kind: "packed" as const, packedKind: "${container?.packedKind ?? ""}", value: ${raw} })`;
     case "array":
@@ -131,6 +138,7 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
       get_origin: "getOrigin",
       get_rotation: "getRotation",
       get_scale: "getScale",
+      get_volume: "getVolume",
       get_skew: "getSkew",
       is_conformal: "isConformal",
       orthonormalized: "orthonormalized",
@@ -139,6 +147,7 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
       scaled_local: "scaledLocal",
       translated: "translated",
       translated_local: "translatedLocal",
+      transposed: "transposed",
       angle_to: "angleTo",
       angle_to_point: "angleToPoint",
       aspect: "aspect",

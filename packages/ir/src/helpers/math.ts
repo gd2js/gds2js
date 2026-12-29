@@ -98,6 +98,29 @@ export function mathFields(kind: IrMathKind): Readonly<Record<string, MathField>
         y: { type: "math", container: mathContainer("vector2") },
         origin: { type: "math", container: mathContainer("vector2") },
       };
+    case "basis":
+      return {
+        x: { type: "math", container: mathContainer("vector3") },
+        y: { type: "math", container: mathContainer("vector3") },
+        z: { type: "math", container: mathContainer("vector3") },
+      };
+    case "transform3d":
+      return {
+        basis: { type: "math", container: mathContainer("basis") },
+        origin: { type: "math", container: mathContainer("vector3") },
+      };
+    case "aabb":
+      return {
+        position: { type: "math", container: mathContainer("vector3") },
+        size: { type: "math", container: mathContainer("vector3") },
+      };
+    case "projection":
+      return {
+        x: { type: "math", container: mathContainer("vector4") },
+        y: { type: "math", container: mathContainer("vector4") },
+        z: { type: "math", container: mathContainer("vector4") },
+        w: { type: "math", container: mathContainer("vector4") },
+      };
   }
 }
 

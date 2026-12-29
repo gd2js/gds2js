@@ -24,6 +24,10 @@ export const MATH_TYPE_NAMES: Readonly<Record<string, IrMathKind>> = {
   Rect2: "rect2",
   Rect2i: "rect2i",
   Transform2D: "transform2d",
+  Transform3D: "transform3d",
+  Basis: "basis",
+  AABB: "aabb",
+  Projection: "projection",
   Color: "color",
 };
 export const FILE_MODE_VALUES: Readonly<Record<string, number>> = { READ: 1, WRITE: 2, READ_WRITE: 3 };
