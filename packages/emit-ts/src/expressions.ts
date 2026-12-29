@@ -20,6 +20,9 @@ export function emitDictionaryKey(expression: IrExpression, keyType: IrType | un
   if (keyType === "math") {
     return `$encodeDictKey_${keyContainer?.mathKind ?? ""}(${raw})`;
   }
+  if (keyType === "class" || keyType === "callable" || keyType === "signal") {
+    return `(${raw} as never)`;
+  }
   return raw;
 }
 

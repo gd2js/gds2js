@@ -226,7 +226,13 @@ export abstract class ExpressionLowering extends MemberCallsLowering {
         expectedValueType === "dict" ||
         expectedValueType === "callable" ||
         expectedValueType === "signal";
-      if (keyType === "math" || complexValue) {
+      if (
+        keyType === "math" ||
+        keyType === "class" ||
+        keyType === "callable" ||
+        keyType === "signal" ||
+        complexValue
+      ) {
         const keyTypeResolved: ResolvedType = {
           type: keyType ?? "null",
           container: expected.container.keyContainer ?? NO_CONTAINER,

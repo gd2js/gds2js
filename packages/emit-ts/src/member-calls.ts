@@ -662,6 +662,16 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
       }
       return `((${emitExpression(keysArg)}.values()).map((item) => $encodeDictKey_${kind}($variantAsMath_${kind}(item as Variant)))).every((key) => ${object}.has(key))`;
     }
+    if (
+      method === "has_all" &&
+      (keyType === "class" || keyType === "callable" || keyType === "signal")
+    ) {
+      const keysArg = expression.args[0];
+      if (keysArg === undefined) {
+        throw new UnsupportedError("Dictionary.has_all is missing its keys argument", expression.span);
+      }
+      return `((${emitExpression(keysArg)}).values()).every((item) => ${object}.has(item as never))`;
+    }
     const methodMap: Readonly<Record<string, string>> = {
       keys: "keys",
       has: "has",
@@ -690,6 +700,9 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
         if (keyType === "math") {
           const kind = keyContainer?.mathKind ?? "";
           return `new GdArray((${raw}).map((key) => ({ kind: "${kind}" as const, value: $decodeDictKey_${kind}(String(key)) })), "Variant")`;
+        }
+        if (keyType === "class" || keyType === "callable" || keyType === "signal") {
+          return `new GdArray((${raw}) as never, "Variant")`;
         }
         return `new GdArray(${raw}, "${elementKind(expression.container.elementType)}")`;
       }

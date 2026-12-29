@@ -1,0 +1,13 @@
+{
+  "id": "p121_object_callable_signal_keys",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "typed dictionary keys of user class by object identity",
+    "typed dictionary keys of Callable",
+    "typed dictionary keys of Signal",
+    "get/set/has/erase/has_all/keys/iteration on object key dictionaries"
+  ]
+}

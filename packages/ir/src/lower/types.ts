@@ -115,9 +115,15 @@ export abstract class TypeLowering extends LowerCore {
           resolvedKey.type !== "stringName" &&
           resolvedKey.type !== "nodePath" &&
           resolvedKey.type !== "variant" &&
-          resolvedKey.type !== "math"
+          resolvedKey.type !== "math" &&
+          resolvedKey.type !== "class" &&
+          resolvedKey.type !== "callable" &&
+          resolvedKey.type !== "signal"
         ) {
-          throw new UnsupportedError("dictionary keys must be int, string-like, math or Variant", annotation.span);
+          throw new UnsupportedError(
+            "dictionary keys must be int, string-like, math, object, callable, signal or Variant",
+            annotation.span,
+          );
         }
         const nestedUntypedValue =
           (resolvedValue.type === "array" && resolvedValue.container.elementType === "variant") ||
@@ -141,7 +147,9 @@ export abstract class TypeLowering extends LowerCore {
             elementType: undefined,
             keyType: resolvedKey.type,
             valueType: resolvedValue.type,
-            ...(resolvedKey.type === "math" ? { keyContainer: resolvedKey.container } : {}),
+            ...(["math", "class", "callable", "signal"].includes(resolvedKey.type)
+              ? { keyContainer: resolvedKey.container }
+              : {}),
             ...(["math", "packed", "class", "array", "dict"].includes(resolvedValue.type)
               ? { valueContainer: resolvedValue.container }
               : {}),

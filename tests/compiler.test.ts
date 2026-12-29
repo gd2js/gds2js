@@ -2913,6 +2913,15 @@ describe("P119 math dictionary keys and Callable/Signal containers compiler slic
     expect(source).toContain("$printMathKeyDict_vector2i_bool");
   });
 
+  it("compiles dictionary keys of user classes, Callable and Signal by identity", () => {
+    const source = compileGd(
+      'signal changed(v: int)\nclass K:\n\tvar id: int\n\tfunc _init(i: int) -> void:\n\t\tid = i\nvar k1 := K.new(1)\nvar k2 := K.new(2)\nvar k3 := K.new(1)\nvar d: Dictionary[K, bool] = {k1: true, k2: false}\nd[k2] = true\nprint(d.size(), d[k1], d.has(k2), d.has(k3), d.has_all([k1, k2]), d.keys()[0].id)\nfor k in d:\n\tprint(k.id)\nvar cb := func(x: int) -> int: return x + 1\nvar dc: Dictionary[Callable, int] = {cb: 3}\nprint(dc[cb], dc.has(cb))\nvar ds: Dictionary[Signal, int] = {changed: 4}\nprint(ds[changed], ds.has(changed), ds.keys().size())\n',
+    );
+    expect(source).toContain("new GdDict(");
+    expect(source).toContain("as never");
+    expect(source).toContain("gdDictKeys(");
+  });
+
   it("compiles Array[Callable], Array[Signal] and Dictionary values of callables", () => {
     const source = compileGd(
       'signal changed(v: int)\nvar funcs: Array[Callable] = [func(x: int) -> int: return x + 1]\nfuncs.append(func(x: int) -> int: return x * 2)\nfor f in funcs:\n\tprint(f.call(3))\nvar sigs: Array[Signal] = [changed]\nsigs[0].connect(func(v: int) -> void: print(v))\nsigs[0].emit(5)\nvar d: Dictionary[String, Callable] = {"inc": func(x: int) -> int: return x + 1}\nprint(d["inc"].call(6))\n',
