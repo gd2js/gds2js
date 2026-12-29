@@ -685,6 +685,25 @@ export function customMathVariantInfo(
   }
 }
 
+export function elementTypeSignature(container: ContainerTypeInfo): string {
+  const elementType = container.elementType ?? "variant";
+  const nested = container.elementContainer;
+  switch (elementType) {
+    case "math":
+      return `math:${nested?.mathKind ?? ""}`;
+    case "packed":
+      return `packed:${nested?.packedKind ?? ""}`;
+    case "class":
+      return `class:${nested?.className ?? ""}`;
+    case "array":
+      return `array:${nested?.elementType ?? "variant"}`;
+    case "dict":
+      return `dict:${nested?.keyType ?? "variant"}:${nested?.valueType ?? "variant"}`;
+    default:
+      return elementType;
+  }
+}
+
 export function deepComparableContainer(type: IrType, container: ContainerTypeInfo): boolean {
   if (type === "array") {
     return !["class", "callable", "signal"].includes(container.elementType ?? "");

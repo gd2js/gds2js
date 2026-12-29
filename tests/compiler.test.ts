@@ -3111,6 +3111,35 @@ describe("P132 inferred value-type array literals compiler slices", () => {
   });
 });
 
+describe("P133 Array find and typed introspection compiler slices", () => {
+  it("compiles Array.find for primitive, untyped and boxed element arrays", () => {
+    const source = compileGd(
+      'var a: Array = [1, 2, 1]\nvar b: Array[int] = [1, 2, 1]\nvar vs: Array[Vector2] = [Vector2(1, 2), Vector2(3, 4)]\nprint(a.find(2), a.find(2, 1), b.find(1, 1), vs.find(Vector2(3, 4)))\n',
+    );
+    expect(source).toContain("$variantArrayFind(");
+    expect(source).toContain("if ($from < 0) return -1;");
+  });
+
+  it("compiles Array typed introspection and read-only flags", () => {
+    const source = compileGd(
+      'class K:\n\tvar id: int = 1\nvar a: Array = []\nvar b: Array[int] = []\nvar c: Array[K] = []\nprint(a.is_typed(), b.is_typed(), b.is_same_typed(a), b.is_same_typed(b))\nprint(b.get_typed_builtin(), c.get_typed_builtin(), c.get_typed_class_name(), typeof(c.get_typed_script()), b.get_typed_script() == null)\nprint(a.get_typed_builtin(), a.get_typed_class_name())\na.make_read_only()\nprint(a.is_read_only())\n',
+    );
+    expect(source).toContain('"RefCounted"');
+    expect(source).toContain("$typedScriptValue(");
+    expect(source).toContain("$readOnly");
+  });
+
+  it.each([
+    ["Array.find missing element", "var a: Array[int] = [1]\nprint(a.find())\n"],
+    ["Array.find non-int start", "var a: Array[int] = [1]\nprint(a.find(1, \"x\"))\n"],
+    ["Array.is_same_typed non-array", "var a: Array[int] = [1]\nprint(a.is_same_typed(1))\n"],
+    ["Array.get_typed_builtin with args", "var a: Array[int] = [1]\nprint(a.get_typed_builtin(1))\n"],
+    ["Array.get_typed_script with args", "var a: Array[int] = [1]\nprint(a.get_typed_script(1))\n"],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
 describe("P128 top-level const and typed printing compiler slices", () => {
   it("compiles top-level constants visible to functions and classes", () => {
     const source = compileGd(

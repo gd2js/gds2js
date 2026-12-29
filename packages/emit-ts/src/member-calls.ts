@@ -9,6 +9,7 @@ import {
   convertDictValueStorage,
   customMathVariantInfo,
   elementKind,
+  elementTypeSignature,
   emitType,
   godotTypeCode,
   tagDictExpression,
@@ -587,6 +588,7 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
       erase: [0],
       count: [0],
       rfind: [0],
+      find: [0],
       bsearch: [0],
       bsearch_custom: [0],
     };
@@ -615,7 +617,47 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
       }
       return emitExpression(argument);
     });
-    if (untyped && (method === "has" || method === "erase" || method === "count" || method === "rfind")) {
+    if (method === "is_typed") {
+      const typed = elementType !== undefined && elementType !== "variant";
+      return `(() => { const $a = ${object}; void $a; return ${typed ? "true" : "false"}; })()`;
+    }
+    if (method === "is_same_typed") {
+      const other = expression.args[0];
+      const same =
+        other !== undefined &&
+        other.type === "array" &&
+        elementTypeSignature(expression.object.container) === elementTypeSignature(other.container);
+      const otherValue = other === undefined ? "null" : emitExpression(other);
+      return `(() => { const $a = ${object}; const $b = ${otherValue}; void $a; void $b; return ${same ? "true" : "false"}; })()`;
+    }
+    if (method === "get_typed_builtin") {
+      let code = 0;
+      if (elementType !== undefined && elementType !== "variant") {
+        code = godotTypeCode(elementType, expression.object.container.elementContainer ?? EMPTY_CONTAINER) ?? 0;
+      }
+      return `(() => { const $a = ${object}; void $a; return ${String(code)}; })()`;
+    }
+    if (method === "get_typed_class_name") {
+      const className = JSON.stringify(dictClassNameForTyping(elementType));
+      return `(() => { const $a = ${object}; void $a; return ${className}; })()`;
+    }
+    if (method === "get_typed_script") {
+      const scriptValue = (() => {
+        if (elementType === "class") {
+          const className = expression.object.container.elementContainer?.className ?? "";
+          return `$typedScriptValue(${JSON.stringify(className)}, false)`;
+        }
+        return `$typedScriptValue("", true)`;
+      })();
+      return `(() => { const $a = ${object}; void $a; return ${scriptValue}; })()`;
+    }
+    if (method === "is_read_only") {
+      return `(((${object}) as never as { $readOnly?: boolean }).$readOnly === true)`;
+    }
+    if (method === "make_read_only") {
+      return `(() => { const $a = ${object}; (($a) as never as { $readOnly?: boolean }).$readOnly = true; })()`;
+    }
+    if (boxedElements && (method === "has" || method === "erase" || method === "count" || method === "rfind" || method === "find")) {
       const valueArg = arrayArgs[0];
       if (valueArg === undefined) {
         throw new UnsupportedError(`Array.${method} is missing its element argument`, expression.span);
@@ -629,7 +671,17 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
           return `$variantArrayCount(${object}, ${valueArg})`;
         case "rfind":
           return `$variantArrayRfind(${object}, ${valueArg}, ${arrayArgs[1] ?? "undefined"})`;
+        case "find":
+          return `$variantArrayFind(${object}, ${valueArg}, ${arrayArgs[1] ?? "undefined"})`;
       }
+    }
+    if (method === "find") {
+      const valueArg = arrayArgs[0];
+      if (valueArg === undefined) {
+        throw new UnsupportedError("Array.find is missing its element argument", expression.span);
+      }
+      const fromArg = arrayArgs[1] ?? "0";
+      return `(() => { const $a = ${object}; const $v = ${valueArg}; const $from = ${fromArg}; if ($from < 0) return -1; const $values = $a.values(); for (let $i = $from; $i < $values.length; $i += 1) { if ($values[$i] === $v) return $i; } return -1; })()`;
     }
     if (untyped && (method === "sort" || method === "min" || method === "max" || method === "bsearch")) {
       switch (method) {

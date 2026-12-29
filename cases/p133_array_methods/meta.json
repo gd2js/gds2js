@@ -1,0 +1,13 @@
+{
+  "id": "p133_array_methods",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "Array.find with optional start index",
+    "Array is_typed, is_same_typed, get_typed_builtin, get_typed_class_name and get_typed_script",
+    "Array is_read_only and make_read_only flags",
+    "typed array value equality for math and packed elements"
+  ]
+}

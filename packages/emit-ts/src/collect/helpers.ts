@@ -39,19 +39,10 @@ export function addTypeHelpers(type: IrType, container: ContainerTypeInfo, sets:
       if (!sets.containerValues.has("GdArray")) {
         sets.containerTypes.add("GdArray");
       }
-      if (container.elementType !== undefined && container.elementType !== "variant") {
-        addTypeHelpers(container.elementType, container.elementContainer ?? EMPTY_CONTAINER, sets);
-      }
       return;
     case "dict":
       if (!sets.containerValues.has("GdDict")) {
         sets.containerTypes.add("GdDict");
-      }
-      if (container.keyType !== undefined && container.keyType !== "variant") {
-        addTypeHelpers(container.keyType, container.keyContainer ?? EMPTY_CONTAINER, sets);
-      }
-      if (container.valueType !== undefined && container.valueType !== "variant") {
-        addTypeHelpers(container.valueType, container.valueContainer ?? EMPTY_CONTAINER, sets);
       }
       return;
     case "file":
@@ -707,8 +698,24 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           sets.containerValues.add("variantNull");
         }
       }
+      const elementUnboxMethod =
+        expression.method === "front" ||
+        expression.method === "back" ||
+        expression.method === "pop_back" ||
+        expression.method === "pop_front" ||
+        expression.method === "min" ||
+        expression.method === "max" ||
+        expression.method === "pick_random" ||
+        expression.method === "map" ||
+        expression.method === "all" ||
+        expression.method === "any" ||
+        expression.method === "filter" ||
+        expression.method === "reduce" ||
+        expression.method === "sort_custom" ||
+        expression.method === "bsearch_custom";
       if (
         expression.object.type === "array" &&
+        elementUnboxMethod &&
         (expression.object.container.elementType === "math" ||
           expression.object.container.elementType === "packed" ||
           expression.object.container.elementType === "array" ||
@@ -756,7 +763,15 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           sets.containerTypes.add("Variant");
         }
       }
-      if (expression.object.type === "array" && expression.object.container.elementType === "variant") {
+      const arrayElementKind = expression.object.type === "array" ? expression.object.container.elementType : undefined;
+      const boxedArrayElement =
+        expression.object.type === "array" &&
+        (arrayElementKind === "variant" ||
+          arrayElementKind === "math" ||
+          arrayElementKind === "packed" ||
+          arrayElementKind === "array" ||
+          arrayElementKind === "dict");
+      if (expression.object.type === "array" && boxedArrayElement) {
         const positions: Readonly<Record<string, readonly number[]>> = {
           append: [0],
           push_front: [0],
@@ -766,6 +781,7 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           erase: [0],
           count: [0],
           rfind: [0],
+          find: [0],
           bsearch: [0],
           bsearch_custom: [0],
         };
@@ -783,16 +799,19 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           expression.method === "erase" ||
           expression.method === "count" ||
           expression.method === "rfind" ||
+          expression.method === "find" ||
           expression.method === "sort" ||
           expression.method === "min" ||
           expression.method === "max" ||
           expression.method === "bsearch"
         ) {
-          sets.variantArrayHelperKinds.add(expression.method);
-          sets.containerTypes.add("Variant");
-          sets.containerValues.add("GdArray");
-          if (expression.method === "min" || expression.method === "max") {
-            sets.containerValues.add("variantNull");
+          if (arrayElementKind === "variant" || expression.method === "has" || expression.method === "erase" || expression.method === "count" || expression.method === "rfind" || expression.method === "find") {
+            sets.variantArrayHelperKinds.add(expression.method);
+            sets.containerTypes.add("Variant");
+            sets.containerValues.add("GdArray");
+            if (expression.method === "min" || expression.method === "max") {
+              sets.containerValues.add("variantNull");
+            }
           }
         }
         if (expression.method === "map") {
@@ -814,6 +833,10 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.containerTypes.add("Variant");
           }
         }
+      }
+      if (expression.object.type === "array" && expression.method === "get_typed_script") {
+        sets.containerTypes.add("Variant");
+        sets.typedScriptHelper = true;
       }
       if (expression.object.type === "signal" && expression.method === "emit") {
         const params = expression.object.container.callableParams ?? [];

@@ -990,6 +990,11 @@ export function emitTypeScript(program: IrProgram): string {
         "  if (kind === \"vector2\" || kind === \"vector2i\" || kind === \"vector3\" || kind === \"vector3i\" || kind === \"vector4\" || kind === \"vector4i\" || kind === \"rect2\" || kind === \"rect2i\" || kind === \"color\" || kind === \"plane\" || kind === \"quaternion\") {",
         "    return (left as never as { readonly value: { equals(other: never): boolean } }).value.equals((right as never as { readonly value: never }).value);",
         "  }",
+        "  if (kind === \"packed\") {",
+        "    const leftPacked = left as never as { packedKind: string; value: { equals(other: never): boolean } };",
+        "    const rightPacked = right as never as { packedKind: string; value: never };",
+        "    return leftPacked.packedKind === rightPacked.packedKind && leftPacked.value.equals(rightPacked.value);",
+        "  }",
         "  return left === right;",
         "}",
         "",
@@ -1212,6 +1217,7 @@ export function emitTypeScript(program: IrProgram): string {
   const variantArrayNeedErase = variantArrayKinds.has("erase");
   const variantArrayNeedCount = variantArrayKinds.has("count");
   const variantArrayNeedRfind = variantArrayKinds.has("rfind");
+  const variantArrayNeedFind = variantArrayKinds.has("find");
   const variantArrayNeedSort = variantArrayKinds.has("sort");
   const variantArrayNeedMin = variantArrayKinds.has("min") || variantArrayKinds.has("max");
   const variantArrayNeedBsearch = variantArrayKinds.has("bsearch");
@@ -1220,6 +1226,7 @@ export function emitTypeScript(program: IrProgram): string {
     variantArrayNeedErase ||
     variantArrayNeedCount ||
     variantArrayNeedRfind ||
+    variantArrayNeedFind ||
     variantArrayNeedSort ||
     variantArrayNeedMin ||
     variantArrayNeedBsearch;
@@ -1257,6 +1264,11 @@ export function emitTypeScript(program: IrProgram): string {
         "  if (kind === \"null\") return true;",
         "  if (kind === \"vector2\" || kind === \"vector2i\" || kind === \"vector3\" || kind === \"vector3i\" || kind === \"vector4\" || kind === \"vector4i\" || kind === \"rect2\" || kind === \"rect2i\" || kind === \"color\" || kind === \"plane\" || kind === \"quaternion\") {",
         "    return (left as never as { readonly value: { equals(other: never): boolean } }).value.equals((right as never as { readonly value: never }).value);",
+        "  }",
+        "  if (kind === \"packed\") {",
+        "    const leftPacked = left as never as { packedKind: string; value: { equals(other: never): boolean } };",
+        "    const rightPacked = right as never as { packedKind: string; value: never };",
+        "    return leftPacked.packedKind === rightPacked.packedKind && leftPacked.value.equals(rightPacked.value);",
         "  }",
         "  return left === right;",
         "}",
@@ -1304,6 +1316,20 @@ export function emitTypeScript(program: IrProgram): string {
         "  let start = from === undefined ? values.length - 1 : from < 0 ? values.length + from : from;",
         "  if (start >= values.length) start = values.length - 1;",
         "  for (let index = start; index >= 0; index -= 1) {",
+        "    const item = values[index];",
+        "    if ($isVariant(item) && $variantEquals(item, value)) return index;",
+        "  }",
+        "  return -1;",
+        "}",
+      ]
+      : []),
+    ...(variantArrayNeedFind
+      ? [
+        "function $variantArrayFind(array: GdArray, value: Variant, from: number | undefined): number {",
+        "  const values = array.values();",
+        "  const start = from === undefined ? 0 : from;",
+        "  if (start < 0) return -1;",
+        "  for (let index = start; index < values.length; index += 1) {",
         "    const item = values[index];",
         "    if ($isVariant(item) && $variantEquals(item, value)) return index;",
         "  }",

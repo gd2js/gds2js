@@ -133,6 +133,37 @@ export function memberCallArray(
             throw new UnsupportedError("Array.rfind expects one element and an optional int", span);
           }
           return { type: "int", container: NO_CONTAINER };
+        case "find":
+          if (
+            args.length < 1 ||
+            args.length > 2 ||
+            !matchesElementAt(0) ||
+            args.slice(1).some((argument) => argument.type !== "int")
+          ) {
+            throw new UnsupportedError("Array.find expects one element and an optional int", span);
+          }
+          return { type: "int", container: NO_CONTAINER };
+        case "is_typed":
+        case "is_read_only":
+          if (args.length !== 0) throw new UnsupportedError(`Array.${method} takes no arguments`, span);
+          return { type: "bool", container: NO_CONTAINER };
+        case "make_read_only":
+          if (args.length !== 0) throw new UnsupportedError("Array.make_read_only takes no arguments", span);
+          return { type: "void", container: NO_CONTAINER };
+        case "is_same_typed":
+          if (args.length !== 1 || args[0]?.type !== "array") {
+            throw new UnsupportedError("Array.is_same_typed expects one Array argument", span);
+          }
+          return { type: "bool", container: NO_CONTAINER };
+        case "get_typed_builtin":
+          if (args.length !== 0) throw new UnsupportedError("Array.get_typed_builtin takes no arguments", span);
+          return { type: "int", container: NO_CONTAINER };
+        case "get_typed_class_name":
+          if (args.length !== 0) throw new UnsupportedError("Array.get_typed_class_name takes no arguments", span);
+          return { type: "stringName", container: NO_CONTAINER };
+        case "get_typed_script":
+          if (args.length !== 0) throw new UnsupportedError("Array.get_typed_script takes no arguments", span);
+          return { type: "variant", container: NO_CONTAINER };
         case "slice":
           if (
             args.length < 1 ||
