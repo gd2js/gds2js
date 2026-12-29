@@ -22,6 +22,7 @@ var sf := C.static_double
 print(a.map(sf))
 print(a.map(C.static_double))
 var c1 := C.new()
+var old := c1
 var g := c1.triple
 c1 = C.new()
 print(g.call(4))
