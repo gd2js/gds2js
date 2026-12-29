@@ -1,0 +1,17 @@
+func run() -> void:
+	var b := Basis(Vector3(1, 0, 0), Vector3(0, 1, 0), Vector3(0, 0, 1))
+	print(b.tdotx(Vector3(1, 2, 3)), "|", b.tdoty(Vector3(1, 2, 3)), "|", b.tdotz(Vector3(1, 2, 3)))
+	var rot := Basis(Vector3(0, 1, 0), 0.5)
+	var q := rot.get_rotation_quaternion()
+	print(q)
+	print(rot.get_euler(), "|", rot.get_euler(0), "|", rot.get_euler(1))
+	print(Basis.from_scale(Vector3(2, 1, 1)))
+	print(rot.slerp(Basis(), 0.5))
+	var t := Transform2D(0.2, Vector2(2, 1), 0.1, Vector2(3, 4))
+	var u := Transform2D(-0.4, Vector2(1, 3), 0.2, Vector2(5, 6))
+	print(t.interpolate_with(u, 0.25))
+	var t3 := Transform3D(rot, Vector3(1, 2, 3))
+	var u3 := Transform3D(Basis(), Vector3(4, 5, 6))
+	print(t3.interpolate_with(u3, 0.5))
+
+run()

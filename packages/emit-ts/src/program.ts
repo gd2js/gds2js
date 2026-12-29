@@ -250,7 +250,10 @@ export function emitTypeScript(program: IrProgram): string {
   ]) {
     if (customMathVariantInfo(kind) !== undefined) sets.customMathKinds.add(kind);
   }
-  if (sets.customMathKinds.has("transform3d")) sets.customMathKinds.add("basis");
+  if (sets.customMathKinds.has("transform3d")) {
+    sets.customMathKinds.add("basis");
+    sets.customMathKinds.add("aabb");
+  }
   if (sets.customMathKinds.has("transform2d")) {
     sets.containerValues.add("GdVector2");
     sets.containerValues.add("GdRect2");
@@ -264,6 +267,7 @@ export function emitTypeScript(program: IrProgram): string {
     sets.containerValues.add("GdVector3");
   }
   if (sets.customMathKinds.has("aabb")) sets.containerValues.add("GdPlane");
+  if (sets.customMathKinds.has("basis")) sets.containerValues.add("GdQuaternion");
   if (sets.customMathKinds.has("projection")) sets.containerValues.add("GdVector4");
   const runtimeImport = `import { ${importClause(sets.runtimeValues, sets.runtimeTypes)} } from "@gd2js/runtime";`;
   const containerClause = importClause(sets.containerValues, sets.containerTypes);
@@ -392,6 +396,16 @@ export function emitTypeScript(program: IrProgram): string {
         "  scaledLocal(scale: GdVector2): $GdTransform2D { return new $GdTransform2D(this.x.mul(scale), this.y.mul(scale), this.origin.copy()); }",
         "  translated(offset: GdVector2): $GdTransform2D { return new $GdTransform2D(this.x.copy(), this.y.copy(), this.origin.add(offset)); }",
         "  translatedLocal(offset: GdVector2): $GdTransform2D { return new $GdTransform2D(this.x.copy(), this.y.copy(), this.x.scale(offset.x).add(this.y.scale(offset.y)).add(this.origin)); }",
+        "  interpolateWith(other: $GdTransform2D, weight: number): $GdTransform2D {",
+        "    const p = Math.fround(weight);",
+        "    const r1 = this.getRotation(); const r2 = other.getRotation();",
+        "    const k1 = this.getSkew(); const k2 = other.getSkew();",
+        "    const rotation = r1 + Math.atan2(Math.sin(r2 - r1), Math.cos(r2 - r1)) * p;",
+        "    const skew = k1 + Math.atan2(Math.sin(k2 - k1), Math.cos(k2 - k1)) * p;",
+        "    const scale = this.getScale().lerp(other.getScale(), p);",
+        "    const origin = this.origin.lerp(other.origin, p);",
+        "    return new $GdTransform2D(rotation, scale, skew, origin);",
+        "  }",
         "  mulRect(rect: GdRect2): GdRect2 {",
         "    const position = rect.getPosition();",
         "    const size = rect.getSize();",
@@ -469,6 +483,34 @@ export function emitTypeScript(program: IrProgram): string {
         "  scale(scalar: number): $GdBasis { return new $GdBasis(this.x.scale(scalar), this.y.scale(scalar), this.z.scale(scalar)); }",
         "  scaled(scale: GdVector3): $GdBasis { return new $GdBasis(this.x.mul(scale), this.y.mul(scale), this.z.mul(scale)); }",
         "  getScale(): GdVector3 { return new GdVector3(this.x.length(), this.y.length(), this.z.length()); }",
+        "  tdotx(withVec: GdVector3): number { return this.x.dot(withVec); }",
+        "  tdoty(withVec: GdVector3): number { return this.y.dot(withVec); }",
+        "  tdotz(withVec: GdVector3): number { return this.z.dot(withVec); }",
+        "  getEuler(order = 2): GdVector3 { return this.getRotationQuaternion().getEuler(order); }",
+        "  getRotationQuaternion(): GdQuaternion {",
+        "    const xx = this.x.x; const xy = this.x.y; const xz = this.x.z;",
+        "    const yx = this.y.x; const yy = this.y.y; const yz = this.y.z;",
+        "    const zx = this.z.x; const zy = this.z.y; const zz = this.z.z;",
+        "    const trace = xx + yy + zz;",
+        "    if (trace > 0) { const s = Math.sqrt(trace + 1) * 2; return new GdQuaternion((yz - zy) / s, (zx - xz) / s, (xy - yx) / s, 0.25 * s); }",
+        "    if (xx > yy && xx > zz) { const s = Math.sqrt(1 + xx - yy - zz) * 2; return new GdQuaternion(0.25 * s, (yx + xy) / s, (zx + xz) / s, (yz - zy) / s); }",
+        "    if (yy > zz) { const s = Math.sqrt(1 + yy - xx - zz) * 2; return new GdQuaternion((yx + xy) / s, 0.25 * s, (zy + yz) / s, (zx - xz) / s); }",
+        "    const s = Math.sqrt(1 + zz - xx - yy) * 2;",
+        "    return new GdQuaternion((zx + xz) / s, (zy + yz) / s, 0.25 * s, (xy - yx) / s);",
+        "  }",
+        "  static fromQuaternion(q: GdQuaternion): $GdBasis {",
+        "    const x = q.x; const y = q.y; const z = q.z; const w = q.w;",
+        "    const xx = x * x; const yy = y * y; const zz = z * z;",
+        "    const xy = x * y; const xz = x * z; const yz = y * z;",
+        "    const wx = w * x; const wy = w * y; const wz = w * z;",
+        "    return new $GdBasis(new GdVector3(1 - 2 * (yy + zz), 2 * (xy + wz), 2 * (xz - wy)), new GdVector3(2 * (xy - wz), 1 - 2 * (xx + zz), 2 * (yz + wx)), new GdVector3(2 * (xz + wy), 2 * (yz - wx), 1 - 2 * (xx + yy)));",
+        "  }",
+        "  slerp(to: $GdBasis, weight: number): $GdBasis {",
+        "    const fromQ = this.getRotationQuaternion();",
+        "    const toQ = to.getRotationQuaternion();",
+        "    const basis = $GdBasis.fromQuaternion(fromQ.slerp(toQ, weight));",
+        "    return basis.scaled(this.getScale().lerp(to.getScale(), weight));",
+        "  }",
         "  isEqualApprox(other: $GdBasis): boolean { return this.x.isEqualApprox(other.x) && this.y.isEqualApprox(other.y) && this.z.isEqualApprox(other.z); }",
         "  isFinite(): boolean { return this.x.isFinite() && this.y.isFinite() && this.z.isFinite(); }",
         "  static fromScale(scale: GdVector3): $GdBasis { return new $GdBasis(new GdVector3(scale.x, 0, 0), new GdVector3(0, scale.y, 0), new GdVector3(0, 0, scale.z)); }",
@@ -621,6 +663,7 @@ export function emitTypeScript(program: IrProgram): string {
         "  scaledLocal(scale: GdVector3): $GdTransform3D { return new $GdTransform3D(this.basis.scaled(scale), this.origin.copy()); }",
         "  translated(offset: GdVector3): $GdTransform3D { return new $GdTransform3D(this.basis.copy(), this.origin.add(offset)); }",
         "  translatedLocal(offset: GdVector3): $GdTransform3D { return new $GdTransform3D(this.basis.copy(), this.origin.add(this.basis.mulVector(offset))); }",
+        "  interpolateWith(other: $GdTransform3D, weight: number): $GdTransform3D { return new $GdTransform3D(this.basis.slerp(other.basis, weight), this.origin.lerp(other.origin, Math.fround(weight))); }",
         "  isEqualApprox(other: $GdTransform3D): boolean { return this.basis.x.isEqualApprox(other.basis.x) && this.basis.y.isEqualApprox(other.basis.y) && this.basis.z.isEqualApprox(other.basis.z) && this.origin.isEqualApprox(other.origin); }",
         "  isFinite(): boolean { return this.basis.x.isFinite() && this.basis.y.isFinite() && this.basis.z.isFinite() && this.origin.isFinite(); }",
         "  mulTransform(other: $GdTransform3D): $GdTransform3D { return new $GdTransform3D(this.basis.mulBasis(other.basis), this.xform(other.origin)); }",

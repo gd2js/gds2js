@@ -3286,6 +3286,28 @@ describe("P125 Variant callables and dictionary boundary compiler slices", () =>
   });
 });
 
+describe("P155 Basis and transform interpolation compiler slices", () => {
+  it("compiles Basis tdot, euler, quaternion, slerp and transform interpolation", () => {
+    const source = compileGd(
+      'var b := Basis(Vector3(1, 0, 0), Vector3(0, 1, 0), Vector3(0, 0, 1))\nprint(b.tdotx(Vector3(1, 2, 3)), b.tdoty(Vector3(1, 2, 3)), b.tdotz(Vector3(1, 2, 3)))\nprint(b.get_euler(), b.get_rotation_quaternion(), b.slerp(Basis(), 0.5))\nvar t := Transform2D(0.0, Vector2(1, 2), 0.0, Vector2(3, 4))\nprint(t.interpolate_with(Transform2D(1.0, Vector2(2, 4), 0.0, Vector2(5, 6)), 0.5))\nvar t3 := Transform3D(b, Vector3(1, 2, 3))\nprint(t3.interpolate_with(Transform3D(Basis(), Vector3(4, 5, 6)), 0.5))\n',
+    );
+    expect(source).toContain(".tdotx(");
+    expect(source).toContain(".getRotationQuaternion()");
+    expect(source).toContain(".interpolateWith(");
+    expect(source).toContain(".slerp(");
+  });
+
+  it.each([
+    ["Basis.tdotx non-Vector3", "var b := Basis()\nprint(b.tdotx(Vector2()))\n"],
+    ["Basis.slerp wrong weight", "var b := Basis()\nprint(b.slerp(b, \"x\"))\n"],
+    ["Basis.get_euler non-int order", "var b := Basis()\nprint(b.get_euler(1.0))\n"],
+    ["Transform2D.interpolate_with wrong type", "var t := Transform2D()\nprint(t.interpolate_with(Vector2(), 0.5))\n"],
+    ["Transform3D.interpolate_with wrong weight", "var t := Transform3D()\nprint(t.interpolate_with(t, \"x\"))\n"],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
 describe("P154 StringName array printing compiler slices", () => {
   it("prints typed Array[StringName] elements with the StringName prefix", () => {
     const source = compileGd(

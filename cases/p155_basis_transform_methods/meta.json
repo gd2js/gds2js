@@ -1,0 +1,12 @@
+{
+  "id": "p155_basis_transform_methods",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "Basis tdotx/tdoty/tdotz, get_euler, get_rotation_quaternion and slerp",
+    "Transform2D and Transform3D interpolate_with",
+    "Transform3D helper including AABB dependency emission"
+  ]
+}

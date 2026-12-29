@@ -300,6 +300,13 @@ export function memberCallMath(
             expectCount(1);
             expectTransform(0);
             return { type: "bool", container: NO_CONTAINER };
+          case "interpolate_with":
+            if (args.length !== 2) {
+              throw new UnsupportedError("Transform2D.interpolate_with expects a Transform2D and a numeric weight", span);
+            }
+            expectTransform(0);
+            expectNumeric(1);
+            return returnsSelf;
           case "rotated":
           case "rotated_local":
             expectCount(1);
@@ -335,6 +342,31 @@ export function memberCallMath(
           case "get_scale":
             expectCount(0);
             return { type: "math", container: mathContainer("vector3") };
+          case "tdotx":
+          case "tdoty":
+          case "tdotz":
+            expectCount(1);
+            expectVector3(0);
+            return { type: "float", container: NO_CONTAINER };
+          case "get_euler":
+            if (args.length > 1 || (args[0] !== undefined && args[0].type !== "int")) {
+              throw new UnsupportedError("Basis.get_euler expects zero or one int order argument", span);
+            }
+            return { type: "math", container: mathContainer("vector3") };
+          case "get_rotation_quaternion":
+            expectCount(0);
+            return { type: "math", container: mathContainer("quaternion") };
+          case "slerp":
+            if (args.length !== 2) {
+              throw new UnsupportedError("Basis.slerp expects a Basis and a numeric weight", span);
+            }
+            if (args[0]?.type !== "math" || args[0].container.mathKind !== "basis") {
+              throw new UnsupportedError("Basis.slerp expects a Basis argument", span);
+            }
+            if (args[1] === undefined || !isNumeric(args[1].type)) {
+              throw new UnsupportedError("Basis.slerp expects a numeric weight", span);
+            }
+            return returnsSelf;
           case "is_finite":
             expectCount(0);
             return { type: "bool", container: NO_CONTAINER };
@@ -394,6 +426,15 @@ export function memberCallMath(
           case "is_finite":
             expectCount(0);
             return { type: "bool", container: NO_CONTAINER };
+          case "interpolate_with":
+            if (args.length !== 2) {
+              throw new UnsupportedError("Transform3D.interpolate_with expects a Transform3D and a numeric weight", span);
+            }
+            expectTransform3D(0);
+            if (args[1] === undefined || !isNumeric(args[1].type)) {
+              throw new UnsupportedError("Transform3D.interpolate_with expects a numeric weight", span);
+            }
+            return returnsSelf;
           case "rotated":
           case "rotated_local":
             if (args.length !== 2) {
