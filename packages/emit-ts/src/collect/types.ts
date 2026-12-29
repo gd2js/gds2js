@@ -1,0 +1,23 @@
+export interface ImportSets {
+  readonly runtimeValues: Set<string>;
+  readonly runtimeTypes: Set<string>;
+  readonly containerValues: Set<string>;
+  readonly containerTypes: Set<string>;
+  nodePathHelpers: boolean;
+  stringFormatHelpers: boolean;
+  variantCastHelpers: boolean;
+  variantFormatHelpers: boolean;
+  variantArrayHelpers: boolean;
+  variantDictHelpers: boolean;
+  variantContainerHelpers: boolean;
+  variantCompareHelpers: boolean;
+  variantTruthHelpers: boolean;
+  variantInHelpers: boolean;
+  variantArithHelpers: boolean;
+  variantMatchHelpers: boolean;
+  variantIterHelpers: boolean;
+  typeStringHelper: boolean;
+  isSameHelper: boolean;
+  signalType: boolean;
+}
+

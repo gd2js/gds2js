@@ -1,0 +1,922 @@
+import { formatArgumentExpressions, parseStringFormat } from "../format.ts";
+import { EMPTY_CONTAINER, mathClass, packedClass } from "../type-mapping.ts";
+import { collectStatementHelpers } from "./statements.ts";
+import type { FormatSegment } from "../format.ts";
+import type { ImportSets } from "./types.ts";
+import type { ContainerTypeInfo, IrExpression, IrType } from "@gd2js/ir";
+export function addTypeHelpers(type: IrType, container: ContainerTypeInfo, sets: ImportSets): void {
+  switch (type) {
+    case "variant":
+      sets.containerTypes.add("Variant");
+      return;
+    case "array":
+      if (!sets.containerValues.has("GdArray")) {
+        sets.containerTypes.add("GdArray");
+      }
+      if (container.elementType !== undefined) {
+        addTypeHelpers(container.elementType, EMPTY_CONTAINER, sets);
+      }
+      return;
+    case "dict":
+      if (!sets.containerValues.has("GdDict")) {
+        sets.containerTypes.add("GdDict");
+      }
+      if (container.keyType !== undefined) {
+        addTypeHelpers(container.keyType, EMPTY_CONTAINER, sets);
+      }
+      if (container.valueType !== undefined) {
+        addTypeHelpers(container.valueType, EMPTY_CONTAINER, sets);
+      }
+      return;
+    case "file":
+      sets.runtimeTypes.add("GdFileHandle");
+      return;
+    case "dir":
+      sets.runtimeTypes.add("GdDirHandle");
+      return;
+    case "packed":
+      sets.containerTypes.add(packedClass(container.packedKind));
+      return;
+    case "math":
+      sets.containerTypes.add(mathClass(container.mathKind));
+      return;
+    case "signal":
+      sets.signalType = true;
+      return;
+    default:
+      return;
+  }
+}
+
+export function addBoxHelper(sourceType: IrType, sets: ImportSets): void {
+  const helpers: Record<string, string> = {
+    int: "variantInt",
+    float: "variantFloat",
+    string: "variantString",
+    bool: "variantBool",
+    null: "variantNull",
+  };
+  const helper = helpers[sourceType];
+  if (helper !== undefined) {
+    sets.containerValues.add(helper);
+  }
+}
+
+export function addValueArgumentHelpers(argument: IrExpression, sets: ImportSets): void {
+  switch (argument.type) {
+    case "int":
+      sets.runtimeValues.add("gdFormatInt");
+      break;
+    case "float":
+      sets.runtimeValues.add("gdFormatFloat");
+      break;
+    case "bool":
+      sets.runtimeValues.add("gdFormatBool");
+      break;
+    case "null":
+      sets.runtimeValues.add("gdFormatNull");
+      break;
+    case "variant":
+      sets.containerValues.add("variantToPrint");
+      break;
+    case "array":
+    case "dict":
+      sets.containerValues.add("gdValueToPrint");
+      break;
+    case "string":
+    case "void":
+    case "packed":
+    case "math":
+      break;
+  }
+}
+
+export function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): void {
+  switch (expression.kind) {
+    case "call":
+      for (const argument of expression.args) {
+        collectExpressionHelpers(argument, sets);
+      }
+      if (expression.builtin) {
+        if (expression.callee.startsWith("Variant.")) {
+          sets.variantMatchHelpers = true;
+          sets.containerTypes.add("Variant");
+          sets.containerValues.add("variantInt");
+          sets.containerValues.add("variantFloat");
+          sets.containerValues.add("variantString");
+          sets.containerValues.add("variantBool");
+          sets.containerValues.add("variantNull");
+        }
+        switch (expression.callee) {
+          case "print":
+          case "printerr":
+          case "printraw":
+          case "prints":
+          case "printt":
+            sets.runtimeValues.add(
+              expression.callee === "print"
+                ? "gdPrint"
+                : expression.callee === "printerr"
+                  ? "gdPrinterr"
+                  : expression.callee === "printraw"
+                    ? "gdPrintraw"
+                    : expression.callee === "prints"
+                      ? "gdPrints"
+                      : "gdPrintt",
+            );
+            for (const argument of expression.args) {
+              addValueArgumentHelpers(argument, sets);
+            }
+            break;
+          case "type_string":
+            sets.typeStringHelper = true;
+            break;
+          case "is_same":
+            sets.isSameHelper = true;
+            sets.containerTypes.add("Variant");
+            for (const argument of expression.args) {
+              if (argument.type !== "variant") {
+                addBoxHelper(argument.type, sets);
+              }
+            }
+            break;
+          case "Array":
+            sets.containerValues.add("GdArray");
+            break;
+          case "Dictionary":
+            sets.containerValues.add("GdDict");
+            break;
+          case "str":
+            for (const argument of expression.args) {
+              addValueArgumentHelpers(argument, sets);
+            }
+            break;
+          case "assert":
+            if (expression.args.length === 1) {
+              sets.runtimeValues.add("gdAssert");
+            }
+            if (expression.args[0]?.type === "variant") {
+              sets.variantTruthHelpers = true;
+              sets.containerTypes.add("Variant");
+            }
+            break;
+          case "range":
+            sets.containerValues.add("gdRange");
+            break;
+          case "int": {
+            const argument = expression.args[0];
+            if (argument?.type === "float") sets.runtimeValues.add("gdIntFromFloat");
+            if (argument?.type === "string") sets.runtimeValues.add("gdIntFromString");
+            if (argument?.type === "bool") sets.runtimeValues.add("gdIntFromBool");
+            break;
+          }
+          case "float": {
+            const argument = expression.args[0];
+            if (argument?.type === "int") sets.runtimeValues.add("gdFloatFromInt");
+            if (argument?.type === "string") sets.runtimeValues.add("gdFloatFromString");
+            if (argument?.type === "bool") sets.runtimeValues.add("gdFloatFromBool");
+            break;
+          }
+          case "typeof":
+            if (expression.args[0]?.type === "variant") sets.containerValues.add("variantTypeCode");
+            break;
+          case "var_to_str":
+            sets.containerValues.add("gdVarToStr");
+            break;
+          case "str_to_var":
+            sets.containerValues.add("gdStrToVar");
+            break;
+          case "var_to_bytes":
+            sets.containerValues.add("GdPackedByteArray");
+            sets.containerValues.add("gdVarToBytes");
+            break;
+          case "bytes_to_var":
+            sets.containerValues.add("gdBytesToVar");
+            break;
+          case "hash":
+            sets.containerValues.add("gdHashValue");
+            break;
+          case "round":
+          case "snapped":
+            sets.runtimeValues.add("gdFloatRound");
+            break;
+          case "randomize":
+          case "seed":
+          case "randi":
+          case "randf":
+          case "randi_range":
+          case "randf_range":
+            sets.runtimeValues.add(
+              expression.callee === "randomize"
+                ? "gdRandomize"
+                : expression.callee === "seed"
+                  ? "gdSeed"
+                  : expression.callee === "randi"
+                    ? "gdRandi"
+                    : expression.callee === "randf"
+                      ? "gdRandf"
+                      : expression.callee === "randi_range"
+                        ? "gdRandiRange"
+                        : "gdRandfRange",
+            );
+            break;
+          case "PI":
+          case "TAU":
+          case "INF":
+          case "NAN":
+            sets.runtimeValues.add(`gd${expression.callee}`);
+            break;
+          case "roundf":
+          case "roundi":
+            sets.runtimeValues.add("gdFloatRound");
+            break;
+          case "snappedf":
+          case "snappedi":
+          case "posmod":
+          case "fposmod":
+          case "wrap":
+          case "wrapf":
+          case "wrapi":
+          case "nearest_po2":
+          case "step_decimals":
+          case "is_zero_approx":
+          case "is_equal_approx":
+          case "inverse_lerp":
+          case "smoothstep":
+          case "move_toward":
+          case "remap":
+          case "pingpong":
+          case "ease":
+          case "bezier_interpolate":
+          case "bezier_derivative":
+          case "cubic_interpolate":
+          case "cubic_interpolate_angle":
+          case "cubic_interpolate_in_time":
+          case "cubic_interpolate_angle_in_time":
+          case "randfn":
+            sets.runtimeValues.add(
+              `gd${expression.callee
+                .split("_")
+                .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+                .join("")}`,
+            );
+            break;
+          case "FileAccess.open":
+            sets.runtimeValues.add("gdFileMode");
+            break;
+          case "FileAccess.get_md5":
+            sets.runtimeValues.add("gdFileMd5Text");
+            break;
+          case "FileAccess.get_sha256":
+            sets.runtimeValues.add("gdFileSha256Text");
+            break;
+          case "DirAccess.get_files_at":
+            sets.containerValues.add("GdArray");
+            break;
+          case "Time.get_unix_time_from_datetime_dict":
+          case "Time.get_datetime_dict_from_unix_time":
+          case "Time.get_date_dict_from_unix_time":
+          case "Time.get_time_dict_from_unix_time":
+          case "Time.get_date_string_from_unix_time":
+          case "Time.get_time_string_from_unix_time":
+          case "Time.get_datetime_string_from_unix_time":
+          case "Time.get_datetime_dict_from_system":
+          case "Time.get_date_dict_from_system":
+          case "Time.get_time_dict_from_system":
+          case "Time.get_date_string_from_system":
+          case "Time.get_time_string_from_system":
+          case "Time.get_datetime_string_from_system":
+          case "Time.get_time_zone_from_system": {
+            const timeHelpers: Readonly<Record<string, string>> = {
+              "Time.get_unix_time_from_datetime_dict": "gdTimeUnixFromDatetimeDict",
+              "Time.get_datetime_dict_from_unix_time": "gdTimeDatetimeDictFromUnix",
+              "Time.get_date_dict_from_unix_time": "gdTimeDateDictFromUnix",
+              "Time.get_time_dict_from_unix_time": "gdTimeTimeDictFromUnix",
+              "Time.get_date_string_from_unix_time": "gdTimeDateStringFromUnix",
+              "Time.get_time_string_from_unix_time": "gdTimeTimeStringFromUnix",
+              "Time.get_datetime_string_from_unix_time": "gdTimeDatetimeStringFromUnix",
+              "Time.get_datetime_dict_from_system": "gdTimeDatetimeDictFromSystem",
+              "Time.get_date_dict_from_system": "gdTimeDateDictFromSystem",
+              "Time.get_time_dict_from_system": "gdTimeTimeDictFromSystem",
+              "Time.get_date_string_from_system": "gdTimeDateStringFromSystem",
+              "Time.get_time_string_from_system": "gdTimeTimeStringFromSystem",
+              "Time.get_datetime_string_from_system": "gdTimeDatetimeStringFromSystem",
+              "Time.get_time_zone_from_system": "gdTimeZoneFromSystem",
+            };
+            const helper = timeHelpers[expression.callee];
+            if (helper !== undefined) {
+              sets.containerValues.add(helper);
+            }
+            break;
+          }
+          case "JSON.stringify":
+            sets.containerValues.add("gdJsonStringify");
+            break;
+          case "JSON.parse_string":
+            sets.containerValues.add("gdJsonParse");
+            break;
+          case "Vector2":
+          case "Vector2i":
+          case "Vector3":
+          case "Vector3i":
+          case "Vector4":
+          case "Vector4i":
+          case "Plane":
+          case "Quaternion":
+          case "Rect2":
+          case "Rect2i":
+          case "Color":
+            sets.containerValues.add(mathClass(expression.container.mathKind));
+            break;
+          case "Vector3.octahedron_decode":
+            sets.containerValues.add("gdVector3OctahedronDecode");
+            break;
+          case "String.chr":
+            sets.runtimeValues.add("gdStringChr");
+            break;
+          case "String.num":
+            sets.runtimeValues.add("gdStringNum");
+            break;
+          case "String.num_int64":
+            sets.runtimeValues.add("gdStringNumInt64");
+            break;
+          case "String.num_uint64":
+            sets.runtimeValues.add("gdStringNumUint64");
+            break;
+          case "String.num_scientific":
+            sets.runtimeValues.add("gdStringNumScientific");
+            break;
+          case "String.humanize_size":
+            sets.runtimeValues.add("gdStringHumanizeSize");
+            break;
+          case "Vector2.from_angle":
+            sets.containerValues.add("gdVector2FromAngle");
+            break;
+          case "Quaternion.from_euler":
+            sets.containerValues.add("gdQuaternionFromEuler");
+            sets.containerValues.add("GdQuaternion");
+            break;
+          case "Color.hex":
+          case "Color.hex64":
+          case "Color.html":
+          case "Color.from_string":
+          case "Color.from_rgba8":
+          case "Color.html_is_valid":
+          case "Color.from_hsv":
+          case "Color.from_rgbe9995":
+          case "Color.from_ok_hsl":
+            sets.containerValues.add("GdColor");
+            break;
+          case "PackedStringArray":
+          case "PackedInt32Array":
+          case "PackedFloat32Array":
+          case "PackedByteArray":
+          case "PackedInt64Array":
+          case "PackedFloat64Array":
+          case "PackedVector2Array":
+          case "PackedVector3Array":
+          case "PackedVector4Array":
+          case "PackedColorArray":
+            sets.containerValues.add(packedClass(expression.container.packedKind));
+            if (expression.args[0]?.type === "array" && expression.args[0]?.kind !== "mathList") {
+              sets.containerValues.add("gdArrayValues");
+            }
+            break;
+        }
+      }
+      break;
+    case "arrayLiteral":
+      sets.containerValues.add("GdArray");
+      for (const item of expression.items) {
+        if (expression.container.elementType === "variant" && item.type !== "variant") {
+          addBoxHelper(item.type, sets);
+        }
+        collectExpressionHelpers(item, sets);
+      }
+      break;
+    case "mathList":
+      for (const item of expression.items) {
+        collectExpressionHelpers(item, sets);
+      }
+      break;
+    case "dictLiteral":
+      sets.containerValues.add("GdDict");
+      for (const entry of expression.entries) {
+        collectExpressionHelpers(entry.key, sets);
+        if (expression.container.valueType === "variant" && entry.value.type !== "variant") {
+          addBoxHelper(entry.value.type, sets);
+        }
+        collectExpressionHelpers(entry.value, sets);
+      }
+      break;
+    case "index":
+      addTypeHelpers(expression.type, expression.container, sets);
+      collectExpressionHelpers(expression.object, sets);
+      collectExpressionHelpers(expression.index, sets);
+      if (expression.object.type === "dict" && expression.object.container.valueType === "variant") {
+        sets.variantDictHelpers = true;
+        sets.containerValues.add("GdDict");
+        sets.containerTypes.add("Variant");
+        sets.containerValues.add("variantInt");
+        sets.containerValues.add("variantString");
+        sets.containerValues.add("variantNull");
+      }
+      break;
+    case "memberCall":
+      collectExpressionHelpers(expression.object, sets);
+      for (const argument of expression.args) {
+        collectExpressionHelpers(argument, sets);
+      }
+      if (expression.object.type === "array" && expression.object.container.elementType === "variant") {
+        const positions: Readonly<Record<string, readonly number[]>> = {
+          append: [0],
+          push_front: [0],
+          insert: [1],
+          fill: [0],
+          has: [0],
+          erase: [0],
+          count: [0],
+          rfind: [0],
+          bsearch: [0],
+          bsearch_custom: [0],
+        };
+        const elementPositions = positions[expression.method];
+        if (elementPositions !== undefined) {
+          for (const index of elementPositions) {
+            const argument = expression.args[index];
+            if (argument !== undefined && argument.type !== "variant") {
+              addBoxHelper(argument.type, sets);
+            }
+          }
+        }
+        if (
+          expression.method === "has" ||
+          expression.method === "erase" ||
+          expression.method === "count" ||
+          expression.method === "rfind" ||
+          expression.method === "sort" ||
+          expression.method === "min" ||
+          expression.method === "max" ||
+          expression.method === "bsearch"
+        ) {
+          sets.variantArrayHelpers = true;
+          sets.containerTypes.add("Variant");
+          sets.containerValues.add("GdArray");
+          sets.containerValues.add("variantNull");
+        }
+        if (expression.method === "map") {
+          const elementType = expression.container.elementType;
+          if (elementType !== undefined && ["int", "float", "string", "bool", "null", "variant"].includes(elementType)) {
+            sets.containerValues.add("GdArray");
+          }
+        }
+        if (
+          expression.method === "all" ||
+          expression.method === "any" ||
+          expression.method === "filter" ||
+          expression.method === "sort_custom" ||
+          expression.method === "bsearch_custom"
+        ) {
+          const callback = expression.method === "bsearch_custom" ? expression.args[1] : expression.args[0];
+          if (callback?.type === "callable" && callback.container.callableReturn === "variant") {
+            sets.variantTruthHelpers = true;
+            sets.containerTypes.add("Variant");
+          }
+        }
+      }
+      if (expression.object.type === "signal" && expression.method === "emit") {
+        const params = expression.object.container.callableParams ?? [];
+        for (let index = 0; index < expression.args.length; index += 1) {
+          const argument = expression.args[index];
+          if (argument !== undefined && params[index] === "variant" && argument.type !== "variant") {
+            addBoxHelper(argument.type, sets);
+          }
+        }
+      }
+      if (expression.object.type === "dict") {
+        const untypedKey = expression.object.container.keyType === "variant";
+        const untypedValue = expression.object.container.valueType === "variant";
+        if (untypedKey && expression.method === "keys") {
+          sets.variantDictHelpers = true;
+          sets.containerTypes.add("Variant");
+          sets.containerValues.add("variantInt");
+          sets.containerValues.add("variantString");
+          sets.containerValues.add("variantNull");
+        }
+        if (untypedValue && expression.method === "get") {
+          sets.variantDictHelpers = true;
+          sets.containerTypes.add("Variant");
+          sets.containerValues.add("GdDict");
+          sets.containerValues.add("variantInt");
+          sets.containerValues.add("variantString");
+          sets.containerValues.add("variantNull");
+          const fallback = expression.args[1];
+          if (fallback !== undefined && fallback.type !== "variant") {
+            addBoxHelper(fallback.type, sets);
+          }
+        }
+      }
+      if (expression.object.type === "nodePath") {
+        sets.nodePathHelpers = true;
+      }
+      if (expression.object.type === "string" || expression.object.type === "stringName") {
+        const helpers: Record<string, string> = {
+          to_upper: "gdStringUpper",
+          to_lower: "gdStringLower",
+          substr: "gdStringSubstr",
+          replace: "gdStringReplace",
+          find: "gdStringFind",
+          contains: "gdStringContains",
+          begins_with: "gdStringBeginsWith",
+          ends_with: "gdStringEndsWith",
+          count: "gdStringCount",
+          countn: "gdStringCountN",
+          rfind: "gdStringRfind",
+          rfindn: "gdStringRfindN",
+          get_slice: "gdStringGetSlice",
+          get_slice_count: "gdStringGetSliceCount",
+          trim_prefix: "gdStringTrimPrefix",
+          trim_suffix: "gdStringTrimSuffix",
+          left: "gdStringLeft",
+          right: "gdStringRight",
+          lpad: "gdStringLpad",
+          rpad: "gdStringRpad",
+          strip_edges: "gdStringStripEdges",
+          lstrip: "gdStringLstrip",
+          rstrip: "gdStringRstrip",
+          pad_decimals: "gdStringPadDecimals",
+          pad_zeros: "gdStringPadZeros",
+          repeat: "gdStringRepeat",
+          reverse: "gdStringReverse",
+          to_int: "gdStringToInt",
+          to_float: "gdStringToFloat",
+          is_empty: "gdStringIsEmpty",
+          join: "gdStringJoin",
+          split_floats: "gdStringSplitFloats",
+          hex_decode: "gdStringHexDecode",
+          to_utf8_buffer: "gdStringToUtf8Buffer",
+          uri_encode: "gdStringUriEncode",
+          uri_decode: "gdStringUriDecode",
+          md5_buffer: "gdStringMd5Bytes",
+          md5_text: "gdStringMd5Text",
+          sha1_buffer: "gdStringSha1Bytes",
+          sha1_text: "gdStringSha1Text",
+          sha256_buffer: "gdStringSha256Bytes",
+          sha256_text: "gdStringSha256Text",
+          hash: "gdStringHash",
+          hex_to_int: "gdStringHexToInt",
+          bin_to_int: "gdStringBinToInt",
+          is_valid_hex_number: "gdStringIsValidHexNumber",
+          to_ascii_buffer: "gdStringToAsciiBuffer",
+          to_utf16_buffer: "gdStringToUtf16Buffer",
+          to_utf32_buffer: "gdStringToUtf32Buffer",
+          to_wchar_buffer: "gdStringToWcharBuffer",
+          to_camel_case: "gdStringToCamelCase",
+          to_pascal_case: "gdStringToPascalCase",
+          to_snake_case: "gdStringToSnakeCase",
+          to_kebab_case: "gdStringToKebabCase",
+          capitalize: "gdStringCapitalize",
+          is_valid_int: "gdStringIsValidInt",
+          is_valid_float: "gdStringIsValidFloat",
+          c_escape: "gdStringCEscape",
+          c_unescape: "gdStringCUnescape",
+          json_escape: "gdStringJsonEscape",
+          xml_escape: "gdStringXmlEscape",
+          xml_unescape: "gdStringXmlUnescape",
+          strip_escapes: "gdStringStripEscapes",
+          containsn: "gdStringContainsN",
+          findn: "gdStringFindN",
+          replacen: "gdStringReplaceN",
+          rsplit: "gdStringRsplit",
+          get_slicec: "gdStringGetSliceC",
+          erase: "gdStringErase",
+          insert: "gdStringInsert",
+          remove_char: "gdStringRemoveChar",
+          remove_chars: "gdStringRemoveChars",
+          replace_char: "gdStringReplaceChar",
+          replace_chars: "gdStringReplaceChars",
+          unicode_at: "gdStringUnicodeAt",
+          match: "gdStringMatch",
+          matchn: "gdStringMatch",
+          bigrams: "gdStringBigrams",
+          dedent: "gdStringDedent",
+          indent: "gdStringIndent",
+          is_subsequence_of: "gdStringIsSubsequenceOf",
+          is_subsequence_ofn: "gdStringIsSubsequenceOf",
+          similarity: "gdStringSimilarity",
+          get_base_dir: "gdStringGetBaseDir",
+          get_basename: "gdStringGetBasename",
+          get_extension: "gdStringGetExtension",
+          get_file: "gdStringGetFile",
+          path_join: "gdStringPathJoin",
+          simplify_path: "gdStringSimplifyPath",
+          is_absolute_path: "gdStringIsAbsolutePath",
+          is_relative_path: "gdStringIsRelativePath",
+          validate_node_name: "gdStringValidateNodeName",
+          validate_filename: "gdStringValidateFilename",
+          is_valid_filename: "gdStringIsValidFilename",
+          is_valid_ascii_identifier: "gdStringIsValidAsciiIdentifier",
+          is_valid_identifier: "gdStringIsValidAsciiIdentifier",
+          is_valid_html_color: "gdStringIsValidHtmlColor",
+          uri_file_decode: "gdStringUriFileDecode",
+          is_valid_unicode_identifier: "gdStringIsValidUnicodeIdentifier",
+          is_valid_ip_address: "gdStringIsValidIpAddress",
+          casecmp_to: "gdStringCaseCompareTo",
+          nocasecmp_to: "gdStringCaseCompareTo",
+          naturalcasecmp_to: "gdStringNaturalCompare",
+          naturalnocasecmp_to: "gdStringNaturalCompare",
+          filecasecmp_to: "gdStringNaturalCompare",
+          filenocasecmp_to: "gdStringNaturalCompare",
+        };
+        const helper = helpers[expression.method];
+        if (helper !== undefined) sets.runtimeValues.add(helper);
+        if (expression.method === "format") sets.containerValues.add("gdStringFormat");
+        if (expression.method === "rsplit" || expression.method === "bigrams") sets.containerValues.add("GdPackedStringArray");
+        if (expression.method === "split") sets.containerValues.add("GdArray");
+        if (expression.method === "split_floats") sets.containerValues.add("GdPackedFloat64Array");
+        if (
+          expression.method === "hex_decode" ||
+          expression.method === "to_utf8_buffer" ||
+          expression.method === "to_ascii_buffer" ||
+          expression.method === "to_utf16_buffer" ||
+          expression.method === "to_utf32_buffer" ||
+          expression.method === "to_wchar_buffer" ||
+          expression.method === "md5_buffer" ||
+          expression.method === "sha1_buffer" ||
+          expression.method === "sha256_buffer"
+        ) {
+          sets.containerValues.add("GdPackedByteArray");
+        }
+      }
+      if (expression.object.type === "dict" && expression.method === "keys") {
+        sets.containerValues.add("GdArray");
+      }
+      if (expression.object.type === "packed" && expression.type === "packed") {
+        addTypeHelpers(expression.type, expression.container, sets);
+      }
+      if (expression.object.type === "math") {
+        addTypeHelpers(expression.type, expression.container, sets);
+      }
+      if (expression.object.type === "file" && expression.method === "get_csv_line") {
+        sets.containerValues.add("GdPackedStringArray");
+      }
+      if (expression.object.type === "dir" && (expression.method === "get_files" || expression.method === "get_directories")) {
+        sets.containerValues.add("GdPackedStringArray");
+      }
+      const castMethods: readonly string[] = [
+        "front",
+        "back",
+        "pop_back",
+        "pop_front",
+        "min",
+        "max",
+        "slice",
+        "duplicate",
+        "filter",
+        "map",
+        "find_key",
+        "values",
+        "get",
+        "pick_random",
+        "get_or_add",
+        "merged",
+        "duplicate_deep",
+      ];
+      if (castMethods.includes(expression.method)) {
+        addTypeHelpers(expression.type, expression.container, sets);
+      }
+      break;
+    case "lambda":
+      for (const param of expression.params) {
+        addTypeHelpers(param.type, param.container, sets);
+        if (param.defaultValue !== undefined) collectExpressionHelpers(param.defaultValue, sets);
+      }
+      if (expression.params.some((param) => param.rest === true)) sets.containerValues.add("GdArray");
+      collectStatementHelpers(expression.body, sets);
+      break;
+    case "callableRef":
+      if (expression.receiver !== undefined) {
+        collectExpressionHelpers(expression.receiver, sets);
+      }
+      for (const param of expression.params) {
+        addTypeHelpers(param.type, param.container, sets);
+        if (param.defaultValue !== undefined) collectExpressionHelpers(param.defaultValue, sets);
+      }
+      break;
+    case "box":
+      addBoxHelper(expression.sourceType, sets);
+      collectExpressionHelpers(expression.value, sets);
+      break;
+    case "copy":
+      collectExpressionHelpers(expression.value, sets);
+      break;
+    case "unary":
+      if (expression.op === "~") {
+        sets.runtimeValues.add("gdIntFromFloat");
+      }
+      if (expression.operand.type === "variant") {
+        if (expression.op === "not") {
+          sets.variantTruthHelpers = true;
+          sets.containerTypes.add("Variant");
+        } else if (expression.op === "-" || expression.op === "~") {
+          sets.variantArithHelpers = true;
+          sets.containerTypes.add("Variant");
+          sets.containerValues.add("variantInt");
+          sets.containerValues.add("variantFloat");
+        }
+      }
+      collectExpressionHelpers(expression.operand, sets);
+      break;
+    case "binary":
+      if (expression.op === "%" && (expression.left.type === "string" || expression.left.type === "stringName")) {
+        sets.stringFormatHelpers = true;
+        if (expression.left.kind === "stringLiteral") {
+          const segments = parseStringFormat(expression.left.value, expression.span);
+          const specs = segments.filter(
+            (segment): segment is Extract<FormatSegment, { kind: "spec" }> => segment.kind === "spec",
+          );
+          const args = formatArgumentExpressions(expression.right, specs.length, expression.span);
+          let argIndex = 0;
+          for (const spec of specs) {
+            const arg = args[argIndex];
+            argIndex += 1;
+            if (arg === undefined) {
+              continue;
+            }
+            if (spec.conversion === "s") {
+              addValueArgumentHelpers(arg, sets);
+            }
+            collectExpressionHelpers(arg, sets);
+          }
+        } else {
+          sets.variantFormatHelpers = true;
+          sets.containerTypes.add("Variant");
+          sets.containerValues.add("variantToPrint");
+          sets.containerValues.add("GdArray");
+          sets.containerValues.add("variantInt");
+          sets.containerValues.add("variantFloat");
+          sets.containerValues.add("variantString");
+          sets.containerValues.add("variantBool");
+          sets.containerValues.add("variantNull");
+          const right = expression.right;
+          if (right.type === "array" && right.kind === "arrayLiteral") {
+            for (const item of right.items) {
+              if (item.type !== "variant") {
+                addBoxHelper(item.type, sets);
+              }
+              collectExpressionHelpers(item, sets);
+            }
+          } else if (right.type !== "array") {
+            if (right.type !== "variant") {
+              addBoxHelper(right.type, sets);
+            }
+            collectExpressionHelpers(right, sets);
+          } else {
+            collectExpressionHelpers(right, sets);
+          }
+        }
+        break;
+      }
+      if (
+        ["==", "!=", "<", "<=", ">", ">="].includes(expression.op) &&
+        (expression.left.type === "variant" || expression.right.type === "variant")
+      ) {
+        sets.variantCompareHelpers = true;
+        sets.containerTypes.add("Variant");
+        if (expression.left.type !== "variant") {
+          addBoxHelper(expression.left.type, sets);
+        }
+        if (expression.right.type !== "variant") {
+          addBoxHelper(expression.right.type, sets);
+        }
+      }
+      if (
+        (expression.op === "and" || expression.op === "or") &&
+        (expression.left.type === "variant" || expression.right.type === "variant")
+      ) {
+        if (expression.left.type === "variant" || expression.right.type === "variant") {
+          sets.variantTruthHelpers = true;
+          sets.containerTypes.add("Variant");
+        }
+      }
+      if (
+        (expression.op === "in" || expression.op === "not in") &&
+        (expression.left.type === "variant" || expression.right.type === "variant")
+      ) {
+        sets.variantInHelpers = true;
+        sets.containerTypes.add("Variant");
+        sets.containerTypes.add("GdVector2");
+        sets.containerTypes.add("GdVector3");
+        sets.containerTypes.add("GdVector4");
+        sets.containerTypes.add("GdColor");
+        sets.containerValues.add("variantInt");
+        sets.containerValues.add("variantFloat");
+        sets.containerValues.add("variantString");
+        if (expression.left.type !== "variant") {
+          addBoxHelper(expression.left.type, sets);
+        }
+        if (expression.right.type !== "variant") {
+          addBoxHelper(expression.right.type, sets);
+        }
+      }
+      if ((expression.op === "is" || expression.op === "as") && expression.left.type === "variant" && expression.right.type !== "class") {
+        sets.containerTypes.add("Variant");
+        if (expression.op === "is") {
+          const target = expression.right;
+          let typedContainer = false;
+          if (target.type === "array") {
+            const elementType = target.container.elementType;
+            typedContainer = elementType !== undefined && elementType !== "variant";
+          } else if (target.type === "dict") {
+            const valueType = target.container.valueType;
+            typedContainer = valueType !== undefined && valueType !== "variant";
+          }
+          if (typedContainer) {
+            sets.variantContainerHelpers = true;
+            sets.containerValues.add("GdArray");
+            sets.containerValues.add("GdDict");
+          } else {
+            sets.containerValues.add("variantTypeCode");
+          }
+        } else {
+          const target = expression.right;
+          if (target.type === "array" || target.type === "dict") {
+            sets.variantContainerHelpers = true;
+            sets.containerValues.add("GdArray");
+            sets.containerValues.add("GdDict");
+          } else {
+            sets.variantCastHelpers = true;
+          }
+        }
+      }
+      if ((expression.op === "in" || expression.op === "not in") && expression.right.type === "string") {
+        sets.runtimeValues.add("gdStringContains");
+      }
+      if (
+        (expression.op === "**" && expression.left.type === "int" && expression.right.type === "int") ||
+        ((expression.op === "&" ||
+          expression.op === "|" ||
+          expression.op === "^" ||
+          expression.op === "<<" ||
+          expression.op === ">>") &&
+          expression.type !== "variant")
+      ) {
+        sets.runtimeValues.add("gdIntFromFloat");
+      }
+      if (expression.type === "variant") {
+        if (expression.op === "+") {
+          sets.containerValues.add("variantAdd");
+        } else if (
+          expression.op === "-" ||
+          expression.op === "*" ||
+          expression.op === "/" ||
+          expression.op === "%" ||
+          expression.op === "**" ||
+          expression.op === "&" ||
+          expression.op === "|" ||
+          expression.op === "^" ||
+          expression.op === "<<" ||
+          expression.op === ">>"
+        ) {
+          sets.variantArithHelpers = true;
+          sets.containerTypes.add("Variant");
+          sets.containerValues.add("variantInt");
+          sets.containerValues.add("variantFloat");
+        }
+        for (const operand of [expression.left, expression.right]) {
+          if (operand.type !== "variant") {
+            addBoxHelper(operand.type, sets);
+          }
+          collectExpressionHelpers(operand, sets);
+        }
+      } else {
+        if (expression.left.type === "int" && expression.right.type === "int") {
+          const helpers: Record<string, string> = { "+": "gdIntAdd", "-": "gdIntSub", "*": "gdIntMul", "/": "gdIntDiv" };
+          const helper = helpers[expression.op];
+          if (helper !== undefined) {
+            sets.runtimeValues.add(helper);
+          }
+        }
+        collectExpressionHelpers(expression.left, sets);
+        collectExpressionHelpers(expression.right, sets);
+      }
+      break;
+    case "ternary":
+      if (expression.condition.type === "variant") {
+        sets.variantTruthHelpers = true;
+        sets.containerTypes.add("Variant");
+      }
+      collectExpressionHelpers(expression.condition, sets);
+      collectExpressionHelpers(expression.whenTrue, sets);
+      collectExpressionHelpers(expression.whenFalse, sets);
+      break;
+    case "intLiteral":
+    case "floatLiteral":
+    case "stringLiteral":
+    case "boolLiteral":
+    case "nullLiteral":
+    case "variableRef":
+      break;
+  }
+}
+

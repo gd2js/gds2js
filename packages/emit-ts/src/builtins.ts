@@ -1,0 +1,899 @@
+import { emitExpression } from "./expressions.ts";
+import { emitCondition } from "./statements.ts";
+import { EMPTY_CONTAINER, MATH_TYPE_CODES, PACKED_TYPE_CODES, TYPE_CODES, elementKind, emitType, mathClass, packedClass } from "./type-mapping.ts";
+import { emitValueArgument, emitVariantOperand } from "./values.ts";
+import { UnsupportedError } from "@gd2js/common";
+import type { IrExpression, IrType } from "@gd2js/ir";
+export function gdVarKindName(type: IrType | undefined, span: IrExpression["span"]): string {
+  switch (type) {
+    case "int":
+      return "int";
+    case "float":
+      return "float";
+    case "string":
+      return "String";
+    case "bool":
+      return "bool";
+    case "null":
+      return "null";
+    case "variant":
+      return "Variant";
+    default:
+      throw new UnsupportedError(`unsupported var_to_str element type '${String(type)}'`, span);
+  }
+}
+
+export function varToStrKind(expression: IrExpression, span: IrExpression["span"]): string {
+  switch (expression.type) {
+    case "int":
+      return "int";
+    case "float":
+      return "float";
+    case "string":
+      return "String";
+    case "bool":
+      return "bool";
+    case "null":
+      return "null";
+    case "variant":
+      return "Variant";
+    case "math": {
+      const kind = expression.container.mathKind;
+      if (kind === undefined) {
+        throw new UnsupportedError("var_to_str math type is missing its kind", span);
+      }
+      return kind;
+    }
+    case "packed": {
+      const kind = expression.container.packedKind;
+      if (kind === undefined) {
+        throw new UnsupportedError("var_to_str packed type is missing its kind", span);
+      }
+      return `packed:${kind}`;
+    }
+    case "array":
+      return `array:${gdVarKindName(expression.container.elementType, span)}`;
+    case "dict":
+      return `dict:${gdVarKindName(expression.container.keyType, span)}:${gdVarKindName(expression.container.valueType, span)}`;
+    default:
+      throw new UnsupportedError("var_to_str supports primitives, math values, Arrays and Dictionaries", span);
+  }
+}
+
+export function hashKindSpec(expression: IrExpression, span: IrExpression["span"]): string {
+  switch (expression.type) {
+    case "int":
+      return "int";
+    case "float":
+      return "float";
+    case "string":
+      return "String";
+    case "bool":
+      return "bool";
+    case "null":
+      return "null";
+    case "math": {
+      const kind = expression.container.mathKind;
+      if (kind === undefined) {
+        throw new UnsupportedError("hash math type is missing its kind", span);
+      }
+      return kind;
+    }
+    case "packed":
+      return `packed:${expression.container.packedKind ?? ""}`;
+    case "array":
+      return `array:${gdVarKindName(expression.container.elementType, span)}`;
+    case "dict":
+      return `dict:${gdVarKindName(expression.container.keyType, span)}:${gdVarKindName(expression.container.valueType, span)}`;
+    case "variant":
+      return "Variant";
+    default:
+      throw new UnsupportedError("hash supports primitives, math values, Arrays, Dictionaries, Packed arrays and Variants", span);
+  }
+}
+
+export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call" }>): string {
+  const args = expression.args;
+  const classNew = /^([A-Za-z_][A-Za-z0-9_]*)\.(new|new_init)$/.exec(expression.callee);
+  if (classNew !== null) {
+    const className = classNew[1] ?? "Object";
+    if (classNew[2] === "new_init") {
+      const callArgs = ["host", ...args.map(emitExpression)].join(", ");
+      return `(() => { const $instance = new ${className}(); $instance._init(${callArgs}); return $instance; })()`;
+    }
+    return `new ${className}()`;
+  }
+  if (expression.callee === "Callable.call") {
+    const callable = args[0];
+    if (callable === undefined) {
+      throw new UnsupportedError("Callable.call is missing its target", expression.span);
+    }
+    return `${emitExpression(callable)}(${args.slice(1).map(emitExpression).join(", ")})`;
+  }
+  if (expression.callee === "Callable.bind") {
+    const callable = args[0];
+    if (callable === undefined) {
+      throw new UnsupportedError("Callable.bind is missing its target", expression.span);
+    }
+    const boundArgs = args.slice(1);
+    if (boundArgs.length === 0) {
+      return emitExpression(callable);
+    }
+    const remainingParams = expression.container.callableParams ?? [];
+    const remainingNames = expression.container.callableParamNames ?? remainingParams.map((_, index) => `arg${String(index)}`);
+    const remainingParamText = remainingParams
+      .map((paramType, index) => `${remainingNames[index] ?? `arg${String(index)}`}: ${emitType(paramType, EMPTY_CONTAINER)}`)
+      .join(", ");
+    const originalTypes = [...remainingParams, ...boundArgs.map((argument) => argument.type)];
+    const originalNames = [...remainingNames, ...boundArgs.map((_, index) => `$b${String(index)}`)];
+    const callableType = emitType("callable", {
+      elementType: undefined,
+      keyType: undefined,
+      valueType: undefined,
+      callableParams: originalTypes,
+      callableParamNames: originalNames,
+      ...(expression.container.callableReturn === undefined ? {} : { callableReturn: expression.container.callableReturn }),
+    });
+    const iifeParameters = [
+      `$callable: ${callableType}`,
+      ...boundArgs.map((argument, index) => `$b${String(index)}: ${emitType(argument.type, argument.container)}`),
+    ].join(", ");
+    const callValues = [...remainingNames, ...boundArgs.map((_, index) => `$b${String(index)}`)].join(", ");
+    return `((${iifeParameters}) => ((${remainingParamText}) => $callable(${callValues})))(${[[callable, ...boundArgs].map(emitExpression)].flat().join(", ")})`;
+  }
+  if (expression.callee === "Callable.callv") {
+    const callable = args[0];
+    const values = args[1];
+    if (callable === undefined || values === undefined) {
+      throw new UnsupportedError("Callable.callv expects a callable and an Array", expression.span);
+    }
+    const resultType = emitType(expression.type, expression.container);
+    return `((((${emitExpression(callable)}) as never) as (...args: never[]) => ${resultType})(...(((${emitExpression(values)}).values()) as never[])))`;
+  }
+  if (expression.callee.startsWith("Variant.")) {
+    switch (expression.callee) {
+      case "Variant.arraySize":
+        return `$variantArraySize(${args.map(emitExpression).join(", ")})`;
+      case "Variant.arrayElement":
+        return `$variantArrayElementAt(${args.map(emitExpression).join(", ")})`;
+      case "Variant.dictSize":
+        return `$variantDictSize(${args.map(emitExpression).join(", ")})`;
+      case "Variant.dictHas":
+        return `$variantDictHas(${args.map(emitExpression).join(", ")})`;
+      case "Variant.dictGet":
+        return `$variantDictGet(${args.map(emitExpression).join(", ")})`;
+      default:
+        throw new UnsupportedError(`unknown internal function '${expression.callee}'`, expression.span);
+    }
+  }
+  switch (expression.callee) {
+    case "print":
+      return `gdPrint(host, [${args.map(emitValueArgument).join(", ")}])`;
+    case "printerr":
+      return `gdPrinterr(host, [${args.map(emitValueArgument).join(", ")}])`;
+    case "printraw":
+      return `gdPrintraw(host, [${args.map(emitValueArgument).join(", ")}])`;
+    case "prints":
+      return `gdPrints(host, [${args.map(emitValueArgument).join(", ")}])`;
+    case "printt":
+      return `gdPrintt(host, [${args.map(emitValueArgument).join(", ")}])`;
+    case "assert": {
+      const argument = args[0];
+      if (argument === undefined) {
+        throw new UnsupportedError("assert is missing its argument", expression.span);
+      }
+      if (args.length === 1) {
+        return `gdAssert(${emitCondition(argument)})`;
+      }
+      const message = args[1];
+      if (message === undefined || args.length > 2) {
+        throw new UnsupportedError("assert expects a bool or Variant condition and an optional String message", expression.span);
+      }
+      return `(${emitCondition(argument)} || (() => { throw new Error(${emitExpression(message)}); })())`;
+    }
+    case "range": {
+      if (args.length < 1 || args.length > 3 || !args.every((argument) => argument.type === "int")) {
+        throw new UnsupportedError("range expects one to three int arguments", expression.span);
+      }
+      const emitted = args.map(emitExpression);
+      while (emitted.length < 3) {
+        emitted.push("undefined");
+      }
+      return `gdRange(${emitted.join(", ")})`;
+    }
+    case "Array": {
+      const argument = args[0];
+      if (argument === undefined) {
+        return 'new GdArray([], "Variant")';
+      }
+      const from = emitExpression(argument);
+      const elementType = argument.container.elementType ?? "null";
+      return `new GdArray((${from}).values(), "${elementKind(elementType)}")`;
+    }
+    case "Dictionary": {
+      const argument = args[0];
+      if (argument === undefined) {
+        return 'new GdDict([], "Variant")';
+      }
+      const from = emitExpression(argument);
+      const valueType = argument.container.valueType ?? "null";
+      return `(() => { const $copy = new GdDict([], "${elementKind(valueType)}"); for (const $key of (${from}).keys()) { $copy.set($key, (${from}).get($key)); } return $copy; })()`;
+    }
+    case "type_string": {
+      const argument = args[0];
+      if (argument === undefined) {
+        throw new UnsupportedError("type_string is missing its argument", expression.span);
+      }
+      return `$typeString(${emitExpression(argument)})`;
+    }
+    case "is_same": {
+      const left = args[0];
+      const right = args[1];
+      if (left === undefined || right === undefined) {
+        throw new UnsupportedError("is_same expects two arguments", expression.span);
+      }
+      const stringLike = (type: IrType): boolean => type === "string" || type === "stringName" || type === "nodePath";
+      if (stringLike(left.type) || stringLike(right.type)) {
+        return left.type === right.type
+          ? `(${emitExpression(left)} === ${emitExpression(right)})`
+          : "false";
+      }
+      return `$isSameVariant(${emitVariantOperand(left)}, ${emitVariantOperand(right)})`;
+    }
+    case "StringName":
+    case "NodePath": {
+      const argument = args[0];
+      return argument === undefined ? '""' : emitExpression(argument);
+    }
+    case "str":
+      return args.length === 0 ? '""' : args.map(emitValueArgument).join(" + ");
+    case "int": {
+      const argument = args[0];
+      if (argument === undefined) {
+        throw new UnsupportedError("int is missing its argument", expression.span);
+      }
+      const value = emitExpression(argument);
+      switch (argument.type) {
+        case "int":
+          return value;
+        case "float":
+          return `gdIntFromFloat(${value})`;
+        case "string":
+          return `gdIntFromString(${value})`;
+        case "bool":
+          return `gdIntFromBool(${value})`;
+        default:
+          throw new UnsupportedError(`int() cannot take ${argument.type}`, expression.span);
+      }
+    }
+    case "float": {
+      const argument = args[0];
+      if (argument === undefined) {
+        throw new UnsupportedError("float is missing its argument", expression.span);
+      }
+      const value = emitExpression(argument);
+      switch (argument.type) {
+        case "int":
+          return `gdFloatFromInt(${value})`;
+        case "float":
+          return value;
+        case "string":
+          return `gdFloatFromString(${value})`;
+        case "bool":
+          return `gdFloatFromBool(${value})`;
+        default:
+          throw new UnsupportedError(`float() cannot take ${argument.type}`, expression.span);
+      }
+    }
+    case "var_to_str": {
+      const argument = args[0];
+      if (argument === undefined) {
+        throw new UnsupportedError("var_to_str is missing its argument", expression.span);
+      }
+      return `gdVarToStr(${emitExpression(argument)}, ${JSON.stringify(varToStrKind(argument, expression.span))})`;
+    }
+    case "str_to_var": {
+      const argument = args[0];
+      if (argument === undefined) {
+        throw new UnsupportedError("str_to_var is missing its argument", expression.span);
+      }
+      return `gdStrToVar(${emitExpression(argument)})`;
+    }
+    case "var_to_bytes": {
+      const argument = args[0];
+      if (argument === undefined) {
+        throw new UnsupportedError("var_to_bytes is missing its argument", expression.span);
+      }
+      return `new GdPackedByteArray(gdVarToBytes(${emitExpression(argument)}, ${JSON.stringify(varToStrKind(argument, expression.span))}))`;
+    }
+    case "bytes_to_var": {
+      const argument = args[0];
+      if (argument === undefined) {
+        throw new UnsupportedError("bytes_to_var is missing its argument", expression.span);
+      }
+      return `gdBytesToVar(${emitExpression(argument)})`;
+    }
+    case "hash": {
+      const argument = args[0];
+      if (argument === undefined) {
+        throw new UnsupportedError("hash is missing its argument", expression.span);
+      }
+      return `gdHashValue(${emitExpression(argument)}, ${JSON.stringify(hashKindSpec(argument, expression.span))})`;
+    }
+    case "typeof": {
+      const argument = args[0];
+      if (argument === undefined) {
+        throw new UnsupportedError("typeof is missing its argument", expression.span);
+      }
+      if (argument.type === "variant") {
+        return `variantTypeCode(${emitExpression(argument)})`;
+      }
+      if (argument.type === "packed") {
+        const code = PACKED_TYPE_CODES[argument.container.packedKind ?? ""];
+        if (code === undefined) {
+          throw new UnsupportedError("packed type is missing its kind", expression.span);
+        }
+        return String(code);
+      }
+      if (argument.type === "math") {
+        const code = MATH_TYPE_CODES[argument.container.mathKind ?? ""];
+        if (code === undefined) {
+          throw new UnsupportedError("math type is missing its kind", expression.span);
+        }
+        return String(code);
+      }
+      return String(TYPE_CODES[argument.type]);
+    }
+    case "abs":
+    case "sign":
+    case "floor":
+    case "ceil":
+    case "sqrt":
+    case "deg_to_rad":
+    case "rad_to_deg": {
+      const argument = args[0];
+      if (argument === undefined) {
+        throw new UnsupportedError(`${expression.callee} is missing its argument`, expression.span);
+      }
+      const value = emitExpression(argument);
+      const methods: Record<string, string> = {
+        abs: "Math.abs",
+        sign: "Math.sign",
+        floor: "Math.floor",
+        ceil: "Math.ceil",
+        sqrt: "Math.sqrt",
+      };
+      const method = methods[expression.callee];
+      if (method !== undefined) return `${method}(${value})`;
+      if (expression.callee === "deg_to_rad") return `((${value} * Math.PI) / 180)`;
+      return `((${value} * 180) / Math.PI)`;
+    }
+    case "round": {
+      const argument = args[0];
+      if (argument === undefined) throw new UnsupportedError("round is missing its argument", expression.span);
+      return `gdFloatRound(${emitExpression(argument)})`;
+    }
+    case "clamp": {
+      const value = args.map(emitExpression);
+      if (value.length !== 3) throw new UnsupportedError("clamp expects three arguments", expression.span);
+      return `Math.min(Math.max(${value[0]}, ${value[1]}), ${value[2]})`;
+    }
+    case "min":
+    case "max": {
+      const value = args.map(emitExpression);
+      if (value.length !== 2) throw new UnsupportedError(`${expression.callee} expects two arguments`, expression.span);
+      const method = expression.callee === "min" ? "Math.min" : "Math.max";
+      return `${method}(${value[0]}, ${value[1]})`;
+    }
+    case "pow": {
+      const base = args[0];
+      const exponent = args[1];
+      if (base === undefined || exponent === undefined) throw new UnsupportedError("pow expects two arguments", expression.span);
+      return `Math.pow(${emitExpression(base)}, ${emitExpression(exponent)})`;
+    }
+    case "lerp": {
+      const from = args[0];
+      const to = args[1];
+      const weight = args[2];
+      if (from === undefined || to === undefined || weight === undefined) {
+        throw new UnsupportedError("lerp expects three arguments", expression.span);
+      }
+      return `(${emitExpression(from)} + (${emitExpression(to)} - ${emitExpression(from)}) * ${emitExpression(weight)})`;
+    }
+    case "snapped": {
+      const value = args[0];
+      const step = args[1];
+      if (value === undefined || step === undefined) throw new UnsupportedError("snapped expects two arguments", expression.span);
+      return `(gdFloatRound(${emitExpression(value)} / ${emitExpression(step)}) * ${emitExpression(step)})`;
+    }
+    case "is_nan": {
+      const argument = args[0];
+      if (argument === undefined) throw new UnsupportedError("is_nan is missing its argument", expression.span);
+      return `Number.isNaN(${emitExpression(argument)})`;
+    }
+    case "is_inf": {
+      const argument = args[0];
+      if (argument === undefined) throw new UnsupportedError("is_inf is missing its argument", expression.span);
+      const value = emitExpression(argument);
+      return `(!Number.isFinite(${value}) && !Number.isNaN(${value}))`;
+    }
+    case "randomize":
+      return "gdRandomize()";
+    case "seed": {
+      const argument = args[0];
+      if (argument === undefined) throw new UnsupportedError("seed is missing its argument", expression.span);
+      return `gdSeed(${emitExpression(argument)})`;
+    }
+    case "randi":
+      return "gdRandi()";
+    case "randf":
+      return "gdRandf()";
+    case "randi_range": {
+      const from = args[0];
+      const to = args[1];
+      if (from === undefined || to === undefined) throw new UnsupportedError("randi_range expects two arguments", expression.span);
+      return `gdRandiRange(${emitExpression(from)}, ${emitExpression(to)})`;
+    }
+    case "randf_range": {
+      const from = args[0];
+      const to = args[1];
+      if (from === undefined || to === undefined) throw new UnsupportedError("randf_range expects two arguments", expression.span);
+      return `gdRandfRange(${emitExpression(from)}, ${emitExpression(to)})`;
+    }
+    case "PI":
+      return "gdPI";
+    case "TAU":
+      return "gdTAU";
+    case "INF":
+      return "gdINF";
+    case "NAN":
+      return "gdNAN";
+    case "absf":
+    case "absi":
+    case "ceilf":
+    case "ceili":
+    case "floorf":
+    case "floori":
+    case "signf":
+    case "signi":
+    case "sin":
+    case "cos":
+    case "tan":
+    case "asin":
+    case "acos":
+    case "atan":
+    case "sinh":
+    case "cosh":
+    case "tanh":
+    case "asinh":
+    case "acosh":
+    case "atanh":
+    case "exp":
+    case "log": {
+      const value = args[0];
+      if (value === undefined) throw new UnsupportedError(`${expression.callee} is missing its argument`, expression.span);
+      const callee: Readonly<Record<string, string>> = {
+        absf: "Math.abs",
+        absi: "Math.abs",
+        ceilf: "Math.ceil",
+        ceili: "Math.ceil",
+        floorf: "Math.floor",
+        floori: "Math.floor",
+        signf: "Math.sign",
+        signi: "Math.sign",
+        sin: "Math.sin",
+        cos: "Math.cos",
+        tan: "Math.tan",
+        asin: "Math.asin",
+        acos: "Math.acos",
+        atan: "Math.atan",
+        sinh: "Math.sinh",
+        cosh: "Math.cosh",
+        tanh: "Math.tanh",
+        asinh: "Math.asinh",
+        acosh: "Math.acosh",
+        atanh: "Math.atanh",
+        exp: "Math.exp",
+        log: "Math.log",
+      };
+      const method = callee[expression.callee];
+      if (method === undefined) throw new UnsupportedError(`unknown unary builtin ${expression.callee}`, expression.span);
+      return `${method}(${emitExpression(value)})`;
+    }
+    case "roundf":
+    case "roundi": {
+      const value = args[0];
+      if (value === undefined) throw new UnsupportedError(`${expression.callee} is missing its argument`, expression.span);
+      return `gdFloatRound(${emitExpression(value)})`;
+    }
+    case "clampf":
+    case "clampi": {
+      const values = args.map(emitExpression);
+      if (values.length !== 3) throw new UnsupportedError(`${expression.callee} expects three arguments`, expression.span);
+      return `Math.min(Math.max(${values[0]}, ${values[1]}), ${values[2]})`;
+    }
+    case "minf":
+    case "mini":
+    case "maxf":
+    case "maxi": {
+      const values = args.map(emitExpression);
+      if (values.length !== 2) throw new UnsupportedError(`${expression.callee} expects two arguments`, expression.span);
+      return `${expression.callee.startsWith("min") ? "Math.min" : "Math.max"}(${values[0]}, ${values[1]})`;
+    }
+    case "snappedf":
+    case "snappedi": {
+      const values = args.map(emitExpression);
+      if (values.length !== 2) throw new UnsupportedError(`${expression.callee} expects two arguments`, expression.span);
+      return `gd${expression.callee === "snappedf" ? "Snappedf" : "Snappedi"}(${values[0]}, ${values[1]})`;
+    }
+    case "posmod":
+    case "fposmod": {
+      const values = args.map(emitExpression);
+      if (values.length !== 2) throw new UnsupportedError(`${expression.callee} expects two arguments`, expression.span);
+      return `gd${expression.callee === "posmod" ? "Posmod" : "Fposmod"}(${values[0]}, ${values[1]})`;
+    }
+    case "wrap":
+    case "wrapi":
+    case "wrapf": {
+      const values = args.map(emitExpression);
+      if (values.length !== 3) throw new UnsupportedError(`${expression.callee} expects three arguments`, expression.span);
+      const helper = expression.callee === "wrapf" ? "gdWrapf" : expression.callee === "wrapi" ? "gdWrapi" : "gdWrap";
+      return `${helper}(${values[0]}, ${values[1]}, ${values[2]})`;
+    }
+    case "nearest_po2":
+    case "step_decimals": {
+      const value = args[0];
+      if (value === undefined) throw new UnsupportedError(`${expression.callee} is missing its argument`, expression.span);
+      const helper = expression.callee === "nearest_po2" ? "gdNearestPo2" : "gdStepDecimals";
+      return `${helper}(${emitExpression(value)})`;
+    }
+    case "is_finite": {
+      const value = args[0];
+      if (value === undefined) throw new UnsupportedError("is_finite is missing its argument", expression.span);
+      return `Number.isFinite(${emitExpression(value)})`;
+    }
+    case "is_zero_approx":
+    case "is_equal_approx": {
+      const helper = expression.callee === "is_zero_approx" ? "gdIsZeroApprox" : "gdIsEqualApprox";
+      const values = args.map(emitExpression);
+      return `${helper}(${values.join(", ")})`;
+    }
+    case "atan2": {
+      const values = args.map(emitExpression);
+      if (values.length !== 2) throw new UnsupportedError("atan2 expects two arguments", expression.span);
+      return `Math.atan2(${values[0]}, ${values[1]})`;
+    }
+    case "lerpf": {
+      const values = args.map(emitExpression);
+      if (values.length !== 3) throw new UnsupportedError("lerpf expects three arguments", expression.span);
+      return `(${values[0]} + (${values[1]} - ${values[0]}) * ${values[2]})`;
+    }
+    case "inverse_lerp":
+    case "smoothstep":
+    case "move_toward":
+    case "remap":
+    case "pingpong":
+    case "ease":
+    case "bezier_interpolate":
+    case "bezier_derivative":
+    case "cubic_interpolate":
+    case "cubic_interpolate_angle":
+    case "cubic_interpolate_in_time":
+    case "cubic_interpolate_angle_in_time":
+    case "randfn": {
+      const map: Readonly<Record<string, string>> = {
+        inverse_lerp: "gdInverseLerp",
+        smoothstep: "gdSmoothstep",
+        move_toward: "gdMoveToward",
+        remap: "gdRemap",
+        pingpong: "gdPingpong",
+        ease: "gdEase",
+        bezier_interpolate: "gdBezierInterpolate",
+        bezier_derivative: "gdBezierDerivative",
+        cubic_interpolate: "gdCubicInterpolate",
+        cubic_interpolate_angle: "gdCubicInterpolateAngle",
+        cubic_interpolate_in_time: "gdCubicInterpolateInTime",
+        cubic_interpolate_angle_in_time: "gdCubicInterpolateAngleInTime",
+        randfn: "gdRandfn",
+      };
+      const helper = map[expression.callee];
+      if (helper === undefined) throw new UnsupportedError(`unknown builtin ${expression.callee}`, expression.span);
+      return `${helper}(${args.map(emitExpression).join(", ")})`;
+    }
+    case "Vector2":
+    case "Vector2i":
+    case "Vector3":
+    case "Vector3i":
+    case "Vector4":
+    case "Vector4i":
+    case "Plane":
+    case "Quaternion":
+    case "Rect2":
+    case "Rect2i":
+    case "Color": {
+      const className = mathClass(expression.container.mathKind);
+      const rendered = args.map(emitExpression);
+      return `new ${className}(${rendered.join(", ")})`;
+    }
+    case "PackedStringArray":
+    case "PackedInt32Array":
+    case "PackedFloat32Array":
+    case "PackedByteArray":
+    case "PackedInt64Array":
+    case "PackedFloat64Array":
+    case "PackedVector2Array":
+    case "PackedVector3Array":
+    case "PackedVector4Array":
+    case "PackedColorArray": {
+      const className = packedClass(expression.container.packedKind);
+      const source = args[0];
+      if (source === undefined) {
+        return `new ${className}()`;
+      }
+      if (source.kind === "mathList") {
+        return `new ${className}([${source.items.map(emitExpression).join(", ")}])`;
+      }
+      if (source.type === "array") {
+        return `new ${className}(gdArrayValues(${emitExpression(source)}))`;
+      }
+      if (source.type === "packed") {
+        return `new ${className}(${emitExpression(source)}.values())`;
+      }
+      throw new UnsupportedError(`${expression.callee} expects an array argument`, expression.span);
+    }
+    case "Color.hex":
+    case "Color.hex64":
+    case "Color.html": {
+      const argument = args[0];
+      if (argument === undefined) {
+        throw new UnsupportedError(`${expression.callee} is missing its argument`, expression.span);
+      }
+      const method = expression.callee === "Color.hex" ? "hex" : expression.callee === "Color.hex64" ? "hex64" : "html";
+      return `GdColor.${method}(${emitExpression(argument)})`;
+    }
+    case "Color.from_string": {
+      const text = args[0];
+      const fallback = args[1];
+      if (text === undefined || fallback === undefined) {
+        throw new UnsupportedError("Color.from_string expects two arguments", expression.span);
+      }
+      return `GdColor.fromString(${emitExpression(text)}, ${emitExpression(fallback)})`;
+    }
+    case "Color.from_rgba8": {
+      return `GdColor.fromRgba8(${args.map(emitExpression).join(", ")})`;
+    }
+    case "Color.html_is_valid": {
+      const text = args[0];
+      if (text === undefined) {
+        throw new UnsupportedError("Color.html_is_valid is missing its argument", expression.span);
+      }
+      return `GdColor.htmlIsValid(${emitExpression(text)})`;
+    }
+    case "Color.from_hsv": {
+      return `GdColor.fromHsv(${args.map(emitExpression).join(", ")})`;
+    }
+    case "Color.from_rgbe9995": {
+      const value = args[0];
+      if (value === undefined) {
+        throw new UnsupportedError("Color.from_rgbe9995 is missing its argument", expression.span);
+      }
+      return `GdColor.fromRgbe9995(${emitExpression(value)})`;
+    }
+    case "Color.from_ok_hsl": {
+      return `GdColor.fromOkHsl(${args.map(emitExpression).join(", ")})`;
+    }
+    case "Vector3.octahedron_decode": {
+      const oct = args[0];
+      if (oct === undefined) {
+        throw new UnsupportedError("Vector3.octahedron_decode is missing its argument", expression.span);
+      }
+      return `gdVector3OctahedronDecode(${emitExpression(oct)})`;
+    }
+    case "String.chr": {
+      const code = args[0];
+      if (code === undefined) {
+        throw new UnsupportedError("String.chr is missing its argument", expression.span);
+      }
+      return `gdStringChr(${emitExpression(code)})`;
+    }
+    case "String.num": {
+      const numberValue = args[0];
+      if (numberValue === undefined) {
+        throw new UnsupportedError("String.num is missing its number", expression.span);
+      }
+      const decimals = args[1];
+      return `gdStringNum(${emitExpression(numberValue)}, ${decimals === undefined ? "-1" : emitExpression(decimals)})`;
+    }
+    case "String.num_int64":
+    case "String.num_uint64": {
+      const numberValue = args[0];
+      if (numberValue === undefined) {
+        throw new UnsupportedError(`${expression.callee} is missing its number`, expression.span);
+      }
+      const base = args[1];
+      const capitalize = args[2];
+      const helper = expression.callee === "String.num_int64" ? "gdStringNumInt64" : "gdStringNumUint64";
+      return `${helper}(${emitExpression(numberValue)}, ${base === undefined ? "10" : emitExpression(base)}, ${capitalize === undefined ? "false" : emitExpression(capitalize)})`;
+    }
+    case "String.num_scientific": {
+      const numberValue = args[0];
+      if (numberValue === undefined) {
+        throw new UnsupportedError("String.num_scientific is missing its number", expression.span);
+      }
+      return `gdStringNumScientific(${emitExpression(numberValue)})`;
+    }
+    case "String.humanize_size": {
+      const size = args[0];
+      if (size === undefined) {
+        throw new UnsupportedError("String.humanize_size is missing its size", expression.span);
+      }
+      return `gdStringHumanizeSize(${emitExpression(size)})`;
+    }
+    case "Vector2.from_angle": {
+      const angle = args[0];
+      if (angle === undefined) {
+        throw new UnsupportedError("Vector2.from_angle is missing its angle", expression.span);
+      }
+      return `gdVector2FromAngle(${emitExpression(angle)})`;
+    }
+    case "Quaternion.from_euler": {
+      const euler = args[0];
+      if (euler === undefined) {
+        throw new UnsupportedError("Quaternion.from_euler is missing its argument", expression.span);
+      }
+      return `gdQuaternionFromEuler(${emitExpression(euler)})`;
+    }
+    case "FileAccess.open": {
+      const path = args[0];
+      const mode = args[1];
+      if (path === undefined || mode === undefined) {
+        throw new UnsupportedError("FileAccess.open is missing its arguments", expression.span);
+      }
+      return `host.fs.open(${emitExpression(path)}, gdFileMode(${emitExpression(mode)}))`;
+    }
+    case "FileAccess.file_exists": {
+      const path = args[0];
+      if (path === undefined) throw new UnsupportedError("FileAccess.file_exists is missing its path", expression.span);
+      return `host.fs.exists(${emitExpression(path)})`;
+    }
+    case "FileAccess.get_size": {
+      const path = args[0];
+      if (path === undefined) throw new UnsupportedError("FileAccess.get_size is missing its path", expression.span);
+      return `host.fs.getSize(${emitExpression(path)})`;
+    }
+    case "FileAccess.get_md5":
+    case "FileAccess.get_sha256": {
+      const path = args[0];
+      if (path === undefined) throw new UnsupportedError(`${expression.callee} is missing its path`, expression.span);
+      const helper = expression.callee === "FileAccess.get_md5" ? "gdFileMd5Text" : "gdFileSha256Text";
+      return `${helper}(host, ${emitExpression(path)})`;
+    }
+    case "DirAccess.get_files_at": {
+      const path = args[0];
+      if (path === undefined) throw new UnsupportedError("DirAccess.get_files_at is missing its path", expression.span);
+      return `new GdArray(host.fs.list(${emitExpression(path)}), "String")`;
+    }
+    case "DirAccess.open": {
+      const path = args[0];
+      if (path === undefined) throw new UnsupportedError("DirAccess.open is missing its path", expression.span);
+      return `host.fs.openDir(${emitExpression(path)})`;
+    }
+    case "DirAccess.get_open_error":
+      return "host.fs.getDirOpenError()";
+    case "OS.get_name":
+      return "host.os.getName()";
+    case "OS.get_version":
+      return "host.os.getVersion()";
+    case "OS.get_version_alias":
+      return "host.os.getVersionAlias()";
+    case "OS.is_debug_build":
+      return "host.os.isDebugBuild()";
+    case "OS.get_processor_count":
+      return "host.os.getProcessorCount()";
+    case "OS.get_locale":
+      return "host.os.getLocale()";
+    case "OS.get_locale_language":
+      return "host.os.getLocaleLanguage()";
+    case "OS.get_temp_dir":
+      return "host.os.getTempDir()";
+    case "OS.get_user_data_dir":
+      return "host.os.getUserDataDir()";
+    case "OS.get_cache_dir":
+      return "host.os.getCacheDir()";
+    case "OS.get_config_dir":
+      return "host.os.getConfigDir()";
+    case "OS.get_system_dir": {
+      const dir = args[0];
+      const shared = args[1];
+      if (dir === undefined) throw new UnsupportedError("OS.get_system_dir is missing its dir", expression.span);
+      return `host.os.getSystemDir(${emitExpression(dir)}, ${shared === undefined ? "true" : emitExpression(shared)})`;
+    }
+    case "OS.has_feature": {
+      const tag = args[0];
+      if (tag === undefined) throw new UnsupportedError("OS.has_feature is missing its tag", expression.span);
+      return `host.os.hasFeature(${emitExpression(tag)})`;
+    }
+    case "Time.get_ticks_usec":
+      return "host.os.ticksUsec()";
+    case "Time.get_unix_time_from_datetime_dict":
+    case "Time.get_datetime_dict_from_unix_time":
+    case "Time.get_date_dict_from_unix_time":
+    case "Time.get_time_dict_from_unix_time":
+    case "Time.get_date_string_from_unix_time":
+    case "Time.get_time_string_from_unix_time":
+    case "Time.get_datetime_string_from_unix_time": {
+      const map: Readonly<Record<string, string>> = {
+        "Time.get_unix_time_from_datetime_dict": "gdTimeUnixFromDatetimeDict",
+        "Time.get_datetime_dict_from_unix_time": "gdTimeDatetimeDictFromUnix",
+        "Time.get_date_dict_from_unix_time": "gdTimeDateDictFromUnix",
+        "Time.get_time_dict_from_unix_time": "gdTimeTimeDictFromUnix",
+        "Time.get_date_string_from_unix_time": "gdTimeDateStringFromUnix",
+        "Time.get_time_string_from_unix_time": "gdTimeTimeStringFromUnix",
+        "Time.get_datetime_string_from_unix_time": "gdTimeDatetimeStringFromUnix",
+      };
+      const helper = map[expression.callee];
+      if (helper === undefined) throw new UnsupportedError(`cannot emit ${expression.callee}`, expression.span);
+      if (expression.callee === "Time.get_datetime_string_from_unix_time") {
+        const value = args[0];
+        if (value === undefined) throw new UnsupportedError("Time.get_datetime_string_from_unix_time is missing its time", expression.span);
+        return `${helper}(${emitExpression(value)}, ${args[1] === undefined ? "false" : emitExpression(args[1])})`;
+      }
+      const rendered = args.map(emitExpression);
+      return `${helper}(${rendered.join(", ")})`;
+    }
+    case "Time.get_datetime_dict_from_system":
+    case "Time.get_date_dict_from_system":
+    case "Time.get_time_dict_from_system":
+    case "Time.get_date_string_from_system":
+    case "Time.get_time_string_from_system":
+    case "Time.get_datetime_string_from_system": {
+      const map: Readonly<Record<string, string>> = {
+        "Time.get_datetime_dict_from_system": "gdTimeDatetimeDictFromSystem",
+        "Time.get_date_dict_from_system": "gdTimeDateDictFromSystem",
+        "Time.get_time_dict_from_system": "gdTimeTimeDictFromSystem",
+        "Time.get_date_string_from_system": "gdTimeDateStringFromSystem",
+        "Time.get_time_string_from_system": "gdTimeTimeStringFromSystem",
+        "Time.get_datetime_string_from_system": "gdTimeDatetimeStringFromSystem",
+      };
+      const helper = map[expression.callee];
+      if (helper === undefined) throw new UnsupportedError(`cannot emit ${expression.callee}`, expression.span);
+      const utc = args[0] === undefined ? "false" : emitExpression(args[0]);
+      if (expression.callee === "Time.get_datetime_string_from_system") {
+        const useSpace = args[1] === undefined ? "false" : emitExpression(args[1]);
+        return `${helper}(host, ${utc}, ${useSpace})`;
+      }
+      return `${helper}(host, ${utc})`;
+    }
+    case "Time.get_time_zone_from_system":
+      return "gdTimeZoneFromSystem(host)";
+    case "OS.get_environment": {
+      const key = args[0];
+      if (key === undefined) throw new UnsupportedError("OS.get_environment is missing its key", expression.span);
+      return `host.os.getEnvironment(${emitExpression(key)})`;
+    }
+    case "OS.has_environment": {
+      const key = args[0];
+      if (key === undefined) throw new UnsupportedError("OS.has_environment is missing its key", expression.span);
+      return `host.os.hasEnvironment(${emitExpression(key)})`;
+    }
+    case "Time.get_ticks_msec":
+      return "host.os.ticksMsec()";
+    case "Time.get_unix_time_from_system":
+      return "host.os.unixTime()";
+    case "JSON.stringify": {
+      const values = args.map(emitExpression);
+      while (values.length < 4) {
+        values.push(values.length === 1 ? '""' : values.length === 2 ? "true" : "false");
+      }
+      return `gdJsonStringify(${values.join(", ")})`;
+    }
+    case "JSON.parse_string": {
+      const text = args[0];
+      if (text === undefined) throw new UnsupportedError("JSON.parse_string is missing its text", expression.span);
+      return `gdJsonParse(${emitExpression(text)})`;
+    }
+    default:
+      throw new UnsupportedError(`cannot emit builtin '${expression.callee}'`, expression.span);
+  }
+}
+

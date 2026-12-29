@@ -1,0 +1,323 @@
+import { emitBuiltinCall } from "./builtins.ts";
+import { emitDynamicStringFormat, emitStringFormat } from "./format.ts";
+import { emitMathBinary } from "./math.ts";
+import { emitMemberCall } from "./member-calls.ts";
+import { emitCondition, emitStatements } from "./statements.ts";
+import { COMPARISON_OPS, EMPTY_CONTAINER, asType, elementKind, emitFloat, emitType, godotTypeCode } from "./type-mapping.ts";
+import { emitBox, emitVariantOperand } from "./values.ts";
+import { UnsupportedError } from "@gd2js/common";
+import type { IrExpression, IrIndex } from "@gd2js/ir";
+export function emitComparand(expression: IrExpression): string {
+  const value = emitExpression(expression);
+  if (expression.type === "int" || expression.type === "float") {
+    return `Number(${value})`;
+  }
+  return value;
+}
+
+export function emitIndex(expression: IrIndex): string {
+  if (expression.object.type === "dict" && expression.object.container.valueType === "variant") {
+    return `$dictGetVariant(${emitExpression(expression.object)}, ${emitExpression(expression.index)}, undefined)`;
+  }
+  return asType(`${emitExpression(expression.object)}.get(${emitExpression(expression.index)})`, expression.type, expression.container);
+}
+
+export function emitExpression(expression: IrExpression): string {
+  switch (expression.kind) {
+    case "intLiteral":
+      return String(expression.value);
+    case "floatLiteral":
+      return emitFloat(expression.value);
+    case "stringLiteral":
+      return JSON.stringify(expression.value);
+    case "boolLiteral":
+      return expression.value ? "true" : "false";
+    case "nullLiteral":
+      return "null";
+    case "variableRef":
+      if (expression.staticOwner !== undefined) {
+        return `${expression.staticOwner}.${expression.name}`;
+      }
+      return expression.slot === -1 ? `this.${expression.name}` : expression.name;
+    case "call":
+      return expression.builtin ? emitBuiltinCall(expression) : `${expression.callee}(host${expression.args.length === 0 ? "" : `, ${expression.args.map(emitExpression).join(", ")}`})`;
+    case "arrayLiteral": {
+      const items =
+        expression.container.elementType === "variant"
+          ? expression.items.map((item) => (item.type === "variant" ? emitExpression(item) : emitVariantOperand(item)))
+          : expression.items.map(emitExpression);
+      return `new GdArray([${items.join(", ")}], "${elementKind(expression.container.elementType)}")`;
+    }
+    case "mathList":
+      return `[${expression.items.map(emitExpression).join(", ")}]`;
+    case "dictLiteral": {
+      const valuesBoxed = expression.container.valueType === "variant";
+      const entries = expression.entries
+        .map((entry) => {
+          const value =
+            valuesBoxed && entry.value.type !== "variant" ? emitVariantOperand(entry.value) : emitExpression(entry.value);
+          return `[${emitExpression(entry.key)}, ${value}]`;
+        })
+        .join(", ");
+      return `new GdDict([${entries}], "${elementKind(expression.container.valueType)}")`;
+    }
+    case "index":
+      return emitIndex(expression);
+    case "memberCall":
+      return emitMemberCall(expression);
+    case "memberRef": {
+      const object = emitExpression(expression.object);
+      if (expression.object.type === "math") {
+        const kind = expression.object.container.mathKind;
+        if (kind === "rect2" || kind === "rect2i") {
+          const capitalized = expression.member.charAt(0).toUpperCase() + expression.member.slice(1);
+          return `${object}.get${capitalized}()`;
+        }
+      }
+      return `${object}.${expression.member}`;
+    }
+    case "lambda": {
+      const hasRest = expression.params.length > 0 && expression.params[expression.params.length - 1]?.rest === true;
+      const restParam = hasRest ? expression.params[expression.params.length - 1] : undefined;
+      const fixed = hasRest ? expression.params.slice(0, -1) : expression.params;
+      const paramList = fixed.map(
+        (param) =>
+          `${param.name}: ${emitType(param.type, param.container)}${param.defaultValue === undefined ? "" : ` = ${emitExpression(param.defaultValue)}`}`,
+      );
+      if (restParam !== undefined) {
+        paramList.push(`...$${restParam.name}: Variant[]`);
+      }
+      return [
+        `((${paramList.join(", ")}): ${emitType(expression.returnType, EMPTY_CONTAINER)} => {`,
+        ...(restParam === undefined
+          ? []
+          : [`  let ${restParam.name}: GdArray = new GdArray($${restParam.name}, "Variant");`]),
+        ...emitStatements(expression.body, "  "),
+        `})`,
+      ].join("\n");
+    }
+    case "callableRef": {
+      const hasRest = expression.params.length > 0 && expression.params[expression.params.length - 1]?.rest === true;
+      const restParam = hasRest ? expression.params[expression.params.length - 1] : undefined;
+      const fixed = hasRest ? expression.params.slice(0, -1) : expression.params;
+      const paramList = fixed.map(
+        (param) => `${param.name}${param.defaultValue === undefined ? "" : "?"}: ${emitType(param.type, param.container)}`,
+      );
+      const callArgList = ["host", ...fixed.map((param) => param.name)];
+      if (restParam !== undefined) {
+        paramList.push(`...${restParam.name}: Variant[]`);
+        callArgList.push(`...${restParam.name}`);
+      }
+      const paramText = paramList.join(", ");
+      const callArgs = callArgList.join(", ");
+      if (expression.receiver === undefined) {
+        const target = expression.className === undefined ? expression.name : `${expression.className}.${expression.name}`;
+        return `((${paramText}) => ${target}(${callArgs}))`;
+      }
+      const receiver = emitExpression(expression.receiver);
+      const receiverType = emitType(expression.receiver.type, expression.receiver.container);
+      return `(($receiver: ${receiverType}) => ((${paramText}) => $receiver.${expression.name}(${callArgs})))(${receiver})`;
+    }
+    case "box":
+      return emitBox(expression);
+    case "copy":
+      return `${emitExpression(expression.value)}.copy()`;
+    case "unary": {
+      const operand = emitExpression(expression.operand);
+      if (expression.op === "await") {
+        return operand;
+      }
+      if (expression.op === "not") {
+        if (expression.operand.type === "variant") {
+          return `(!$variantToBool(${operand}))`;
+        }
+        return `(!${operand})`;
+      }
+      if (expression.op === "~" && expression.operand.type !== "variant") {
+        return `gdIntFromFloat(Number(~BigInt(${operand})))`;
+      }
+      if (expression.operand.type === "variant" && expression.op === "-") {
+        return `$variantNeg(${operand})`;
+      }
+      if (expression.operand.type === "variant" && expression.op === "~") {
+        return `$variantBitNot(${operand})`;
+      }
+      if (expression.operand.type === "math") {
+        if (expression.op === "-") {
+          return `${operand}.negate()`;
+        }
+        throw new UnsupportedError(`cannot emit unary '${expression.op}' on a math value`, expression.span);
+      }
+      return `(${expression.op}${operand})`;
+    }
+    case "binary": {
+      if (expression.op === "%" && (expression.left.type === "string" || expression.left.type === "stringName")) {
+        if (expression.left.kind === "stringLiteral") {
+          return emitStringFormat(expression, expression.span);
+        }
+        return emitDynamicStringFormat(expression);
+      }
+      if (
+        COMPARISON_OPS.includes(expression.op) &&
+        (expression.left.type === "variant" || expression.right.type === "variant")
+      ) {
+        const left = emitVariantOperand(expression.left);
+        const right = emitVariantOperand(expression.right);
+        if (expression.op === "==") return `$variantEqualsValue(${left}, ${right})`;
+        if (expression.op === "!=") return `(!$variantEqualsValue(${left}, ${right}))`;
+        const compare = `$variantOrder(${left}, ${right})`;
+        if (expression.op === "<") return `(${compare} < 0)`;
+        if (expression.op === "<=") return `(${compare} <= 0)`;
+        if (expression.op === ">") return `(${compare} > 0)`;
+        return `(${compare} >= 0)`;
+      }
+      if (
+        (expression.op === "and" || expression.op === "or") &&
+        (expression.left.type === "variant" || expression.right.type === "variant")
+      ) {
+        const left = emitCondition(expression.left);
+        const right = emitCondition(expression.right);
+        return `((${left}) ${expression.op === "and" ? "&&" : "||"} (${right}))`;
+      }
+      if (
+        (expression.op === "in" || expression.op === "not in") &&
+        (expression.left.type === "variant" || expression.right.type === "variant")
+      ) {
+        const container = emitVariantOperand(expression.right);
+        const value = emitVariantOperand(expression.left);
+        const membership = `$variantIn(${container}, ${value})`;
+        return expression.op === "in" ? membership : `(!${membership})`;
+      }
+      if (expression.op === "in" || expression.op === "not in") {
+        const left = emitExpression(expression.left);
+        const right = emitExpression(expression.right);
+        const membership =
+          expression.right.type === "string" ? `gdStringContains(${right}, ${left})` : `${right}.has(${left})`;
+        return expression.op === "in" ? membership : `(!${membership})`;
+      }
+      if (expression.op === "**" && expression.type !== "variant") {
+        const left = emitExpression(expression.left);
+        const right = emitExpression(expression.right);
+        if (expression.left.type === "int" && expression.right.type === "int") {
+          return `gdIntFromFloat(Math.pow(${left}, ${right}))`;
+        }
+        return `Math.pow(${left}, ${right})`;
+      }
+      if (["&", "|", "^", "<<", ">>"].includes(expression.op) && expression.type !== "variant") {
+        const left = emitExpression(expression.left);
+        const right = emitExpression(expression.right);
+        return `gdIntFromFloat(Number(BigInt(${left}) ${expression.op} BigInt(${right})))`;
+      }
+      if (expression.op !== "is" && expression.op !== "as" && (expression.left.type === "math" || expression.right.type === "math")) {
+        return emitMathBinary(expression);
+      }
+      if (expression.left.type === "packed" && (expression.op === "==" || expression.op === "!=")) {
+        const equals = `${emitExpression(expression.left)}.equals(${emitExpression(expression.right)})`;
+        return expression.op === "==" ? equals : `(!${equals})`;
+      }
+      if (expression.op === "+" && expression.left.type === "packed") {
+        return `${emitExpression(expression.left)}.concat(${emitExpression(expression.right)})`;
+      }
+      if (expression.op === "is" || expression.op === "as") {
+        const value = emitExpression(expression.left);
+        if (expression.right.type === "class") {
+          const className = expression.right.container.className;
+          if (className === undefined) {
+            throw new UnsupportedError("type operator is missing its class", expression.span);
+          }
+          return expression.op === "is" ? `(${value} instanceof ${className})` : `(${value} as ${className})`;
+        }
+        if (expression.op === "is" && expression.left.type === "variant") {
+          if (expression.right.type === "array") {
+            const elementType = expression.right.container.elementType;
+            if (elementType === undefined || elementType === "variant") {
+              return `(variantTypeCode(${value}) === 28)`;
+            }
+            return `$variantIsTypedArray(${value}, "${elementKind(elementType)}")`;
+          }
+          if (expression.right.type === "dict") {
+            const keyType = expression.right.container.keyType;
+            const valueType = expression.right.container.valueType;
+            const untypedKey = keyType === undefined || keyType === "variant";
+            const untypedValue = valueType === undefined || valueType === "variant";
+            if (untypedKey && untypedValue) {
+              return `(variantTypeCode(${value}) === 27)`;
+            }
+            if (!untypedValue && valueType !== undefined) {
+              return `$variantIsTypedDict(${value}, "${elementKind(valueType)}")`;
+            }
+            return `(variantTypeCode(${value}) === 27)`;
+          }
+          const code = godotTypeCode(expression.right.type, expression.right.container);
+          if (code === undefined) {
+            throw new UnsupportedError("cannot emit built-in type test for this type", expression.span);
+          }
+          return `(variantTypeCode(${value}) === ${String(code)})`;
+        }
+        if (expression.op === "as" && expression.left.type === "variant") {
+          switch (expression.right.type) {
+            case "int":
+              return `$variantAsInt(${value})`;
+            case "float":
+              return `$variantAsFloat(${value})`;
+            case "string":
+              return `$variantAsString(${value})`;
+            case "bool":
+              return `$variantAsBool(${value})`;
+            case "array":
+              return `$variantAsArray(${value})`;
+            case "dict":
+              return `$variantAsDictionary(${value})`;
+          }
+        }
+        throw new UnsupportedError("cannot emit this built-in type operator", expression.span);
+      }
+      if (expression.type === "variant") {
+        const left = emitVariantOperand(expression.left);
+        const right = emitVariantOperand(expression.right);
+        switch (expression.op) {
+          case "+":
+            return `variantAdd(${left}, ${right})`;
+          case "-":
+            return `$variantSub(${left}, ${right})`;
+          case "*":
+            return `$variantMul(${left}, ${right})`;
+          case "/":
+            return `$variantDiv(${left}, ${right})`;
+          case "%":
+            return `$variantMod(${left}, ${right})`;
+          case "**":
+            return `$variantPow(${left}, ${right})`;
+          case "&":
+          case "|":
+          case "^":
+          case "<<":
+          case ">>":
+            return `$variantBitwise(${left}, ${right}, "${expression.op}")`;
+          default:
+            throw new UnsupportedError(`unsupported Variant binary operator '${expression.op}'`, expression.span);
+        }
+      }
+      if (COMPARISON_OPS.includes(expression.op)) {
+        const left = emitComparand(expression.left);
+        const right = emitComparand(expression.right);
+        const operator = expression.op === "==" ? "===" : expression.op === "!=" ? "!==" : expression.op;
+        return `(${left} ${operator} ${right})`;
+      }
+      const left = emitExpression(expression.left);
+      const right = emitExpression(expression.right);
+      if (expression.left.type === "int" && expression.right.type === "int") {
+        const helpers: Record<string, string> = { "+": "gdIntAdd", "-": "gdIntSub", "*": "gdIntMul", "/": "gdIntDiv" };
+        const helper = helpers[expression.op];
+        if (helper !== undefined) {
+          return `${helper}(${left}, ${right})`;
+        }
+      }
+      const operator = expression.op === "and" ? "&&" : expression.op === "or" ? "||" : expression.op;
+      return `(${left} ${operator} ${right})`;
+    }
+    case "ternary":
+      return `(${emitCondition(expression.condition)} ? ${emitExpression(expression.whenTrue)} : ${emitExpression(expression.whenFalse)})`;
+  }
+}
+

@@ -1,0 +1,86 @@
+import { emitExpression } from "./expressions.ts";
+import { EMPTY_CONTAINER } from "./type-mapping.ts";
+import { UnsupportedError } from "@gd2js/common";
+import type { IrExpression } from "@gd2js/ir";
+export function emitBox(expression: IrExpression): string {
+  if (expression.kind !== "box") {
+    throw new UnsupportedError("expected a box expression", expression.span);
+  }
+  const value = emitExpression(expression.value);
+  switch (expression.sourceType) {
+    case "int":
+      return `variantInt(${value})`;
+    case "float":
+      return `variantFloat(${value})`;
+    case "string":
+      return `variantString(${value})`;
+    case "bool":
+      return `variantBool(${value})`;
+    case "null":
+      return "variantNull()";
+    case "variant":
+      return value;
+    case "array":
+      return `({ kind: "array" as const, value: ${value} })`;
+    case "dict":
+      return `({ kind: "dict" as const, value: ${value} })`;
+    case "math": {
+      const kind = expression.value.container.mathKind;
+      if (kind === undefined) {
+        throw new UnsupportedError("math value is missing its kind", expression.span);
+      }
+      return `({ kind: "${kind}" as const, value: ${value} })`;
+    }
+    case "packed": {
+      const kind = expression.value.container.packedKind;
+      if (kind === undefined) {
+        throw new UnsupportedError("packed value is missing its kind", expression.span);
+      }
+      return `({ kind: "packed" as const, packedKind: "${kind}", value: ${value} })`;
+    }
+    default:
+      throw new UnsupportedError(`cannot box '${expression.sourceType}' into Variant`, expression.span);
+  }
+}
+
+export function emitVariantOperand(expression: IrExpression): string {
+  return expression.type === "variant"
+    ? emitExpression(expression)
+    : emitBox({ kind: "box", value: expression, sourceType: expression.type, type: "variant", container: EMPTY_CONTAINER, span: expression.span });
+}
+
+export function emitValueArgument(expression: IrExpression): string {
+  const value = emitExpression(expression);
+  switch (expression.type) {
+    case "int":
+      return `gdFormatInt(${value})`;
+    case "float":
+      return `gdFormatFloat(${value})`;
+    case "bool":
+      return `gdFormatBool(${value})`;
+    case "null":
+      return "gdFormatNull()";
+    case "string":
+    case "stringName":
+    case "nodePath":
+      return value;
+    case "variant":
+      return `variantToPrint(${value})`;
+    case "array":
+    case "dict":
+      return `gdValueToPrint(${value})`;
+    case "packed":
+      return `${value}.toPrintString()`;
+    case "math":
+      return `${value}.toPrintString()`;
+    case "file":
+    case "dir":
+    case "class":
+    case "enum":
+    case "callable":
+    case "signal":
+    case "void":
+      throw new UnsupportedError("cannot print a void, file, dir, class, enum, callable or signal value", expression.span);
+  }
+}
+

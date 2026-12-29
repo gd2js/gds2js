@@ -1,0 +1,220 @@
+import { emitExpression } from "./expressions.ts";
+import { rectSetterName } from "./math.ts";
+import { emitType } from "./type-mapping.ts";
+import { UnsupportedError } from "@gd2js/common";
+import type { IrClassDecl, IrEnumDecl, IrExpression, IrFunction, IrStatement } from "@gd2js/ir";
+export function emitCondition(expression: IrExpression): string {
+  const value = emitExpression(expression);
+  return expression.type === "variant" ? `$variantToBool(${value})` : value;
+}
+
+export function emitStatements(statements: readonly IrStatement[], indent: string): string[] {
+  const inner = `${indent}  `;
+  const lines: string[] = [];
+  for (const statement of statements) {
+    switch (statement.kind) {
+      case "expressionStatement":
+        lines.push(`${indent}${emitExpression(statement.expression)};`);
+        break;
+      case "varDecl":
+        if (statement.global === true) {
+          if (statement.initializer !== undefined) {
+            lines.push(`${indent}${statement.name} = ${emitExpression(statement.initializer)};`);
+          }
+        } else {
+          lines.push(
+            statement.initializer === undefined
+              ? `${indent}let ${statement.name}: ${emitType(statement.type, statement.container)};`
+              : `${indent}let ${statement.name}: ${emitType(statement.type, statement.container)} = ${emitExpression(statement.initializer)};`,
+          );
+        }
+        break;
+      case "constDecl":
+        lines.push(`${indent}const ${statement.name}: ${emitType(statement.type, statement.container)} = ${emitExpression(statement.initializer)};`);
+        break;
+      case "assignment": {
+        const value = emitExpression(statement.value);
+        if (statement.target.kind === "variable") {
+          if (statement.target.staticOwner !== undefined) {
+            lines.push(`${indent}${statement.target.staticOwner}.${statement.target.name} = ${value};`);
+          } else if (statement.target.slot === -1) {
+            lines.push(`${indent}this.${statement.target.name} = ${value};`);
+          } else {
+            lines.push(`${indent}${statement.target.name} = ${value};`);
+          }
+        } else if (statement.target.kind === "member") {
+          const object = emitExpression(statement.target.object);
+          const objectKind = statement.target.object.type === "math" ? statement.target.object.container.mathKind : undefined;
+          if (objectKind === "rect2" || objectKind === "rect2i") {
+            const setter = rectSetterName(statement.target.member);
+            if (setter === undefined) {
+              throw new UnsupportedError(`cannot emit rect member assignment '${statement.target.member}'`, statement.span);
+            }
+            lines.push(`${indent}${object}.${setter}(${value});`);
+          } else {
+            let stored = value;
+            if (statement.target.object.type === "math") {
+              if (statement.target.type === "float") {
+                stored = `gdFloat32(${value})`;
+              } else if (statement.target.type === "int") {
+                stored = `gdInt32(${value})`;
+              }
+            }
+            lines.push(`${indent}${object}.${statement.target.member} = ${stored};`);
+          }
+        } else {
+          lines.push(`${indent}${emitExpression(statement.target.object)}.set(${emitExpression(statement.target.index)}, ${value});`);
+        }
+        break;
+      }
+      case "if": {
+        statement.branches.forEach((branch, index) => {
+          const keyword = index === 0 ? "if" : "else if";
+          lines.push(`${indent}${keyword} (${emitCondition(branch.condition)}) {`);
+          lines.push(...emitStatements(branch.body, inner));
+          lines.push(`${indent}}`);
+        });
+        if (statement.elseBody !== undefined) {
+          lines.push(`${indent}else {`);
+          lines.push(...emitStatements(statement.elseBody, inner));
+          lines.push(`${indent}}`);
+        }
+        break;
+      }
+      case "while":
+        lines.push(`${indent}while (${emitCondition(statement.condition)}) {`);
+        lines.push(...emitStatements(statement.body, inner));
+        lines.push(`${indent}}`);
+        break;
+      case "for": {
+        const iterable = emitExpression(statement.iterable);
+        if (statement.iterable.type === "int") {
+          lines.push(`${indent}for (let ${statement.variable} = 0; ${statement.variable} < (${iterable}); ${statement.variable}++) {`);
+        } else if (statement.iterable.type === "string") {
+          lines.push(`${indent}for (const ${statement.variable} of (${iterable})) {`);
+        } else {
+          const raw =
+            statement.iterable.type === "dict"
+              ? statement.iterable.container.keyType === "variant"
+                ? `gdDictKeys(${iterable}).map((key) => $boxDictKey(key))`
+                : `gdDictKeys(${iterable})`
+              : statement.iterable.type === "packed"
+                ? `(${iterable}).values()`
+                : statement.iterable.type === "variant"
+                  ? `$variantIterable(${iterable})`
+                  : `gdArrayValues(${iterable})`;
+          const cast = `(${raw} as readonly ${emitType(statement.variableType, statement.container)}[])`;
+          lines.push(`${indent}for (const ${statement.variable} of ${cast}) {`);
+        }
+        lines.push(...emitStatements(statement.body, inner));
+        lines.push(`${indent}}`);
+        break;
+      }
+      case "break":
+        lines.push(`${indent}break;`);
+        break;
+      case "continue":
+        lines.push(`${indent}continue;`);
+        break;
+      case "pass":
+        lines.push(`${indent}// pass`);
+        break;
+      case "return":
+        lines.push(statement.value === undefined ? `${indent}return;` : `${indent}return ${emitExpression(statement.value)};`);
+        break;
+    }
+  }
+  return lines;
+}
+
+export function emitFunction(declaration: IrFunction, keyword = "function", indent = "", modifier = ""): string[] {
+  const hasRest = declaration.params.length > 0 && declaration.params[declaration.params.length - 1]?.rest === true;
+  const restParam = hasRest ? declaration.params[declaration.params.length - 1] : undefined;
+  const fixed = hasRest ? declaration.params.slice(0, -1) : declaration.params;
+  const params = [
+    "host: Host",
+    ...fixed.map((param) => {
+      const base = `${param.name}: ${emitType(param.type, param.container)}`;
+      return param.defaultValue === undefined ? base : `${base} = ${emitExpression(param.defaultValue)}`;
+    }),
+    ...(restParam === undefined ? [] : [`...$${restParam.name}: Variant[]`]),
+  ];
+  const prelude = [
+    `${indent}  void host;`,
+    ...(restParam === undefined
+      ? []
+      : [`${indent}  let ${restParam.name}: GdArray = new GdArray($${restParam.name}, "Variant");`]),
+  ];
+  return [
+    `${indent}${modifier}${modifier === "" ? "" : " "}${keyword}${keyword === "" ? "" : " "}${declaration.name}(${params.join(", ")}): ${emitType(declaration.returnType, declaration.returnContainer)} {`,
+    ...prelude,
+    ...emitStatements(declaration.body, `${indent}  `),
+    `${indent}}`,
+    "",
+  ];
+}
+
+export function emitEnum(declaration: IrEnumDecl, indent = "", modifiers = ""): string[] {
+  const entries = declaration.values.map((value) => `${value.name}: ${String(value.value)}`).join(", ");
+  return [`${indent}${modifiers === "" ? "const " : modifiers}${declaration.name} = { ${entries} } as const;`, ""];
+}
+
+export function emitClass(declaration: IrClassDecl): string[] {
+  const classKeyword = declaration.abstract === true ? "abstract class" : "class";
+  const header =
+    declaration.extendsName === undefined
+      ? `${classKeyword} ${declaration.name} {`
+      : `${classKeyword} ${declaration.name} extends ${declaration.extendsName} {`;
+  const fields = declaration.fields.map((field) => {
+    const type = emitType(field.type, field.container);
+    const modifier = field.constant === true ? "static readonly " : field.static === true ? "static " : "";
+    if (field.initializer !== undefined) {
+      return `  ${modifier}${field.name}: ${type} = ${emitExpression(field.initializer)};`;
+    }
+    const defaultValue =
+      field.type === "int" || field.type === "float"
+        ? "0"
+        : field.type === "bool"
+          ? "false"
+          : field.type === "string"
+            ? '""'
+            : undefined;
+    if (defaultValue === undefined) {
+      return `  ${modifier}${field.name}!: ${type};`;
+    }
+    return `  ${modifier}${field.name}: ${type} = ${defaultValue};`;
+  });
+  const enums = declaration.enums.flatMap((item) => emitEnum(item, "  ", "static readonly "));
+  const signals = declaration.signals.map((signal) => `  ${signal.name}: $GdSignal = new $GdSignal();`);
+  const methods = declaration.methods.flatMap((method) => {
+    if (method.abstract === true) {
+      const modifiers = [
+        "abstract",
+        method.static === true ? "static" : "",
+        method.override === true ? "override" : "",
+      ].filter((item) => item !== "");
+      const hasRest = method.params.length > 0 && method.params[method.params.length - 1]?.rest === true;
+      const fixed = hasRest ? method.params.slice(0, -1) : method.params;
+      const restParam = hasRest ? method.params[method.params.length - 1] : undefined;
+      const params = [
+        "host: Host",
+        ...fixed.map((param) => {
+          const base = `${param.name}${param.defaultValue === undefined ? "" : "?"}: ${emitType(param.type, param.container)}`;
+          return base;
+        }),
+        ...(restParam === undefined ? [] : [`...${restParam.name}: Variant[]`]),
+      ];
+      return [`  ${modifiers.join(" ")} ${method.name}(${params.join(", ")}): ${emitType(method.returnType, method.returnContainer)};`];
+    }
+    const modifiers = [method.static === true ? "static" : "", method.override === true ? "override" : ""].filter(
+      (item) => item !== "",
+    );
+    const lines = emitFunction(method, "", "  ", modifiers.join(" "));
+    if (method.name === "_init" && declaration.extendsName !== undefined) {
+      return ["  // @ts-ignore", ...lines];
+    }
+    return lines;
+  });
+  return [header, ...enums, ...signals, ...fields, ...methods, "}", ""];
+}
+

@@ -1,0 +1,714 @@
+import { varToStrKind } from "./builtins.ts";
+import { emitExpression } from "./expressions.ts";
+import { asType, elementKind, emitType } from "./type-mapping.ts";
+import { emitVariantOperand } from "./values.ts";
+import { UnsupportedError } from "@gd2js/common";
+import type { IrExpression } from "@gd2js/ir";
+export function emitMemberCall(expression: Extract<IrExpression, { kind: "memberCall" }>): string {
+  const object = emitExpression(expression.object);
+  const args = expression.args.map(emitExpression);
+  const first = args[0] ?? "";
+  const second = args[1] ?? "";
+  const method = expression.method;
+  if (expression.object.type === "math") {
+    const methodMap: Readonly<Record<string, string>> = {
+      abs: "abs",
+      angle: "angle",
+      angle_to: "angleTo",
+      angle_to_point: "angleToPoint",
+      aspect: "aspect",
+      bezier_derivative: "bezierDerivative",
+      bezier_interpolate: "bezierInterpolate",
+      blend: "blend",
+      bounce: "bounce",
+      ceil: "ceil",
+      clamp: "clamp",
+      clampf: "clampf",
+      clampi: "clampi",
+      cross: "cross",
+      cubic_interpolate: "cubicInterpolate",
+      cubic_interpolate_in_time: "cubicInterpolateInTime",
+      darkened: "darkened",
+      direction_to: "directionTo",
+      distance_squared_to: "distanceSquaredTo",
+      distance_to: "distanceTo",
+      dot: "dot",
+      encloses: "encloses",
+      exp: "exp",
+      floor: "floor",
+      expand: "expand",
+      get_angle: "getAngle",
+      get_area: "getArea",
+      get_euler: "getEuler",
+      get_axis: "getAxis",
+      get_center: "getCenter",
+      get_luminance: "getLuminance",
+      grow: "grow",
+      grow_individual: "growIndividual",
+      grow_side: "growSide",
+      has_area: "hasArea",
+      has_point: "hasPoint",
+      intersection: "intersection",
+      intersects: "intersects",
+      intersect_3: "intersect3",
+      intersects_ray: "intersectsRay",
+      intersects_segment: "intersectsSegment",
+      inverse: "inverse",
+      inverted: "inverted",
+      is_equal_approx: "isEqualApprox",
+      is_finite: "isFinite",
+      is_normalized: "isNormalized",
+      is_point_over: "isPointOver",
+      is_zero_approx: "isZeroApprox",
+      length: "length",
+      length_squared: "lengthSquared",
+      lerp: "lerp",
+      lightened: "lightened",
+      limit_length: "limitLength",
+      log: "log",
+      linear_to_srgb: "linearToSrgb",
+      max: "max",
+      maxf: "maxf",
+      maxi: "maxi",
+      max_axis_index: "maxAxisIndex",
+      merge: "merge",
+      min: "min",
+      minf: "minf",
+      mini: "mini",
+      min_axis_index: "minAxisIndex",
+      move_toward: "moveToward",
+      normalized: "normalized",
+      octahedron_encode: "octahedronEncode",
+      orthogonal: "orthogonal",
+      posmod: "posmod",
+      posmodv: "posmodv",
+      project: "project",
+      reflect: "reflect",
+      rotated: "rotated",
+      round: "round",
+      signed_angle_to: "signedAngleTo",
+      sign: "sign",
+      slide: "slide",
+      slerp: "slerp",
+      slerpni: "slerpni",
+      spherical_cubic_interpolate: "sphericalCubicInterpolate",
+      spherical_cubic_interpolate_in_time: "sphericalCubicInterpolateInTime",
+      snapped: "snapped",
+      snappedf: "snappedf",
+      snappedi: "snappedi",
+      srgb_to_linear: "srgbToLinear",
+      to_html: "toHtml",
+      to_rgba32: "toRgba32",
+      to_argb32: "toArgb32",
+      to_abgr32: "toAbgr32",
+      to_rgba64: "toRgba64",
+      to_argb64: "toArgb64",
+      to_abgr64: "toAbgr64",
+    };
+    const emittedMethod = methodMap[method];
+    if (emittedMethod === undefined) {
+      throw new UnsupportedError(`cannot emit math method '${method}'`, expression.span);
+    }
+    return asType(`${object}.${emittedMethod}(${args.join(", ")})`, expression.type, expression.container);
+  }
+  if (expression.object.type === "packed") {
+    if (method === "encode_var") {
+      const offset = args[0];
+      const valueExpression = expression.args[1];
+      if (offset === undefined || valueExpression === undefined) {
+        throw new UnsupportedError("PackedByteArray.encode_var is missing its arguments", expression.span);
+      }
+      const kindSpec = varToStrKind(valueExpression, expression.span);
+      const allowObjects = args[2];
+      return `${object}.encodeVar(${offset}, ${args[1]}, ${JSON.stringify(kindSpec)}${allowObjects === undefined ? "" : `, ${allowObjects}`})`;
+    }
+    const methodMap: Readonly<Record<string, string>> = {
+      append: "append",
+      append_array: "appendArray",
+      bsearch: "bsearch",
+      clear: "clear",
+      count: "count",
+      duplicate: "duplicate",
+      erase: "erase",
+      fill: "fill",
+      find: "find",
+      get: "get",
+      has: "has",
+      insert: "insert",
+      is_empty: "isEmpty",
+      push_back: "pushBack",
+      remove_at: "removeAt",
+      resize: "resize",
+      reverse: "reverse",
+      rfind: "rfind",
+      set: "set",
+      size: "size",
+      slice: "slice",
+      sort: "sort",
+      to_byte_array: "toByteArray",
+      hex_encode: "hexEncode",
+      get_string_from_utf8: "getStringFromUtf8",
+      encode_u8: "encodeU8",
+      encode_u16: "encodeU16",
+      encode_u32: "encodeU32",
+      encode_s8: "encodeS8",
+      encode_s16: "encodeS16",
+      encode_s32: "encodeS32",
+      decode_u8: "decodeU8",
+      decode_u16: "decodeU16",
+      decode_u32: "decodeU32",
+      decode_s8: "decodeS8",
+      decode_s16: "decodeS16",
+      decode_s32: "decodeS32",
+      to_int32_array: "toInt32Array",
+      to_float32_array: "toFloat32Array",
+      encode_float: "encodeFloat",
+      encode_double: "encodeDouble",
+      encode_half: "encodeHalf",
+      encode_s64: "encodeS64",
+      encode_u64: "encodeU64",
+      decode_float: "decodeFloat",
+      decode_double: "decodeDouble",
+      decode_half: "decodeHalf",
+      decode_s64: "decodeS64",
+      decode_u64: "decodeU64",
+      bswap16: "bswap16",
+      bswap32: "bswap32",
+      bswap64: "bswap64",
+      get_string_from_ascii: "getStringFromAscii",
+      get_string_from_utf16: "getStringFromUtf16",
+      get_string_from_utf32: "getStringFromUtf32",
+      get_string_from_wchar: "getStringFromWchar",
+      to_int64_array: "toInt64Array",
+      to_float64_array: "toFloat64Array",
+      to_vector2_array: "toVector2Array",
+      to_vector3_array: "toVector3Array",
+      to_vector4_array: "toVector4Array",
+      to_color_array: "toColorArray",
+      decode_var: "decodeVar",
+      decode_var_size: "decodeVarSize",
+      has_encoded_var: "hasEncodedVar",
+    };
+    const emittedMethod = methodMap[method];
+    if (emittedMethod === undefined) {
+      throw new UnsupportedError(`cannot emit packed array method '${method}'`, expression.span);
+    }
+    const raw = `${object}.${emittedMethod}(${args.join(", ")})`;
+    return expression.type === "void" ? raw : asType(raw, expression.type, expression.container);
+  }
+  if (expression.object.type === "nodePath") {
+    switch (method) {
+      case "get_name":
+        return `$npName(${object}, ${first})`;
+      case "get_name_count":
+        return `$npNameCount(${object})`;
+      case "get_subname":
+        return `$npSubname(${object}, ${first})`;
+      case "get_subname_count":
+        return `$npSubnameCount(${object})`;
+      case "get_concatenated_names":
+        return `$npConcatenatedNames(${object})`;
+      case "get_concatenated_subnames":
+        return `$npConcatenatedSubnames(${object})`;
+      case "is_absolute":
+        return `$npIsAbsolute(${object})`;
+      case "is_empty":
+        return `$npIsEmpty(${object})`;
+      case "slice":
+        return args.length >= 2 ? `$npSlice(${object}, ${first}, ${second})` : `$npSlice(${object}, ${first}, 2147483647)`;
+      case "get_as_property_path":
+        return `$npPropertyPath(${object})`;
+      default:
+        throw new UnsupportedError(`cannot emit NodePath method '${method}'`, expression.span);
+    }
+  }
+  if (expression.object.type === "string" || expression.object.type === "stringName") {
+    switch (method) {
+      case "length":
+        return `${object}.length`;
+      case "to_upper":
+        return `gdStringUpper(${object})`;
+      case "to_lower":
+        return `gdStringLower(${object})`;
+      case "substr":
+        return `gdStringSubstr(${object}, ${first}, ${second === "" ? "-1" : second})`;
+      case "replace":
+        return `gdStringReplace(${object}, ${first}, ${second})`;
+      case "find":
+        return `gdStringFind(${object}, ${first})`;
+      case "contains":
+        return `gdStringContains(${object}, ${first})`;
+      case "split":
+        return `new GdArray(${object}.split(${first}), "String")`;
+      case "begins_with":
+        return `gdStringBeginsWith(${object}, ${first})`;
+      case "ends_with":
+        return `gdStringEndsWith(${object}, ${first})`;
+      case "count":
+        return `gdStringCount(${object}, ${first}, ${args[1] ?? "0"}, ${args[2] ?? "0"})`;
+      case "countn":
+        return `gdStringCountN(${object}, ${first}, ${args[1] ?? "0"}, ${args[2] ?? "0"})`;
+      case "rfind":
+        return `gdStringRfind(${object}, ${first}, ${args[1] ?? "-1"})`;
+      case "rfindn":
+        return `gdStringRfindN(${object}, ${first}, ${args[1] ?? "-1"})`;
+      case "get_slice":
+        return `gdStringGetSlice(${object}, ${first}, ${second})`;
+      case "get_slice_count":
+        return `gdStringGetSliceCount(${object}, ${first})`;
+      case "trim_prefix":
+        return `gdStringTrimPrefix(${object}, ${first})`;
+      case "trim_suffix":
+        return `gdStringTrimSuffix(${object}, ${first})`;
+      case "left":
+        return `gdStringLeft(${object}, ${first})`;
+      case "right":
+        return `gdStringRight(${object}, ${first})`;
+      case "lpad":
+        return `gdStringLpad(${object}, ${first}, ${args[1] ?? '" "'})`;
+      case "rpad":
+        return `gdStringRpad(${object}, ${first}, ${args[1] ?? '" "'})`;
+      case "strip_edges":
+        return `gdStringStripEdges(${object}, ${args[0] ?? "true"}, ${args[1] ?? "true"})`;
+      case "lstrip":
+        return `gdStringLstrip(${object}, ${first})`;
+      case "rstrip":
+        return `gdStringRstrip(${object}, ${first})`;
+      case "pad_decimals":
+        return `gdStringPadDecimals(${object}, ${first})`;
+      case "pad_zeros":
+        return `gdStringPadZeros(${object}, ${first})`;
+      case "repeat":
+        return `gdStringRepeat(${object}, ${first})`;
+      case "reverse":
+        return `gdStringReverse(${object})`;
+      case "to_int":
+        return `gdStringToInt(${object})`;
+      case "to_float":
+        return `gdStringToFloat(${object})`;
+      case "is_empty":
+        return `gdStringIsEmpty(${object})`;
+      case "join":
+        return `gdStringJoin(${object}, ${first}.values())`;
+      case "split_floats":
+        return `new GdPackedFloat64Array(gdStringSplitFloats(${object}, ${first}, ${args[1] ?? "true"}))`;
+      case "hex_decode":
+        return `new GdPackedByteArray(gdStringHexDecode(${object}))`;
+      case "to_utf8_buffer":
+        return `new GdPackedByteArray(gdStringToUtf8Buffer(${object}))`;
+      case "uri_encode":
+        return `gdStringUriEncode(${object})`;
+      case "uri_decode":
+        return `gdStringUriDecode(${object})`;
+      case "md5_buffer":
+        return `new GdPackedByteArray(gdStringMd5Bytes(${object}))`;
+      case "md5_text":
+        return `gdStringMd5Text(${object})`;
+      case "sha1_buffer":
+        return `new GdPackedByteArray(gdStringSha1Bytes(${object}))`;
+      case "sha1_text":
+        return `gdStringSha1Text(${object})`;
+      case "sha256_buffer":
+        return `new GdPackedByteArray(gdStringSha256Bytes(${object}))`;
+      case "sha256_text":
+        return `gdStringSha256Text(${object})`;
+      case "format":
+        return `gdStringFormat(${object}, ${first}, ${args[1] ?? '"{_}"'})`;
+      case "hash":
+        return `gdStringHash(${object})`;
+      case "hex_to_int":
+        return `gdStringHexToInt(${object})`;
+      case "bin_to_int":
+        return `gdStringBinToInt(${object})`;
+      case "is_valid_hex_number":
+        return `gdStringIsValidHexNumber(${object}, ${args[0] ?? "false"})`;
+      case "to_ascii_buffer":
+        return `new GdPackedByteArray(gdStringToAsciiBuffer(${object}))`;
+      case "to_utf16_buffer":
+        return `new GdPackedByteArray(gdStringToUtf16Buffer(${object}))`;
+      case "to_utf32_buffer":
+        return `new GdPackedByteArray(gdStringToUtf32Buffer(${object}))`;
+      case "to_wchar_buffer":
+        return `new GdPackedByteArray(gdStringToWcharBuffer(${object}))`;
+      case "c_escape":
+        return `gdStringCEscape(${object})`;
+      case "c_unescape":
+        return `gdStringCUnescape(${object})`;
+      case "json_escape":
+        return `gdStringJsonEscape(${object})`;
+      case "xml_escape":
+        return `gdStringXmlEscape(${object}, ${args[0] ?? "false"})`;
+      case "xml_unescape":
+        return `gdStringXmlUnescape(${object})`;
+      case "strip_escapes":
+        return `gdStringStripEscapes(${object})`;
+      case "containsn":
+        return `gdStringContainsN(${object}, ${first})`;
+      case "findn":
+        return `gdStringFindN(${object}, ${first}, ${args[1] ?? "0"})`;
+      case "replacen":
+        return `gdStringReplaceN(${object}, ${first}, ${args[1]})`;
+      case "rsplit":
+        return `new GdPackedStringArray(gdStringRsplit(${object}, ${args[0] ?? '""'}, ${args[1] ?? "true"}, ${args[2] ?? "0"}))`;
+      case "get_slicec":
+        return `gdStringGetSliceC(${object}, ${first}, ${args[1]})`;
+      case "erase":
+        return `gdStringErase(${object}, ${first}, ${args[1] ?? "1"})`;
+      case "insert":
+        return `gdStringInsert(${object}, ${first}, ${args[1]})`;
+      case "remove_char":
+        return `gdStringRemoveChar(${object}, ${first})`;
+      case "remove_chars":
+        return `gdStringRemoveChars(${object}, ${first})`;
+      case "replace_char":
+        return `gdStringReplaceChar(${object}, ${first}, ${args[1]})`;
+      case "replace_chars":
+        return `gdStringReplaceChars(${object}, ${first}, ${args[1]})`;
+      case "unicode_at":
+        return `gdStringUnicodeAt(${object}, ${first})`;
+      case "match":
+        return `gdStringMatch(${object}, ${first}, true)`;
+      case "matchn":
+        return `gdStringMatch(${object}, ${first}, false)`;
+      case "bigrams":
+        return `new GdPackedStringArray(gdStringBigrams(${object}))`;
+      case "dedent":
+        return `gdStringDedent(${object})`;
+      case "indent":
+        return `gdStringIndent(${object}, ${first})`;
+      case "is_subsequence_of":
+        return `gdStringIsSubsequenceOf(${object}, ${first}, false)`;
+      case "is_subsequence_ofn":
+        return `gdStringIsSubsequenceOf(${object}, ${first}, true)`;
+      case "similarity":
+        return `gdStringSimilarity(${object}, ${first})`;
+      case "get_base_dir":
+        return `gdStringGetBaseDir(${object})`;
+      case "get_basename":
+        return `gdStringGetBasename(${object})`;
+      case "get_extension":
+        return `gdStringGetExtension(${object})`;
+      case "get_file":
+        return `gdStringGetFile(${object})`;
+      case "path_join":
+        return `gdStringPathJoin(${object}, ${first})`;
+      case "simplify_path":
+        return `gdStringSimplifyPath(${object})`;
+      case "is_absolute_path":
+        return `gdStringIsAbsolutePath(${object})`;
+      case "is_relative_path":
+        return `gdStringIsRelativePath(${object})`;
+      case "validate_node_name":
+        return `gdStringValidateNodeName(${object})`;
+      case "validate_filename":
+        return `gdStringValidateFilename(${object})`;
+      case "is_valid_filename":
+        return `gdStringIsValidFilename(${object})`;
+      case "is_valid_ascii_identifier":
+      case "is_valid_identifier":
+        return `gdStringIsValidAsciiIdentifier(${object})`;
+      case "is_valid_html_color":
+        return `gdStringIsValidHtmlColor(${object})`;
+      case "uri_file_decode":
+        return `gdStringUriFileDecode(${object})`;
+      case "is_valid_unicode_identifier":
+        return `gdStringIsValidUnicodeIdentifier(${object})`;
+      case "is_valid_ip_address":
+        return `gdStringIsValidIpAddress(${object})`;
+      case "casecmp_to":
+        return `gdStringCaseCompareTo(${object}, ${first}, false)`;
+      case "nocasecmp_to":
+        return `gdStringCaseCompareTo(${object}, ${first}, true)`;
+      case "naturalcasecmp_to":
+        return `gdStringNaturalCompare(${object}, ${first}, false, false)`;
+      case "naturalnocasecmp_to":
+        return `gdStringNaturalCompare(${object}, ${first}, true, false)`;
+      case "filecasecmp_to":
+        return `gdStringNaturalCompare(${object}, ${first}, false, true)`;
+      case "filenocasecmp_to":
+        return `gdStringNaturalCompare(${object}, ${first}, true, true)`;
+      case "to_camel_case":
+        return `gdStringToCamelCase(${object})`;
+      case "to_pascal_case":
+        return `gdStringToPascalCase(${object})`;
+      case "to_snake_case":
+        return `gdStringToSnakeCase(${object})`;
+      case "to_kebab_case":
+        return `gdStringToKebabCase(${object})`;
+      case "capitalize":
+        return `gdStringCapitalize(${object})`;
+      case "is_valid_int":
+        return `gdStringIsValidInt(${object})`;
+      case "is_valid_float":
+        return `gdStringIsValidFloat(${object})`;
+    }
+  }
+  if (expression.object.type === "array") {
+    const elementPositions: Readonly<Record<string, readonly number[]>> = {
+      append: [0],
+      push_front: [0],
+      insert: [1],
+      fill: [0],
+      has: [0],
+      erase: [0],
+      count: [0],
+      rfind: [0],
+      bsearch: [0],
+      bsearch_custom: [0],
+    };
+    const untyped = expression.object.container.elementType === "variant";
+    const callbackArg = method === "bsearch_custom" ? expression.args[1] : expression.args[0];
+    const callbackReturnsVariant =
+      untyped && callbackArg?.type === "callable" && callbackArg.container.callableReturn === "variant";
+    const elementArgs = elementPositions[method];
+    const arrayArgs = expression.args.map((argument, index) => {
+      if (untyped && elementArgs !== undefined && elementArgs.includes(index) && argument.type !== "variant") {
+        return emitVariantOperand(argument);
+      }
+      return emitExpression(argument);
+    });
+    if (untyped && (method === "has" || method === "erase" || method === "count" || method === "rfind")) {
+      const valueArg = arrayArgs[0];
+      if (valueArg === undefined) {
+        throw new UnsupportedError(`Array.${method} is missing its element argument`, expression.span);
+      }
+      switch (method) {
+        case "has":
+          return `$variantArrayHas(${object}, ${valueArg})`;
+        case "erase":
+          return `$variantArrayErase(${object}, ${valueArg})`;
+        case "count":
+          return `$variantArrayCount(${object}, ${valueArg})`;
+        case "rfind":
+          return `$variantArrayRfind(${object}, ${valueArg}, ${arrayArgs[1] ?? "undefined"})`;
+      }
+    }
+    if (untyped && (method === "sort" || method === "min" || method === "max" || method === "bsearch")) {
+      switch (method) {
+        case "sort":
+          return `$variantArraySort(${object})`;
+        case "min":
+          return `$variantArrayMin(${object}, false)`;
+        case "max":
+          return `$variantArrayMin(${object}, true)`;
+        case "bsearch": {
+          const valueArg = arrayArgs[0];
+          if (valueArg === undefined) {
+            throw new UnsupportedError("Array.bsearch is missing its element argument", expression.span);
+          }
+          return `$variantArrayBsearch(${object}, ${valueArg}, ${arrayArgs[1] ?? "true"})`;
+        }
+      }
+    }
+    const methodMap: Readonly<Record<string, string>> = {
+      append: "append",
+      size: "size",
+      clear: "clear",
+      has: "has",
+      front: "front",
+      back: "back",
+      erase: "erase",
+      sort: "sort",
+      pop_back: "popBack",
+      push_front: "pushFront",
+      pop_front: "popFront",
+      insert: "insert",
+      remove_at: "removeAt",
+      fill: "fill",
+      resize: "resize",
+      count: "count",
+      rfind: "rfind",
+      slice: "slice",
+      duplicate: "duplicate",
+      append_array: "appendArray",
+      is_empty: "isEmpty",
+      min: "min",
+      max: "max",
+      all: "all",
+      any: "any",
+      filter: "filter",
+      map: "map",
+      reduce: "reduce",
+      bsearch: "bsearch",
+      bsearch_custom: "bsearchCustom",
+      sort_custom: "sortCustom",
+      pick_random: "pickRandom",
+      shuffle: "shuffle",
+    };
+    const emittedMethod = methodMap[method];
+    if (emittedMethod !== undefined) {
+      if (callbackReturnsVariant && (method === "all" || method === "any" || method === "filter")) {
+        const fn = arrayArgs[0];
+        if (fn !== undefined) {
+          const raw = `${object}.${emittedMethod}((value: Variant) => $variantToBool((${fn})(value)))`;
+          return expression.type === "void" ? raw : asType(raw, expression.type, expression.container);
+        }
+      }
+      if (callbackReturnsVariant && method === "sort_custom") {
+        const fn = arrayArgs[0];
+        if (fn !== undefined) {
+          return `${object}.sortCustom((left: Variant, right: Variant) => $variantToBool((${fn})(left, right)))`;
+        }
+      }
+      if (callbackReturnsVariant && method === "bsearch_custom") {
+        const valueArg = arrayArgs[0];
+        const fn = arrayArgs[1];
+        if (valueArg !== undefined && fn !== undefined) {
+          const beforeArg = arrayArgs[2];
+          const raw = `${object}.bsearchCustom(${valueArg}, (left: Variant, right: Variant) => $variantToBool((${fn})(left, right))${beforeArg === undefined ? "" : `, ${beforeArg}`})`;
+          return expression.type === "void" ? raw : asType(raw, expression.type, expression.container);
+        }
+      }
+      const raw = `${object}.${emittedMethod}(${arrayArgs.join(", ")})`;
+      if (method === "reduce") {
+        const callback = arrayArgs[0];
+        const initial = arrayArgs[1];
+        if (callback !== undefined && initial !== undefined) {
+          return `(${object}.reduce((${callback} as never), ${initial}) as ${emitType(expression.type, expression.container)})`;
+        }
+      }
+      if (method === "map") {
+        const elementType = expression.container.elementType;
+        if (elementType !== undefined && ["int", "float", "string", "bool", "null", "variant"].includes(elementType)) {
+          return `new GdArray((${raw}).values(), "${elementKind(elementType)}")`;
+        }
+      }
+      return expression.type === "void" ? raw : asType(raw, expression.type, expression.container);
+    }
+  }
+  if (expression.object.type === "dict") {
+    const untypedKey = expression.object.container.keyType === "variant";
+    const untypedValue = expression.object.container.valueType === "variant";
+    const dictArgs = expression.args.map((argument, index) => {
+      if (untypedValue && method === "get" && index === 1 && argument.type !== "variant") {
+        return emitVariantOperand(argument);
+      }
+      return emitExpression(argument);
+    });
+    if (untypedValue && method === "get") {
+      const keyArg = dictArgs[0];
+      if (keyArg === undefined) {
+        throw new UnsupportedError("Dictionary.get is missing its key", expression.span);
+      }
+      return `$dictGetVariant(${object}, ${keyArg}, ${dictArgs[1] ?? "undefined"})`;
+    }
+    const methodMap: Readonly<Record<string, string>> = {
+      keys: "keys",
+      has: "has",
+      values: "values",
+      size: "size",
+      get: "get",
+      erase: "erase",
+      is_empty: "isEmpty",
+      merge: "merge",
+      has_all: "hasAll",
+      find_key: "findKey",
+      duplicate: "duplicate",
+      clear: "clear",
+      get_or_add: "getOrAdd",
+      merged: "merged",
+      recursive_equal: "recursiveEqual",
+      duplicate_deep: "duplicateDeep",
+    };
+    const emittedMethod = methodMap[method];
+    if (emittedMethod !== undefined) {
+      const raw = `${object}.${emittedMethod}(${dictArgs.join(", ")})`;
+      if (method === "keys") {
+        if (untypedKey) {
+          return `new GdArray((${raw}).map((key) => $boxDictKey(key)), "Variant")`;
+        }
+        return `new GdArray(${raw}, "${elementKind(expression.container.elementType)}")`;
+      }
+      return expression.type === "void" ? raw : asType(raw, expression.type, expression.container);
+    }
+  }
+  if (expression.object.type === "signal") {
+    switch (method) {
+      case "emit": {
+        const params = expression.object.container.callableParams ?? [];
+        const emittedArgs = expression.args.map((argument, index) => {
+          const value =
+            params[index] === "variant" && argument.type !== "variant"
+              ? emitVariantOperand(argument)
+              : emitExpression(argument);
+          return `(${value} as never)`;
+        });
+        return `${object}.emit(${emittedArgs.join(", ")})`;
+      }
+      case "connect":
+      case "disconnect":
+      case "is_connected":
+        return `${object}.${method}(${first} as never)`;
+      default:
+        throw new UnsupportedError(`cannot emit signal method '${method}'`, expression.span);
+    }
+  }
+  if (expression.object.type === "class") {
+    const callArgs = ["host", ...args].join(", ");
+    return asType(`${object}.${method}(${callArgs})`, expression.type, expression.container);
+  }
+  if (expression.object.type === "file") {
+    switch (method) {
+      case "get_as_text":
+        return `host.fs.readAll(${object})`;
+      case "get_line":
+        return `host.fs.readLine(${object})`;
+      case "store_string":
+        return `host.fs.storeString(${object}, ${first})`;
+      case "close":
+        return `host.fs.close(${object})`;
+      case "get_length":
+        return `host.fs.getLength(${object})`;
+      case "eof_reached":
+        return `host.fs.eofReached(${object})`;
+      case "seek":
+        return `host.fs.seek(${object}, ${first})`;
+      case "seek_end":
+        return `host.fs.seekEnd(${object}, ${args[0] ?? "0"})`;
+      case "get_position":
+        return `host.fs.getPosition(${object})`;
+      case "flush":
+        return `host.fs.flush(${object})`;
+      case "get_error":
+        return `host.fs.getError(${object})`;
+      case "is_open":
+        return `host.fs.isOpen(${object})`;
+      case "get_path":
+        return `host.fs.getPath(${object})`;
+      case "get_path_absolute":
+        return `host.fs.getPathAbsolute(${object})`;
+      case "store_line":
+        return `host.fs.storeLine(${object}, ${first})`;
+      case "get_csv_line":
+        return `new GdPackedStringArray(host.fs.readCsvLine(${object}, ${args[0] ?? '","'}))`;
+      case "store_csv_line":
+        return `host.fs.storeCsvLine(${object}, ${first}.values(), ${args[1] ?? '","'})`;
+    }
+  }
+  if (expression.object.type === "dir") {
+    switch (method) {
+      case "dir_exists":
+        return `host.fs.dirExists(${object}, ${first})`;
+      case "file_exists":
+        return `host.fs.dirFileExists(${object}, ${first})`;
+      case "make_dir":
+        return `host.fs.makeDir(${object}, ${first})`;
+      case "make_dir_recursive":
+        return `host.fs.makeDirRecursive(${object}, ${first})`;
+      case "remove":
+        return `host.fs.removeEntry(${object}, ${first})`;
+      case "rename":
+        return `host.fs.renameEntry(${object}, ${first}, ${second})`;
+      case "get_files":
+        return `new GdPackedStringArray(host.fs.listFiles(${object}))`;
+      case "get_directories":
+        return `new GdPackedStringArray(host.fs.listDirs(${object}))`;
+      case "get_current_dir":
+        return `host.fs.getCurrentDir(${object}, ${args[0] ?? "true"})`;
+      case "current_is_dir":
+        return `host.fs.currentIsDir(${object})`;
+    }
+  }
+  throw new UnsupportedError(`cannot emit method '${method}'`, expression.span);
+}
+
