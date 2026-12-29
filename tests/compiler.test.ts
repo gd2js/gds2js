@@ -2093,8 +2093,6 @@ describe("P69 untyped Array compiler slices", () => {
 
   it.each([
     ["unsupported untyped Array filter", "var a: Array = [1, 2]\nprint(a.filter(func(x): return true))\n"],
-    ["boxing unsupported element in untyped Array", "var a: Array = [Vector2(1, 2)]\n"],
-    ["boxing nested array in untyped Array", "var a: Array = [[1]]\n"],
   ])("rejects %s", (_name, source) => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
   });
@@ -2184,7 +2182,6 @@ describe("P74 untyped Dictionary compiler slices", () => {
     ["merge on untyped Dictionary", 'var d: Dictionary = {}\nd.merge({"a": 1})\n'],
     ["find_key on untyped Dictionary", 'var d: Dictionary = {}\nprint(d.find_key(1))\n'],
     ["unsupported untyped Dictionary key", "var d: Dictionary = {Vector2(1, 2): 1}\n"],
-    ["unsupported untyped Dictionary value", 'var d: Dictionary = {"a": Vector2(1, 2)}\n'],
   ])("rejects %s", (_name, source) => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
   });
@@ -2424,5 +2421,18 @@ describe("P90 Variant match patterns compiler slices", () => {
     expect(source).toContain("$variantDictSize(");
     expect(source).toContain("$variantDictHas(");
     expect(source).toContain("$variantDictGet(");
+  });
+});
+
+describe("P91 complex values in untyped containers compiler slices", () => {
+  it("boxes arrays, dictionaries, math values and packed arrays in untyped containers", () => {
+    const source = compileGd(
+      'var a: Array = [1, [2, 3], Vector2(4, 5), PackedInt32Array([6])]\nprint(a, a[1], a[2], typeof(a[2]))\nvar inner: Dictionary = {"k": 1}\nvar d: Dictionary = {"arr": [6, 7], "vec": Vector3(1, 2, 3), "p": PackedInt32Array([8, 9]), "inner": inner}\nprint(d, typeof(d["vec"]))\n',
+    );
+    expect(source).toContain('kind: "array"');
+    expect(source).toContain('kind: "dict"');
+    expect(source).toContain('kind: "vector2"');
+    expect(source).toContain('kind: "packed"');
+    expect(source).toContain("$dictGetVariant(");
   });
 });

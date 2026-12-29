@@ -4281,8 +4281,8 @@ class LowerContext {
       if (expected.container.elementType === "variant") {
         const items = expression.items.map((item) => {
           const lowered = this.lowerExpression(item);
-          if (!["int", "float", "string", "bool", "null", "variant"].includes(lowered.type)) {
-            throw new UnsupportedError(`untyped Array literal elements of type '${lowered.type}' are not supported yet`, item.span);
+          if (!["int", "float", "string", "bool", "null", "variant", "array", "dict", "math", "packed"].includes(lowered.type)) {
+            throw new UnsupportedError(`untyped Array literal elements of type '${lowered.type}' cannot be boxed into Variant`, item.span);
           }
           return lowered;
         });
@@ -4300,9 +4300,9 @@ class LowerContext {
             throw new UnsupportedError("untyped Dictionary keys must be int or String", entry.key.span);
           }
           const value = this.lowerExpression(entry.value);
-          if (!["int", "float", "string", "bool", "null", "variant"].includes(value.type)) {
+          if (!["int", "float", "string", "bool", "null", "variant", "array", "dict", "math", "packed"].includes(value.type)) {
             throw new UnsupportedError(
-              `untyped Dictionary values of type '${value.type}' are not supported yet`,
+              `untyped Dictionary values of type '${value.type}' cannot be boxed into Variant`,
               entry.value.span,
             );
           }

@@ -2768,10 +2768,8 @@ function addValueArgumentHelpers(argument: IrExpression, sets: ImportSets): void
 function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): void {
   switch (expression.kind) {
     case "call":
-      if (!(expression.builtin && expression.callee === "typeof")) {
-        for (const argument of expression.args) {
-          collectExpressionHelpers(argument, sets);
-        }
+      for (const argument of expression.args) {
+        collectExpressionHelpers(argument, sets);
       }
       if (expression.builtin) {
         if (expression.callee.startsWith("Variant.")) {
