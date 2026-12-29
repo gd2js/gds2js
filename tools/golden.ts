@@ -308,6 +308,7 @@ function buildGodotWrapper(input: string): string {
   };
 
   const pendingAnnotations: string[] = [];
+  let bodyStarted = false;
   while (index < lines.length) {
     const line = lines[index] ?? "";
     if (/^@/.test(line)) {
@@ -343,6 +344,12 @@ function buildGodotWrapper(input: string): string {
         continue;
       }
     }
+    if (!bodyStarted && /^var[ \t]/.test(line)) {
+      const block = takeBlock();
+      propertyBlocks.push(...pendingAnnotations, ...block, "");
+      pendingAnnotations.length = 0;
+      continue;
+    }
     if (/^class[ \t]/.test(line)) {
       classBlocks.push(...pendingAnnotations, ...takeBlock(), "");
       pendingAnnotations.length = 0;
@@ -368,6 +375,7 @@ function buildGodotWrapper(input: string): string {
       bodyLines.push(...pendingAnnotations);
       pendingAnnotations.length = 0;
     }
+    bodyStarted = true;
     bodyLines.push(line);
     index += 1;
   }

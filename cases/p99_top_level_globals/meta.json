@@ -1,0 +1,13 @@
+{
+  "id": "p99_top_level_globals",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "top-level variables as script globals",
+    "global functions accessing/mutating top-level variables",
+    "top-level property backing from ordinary top-level variables",
+    "sequential initialization semantics"
+  ]
+}

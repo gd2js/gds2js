@@ -2543,3 +2543,16 @@ describe("P98 top-level property accessors compiler slices", () => {
     ).toThrow(UnsupportedError);
   });
 });
+
+describe("P99 top-level globals compiler slices", () => {
+  it("compiles top-level variables accessible from global functions and properties", () => {
+    const source = compileGd(
+      'var x := 5\nvar y := x + 1\nvar _backing := 3\nvar p: int:\n\tget:\n\t\treturn _backing\n\tset(value):\n\t\t_backing = value\nfunc f() -> int:\n\treturn x + y\nprint(f())\nx = 7\nprint(f())\nfunc bump() -> void:\n\tx += 1\nbump()\nprint(x, p)\np = 9\nprint(p)\n',
+    );
+    expect(source).toContain("let $top_x: number;");
+    expect(source).toContain("let $top__backing: number;");
+    expect(source).toContain("$top_x = 5;");
+    expect(source).toContain("$top_y = gdIntAdd($top_x, 1);");
+    expect(source).toContain("return gdIntAdd($top_x, $top_y)");
+  });
+});
