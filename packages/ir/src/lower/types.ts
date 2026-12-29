@@ -210,12 +210,26 @@ export abstract class TypeLowering extends LowerCore {
         span: param.span,
       };
     }
-    const resolved: ResolvedType =
-      param.type === undefined
-        ? { type: "variant", container: NO_CONTAINER }
-        : this.resolveType(param.type, param.span);
-    const defaultValue =
-      param.defaultValue === undefined ? undefined : this.coerce(this.lowerExpression(param.defaultValue), resolved, param.span);
+    let resolved: ResolvedType;
+    let defaultValue: IrExpression | undefined;
+    if (param.type === undefined && param.inferred === true) {
+      if (param.defaultValue === undefined) {
+        throw new UnsupportedError("inferred parameter type requires a default value", param.span);
+      }
+      const inferred = this.lowerExpression(param.defaultValue);
+      if (inferred.type === "void") {
+        throw new UnsupportedError("parameter default value cannot be void", param.span);
+      }
+      resolved = { type: inferred.type, container: inferred.container };
+      defaultValue = inferred;
+    } else {
+      resolved =
+        param.type === undefined
+          ? { type: "variant", container: NO_CONTAINER }
+          : this.resolveType(param.type, param.span);
+      defaultValue =
+        param.defaultValue === undefined ? undefined : this.coerce(this.lowerExpression(param.defaultValue), resolved, param.span);
+    }
     return {
       name: param.name,
       slot: this.nextSlot(),

@@ -4,6 +4,7 @@ import { GlobalsLowering } from "./globals.ts";
 import { UnsupportedError } from "@gd2js/common";
 import type { IrClassDecl, IrEnumDecl, IrExpression, IrFunction, IrFunctionSignature, IrParam, IrStatement, IrType } from "../types.ts";
 import type { SourceSpan } from "@gd2js/common";
+import type { ClassInfo } from "./state.ts";
 import type { CstConstDecl, CstEnumDecl, CstExpression, CstFuncDecl, CstSignalDecl, CstSourceFile, CstStatement, CstVarDecl } from "@gd2js/parser";
 export abstract class DeclarationLowering extends GlobalsLowering {
   protected evalEnumExpression(expression: CstExpression, values: ReadonlyMap<string, number>): number {
@@ -301,6 +302,33 @@ export abstract class DeclarationLowering extends GlobalsLowering {
       }
       } finally {
         this.currentClass = previousClass;
+      }
+    }
+    for (const info of this.classInfos.values()) {
+      if (info.abstract) continue;
+      const chain: ClassInfo[] = [];
+      const seen = new Set<string>();
+      let current: string | undefined = info.name;
+      while (current !== undefined && !seen.has(current)) {
+        seen.add(current);
+        const entry = this.classInfos.get(current);
+        if (entry === undefined) break;
+        chain.unshift(entry);
+        current = entry.extendsName;
+      }
+      const unresolved = new Map<string, IrFunction>();
+      for (const entry of chain) {
+        for (const method of entry.methods.values()) {
+          if (method.abstract === true) {
+            unresolved.set(method.name, method);
+          } else {
+            unresolved.delete(method.name);
+          }
+        }
+      }
+      if (unresolved.size > 0) {
+        const names = [...unresolved.keys()].sort().join(", ");
+        throw new UnsupportedError(`class '${info.path}' does not implement abstract method(s): ${names}`, info.span);
       }
     }
   }

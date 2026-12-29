@@ -1,0 +1,12 @@
+{
+  "id": "p115_lambda_capture",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "lambda captures outer locals by value",
+    "reassignment inside lambda does not change outer local",
+    "pass-by-reference container mutation is visible"
+  ]
+}

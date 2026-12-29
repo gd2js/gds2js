@@ -317,6 +317,7 @@ export interface CstReturn {
 export interface CstParam {
   readonly name: string;
   readonly type: TypeAnnotation | undefined;
+  readonly inferred?: boolean;
   readonly defaultValue: CstExpression | undefined;
   readonly rest?: boolean;
   readonly span: SourceSpan;

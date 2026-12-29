@@ -154,22 +154,33 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
         const rest = restToken !== undefined;
         const paramName = expectIdentifier(undefined);
         let type: TypeAnnotation | undefined;
+        let inferred = false;
         let defaultValue: CstExpression | undefined;
-        if (isOperator(":")) {
-          advance();
-          type = parseTypeAnnotation();
-        }
-        if (isOperator("=")) {
+        if (isOperator(":=")) {
           if (rest) {
-            throw new UnsupportedError("rest parameter cannot have a default value", peek()?.span);
+            throw new UnsupportedError("rest parameter cannot infer a type from a default value", peek()?.span);
           }
           advance();
+          inferred = true;
           defaultValue = parseExpression();
+        } else {
+          if (isOperator(":")) {
+            advance();
+            type = parseTypeAnnotation();
+          }
+          if (isOperator("=")) {
+            if (rest) {
+              throw new UnsupportedError("rest parameter cannot have a default value", peek()?.span);
+            }
+            advance();
+            defaultValue = parseExpression();
+          }
         }
         const end = defaultValue?.span.end ?? type?.span.end ?? paramName.span.end;
         params.push({
           name: paramName.text,
           type,
+          ...(inferred ? { inferred: true } : {}),
           defaultValue,
           ...(rest ? { rest: true } : {}),
           span: { start: (restToken ?? paramName).span.start, end },
@@ -402,115 +413,145 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
     throw new UnsupportedError(`unsupported primary token '${token.text}'`, token.span);
   };
 
-  const parseUnary = (): CstExpression => {
+  const PREC_CAST = 2;
+  const PREC_TERNARY = 3;
+  const PREC_LOGIC_OR = 4;
+  const PREC_LOGIC_AND = 5;
+  const PREC_LOGIC_NOT = 6;
+  const PREC_CONTENT_TEST = 7;
+  const PREC_COMPARISON = 8;
+  const PREC_BIT_OR = 9;
+  const PREC_BIT_XOR = 10;
+  const PREC_BIT_AND = 11;
+  const PREC_BIT_SHIFT = 12;
+  const PREC_ADDITION = 13;
+  const PREC_FACTOR = 14;
+  const PREC_SIGN = 15;
+  const PREC_BIT_NOT = 16;
+  const PREC_TYPETEST = 18;
+  const PREC_AWAIT = 19;
+
+  const parsePrefix = (): CstExpression => {
     const token = peek();
-    if (token?.kind === "identifier" && token.text === "await") {
+    if (token === undefined) {
+      throw new UnsupportedError("expected an expression");
+    }
+    if (token.kind === "identifier" && token.text === "await") {
       advance();
-      const operand = parseUnary();
+      const operand = parseExpression(PREC_AWAIT);
       return { kind: "unary", op: "await", operand, span: { start: token.span.start, end: operand.span.end } };
     }
-    if (token?.kind === "operator" && (token.text === "-" || token.text === "+" || token.text === "~")) {
+    if (token.kind === "identifier" && token.text === "not") {
       advance();
-      const operand = parseUnary();
+      const operand = parseExpression(PREC_LOGIC_NOT);
+      return { kind: "unary", op: "not", operand, span: { start: token.span.start, end: operand.span.end } };
+    }
+    if (token.kind === "operator" && token.text === "!") {
+      advance();
+      const operand = parseExpression(PREC_LOGIC_NOT);
+      return { kind: "unary", op: "not", operand, span: { start: token.span.start, end: operand.span.end } };
+    }
+    if (token.kind === "operator" && (token.text === "-" || token.text === "+")) {
+      const next = peek(1);
+      const adjacent =
+        next !== undefined &&
+        token.span.end.line === next.span.start.line &&
+        token.span.end.column === next.span.start.column;
+      if (token.text === "-" && adjacent && (next?.kind === "intLiteral" || next?.kind === "floatLiteral")) {
+        const raw = next.value ?? next.text;
+        if (!/^0[xXbB]/.test(raw)) {
+          advance();
+          advance();
+          const span = { start: token.span.start, end: next.span.end };
+          const literal: CstExpression =
+            next.kind === "intLiteral"
+              ? { kind: "intLiteral", value: raw, span: next.span }
+              : { kind: "floatLiteral", value: raw, span: next.span };
+          return { kind: "unary", op: "-", operand: literal, span };
+        }
+      }
+      advance();
+      const operand = parseExpression(PREC_SIGN);
       return { kind: "unary", op: token.text, operand, span: { start: token.span.start, end: operand.span.end } };
+    }
+    if (token.kind === "operator" && token.text === "~") {
+      advance();
+      const operand = parseExpression(PREC_BIT_NOT);
+      return { kind: "unary", op: "~", operand, span: { start: token.span.start, end: operand.span.end } };
     }
     return parsePrimary();
   };
 
-  const parsePower = (): CstExpression => {
-    let left = parseUnary();
-    while (isOperator("**")) {
-      advance();
-      const right = parseUnary();
-      left = { kind: "binary", op: "**", left, right, span: { start: left.span.start, end: right.span.end } };
-    }
-    return left;
-  };
-
-  const parseMultiplicative = (): CstExpression => {
-    let left = parsePower();
-    while (peek()?.kind === "operator" && ["*", "/", "%"].includes(peek()?.text ?? "")) {
-      const op = advance();
-      const right = parsePower();
-      left = { kind: "binary", op: op.text, left, right, span: { start: left.span.start, end: right.span.end } };
-    }
-    return left;
-  };
-
-  const parseAdditive = (): CstExpression => {
-    let left = parseMultiplicative();
-    while (peek()?.kind === "operator" && (peek()?.text === "+" || peek()?.text === "-")) {
-      const op = advance();
-      const right = parseMultiplicative();
-      left = { kind: "binary", op: op.text, left, right, span: { start: left.span.start, end: right.span.end } };
-    }
-    return left;
-  };
-
-  const parseShift = (): CstExpression => {
-    let left = parseAdditive();
-    while (peek()?.kind === "operator" && (peek()?.text === "<<" || peek()?.text === ">>")) {
-      const op = advance();
-      const right = parseAdditive();
-      left = { kind: "binary", op: op.text, left, right, span: { start: left.span.start, end: right.span.end } };
-    }
-    return left;
-  };
-
-  const parseBitAnd = (): CstExpression => {
-    let left = parseShift();
-    while (isOperator("&")) {
-      advance();
-      const right = parseShift();
-      left = { kind: "binary", op: "&", left, right, span: { start: left.span.start, end: right.span.end } };
-    }
-    return left;
-  };
-
-  const parseBitXor = (): CstExpression => {
-    let left = parseBitAnd();
-    while (isOperator("^")) {
-      advance();
-      const right = parseBitAnd();
-      left = { kind: "binary", op: "^", left, right, span: { start: left.span.start, end: right.span.end } };
-    }
-    return left;
-  };
-
-  const parseBitOr = (): CstExpression => {
-    let left = parseBitXor();
-    while (isOperator("|")) {
-      advance();
-      const right = parseBitXor();
-      left = { kind: "binary", op: "|", left, right, span: { start: left.span.start, end: right.span.end } };
-    }
-    return left;
-  };
-
-  const parseComparison = (): CstExpression => {
-    let left = parseBitOr();
-    for (;;) {
-      const token = peek();
-      const isComparison = token?.kind === "operator" && ["==", "!=", "<", "<=", ">", ">="].includes(token.text);
-      const isTypeOperator = token?.kind === "identifier" && (token.text === "is" || token.text === "as");
-      const isIn = token?.kind === "identifier" && token.text === "in";
-      const isNotIn =
-        token?.kind === "identifier" &&
-        token.text === "not" &&
-        peek(1)?.kind === "identifier" &&
-        peek(1)?.text === "in";
-      if (!isComparison && !isTypeOperator && !isIn && !isNotIn) {
-        break;
+  const infixOperator = (): { readonly op: string; readonly precedence: number; readonly width: number } | undefined => {
+    const token = peek();
+    if (token === undefined) return undefined;
+    if (token.kind === "identifier") {
+      if (token.text === "or") return { op: "or", precedence: PREC_LOGIC_OR, width: 1 };
+      if (token.text === "and") return { op: "and", precedence: PREC_LOGIC_AND, width: 1 };
+      if (token.text === "in") return { op: "in", precedence: PREC_CONTENT_TEST, width: 1 };
+      if (token.text === "not" && peek(1)?.kind === "identifier" && peek(1)?.text === "in") {
+        return { op: "not in", precedence: PREC_CONTENT_TEST, width: 2 };
       }
-      const op = advance();
-      if (isTypeOperator) {
-        const negated = op.text === "is" && isIdentifier("not");
-        if (negated) advance();
+      if (token.text === "is") return { op: "is", precedence: PREC_TYPETEST, width: 1 };
+      if (token.text === "as") return { op: "as", precedence: PREC_CAST, width: 1 };
+      if (token.text === "if") return { op: "ternary", precedence: PREC_TERNARY, width: 1 };
+      return undefined;
+    }
+    if (token.kind !== "operator") return undefined;
+    switch (token.text) {
+      case "||":
+        return { op: "or", precedence: PREC_LOGIC_OR, width: 1 };
+      case "&&":
+        return { op: "and", precedence: PREC_LOGIC_AND, width: 1 };
+      case "==":
+      case "!=":
+      case "<":
+      case "<=":
+      case ">":
+      case ">=":
+        return { op: token.text, precedence: PREC_COMPARISON, width: 1 };
+      case "|":
+        return { op: "|", precedence: PREC_BIT_OR, width: 1 };
+      case "^":
+        return { op: "^", precedence: PREC_BIT_XOR, width: 1 };
+      case "&":
+        return { op: "&", precedence: PREC_BIT_AND, width: 1 };
+      case "<<":
+      case ">>":
+        return { op: token.text, precedence: PREC_BIT_SHIFT, width: 1 };
+      case "+":
+      case "-":
+        return { op: token.text, precedence: PREC_ADDITION, width: 1 };
+      case "*":
+      case "/":
+      case "%":
+        return { op: token.text, precedence: PREC_FACTOR, width: 1 };
+      case "**":
+        return { op: "**", precedence: 17, width: 1 };
+      default:
+        return undefined;
+    }
+  };
+
+  const parseExpression = (minPrecedence = 1): CstExpression => {
+    let left = parsePrefix();
+    for (;;) {
+      const infix = infixOperator();
+      if (infix === undefined || infix.precedence < minPrecedence) {
+        return left;
+      }
+      if (infix.op === "is" || infix.op === "as") {
+        advance();
+        let negated = false;
+        if (infix.op === "is" && isIdentifier("not")) {
+          advance();
+          negated = true;
+        }
         const annotation = parseTypeAnnotation();
         const rightExpression: CstExpression = { kind: "typeExpression", annotation, span: annotation.span };
         const comparison: CstExpression = {
           kind: "binary",
-          op: op.text,
+          op: infix.op,
           left,
           right: rightExpression,
           span: { start: left.span.start, end: rightExpression.span.end },
@@ -520,66 +561,29 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
           : comparison;
         continue;
       }
-      if (isNotIn) {
+      if (infix.op === "ternary") {
+        advance();
+        const condition = parseExpression(PREC_TERNARY);
+        expectIdentifier("else");
+        const whenFalse = parseExpression(PREC_TERNARY);
+        left = {
+          kind: "ternary",
+          condition,
+          whenTrue: left,
+          whenFalse,
+          span: { start: left.span.start, end: whenFalse.span.end },
+        };
+        continue;
+      }
+      if (infix.width === 2) {
+        advance();
+        advance();
+      } else {
         advance();
       }
-      const right = parseBitOr();
-      left = {
-        kind: "binary",
-        op: isNotIn ? "not in" : op.text,
-        left,
-        right,
-        span: { start: left.span.start, end: right.span.end },
-      };
+      const right = parseExpression(infix.precedence + 1);
+      left = { kind: "binary", op: infix.op, left, right, span: { start: left.span.start, end: right.span.end } };
     }
-    return left;
-  };
-
-  const parseNot = (): CstExpression => {
-    if (isIdentifier("not") || isOperator("!")) {
-      const token = advance();
-      const operand = parseNot();
-      return { kind: "unary", op: "not", operand, span: { start: token.span.start, end: operand.span.end } };
-    }
-    return parseComparison();
-  };
-
-  const parseAnd = (): CstExpression => {
-    let left = parseNot();
-    while (isIdentifier("and") || isOperator("&&")) {
-      advance();
-      const right = parseNot();
-      left = { kind: "binary", op: "and", left, right, span: { start: left.span.start, end: right.span.end } };
-    }
-    return left;
-  };
-
-  const parseOr = (): CstExpression => {
-    let left = parseAnd();
-    while (isIdentifier("or") || isOperator("||")) {
-      advance();
-      const right = parseAnd();
-      left = { kind: "binary", op: "or", left, right, span: { start: left.span.start, end: right.span.end } };
-    }
-    return left;
-  };
-
-  const parseExpression = (): CstExpression => {
-    const whenTrue = parseOr();
-    if (isIdentifier("if")) {
-      advance();
-      const condition = parseOr();
-      expectIdentifier("else");
-      const whenFalse = parseExpression();
-      return {
-        kind: "ternary",
-        condition,
-        whenTrue,
-        whenFalse,
-        span: { start: whenTrue.span.start, end: whenFalse.span.end },
-      };
-    }
-    return whenTrue;
   };
 
   const parseIndentedBlock = (): readonly CstStatement[] => {

@@ -1,0 +1,12 @@
+{
+  "id": "p114_cast_precedence",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "as cast precedence with binary operators",
+    "numeric cast between int and float",
+    "negative literal folding with power"
+  ]
+}

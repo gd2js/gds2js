@@ -2774,3 +2774,66 @@ describe("P112 typed string-like and Variant-key containers compiler slices", ()
     expect(source).toContain('new GdDict([["a", "alpha"]], "String")');
   });
 });
+
+describe("P113 inferred default parameters and string literals compiler slices", () => {
+  it("compiles parameters with inferred types from default values", () => {
+    const source = compileGd(
+      'func greet(name := "Godot", count := 2) -> String:\n\treturn name.repeat(count)\nprint(greet(), greet("A", 3))\n',
+    );
+    expect(source).toContain('function greet(host: Host, name: string = "Godot", count: number = 2): string');
+  });
+
+  it("compiles raw string escapes and backslash line continuations", () => {
+    const source = compileGd('print(r"\\tchar=\\"\\\\t\\"", "|", "a\\\nb")\n');
+    expect(source).toContain(String.raw`gdPrint(host, ["\\tchar=\\\"\\\\t\\\"", "|", "ab"]);`);
+  });
+
+  it("rejects inferred rest parameters", () => {
+    expect(() => compileGd("func f(...args := []):\n\tpass\n")).toThrow(UnsupportedError);
+  });
+});
+
+describe("P114 Godot 4.6 expression precedence compiler slices", () => {
+  it("compiles cast, power, unary and type test precedence", () => {
+    const source = compileGd(
+      'var v: Variant = "2"\nprint(v as int + 1)\nvar a := 2\nprint(-a ** 2)\nprint(-2 ** 2)\nprint(1 / 2 as float)\n',
+    );
+    expect(source).toContain("gdIntAdd($variantAsInt(v), 1)");
+    expect(source).toContain("-gdIntFromFloat(Math.pow(a, 2))");
+    expect(source).toContain("gdIntFromFloat(Math.pow((-2), 2))");
+    expect(source).toContain("gdFloatFromInt(gdIntDiv(1, 2))");
+    expect(source).toContain("gdFloatFromInt");
+    expect(source).toContain("gdIntFromFloat");
+  });
+
+  it.each([
+    ["mixed additive type test", "print(1 + 2 is int)\n"],
+    ["power type test", "print(2 ** 3 is int)\n"],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
+describe("P115 abstract inheritance and lambda captures compiler slices", () => {
+  it("rejects concrete classes that do not implement abstract methods", () => {
+    const source = "@abstract\nclass Base:\n\t@abstract func f() -> int\nclass Sub extends Base:\n\tpass\nvar s = Sub.new()\n";
+    expect(() => compileGd(source)).toThrow(/does not implement abstract method/);
+  });
+
+  it("allows abstract subclasses to leave methods unimplemented", () => {
+    const source =
+      "@abstract\nclass Base:\n\t@abstract func f() -> int\n@abstract\nclass Mid extends Base:\n\tpass\nclass Leaf extends Mid:\n\tfunc f() -> int:\n\t\treturn 1\nprint(Leaf.new().f())\n";
+    expect(compileGd(source)).toContain("abstract class Mid extends Base");
+  });
+
+  it("captures lambda outer locals by value at creation", () => {
+    const source = compileGd('var x := 1\nvar f := func() -> int:\n\treturn x\nx = 2\nprint(f.call())\n');
+    expect(source).toContain("((x: number) => (((): number => {");
+  });
+
+  it("does not snapshot script-level variables into lambda captures", () => {
+    const source = compileGd('var v := 1\nfunc read() -> int:\n\treturn v\nvar f := func() -> int:\n\treturn v\nv = 2\nprint(read(), f.call())\n');
+    expect(source).toContain("return $top_v;");
+    expect(source).not.toContain("(($top_v");
+  });
+});

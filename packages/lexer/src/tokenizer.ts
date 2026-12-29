@@ -86,11 +86,25 @@ export function tokenize(source: string): readonly Token[] {
         }
         return value;
       }
+      if (current === "\\" && raw) {
+        value += "\\";
+        advance();
+        const next = source[offset];
+        if (next === "\\" || next === quote) {
+          value += next;
+          advance();
+        }
+        continue;
+      }
       if (current === "\\" && !raw) {
         advance();
         const escaped = source[offset];
         if (escaped === undefined) {
           throw new UnsupportedError("unterminated escape sequence", { start, end: position() });
+        }
+        if (escaped === "\r" || escaped === "\n") {
+          advance();
+          continue;
         }
         switch (escaped) {
           case "a":

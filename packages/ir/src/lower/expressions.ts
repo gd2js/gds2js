@@ -7,7 +7,7 @@ import { valueCopy } from "../helpers/values.ts";
 import { NO_CONTAINER } from "../types.ts";
 import { MemberCallsLowering } from "./member-calls.ts";
 import { UnsupportedError } from "@gd2js/common";
-import type { IrExpression, IrParam, IrStatement } from "../types.ts";
+import type { ContainerTypeInfo, IrCapture, IrExpression, IrParam, IrStatement, IrType } from "../types.ts";
 import type { PatternBinding, ResolvedType } from "./state.ts";
 import type { SourceSpan } from "@gd2js/common";
 import type { CstStatement } from "@gd2js/parser";
@@ -22,6 +22,159 @@ export abstract class ExpressionLowering extends MemberCallsLowering {
       container: NO_CONTAINER,
       span,
     };
+  }
+
+  protected collectLambdaCaptures(params: readonly IrParam[], body: readonly IrStatement[]): readonly IrCapture[] {
+    const captures = new Map<string, IrCapture>();
+    const record = (name: string, type: IrType, container: ContainerTypeInfo): void => {
+      if (name.startsWith("$") || captures.has(name)) return;
+      captures.set(name, { name, type, container });
+    };
+    const recordVariable = (
+      name: string,
+      slot: number,
+      staticOwner: string | undefined,
+      type?: IrType,
+      container?: ContainerTypeInfo,
+    ): void => {
+      if (slot < 0 || staticOwner !== undefined || name.startsWith("$")) return;
+      if (type !== undefined && container !== undefined) {
+        record(name, type, container);
+        return;
+      }
+      const binding = this.findBinding(name);
+      if (binding === undefined || binding.slot < 0 || binding.staticOwner !== undefined) return;
+      record(binding.emitName ?? name, binding.type, binding.container);
+    };
+    const visitExpression = (expression: IrExpression, bound: ReadonlySet<string>): void => {
+      switch (expression.kind) {
+        case "variableRef":
+          if (!bound.has(expression.name)) {
+            recordVariable(expression.name, expression.slot, expression.staticOwner, expression.type, expression.container);
+          }
+          break;
+        case "call":
+          for (const argument of expression.args) visitExpression(argument, bound);
+          break;
+        case "arrayLiteral":
+        case "mathList":
+          for (const item of expression.items) visitExpression(item, bound);
+          break;
+        case "dictLiteral":
+          for (const entry of expression.entries) {
+            visitExpression(entry.key, bound);
+            visitExpression(entry.value, bound);
+          }
+          break;
+        case "index":
+          visitExpression(expression.object, bound);
+          visitExpression(expression.index, bound);
+          break;
+        case "memberCall":
+          visitExpression(expression.object, bound);
+          for (const argument of expression.args) visitExpression(argument, bound);
+          break;
+        case "memberRef":
+          visitExpression(expression.object, bound);
+          break;
+        case "lambda": {
+          const nestedBound = new Set(bound);
+          for (const param of expression.params) {
+            if (param.defaultValue !== undefined) visitExpression(param.defaultValue, bound);
+            nestedBound.add(param.name);
+          }
+          visitStatements(expression.body, nestedBound);
+          break;
+        }
+        case "callableRef":
+          if (expression.receiver !== undefined) visitExpression(expression.receiver, bound);
+          for (const param of expression.params) {
+            if (param.defaultValue !== undefined) visitExpression(param.defaultValue, bound);
+          }
+          break;
+        case "box":
+        case "copy":
+          visitExpression(expression.value, bound);
+          break;
+        case "unary":
+          visitExpression(expression.operand, bound);
+          break;
+        case "binary":
+          visitExpression(expression.left, bound);
+          visitExpression(expression.right, bound);
+          break;
+        case "ternary":
+          visitExpression(expression.condition, bound);
+          visitExpression(expression.whenTrue, bound);
+          visitExpression(expression.whenFalse, bound);
+          break;
+        case "intLiteral":
+        case "floatLiteral":
+        case "stringLiteral":
+        case "boolLiteral":
+        case "nullLiteral":
+          break;
+      }
+    };
+    const visitStatements = (statements: readonly IrStatement[], inheritedBound: ReadonlySet<string>): void => {
+      const bound = new Set(inheritedBound);
+      for (const statement of statements) {
+        switch (statement.kind) {
+          case "expressionStatement":
+            visitExpression(statement.expression, bound);
+            break;
+          case "assignment":
+            if (statement.target.kind === "variable") {
+              if (!bound.has(statement.target.name)) {
+                recordVariable(statement.target.name, statement.target.slot, statement.target.staticOwner);
+              }
+            } else if (statement.target.kind === "index") {
+              visitExpression(statement.target.object, bound);
+              visitExpression(statement.target.index, bound);
+            } else {
+              visitExpression(statement.target.object, bound);
+            }
+            visitExpression(statement.value, bound);
+            break;
+          case "varDecl":
+          case "constDecl":
+            if (statement.initializer !== undefined) visitExpression(statement.initializer, bound);
+            bound.add(statement.name);
+            break;
+          case "if":
+            for (const branch of statement.branches) {
+              visitExpression(branch.condition, bound);
+              visitStatements(branch.body, bound);
+            }
+            if (statement.elseBody !== undefined) visitStatements(statement.elseBody, bound);
+            break;
+          case "while":
+            visitExpression(statement.condition, bound);
+            visitStatements(statement.body, bound);
+            break;
+          case "for": {
+            visitExpression(statement.iterable, bound);
+            const bodyBound = new Set(bound);
+            bodyBound.add(statement.variable);
+            visitStatements(statement.body, bodyBound);
+            break;
+          }
+          case "return":
+            if (statement.value !== undefined) visitExpression(statement.value, bound);
+            break;
+          case "break":
+          case "continue":
+          case "pass":
+            break;
+        }
+      }
+    };
+    const initialBound = new Set(params.map((param) => param.name));
+    for (const param of params) {
+      if (param.defaultValue !== undefined) visitExpression(param.defaultValue, initialBound);
+    }
+    visitStatements(body, initialBound);
+    return [...captures.values()];
   }
 
   protected lowerExpressionFor(expression: CstExpression, expected: ResolvedType | undefined): IrExpression {
@@ -1022,12 +1175,14 @@ export abstract class ExpressionLowering extends MemberCallsLowering {
           this.bind(param.name, param.type, param.container, false, param.span);
         }
         const body = this.lowerStatements(expression.body, returnResolved, 0);
+        const captures = this.collectLambdaCaptures(params, body);
         this.popScope();
         return {
           kind: "lambda",
           params,
           returnType: returnResolved.type,
           body,
+          ...(captures.length === 0 ? {} : { captures }),
           type: "callable",
           container: {
             elementType: undefined,
@@ -1089,15 +1244,23 @@ export abstract class ExpressionLowering extends MemberCallsLowering {
             };
           }
           if (left.type !== "variant") {
-            if (!sameType(left, target.type, target.container)) {
+            if (sameType(left, target.type, target.container)) {
+              if (expression.op === "is") {
+                return { kind: "boolLiteral", value: true, type: "bool", container: NO_CONTAINER, span: expression.span };
+              }
+              return left;
+            }
+            const castable =
+              expression.op === "as" &&
+              ((left.type === "int" && target.type === "float") ||
+                (left.type === "float" && target.type === "int") ||
+                (["string", "stringName", "nodePath"].includes(left.type) &&
+                  ["string", "stringName", "nodePath"].includes(target.type)));
+            if (!castable) {
               throw new UnsupportedError(`'${expression.op}' compares incompatible types '${left.type}' and '${target.type}'`, expression.span);
             }
-            if (expression.op === "is") {
-              return { kind: "boolLiteral", value: true, type: "bool", container: NO_CONTAINER, span: expression.span };
-            }
-            return left;
           }
-          if (expression.op === "as") {
+          if (expression.op === "as" && left.type === "variant") {
             if (!["int", "float", "string", "bool", "array", "dict"].includes(target.type)) {
               throw new UnsupportedError(`'as ${target.type}' on Variant is not supported yet`, expression.span);
             }

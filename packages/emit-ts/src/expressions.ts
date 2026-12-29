@@ -87,7 +87,7 @@ export function emitExpression(expression: IrExpression): string {
       if (restParam !== undefined) {
         paramList.push(`...$${restParam.name}: Variant[]`);
       }
-      return [
+      const lambda = [
         `((${paramList.join(", ")}): ${emitType(expression.returnType, EMPTY_CONTAINER)} => {`,
         ...(restParam === undefined
           ? []
@@ -95,6 +95,11 @@ export function emitExpression(expression: IrExpression): string {
         ...emitStatements(expression.body, "  "),
         `})`,
       ].join("\n");
+      const captures = expression.captures ?? [];
+      if (captures.length === 0) return lambda;
+      const captureParams = captures.map((capture) => `${capture.name}: ${emitType(capture.type, capture.container)}`).join(", ");
+      const captureArgs = captures.map((capture) => capture.name).join(", ");
+      return `((${captureParams}) => (${lambda}))(${captureArgs})`;
     }
     case "callableRef": {
       const hasRest = expression.params.length > 0 && expression.params[expression.params.length - 1]?.rest === true;
@@ -268,6 +273,20 @@ export function emitExpression(expression: IrExpression): string {
               return `$variantAsArray(${value})`;
             case "dict":
               return `$variantAsDictionary(${value})`;
+          }
+        }
+        if (expression.op === "as") {
+          if (expression.left.type === "int" && expression.right.type === "float") {
+            return `gdFloatFromInt(${value})`;
+          }
+          if (expression.left.type === "float" && expression.right.type === "int") {
+            return `gdIntFromFloat(${value})`;
+          }
+          if (
+            ["string", "stringName", "nodePath"].includes(expression.left.type) &&
+            ["string", "stringName", "nodePath"].includes(expression.right.type)
+          ) {
+            return value;
           }
         }
         throw new UnsupportedError("cannot emit this built-in type operator", expression.span);

@@ -132,12 +132,18 @@ export interface IrMemberRef extends IrExpressionBase {
   readonly object: IrExpression;
   readonly member: string;
 }
+export interface IrCapture {
+  readonly name: string;
+  readonly type: IrType;
+  readonly container: ContainerTypeInfo;
+}
 export interface IrLambda extends IrExpressionBase {
   readonly kind: "lambda";
   readonly type: "callable";
   readonly params: readonly IrParam[];
   readonly returnType: IrType;
   readonly body: readonly IrStatement[];
+  readonly captures?: readonly IrCapture[];
 }
 export interface IrCallableRef extends IrExpressionBase {
   readonly kind: "callableRef";

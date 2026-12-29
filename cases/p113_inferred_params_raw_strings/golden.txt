@@ -1,0 +1,3 @@
+GodotGodot|AAA
+\tchar=\"\\t\"
+ab

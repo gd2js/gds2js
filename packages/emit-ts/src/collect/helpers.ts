@@ -691,6 +691,9 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
         addTypeHelpers(param.type, param.container, sets);
         if (param.defaultValue !== undefined) collectExpressionHelpers(param.defaultValue, sets);
       }
+      for (const capture of expression.captures ?? []) {
+        addTypeHelpers(capture.type, capture.container, sets);
+      }
       if (expression.params.some((param) => param.rest === true)) sets.containerValues.add("GdArray");
       collectStatementHelpers(expression.body, sets);
       break;
@@ -818,6 +821,12 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
         if (expression.right.type !== "variant") {
           addBoxHelper(expression.right.type, sets);
         }
+      }
+      if (expression.op === "as" && expression.left.type === "int" && expression.right.type === "float") {
+        sets.runtimeValues.add("gdFloatFromInt");
+      }
+      if (expression.op === "as" && expression.left.type === "float" && expression.right.type === "int") {
+        sets.runtimeValues.add("gdIntFromFloat");
       }
       if ((expression.op === "is" || expression.op === "as") && expression.left.type === "variant" && expression.right.type !== "class") {
         sets.containerTypes.add("Variant");

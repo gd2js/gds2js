@@ -1,0 +1,12 @@
+{
+  "id": "p113_inferred_params_raw_strings",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "inferred default parameter types",
+    "raw string escaped quotes",
+    "string backslash line continuation"
+  ]
+}
