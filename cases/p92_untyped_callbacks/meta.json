@@ -1,0 +1,14 @@
+{
+  "id": "p92_untyped_callbacks",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "untyped lambdas as untyped Array callbacks",
+    "filter/map/all/any with untyped lambdas",
+    "sort_custom/bsearch_custom with untyped lambdas",
+    "reduce with Variant accumulator and untyped lambda",
+    "Variant callback result truthiness conversion"
+  ]
+}

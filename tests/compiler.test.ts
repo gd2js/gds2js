@@ -2092,7 +2092,7 @@ describe("P69 untyped Array compiler slices", () => {
   });
 
   it.each([
-    ["unsupported untyped Array filter", "var a: Array = [1, 2]\nprint(a.filter(func(x): return true))\n"],
+    ["wrong untyped Array filter arity", "var a: Array = [1, 2]\nprint(a.filter(func(x, y): return true))\n"],
   ])("rejects %s", (_name, source) => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
   });
@@ -2159,9 +2159,6 @@ describe("P73 untyped Array value methods compiler slices", () => {
   });
 
   it.each([
-    ["filter on untyped Array", "var a: Array = [1, 2]\nprint(a.filter(func(x): return true))\n"],
-    ["sort_custom on untyped Array", "var a: Array = [1, 2]\na.sort_custom(func(x, y): return true)\n"],
-    ["bsearch_custom on untyped Array", "var a: Array = [1, 2]\nprint(a.bsearch_custom(1, func(x, y): return true))\n"],
   ])("rejects %s", (_name, source) => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
   });
@@ -2280,8 +2277,8 @@ describe("P80 untyped Array callback compiler slices", () => {
   });
 
   it.each([
-    ["filter with untyped lambda", "var a: Array = [1]\nprint(a.filter(func(x): return true))\n"],
-    ["sort_custom with untyped lambda", "var a: Array = [1]\na.sort_custom(func(x, y): return true)\n"],
+    ["filter with wrong arity", "var a: Array = [1]\nprint(a.filter(func(x, y): return true))\n"],
+    ["sort_custom with wrong arity", "var a: Array = [1]\na.sort_custom(func(x): return true)\n"],
   ])("rejects %s", (_name, source) => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
   });
@@ -2434,5 +2431,14 @@ describe("P91 complex values in untyped containers compiler slices", () => {
     expect(source).toContain('kind: "vector2"');
     expect(source).toContain('kind: "packed"');
     expect(source).toContain("$dictGetVariant(");
+  });
+});
+
+describe("P92 untyped callbacks with untyped lambdas compiler slices", () => {
+  it("compiles untyped lambdas as untyped Array callbacks", () => {
+    const source = compileGd(
+      'var a: Array = [1, 2, 3]\nprint(a.filter(func(x): return x > 1))\nprint(a.map(func(x): return x * 2))\nprint(a.all(func(x): return x > 0), a.any(func(x): return x > 2))\na.sort_custom(func(x, y): return x > y)\nvar zero: Variant = 0\nprint(a.reduce(func(acc, x): return acc + x, zero))\n',
+    );
+    expect(source).toContain("$variantToBool(");
   });
 });

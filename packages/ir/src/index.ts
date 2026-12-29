@@ -2805,7 +2805,12 @@ class LowerContext {
 
       const predicateReturningBool = (argument: IrExpression | undefined): boolean => {
         const info = callableInfo(argument);
-        return info !== undefined && info.callableParams?.length === 1 && info.callableParams[0] === elementType && info.callableReturn === "bool";
+        return (
+          info !== undefined &&
+          info.callableParams?.length === 1 &&
+          info.callableParams[0] === elementType &&
+          (info.callableReturn === "bool" || (untypedElement && info.callableReturn === "variant"))
+        );
       };
       switch (method) {
         case "append":
@@ -2955,7 +2960,7 @@ class LowerContext {
             info.callableParams?.length !== 2 ||
             info.callableParams[0] !== elementType ||
             info.callableParams[1] !== elementType ||
-            info.callableReturn !== "bool" ||
+            (info.callableReturn !== "bool" && !(untypedElement && info.callableReturn === "variant")) ||
             (args[2] !== undefined && args[2].type !== "bool")
           ) {
             throw new UnsupportedError(
@@ -2973,7 +2978,7 @@ class LowerContext {
             info.callableParams?.length !== 2 ||
             info.callableParams[0] !== elementType ||
             info.callableParams[1] !== elementType ||
-            info.callableReturn !== "bool"
+            (info.callableReturn !== "bool" && !(untypedElement && info.callableReturn === "variant"))
           ) {
             throw new UnsupportedError("Array.sort_custom expects a Callable(element, element) -> bool", span);
           }

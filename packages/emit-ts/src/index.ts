@@ -1576,6 +1576,9 @@ function emitMemberCall(expression: Extract<IrExpression, { kind: "memberCall" }
       bsearch_custom: [0],
     };
     const untyped = expression.object.container.elementType === "variant";
+    const callbackArg = method === "bsearch_custom" ? expression.args[1] : expression.args[0];
+    const callbackReturnsVariant =
+      untyped && callbackArg?.type === "callable" && callbackArg.container.callableReturn === "variant";
     const elementArgs = elementPositions[method];
     const arrayArgs = expression.args.map((argument, index) => {
       if (untyped && elementArgs !== undefined && elementArgs.includes(index) && argument.type !== "variant") {
@@ -1653,6 +1656,28 @@ function emitMemberCall(expression: Extract<IrExpression, { kind: "memberCall" }
     };
     const emittedMethod = methodMap[method];
     if (emittedMethod !== undefined) {
+      if (callbackReturnsVariant && (method === "all" || method === "any" || method === "filter")) {
+        const fn = arrayArgs[0];
+        if (fn !== undefined) {
+          const raw = `${object}.${emittedMethod}((value: Variant) => $variantToBool((${fn})(value)))`;
+          return expression.type === "void" ? raw : asType(raw, expression.type, expression.container);
+        }
+      }
+      if (callbackReturnsVariant && method === "sort_custom") {
+        const fn = arrayArgs[0];
+        if (fn !== undefined) {
+          return `${object}.sortCustom((left: Variant, right: Variant) => $variantToBool((${fn})(left, right)))`;
+        }
+      }
+      if (callbackReturnsVariant && method === "bsearch_custom") {
+        const valueArg = arrayArgs[0];
+        const fn = arrayArgs[1];
+        if (valueArg !== undefined && fn !== undefined) {
+          const beforeArg = arrayArgs[2];
+          const raw = `${object}.bsearchCustom(${valueArg}, (left: Variant, right: Variant) => $variantToBool((${fn})(left, right))${beforeArg === undefined ? "" : `, ${beforeArg}`})`;
+          return expression.type === "void" ? raw : asType(raw, expression.type, expression.container);
+        }
+      }
       const raw = `${object}.${emittedMethod}(${arrayArgs.join(", ")})`;
       if (method === "reduce") {
         const callback = arrayArgs[0];
@@ -3120,6 +3145,19 @@ function collectExpressionHelpers(expression: IrExpression, sets: ImportSets): v
           const elementType = expression.container.elementType;
           if (elementType !== undefined && ["int", "float", "string", "bool", "null", "variant"].includes(elementType)) {
             sets.containerValues.add("GdArray");
+          }
+        }
+        if (
+          expression.method === "all" ||
+          expression.method === "any" ||
+          expression.method === "filter" ||
+          expression.method === "sort_custom" ||
+          expression.method === "bsearch_custom"
+        ) {
+          const callback = expression.method === "bsearch_custom" ? expression.args[1] : expression.args[0];
+          if (callback?.type === "callable" && callback.container.callableReturn === "variant") {
+            sets.variantTruthHelpers = true;
+            sets.containerTypes.add("Variant");
           }
         }
       }
