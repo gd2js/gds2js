@@ -123,9 +123,10 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
         value: `$b${String(index)}`,
       }));
       const prelude = bound.map((item) => item.declaration).join(" ");
-      const boundValues = [...bound.map((item) => `(${item.value} as never)`), "...$rest"].join(", ");
-      const callValues = bound.length === 0 ? "...$rest" : boundValues;
-      return `(() => { const $fn = (${extract}) as never as (...args: never[]) => object | number | string | boolean | null | undefined; ${prelude} const $bound = ((...$rest: never[]) => $fn(${callValues})) as never; return ({ kind: "json", printValue: "<anonymous lambda>(lambda)", jsonValue: "null", rawValue: null, $variantType: "callable", $typeCode: 25, $callable: $bound } as never); })()`;
+      const boundValues = bound.map((item) => `(${item.value} as never)`);
+      const callValues = boundValues.length === 0 ? "...$rest" : `...$rest, ${boundValues.join(", ")}`;
+      const boundSuffix = boundValues.length === 0 ? "" : `, ${boundValues.join(", ")}`;
+      return `(() => { const $fn = (${extract}) as never as (...args: never[]) => object | number | string | boolean | null | undefined; ${prelude} const $bound = ((...$rest: never[]) => $fn(${callValues})) as never; const $t = $fn as never as { $gdName?: string; $gdStandard?: boolean; $gdArity?: number; $gdBoundArgs?: (object | number | string | boolean | null)[]; $gdUnbound?: number }; const $meta = $bound as never as { $gdName?: string; $gdStandard?: boolean; $gdArity?: number; $gdBoundArgs?: (object | number | string | boolean | null)[]; $gdUnbound?: number }; if ($t.$gdName !== undefined) $meta.$gdName = $t.$gdName; if ($t.$gdStandard === true) $meta.$gdStandard = true; $meta.$gdArity = Math.max(0, ($t.$gdArity ?? 0) - ${String(bound.length)}); $meta.$gdBoundArgs = [...($t.$gdBoundArgs ?? [])${boundSuffix}]; if ($t.$gdUnbound !== undefined) $meta.$gdUnbound = $t.$gdUnbound; return ({ kind: "json", printValue: "<anonymous lambda>(lambda)", jsonValue: "null", rawValue: null, $variantType: "callable", $typeCode: 25, $callable: $bound } as never); })()`;
     }
     return `$variantMemberCall(host, ${object}, ${JSON.stringify(method)}${args.length === 0 ? "" : `, ${args.join(", ")}`})`;
   }
@@ -135,8 +136,22 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
         return `(() => { const $fn = (${object}) as never as { $gdName?: string } | null | undefined; if ($fn === null || $fn === undefined) return ""; return $fn.$gdName ?? "<anonymous lambda>"; })()`;
       case "get_argument_count":
         return `(() => { const $fn = (${object}) as never as { $gdArity?: number } | null | undefined; if ($fn === null || $fn === undefined) return 0; return $fn.$gdArity ?? 0; })()`;
+      case "get_bound_arguments_count":
+        return `(() => { const $fn = (${object}) as never as { $gdBoundArgs?: readonly (object | number | string | boolean | null)[] } | null | undefined; if ($fn === null || $fn === undefined) return 0; return ($fn.$gdBoundArgs ?? []).length; })()`;
+      case "get_unbound_arguments_count":
+        return `(() => { const $fn = (${object}) as never as { $gdUnbound?: number } | null | undefined; if ($fn === null || $fn === undefined) return 0; return $fn.$gdUnbound ?? 0; })()`;
       case "get_bound_arguments":
         return `(() => { const $fn = (${object}) as never as { $gdBoundArgs?: readonly (object | number | string | boolean | null)[] } | null | undefined; const $args = $fn === null || $fn === undefined ? [] : ($fn.$gdBoundArgs ?? []); return new GdArray($args as never, "Variant"); })()`;
+      case "unbind": {
+        const countArg = expression.args[0];
+        if (countArg === undefined) {
+          throw new UnsupportedError("Callable.unbind is missing its argument", expression.span);
+        }
+        const resultType = emitType("callable", expression.container);
+        const metaShape =
+          "{ $gdName?: string; $gdStandard?: boolean; $gdArity?: number; $gdBoundArgs?: (object | number | string | boolean | null)[]; $gdUnbound?: number }";
+        return `(() => { const $src = (${object}) as never as { $gdName?: string; $gdStandard?: boolean; $gdArity?: number; $gdBoundArgs?: (object | number | string | boolean | null)[]; $gdUnbound?: number } | null | undefined; const $n = Math.max(0, ${emitExpression(countArg)}); const $call = $src as never as ((...args: never[]) => object | number | string | boolean | null | undefined) | null | undefined; const $fn = ((...$args: never[]) => { if ($call === null || $call === undefined) throw new Error("Invalid callable"); return $n > 0 ? $call(...$args.slice(0, Math.max(0, $args.length - $n))) : $call(...$args); }) as never; const $meta = $fn as never as ${metaShape}; if ($src !== null && $src !== undefined) { if ($src.$gdName !== undefined) $meta.$gdName = $src.$gdName; if ($src.$gdStandard === true) $meta.$gdStandard = true; $meta.$gdArity = ($src.$gdArity ?? 0) + $n; $meta.$gdBoundArgs = [...($src.$gdBoundArgs ?? [])]; $meta.$gdUnbound = ($src.$gdUnbound ?? 0) + $n; } else { $meta.$gdArity = $n; $meta.$gdBoundArgs = []; $meta.$gdUnbound = $n; } return $fn as never as ${resultType}; })()`;
+      }
       case "is_null":
         return `(() => { const $fn = (${object}) as never as object | null | undefined; return $fn === null || $fn === undefined; })()`;
       case "is_valid":
@@ -1342,6 +1357,8 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
       case "disconnect":
       case "is_connected":
         return `${object}.${method}(${first} as never)`;
+      case "has_connections":
+        return `(() => { const $s = (${object}) as never as { $listeners?: readonly { callback: (...args: never[]) => void; flags: number }[] } | null | undefined; if ($s === null || $s === undefined) return false; return ($s.$listeners ?? []).length > 0; })()`;
       case "get_name":
         return `(() => { const $s = (${object}) as never as { $name: string } | null | undefined; return $s === null || $s === undefined ? "" : $s.$name; })()`;
       case "is_null":

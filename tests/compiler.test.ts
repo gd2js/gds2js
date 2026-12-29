@@ -3286,6 +3286,25 @@ describe("P125 Variant callables and dictionary boundary compiler slices", () =>
   });
 });
 
+describe("P152 Callable bindv unbind and Signal has_connections compiler slices", () => {
+  it("compiles bindv, unbind, bound/unbound counts and Signal.has_connections", () => {
+    const source = compileGd(
+      'class K:\n\tfunc f(a: int, b: int, c: int) -> int:\n\t\treturn a * 100 + b * 10 + c\nsignal changed(v: int)\nfunc run() -> void:\n\tvar k := K.new()\n\tvar cb: Callable = k.f\n\tprint(cb.get_bound_arguments_count(), cb.get_unbound_arguments_count())\n\tvar b1 := cb.bind(2, 3)\n\tvar b2 := cb.bindv([2, 3])\n\tprint(b1.call(1), b2.call(1), b2.get_bound_arguments_count())\n\tvar u1 := b1.unbind(1)\n\tprint(u1.call(1, 9), u1.get_argument_count(), u1.get_unbound_arguments_count())\n\tvar v: Variant = func(a: int, b: int) -> int: return a * 10 + b\n\tprint(v.bindv([5]).call(2), v.bind(5).unbind(1).call(2, 9))\n\tvar s: Signal = changed\n\tvar c := func(x: int) -> void: print(x)\n\ts.connect(c)\n\tprint(s.has_connections())\n\ts.disconnect(c)\n\tprint(s.has_connections())\n',
+    );
+    expect(source).toContain("$gdBoundArgs ?? []).length");
+    expect(source).toContain("...$rest, ...$values");
+    expect(source).toContain("Math.max(0, $args.length - $n)");
+    expect(source).toContain("$listeners ?? []).length > 0");
+  });
+
+  it.each([
+    ["Callable.bindv non-Array", 'var c := func() -> void: pass\nc.bindv(1)\n'],
+    ["Callable.unbind non-int", 'var c := func() -> void: pass\nc.unbind("x")\n'],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
 describe("P151 Array hash and pop_at compiler slices", () => {
   it("compiles Array.hash and Array.pop_at for typed, untyped, math and Variant receivers", () => {
     const source = compileGd(

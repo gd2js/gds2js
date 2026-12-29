@@ -16,6 +16,7 @@ export function checkCall(
         if (
           expression.callee === "Callable.call" ||
           expression.callee === "Callable.bind" ||
+          expression.callee === "Callable.bindv" ||
           expression.callee === "Callable.callv"
         ) {
           if (expression.args.length === 0) {

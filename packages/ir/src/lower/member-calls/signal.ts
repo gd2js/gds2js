@@ -55,6 +55,9 @@ export function memberCallSignal(
             throw new UnsupportedError("signal is_connected expects one Callable", span);
           }
           return { type: "bool", container: NO_CONTAINER };
+        case "has_connections":
+          if (args.length !== 0) throw new UnsupportedError("signal has_connections takes no arguments", span);
+          return { type: "bool", container: NO_CONTAINER };
         case "get_name":
           if (args.length !== 0) throw new UnsupportedError("signal get_name takes no arguments", span);
           return { type: "stringName", container: NO_CONTAINER };

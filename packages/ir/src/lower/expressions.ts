@@ -1217,7 +1217,10 @@ export abstract class ExpressionLowering extends MemberCallsLowering {
         const result = this.memberCallResult(object, expression.method, args, expression.span);
         if (
           object.type === "callable" &&
-          (expression.method === "call" || expression.method === "bind" || expression.method === "callv")
+          (expression.method === "call" ||
+            expression.method === "bind" ||
+            expression.method === "bindv" ||
+            expression.method === "callv")
         ) {
           const expected = object.container.callableParams;
           const callableRest = object.container.callableRest === true;
@@ -1225,6 +1228,17 @@ export abstract class ExpressionLowering extends MemberCallsLowering {
             return {
               kind: "call",
               callee: "Callable.callv",
+              args: [object, ...args],
+              builtin: true,
+              type: result.type,
+              container: result.container,
+              span: expression.span,
+            };
+          }
+          if (expression.method === "bindv") {
+            return {
+              kind: "call",
+              callee: "Callable.bindv",
               args: [object, ...args],
               builtin: true,
               type: result.type,

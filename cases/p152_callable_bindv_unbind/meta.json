@@ -1,0 +1,13 @@
+{
+  "id": "p152_callable_bindv_unbind",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "Callable.bindv and Callable.unbind semantics including chained bind/unbind",
+    "Callable bound and unbound argument count introspection",
+    "Variant dynamic Callable bindv, unbind and metadata propagation",
+    "Signal.has_connections for connected and disconnected signals"
+  ]
+}

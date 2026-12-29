@@ -72,7 +72,16 @@ export abstract class MemberCallsLowering extends BuiltinsLowering {
             container: object.container.callableReturnContainer ?? NO_CONTAINER,
           };
         }
-        if (method === "bind") {
+        if (method === "bind" || method === "unbind") {
+          if (method === "unbind" && (args.length !== 1 || args[0]?.type !== "int")) {
+            throw new UnsupportedError("Callable.unbind expects one int argument", span);
+          }
+          return { type: "callable", container: NO_CONTAINER };
+        }
+        if (method === "bindv") {
+          if (args.length !== 1 || args[0]?.type !== "array") {
+            throw new UnsupportedError("Callable.bindv expects one Array argument", span);
+          }
           return { type: "callable", container: NO_CONTAINER };
         }
         if (method === "callv") {
@@ -88,6 +97,8 @@ export abstract class MemberCallsLowering extends BuiltinsLowering {
           method === "get_method" ||
           method === "get_argument_count" ||
           method === "get_bound_arguments" ||
+          method === "get_bound_arguments_count" ||
+          method === "get_unbound_arguments_count" ||
           method === "is_null" ||
           method === "is_valid" ||
           method === "is_custom" ||
@@ -96,7 +107,14 @@ export abstract class MemberCallsLowering extends BuiltinsLowering {
         ) {
           if (args.length !== 0) throw new UnsupportedError(`Callable.${method} takes no arguments`, span);
           if (method === "get_method") return { type: "stringName", container: NO_CONTAINER };
-          if (method === "get_argument_count" || method === "hash") return { type: "int", container: NO_CONTAINER };
+          if (
+            method === "get_argument_count" ||
+            method === "get_bound_arguments_count" ||
+            method === "get_unbound_arguments_count" ||
+            method === "hash"
+          ) {
+            return { type: "int", container: NO_CONTAINER };
+          }
           if (method === "get_bound_arguments") {
             return {
               type: "array",
@@ -130,6 +148,30 @@ export abstract class MemberCallsLowering extends BuiltinsLowering {
           container: object.container.callableReturnContainer ?? NO_CONTAINER,
         };
       }
+      const boundCallableContainer = (boundCount: number): ResolvedType["container"] => {
+        const remaining = expected.slice(0, expected.length - boundCount);
+        const remainingContainers = (
+          object.container.callableParamContainers ?? expected.map(() => NO_CONTAINER)
+        ).slice(0, expected.length - boundCount);
+        const names = (object.container.callableParamNames ?? expected.map((_, index) => `arg${String(index)}`)).slice(
+          0,
+          expected.length - boundCount,
+        );
+        const remainingRequired = Math.min(object.container.callableRequired ?? remaining.length, remaining.length);
+        return {
+          elementType: undefined,
+          keyType: undefined,
+          valueType: undefined,
+          callableParams: remaining,
+          callableParamContainers: remainingContainers,
+          callableParamNames: names,
+          ...(remainingRequired < remaining.length ? { callableRequired: remainingRequired } : {}),
+          ...(object.container.callableReturn === undefined ? {} : { callableReturn: object.container.callableReturn }),
+          ...(object.container.callableReturnContainer === undefined
+            ? {}
+            : { callableReturnContainer: object.container.callableReturnContainer }),
+        };
+      };
       if (method === "bind") {
         if (callableRest) {
           throw new UnsupportedError("Callable.bind is not supported for variadic callables", span);
@@ -143,22 +185,63 @@ export abstract class MemberCallsLowering extends BuiltinsLowering {
             throw new UnsupportedError(`argument ${String(index + 1)} has the wrong type for Callable.bind`, span);
           }
         }
-        const remaining = expected.slice(0, bindStart);
-        const remainingContainers = (
-          object.container.callableParamContainers ?? expected.map(() => NO_CONTAINER)
-        ).slice(0, bindStart);
-        const names = (object.container.callableParamNames ?? expected.map((_, index) => `arg${String(index)}`)).slice(0, bindStart);
-        const remainingRequired = Math.min(object.container.callableRequired ?? bindStart, bindStart);
+        return { type: "callable", container: boundCallableContainer(args.length) };
+      }
+      if (method === "bindv") {
+        const arrayArg = args[0];
+        if (args.length !== 1 || arrayArg?.type !== "array") {
+          throw new UnsupportedError("Callable.bindv expects one Array argument", span);
+        }
+        if (callableRest) {
+          throw new UnsupportedError("Callable.bindv is not supported for variadic callables", span);
+        }
+        if (arrayArg.kind !== "arrayLiteral") {
+          return { type: "callable", container: NO_CONTAINER };
+        }
+        const items = arrayArg.items;
+        if (items.length > expected.length) {
+          throw new UnsupportedError(`Callable.bindv can bind at most ${String(expected.length)} arguments`, span);
+        }
+        const bindStart = expected.length - items.length;
+        for (let index = 0; index < items.length; index += 1) {
+          if (expected[bindStart + index] !== "variant" && items[index]?.type !== expected[bindStart + index]) {
+            throw new UnsupportedError(`argument ${String(index + 1)} has the wrong type for Callable.bindv`, span);
+          }
+        }
+        return { type: "callable", container: boundCallableContainer(items.length) };
+      }
+      if (method === "unbind") {
+        if (args.length !== 1 || args[0]?.type !== "int") {
+          throw new UnsupportedError("Callable.unbind expects one int argument", span);
+        }
+        if (callableRest) {
+          return { type: "callable", container: { ...object.container } };
+        }
+        const countArg = args[0];
+        if (countArg.kind !== "intLiteral" || countArg.value < 0) {
+          return { type: "callable", container: NO_CONTAINER };
+        }
+        const extra = countArg.value;
+        const newParams = [...expected, ...Array.from({ length: extra }, () => "variant" as const)];
+        const newContainers = [
+          ...(object.container.callableParamContainers ?? expected.map(() => NO_CONTAINER)),
+          ...Array.from({ length: extra }, () => NO_CONTAINER),
+        ];
+        const newNames = [
+          ...(object.container.callableParamNames ?? expected.map((_, index) => `arg${String(index)}`)),
+          ...Array.from({ length: extra }, (_, index) => `$unbound${String(index)}`),
+        ];
+        const newRequired = (object.container.callableRequired ?? expected.length) + extra;
         return {
           type: "callable",
           container: {
             elementType: undefined,
             keyType: undefined,
             valueType: undefined,
-            callableParams: remaining,
-            callableParamContainers: remainingContainers,
-            callableParamNames: names,
-            ...(remainingRequired < remaining.length ? { callableRequired: remainingRequired } : {}),
+            callableParams: newParams,
+            callableParamContainers: newContainers,
+            callableParamNames: newNames,
+            ...(newRequired < newParams.length ? { callableRequired: newRequired } : {}),
             ...(object.container.callableReturn === undefined ? {} : { callableReturn: object.container.callableReturn }),
             ...(object.container.callableReturnContainer === undefined
               ? {}
@@ -179,7 +262,12 @@ export abstract class MemberCallsLowering extends BuiltinsLowering {
         if (args.length !== 0) throw new UnsupportedError("Callable.get_method takes no arguments", span);
         return { type: "stringName", container: NO_CONTAINER };
       }
-      if (method === "get_argument_count" || method === "hash") {
+      if (
+        method === "get_argument_count" ||
+        method === "get_bound_arguments_count" ||
+        method === "get_unbound_arguments_count" ||
+        method === "hash"
+      ) {
         if (args.length !== 0) throw new UnsupportedError(`Callable.${method} takes no arguments`, span);
         return { type: "int", container: NO_CONTAINER };
       }
