@@ -677,7 +677,13 @@ export abstract class ExpressionLowering extends MemberCallsLowering {
           };
         }
         if (first.type === "packed" || first.type === "math") {
-          throw new UnsupportedError("arrays of value types are outside P13", expression.span);
+          return {
+            kind: "arrayLiteral",
+            items,
+            type: "array",
+            container: { elementType: "variant", keyType: undefined, valueType: undefined },
+            span: expression.span,
+          };
         }
         return {
           kind: "arrayLiteral",

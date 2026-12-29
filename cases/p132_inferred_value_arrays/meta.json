@@ -1,0 +1,13 @@
+{
+  "id": "p132_inferred_value_arrays",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "inferred array literals of math value types",
+    "inferred array literals of packed array values",
+    "untyped array membership, equality and slicing on boxed value elements",
+    "deep value equality for arrays and dictionaries"
+  ]
+}

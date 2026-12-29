@@ -685,6 +685,16 @@ export function customMathVariantInfo(
   }
 }
 
+export function deepComparableContainer(type: IrType, container: ContainerTypeInfo): boolean {
+  if (type === "array") {
+    return !["class", "callable", "signal"].includes(container.elementType ?? "");
+  }
+  if (type === "dict") {
+    return !["class", "callable", "signal"].includes(container.valueType ?? "");
+  }
+  return false;
+}
+
 export function asType(value: string, type: IrType, container: ContainerTypeInfo): string {
   if (type === "class" || type === "callable" || type === "signal") {
     return `(${value} as never as ${emitType(type, container)})`;

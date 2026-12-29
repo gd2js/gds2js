@@ -6,6 +6,7 @@ import {
   convertDictValueArgument,
   convertDictValueStorage,
   customMathVariantInfo,
+  deepComparableContainer,
   dictKeyClassName,
   dictValueFormatKind,
   mathClass,
@@ -787,10 +788,12 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           expression.method === "max" ||
           expression.method === "bsearch"
         ) {
-          sets.variantArrayHelpers = true;
+          sets.variantArrayHelperKinds.add(expression.method);
           sets.containerTypes.add("Variant");
           sets.containerValues.add("GdArray");
-          sets.containerValues.add("variantNull");
+          if (expression.method === "min" || expression.method === "max") {
+            sets.containerValues.add("variantNull");
+          }
         }
         if (expression.method === "map") {
           const elementType = expression.container.elementType;
@@ -1292,6 +1295,15 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           }
         }
         break;
+      }
+      if (
+        (expression.op === "==" || expression.op === "!=") &&
+        expression.left.type === expression.right.type &&
+        (expression.left.type === "array" || expression.left.type === "dict") &&
+        deepComparableContainer(expression.left.type, expression.left.container) &&
+        deepComparableContainer(expression.right.type, expression.right.container)
+      ) {
+        addVariantDeepEqualsDeps(sets);
       }
       if (
         ["==", "!=", "<", "<=", ">", ">="].includes(expression.op) &&

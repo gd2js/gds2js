@@ -103,7 +103,7 @@ describe("unsupported inputs", () => {
     ["packed array element type mismatch", 'var p := PackedInt32Array([1])\np.append("x")\n'],
     ["packed array constructor arity", "var p := PackedInt32Array([1], [2])\n"],
     ["PackedStringArray element mismatch", 'var q := PackedStringArray([1])\nprint(q)\n'],
-    ["packed array stored in Array", "var p := PackedInt32Array([1])\nvar a := [p]\nprint(a)\n"],
+
     ["PackedByteArray to_byte_array", "var b := PackedByteArray([1])\nprint(b.to_byte_array())\n"],
     ["packed array ordering comparison", "var p := PackedInt32Array([1])\nprint(p < p)\n"],
     ["mixed packed array comparison", "var a := PackedInt32Array([1])\nvar b := PackedFloat32Array([1.0])\nprint(a == b)\n"],
@@ -148,7 +148,7 @@ describe("unsupported inputs", () => {
     ["Color.blend non-Color", "print(Color(1, 0, 0).blend(1))\n"],
     ["Color.lerp wrong weight", 'print(Color(1, 0, 0).lerp(Color(0, 0, 1), "x"))\n'],
     ["Color.to_html non-bool", "print(Color(1, 0, 0).to_html(1))\n"],
-    ["Color stored in Array", "var c := Color(1, 0, 0)\nprint([c])\n"],
+
     ["hex literal outside safe range", "print(0x20000000000000)\n"],
     ["hex literal without digits", "print(0x)\n"],
     ["FileAccess.get_size non-String", "print(FileAccess.get_size(1))\n"],
@@ -482,7 +482,7 @@ describe("unsupported inputs", () => {
     ["Vector2 mixed with Vector2i", "var v := Vector2(1.0, 2.0)\nvar i := Vector2i(1, 2)\nprint(v + i)\n"],
     ["Vector2 scalar addition", "var v := Vector2(1.0, 2.0)\nprint(v + 1.0)\n"],
     ["scalar divided by Vector2", "var v := Vector2(1.0, 2.0)\nprint(1.0 / v)\n"],
-    ["Vector2 stored in Array", "var v := Vector2(1.0, 2.0)\nprint([v])\n"],
+
     ["Vector2 clamp arity", "var v := Vector2(1.0, 2.0)\nprint(v.clamp(Vector2(0.0, 0.0)))\n"],
     ["Vector2i-only snappedi on Vector2", "var v := Vector2(1.0, 2.0)\nprint(v.snappedi(2.0))\n"],
     ["Vector2 constructor with String", 'print(Vector2("a", 2.0))\n'],
@@ -3081,6 +3081,33 @@ describe("P131 Transform3D, Basis, AABB and Projection compiler slices", () => {
     ["Transform3D addition", "var t := Transform3D()\nprint(t + t)\n"],
   ])("rejects %s", (_name, source) => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
+describe("P132 inferred value-type array literals compiler slices", () => {
+  it("boxes same-type math and packed array literals as untyped arrays", () => {
+    const source = compileGd(
+      'var a := [Vector2(1, 2), Vector2(3, 4)]\nvar b := [Basis(), Basis.FLIP_X]\nvar c := [PackedInt32Array([1]), PackedInt32Array([2])]\nprint(a, b, c, typeof(a), a.has(Vector2(1, 2)), a == [Vector2(1, 2), Vector2(3, 4)])\n',
+    );
+    expect(source).toContain('new GdArray([({ kind: "vector2"');
+    expect(source).toContain("$variantArrayHas(");
+    expect(source).toContain("$variantDeepEquals(");
+  });
+
+  it("compares arrays and dictionaries by value", () => {
+    const source = compileGd(
+      'var a: Array[int] = [1, 2]\nvar b: Array[int] = [1, 2]\nvar d1: Dictionary[String, int] = {"a": 1}\nvar d2: Dictionary[String, int] = {"a": 1}\nprint(a == b, a != b, d1 == d2, d1 != d2)\n',
+    );
+    expect(source).toContain("$variantDeepEquals(");
+    expect(source).toContain("!$variantDeepEquals(");
+  });
+
+  it("keeps identity comparison for arrays of classes", () => {
+    const source = compileGd(
+      'class K:\n\tvar id: int\nvar a: Array[K] = [K.new()]\nvar b: Array[K] = a\nprint(a == b)\n',
+    );
+    expect(source).toContain("===");
+    expect(source).not.toContain("$variantDeepEquals(");
   });
 });
 

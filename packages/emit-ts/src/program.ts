@@ -33,7 +33,7 @@ export function emitTypeScript(program: IrProgram): string {
     signalFormatHelper: false,
     callableResultHelper: false,
     variantFormatHelpers: false,
-    variantArrayHelpers: false,
+    variantArrayHelperKinds: new Set<string>(),
     boxDictKeyHelper: false,
     dictGetVariantHelper: false,
     variantIsTypedArrayHelper: false,
@@ -987,6 +987,9 @@ export function emitTypeScript(program: IrProgram): string {
         "  if (kind === \"bool\") {",
         "    return (left as { kind: \"bool\"; value: boolean }).value === (right as { kind: \"bool\"; value: boolean }).value;",
         "  }",
+        "  if (kind === \"vector2\" || kind === \"vector2i\" || kind === \"vector3\" || kind === \"vector3i\" || kind === \"vector4\" || kind === \"vector4i\" || kind === \"rect2\" || kind === \"rect2i\" || kind === \"color\" || kind === \"plane\" || kind === \"quaternion\") {",
+        "    return (left as never as { readonly value: { equals(other: never): boolean } }).value.equals((right as never as { readonly value: never }).value);",
+        "  }",
         "  return left === right;",
         "}",
         "",
@@ -1204,9 +1207,27 @@ export function emitTypeScript(program: IrProgram): string {
         "",
       ]
     : [];
-  const variantArrayHelpers = sets.variantArrayHelpers
-    ? [
-        "function $isVariant(value: object | number | string | boolean | null): value is Variant {",
+  const variantArrayKinds = sets.variantArrayHelperKinds;
+  const variantArrayNeedHas = variantArrayKinds.has("has");
+  const variantArrayNeedErase = variantArrayKinds.has("erase");
+  const variantArrayNeedCount = variantArrayKinds.has("count");
+  const variantArrayNeedRfind = variantArrayKinds.has("rfind");
+  const variantArrayNeedSort = variantArrayKinds.has("sort");
+  const variantArrayNeedMin = variantArrayKinds.has("min") || variantArrayKinds.has("max");
+  const variantArrayNeedBsearch = variantArrayKinds.has("bsearch");
+  const variantArrayNeedCore =
+    variantArrayNeedHas ||
+    variantArrayNeedErase ||
+    variantArrayNeedCount ||
+    variantArrayNeedRfind ||
+    variantArrayNeedSort ||
+    variantArrayNeedMin ||
+    variantArrayNeedBsearch;
+  const variantArrayNeedCompare = variantArrayNeedSort || variantArrayNeedMin || variantArrayNeedBsearch;
+  const variantArrayHelpers = [
+    ...(variantArrayNeedCore
+      ? [
+        "function $isVariant(value: object | number | string | boolean | null | undefined): value is Variant {",
         "  return typeof value === \"object\" && value !== null && \"kind\" in value;",
         "}",
         "function $variantEquals(left: Variant, right: Variant): boolean {",
@@ -1234,14 +1255,25 @@ export function emitTypeScript(program: IrProgram): string {
         "    return (left as { kind: \"bool\"; value: boolean }).value === (right as { kind: \"bool\"; value: boolean }).value;",
         "  }",
         "  if (kind === \"null\") return true;",
+        "  if (kind === \"vector2\" || kind === \"vector2i\" || kind === \"vector3\" || kind === \"vector3i\" || kind === \"vector4\" || kind === \"vector4i\" || kind === \"rect2\" || kind === \"rect2i\" || kind === \"color\" || kind === \"plane\" || kind === \"quaternion\") {",
+        "    return (left as never as { readonly value: { equals(other: never): boolean } }).value.equals((right as never as { readonly value: never }).value);",
+        "  }",
         "  return left === right;",
         "}",
+      ]
+      : []),
+    ...(variantArrayNeedHas
+      ? [
         "function $variantArrayHas(array: GdArray, value: Variant): boolean {",
         "  for (const item of array.values()) {",
         "    if ($isVariant(item) && $variantEquals(item, value)) return true;",
         "  }",
         "  return false;",
         "}",
+      ]
+      : []),
+    ...(variantArrayNeedErase
+      ? [
         "function $variantArrayErase(array: GdArray, value: Variant): void {",
         "  const values = array.values();",
         "  for (let index = 0; index < values.length; index += 1) {",
@@ -1252,6 +1284,10 @@ export function emitTypeScript(program: IrProgram): string {
         "    }",
         "  }",
         "}",
+      ]
+      : []),
+    ...(variantArrayNeedCount
+      ? [
         "function $variantArrayCount(array: GdArray, value: Variant): number {",
         "  let count = 0;",
         "  for (const item of array.values()) {",
@@ -1259,6 +1295,10 @@ export function emitTypeScript(program: IrProgram): string {
         "  }",
         "  return count;",
         "}",
+      ]
+      : []),
+    ...(variantArrayNeedRfind
+      ? [
         "function $variantArrayRfind(array: GdArray, value: Variant, from: number | undefined): number {",
         "  const values = array.values();",
         "  let start = from === undefined ? values.length - 1 : from < 0 ? values.length + from : from;",
@@ -1269,6 +1309,10 @@ export function emitTypeScript(program: IrProgram): string {
         "  }",
         "  return -1;",
         "}",
+      ]
+      : []),
+    ...(variantArrayNeedCompare
+      ? [
         "function $variantCompare(left: Variant, right: Variant): number | undefined {",
         "  if ((left.kind === \"int\" || left.kind === \"float\") && (right.kind === \"int\" || right.kind === \"float\")) {",
         "    return left.value < right.value ? -1 : left.value > right.value ? 1 : 0;",
@@ -1282,6 +1326,10 @@ export function emitTypeScript(program: IrProgram): string {
         "  if (left.kind === \"null\" && right.kind === \"null\") return 0;",
         "  return undefined;",
         "}",
+      ]
+      : []),
+    ...(variantArrayNeedSort
+      ? [
         "function $variantArraySort(array: GdArray): void {",
         "  const values = array.values().slice();",
         "  for (let i = 0; i < values.length; i += 1) {",
@@ -1297,6 +1345,10 @@ export function emitTypeScript(program: IrProgram): string {
         "    if (value !== undefined) array.set(i, value);",
         "  }",
         "}",
+      ]
+      : []),
+    ...(variantArrayNeedMin
+      ? [
         "function $variantArrayMin(array: GdArray, maximum: boolean): Variant {",
         "  const values = array.values();",
         "  if (values.length === 0) throw new RangeError(\"array is empty\");",
@@ -1313,6 +1365,10 @@ export function emitTypeScript(program: IrProgram): string {
         "  }",
         "  return best ?? variantNull();",
         "}",
+      ]
+      : []),
+    ...(variantArrayNeedBsearch
+      ? [
         "function $variantArrayBsearch(array: GdArray, value: Variant, before: boolean): number {",
         "  const values = array.values();",
         "  let lo = 0;",
@@ -1328,9 +1384,10 @@ export function emitTypeScript(program: IrProgram): string {
         "  }",
         "  return lo;",
         "}",
-        "",
       ]
-    : [];
+      : []),
+    ...(variantArrayNeedCore ? [""] : []),
+  ];
   const callableResultHelper = sets.callableResultHelper
     ? [
         "function $boxCallableResult(value: object | number | string | boolean | null | undefined): Variant {",

@@ -21,7 +21,7 @@ export interface ImportSets {
   signalFormatHelper: boolean;
   callableResultHelper: boolean;
   variantFormatHelpers: boolean;
-  variantArrayHelpers: boolean;
+  readonly variantArrayHelperKinds: Set<string>;
   boxDictKeyHelper: boolean;
   dictGetVariantHelper: boolean;
   variantIsTypedArrayHelper: boolean;

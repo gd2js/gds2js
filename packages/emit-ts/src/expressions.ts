@@ -3,7 +3,7 @@ import { emitDynamicStringFormat, emitStringFormat } from "./format.ts";
 import { emitMathBinary } from "./math.ts";
 import { emitMemberCall } from "./member-calls.ts";
 import { emitCondition, emitStatements } from "./statements.ts";
-import { COMPARISON_OPS, asType, elementKind, emitFloat, emitType, godotTypeCode, tagDictExpression } from "./type-mapping.ts";
+import { COMPARISON_OPS, asType, deepComparableContainer, elementKind, emitFloat, emitType, godotTypeCode, tagDictExpression } from "./type-mapping.ts";
 import { emitBox, emitVariantOperand } from "./values.ts";
 import { UnsupportedError } from "@gd2js/common";
 import type { ContainerTypeInfo, IrExpression, IrIndex, IrType } from "@gd2js/ir";
@@ -425,6 +425,16 @@ export function emitExpression(expression: IrExpression): string {
         const other = expression.left.type === "null" ? expression.right : expression.left;
         const operator = expression.op === "==" ? "===" : "!==";
         return `((( ${emitExpression(other)} ) as object | null) ${operator} null)`;
+      }
+      if (
+        (expression.op === "==" || expression.op === "!=") &&
+        expression.left.type === expression.right.type &&
+        (expression.left.type === "array" || expression.left.type === "dict") &&
+        deepComparableContainer(expression.left.type, expression.left.container) &&
+        deepComparableContainer(expression.right.type, expression.right.container)
+      ) {
+        const equals = `$variantDeepEquals(${emitVariantOperand(expression.left)}, ${emitVariantOperand(expression.right)}, 0)`;
+        return expression.op === "==" ? equals : `(!${equals})`;
       }
       if (COMPARISON_OPS.includes(expression.op)) {
         const left = emitComparand(expression.left);
