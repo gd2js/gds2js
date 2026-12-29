@@ -387,12 +387,21 @@ export interface IrClassDecl {
   readonly span: SourceSpan;
 }
 
+export interface IrScriptVar {
+  readonly name: string;
+  readonly type: IrType;
+  readonly container: ContainerTypeInfo;
+  readonly initializer: IrExpression;
+  readonly span: SourceSpan;
+}
+
 export interface IrProgram {
   readonly kind: "program";
   readonly classes: readonly IrClassDecl[];
   readonly enums: readonly IrEnumDecl[];
   readonly functions: readonly IrFunction[];
   readonly signals: readonly IrSignalDecl[];
+  readonly scriptVars: readonly IrScriptVar[];
   readonly statements: readonly IrStatement[];
   readonly span: SourceSpan;
 }
@@ -689,6 +698,8 @@ interface Binding {
   readonly propertyGetter?: string;
   readonly propertySetter?: string;
   readonly propertyOwner?: string;
+  readonly propertyGlobal?: boolean;
+  readonly emitName?: string;
 }
 
 interface PropertyAccessorInfo {
@@ -994,7 +1005,8 @@ class LowerContext {
     span: SourceSpan,
     slotOverride?: number,
     staticOwner?: string,
-    property?: PropertyAccessorInfo & { readonly owner: string },
+    property?: PropertyAccessorInfo & { readonly owner?: string; readonly global?: boolean },
+    emitName?: string,
   ): Binding {
     const scope = this.scopes[this.scopes.length - 1];
     if (scope === undefined) {
@@ -1014,8 +1026,10 @@ class LowerContext {
         : {
             ...(property.getter === undefined ? {} : { propertyGetter: property.getter }),
             ...(property.setter === undefined ? {} : { propertySetter: property.setter }),
-            propertyOwner: property.owner,
+            ...(property.owner === undefined ? {} : { propertyOwner: property.owner }),
+            ...(property.global === true ? { propertyGlobal: true } : {}),
           }),
+      ...(emitName === undefined ? {} : { emitName }),
     };
     scope.set(name, binding);
     return binding;
@@ -4456,6 +4470,27 @@ class LowerContext {
         }
         const binding = this.findBinding(expression.name);
         if (binding !== undefined) {
+          if (binding.propertyGlobal === true) {
+            if (binding.propertyGetter !== undefined) {
+              return {
+                kind: "call",
+                callee: binding.propertyGetter,
+                args: [],
+                builtin: false,
+                type: binding.type,
+                container: binding.container,
+                span: expression.span,
+              };
+            }
+            return {
+              kind: "variableRef",
+              name: `$prop_${expression.name}`,
+              slot: -1,
+              type: binding.type,
+              container: binding.container,
+              span: expression.span,
+            };
+          }
           if (binding.propertyGetter !== undefined && binding.propertyOwner !== undefined) {
             return {
               kind: "memberCall",
@@ -4472,7 +4507,7 @@ class LowerContext {
           }
           return {
             kind: "variableRef",
-            name: expression.name,
+            name: binding.emitName ?? expression.name,
             slot: binding.slot,
             type: binding.type,
             container: binding.container,
@@ -5718,6 +5753,212 @@ class LowerContext {
     return { kind: "expressionStatement", expression: call, span };
   }
 
+  private defaultValueFor(resolved: ResolvedType, span: SourceSpan): IrExpression {
+    switch (resolved.type) {
+      case "int":
+        return { kind: "intLiteral", value: 0, type: "int", container: NO_CONTAINER, span };
+      case "float":
+        return { kind: "floatLiteral", value: 0, type: "float", container: NO_CONTAINER, span };
+      case "bool":
+        return { kind: "boolLiteral", value: false, type: "bool", container: NO_CONTAINER, span };
+      case "string":
+        return { kind: "stringLiteral", value: "", type: "string", container: NO_CONTAINER, span };
+      case "stringName":
+        return { kind: "stringLiteral", value: "", type: "stringName", container: NO_CONTAINER, span };
+      case "nodePath":
+        return { kind: "stringLiteral", value: "", type: "nodePath", container: NO_CONTAINER, span };
+      case "variant":
+        return this.variantNull(span);
+      case "array":
+        return { kind: "arrayLiteral", items: [], type: "array", container: resolved.container, span };
+      case "dict":
+        return { kind: "dictLiteral", entries: [], type: "dict", container: resolved.container, span };
+      default:
+        throw new UnsupportedError(`top-level property of type '${resolved.type}' needs an initializer`, span);
+    }
+  }
+
+  private globalPropertyAssignmentStatement(
+    fieldName: string,
+    getter: string | undefined,
+    setter: string,
+    propertyType: ResolvedType,
+    op: string,
+    valueExpression: CstExpression,
+    span: SourceSpan,
+  ): IrStatement {
+    const rawValue = this.lowerExpressionFor(valueExpression, propertyType);
+    let assigned: IrExpression;
+    if (op === "=") {
+      assigned = rawValue;
+    } else {
+      const compoundOps: Readonly<Record<string, string>> = {
+        "+=": "+",
+        "-=": "-",
+        "*=": "*",
+        "/=": "/",
+        "%=": "%",
+        "**=": "**",
+        "&=": "&",
+        "|=": "|",
+        "^=": "^",
+        "<<=": "<<",
+        ">>=": ">>",
+      };
+      const binaryOp = compoundOps[op];
+      if (binaryOp === undefined) {
+        throw new UnsupportedError(`unsupported compound assignment '${op}'`, span);
+      }
+      const read: IrExpression =
+        getter !== undefined
+          ? { kind: "call", callee: getter, args: [], builtin: false, type: propertyType.type, container: propertyType.container, span }
+          : { kind: "variableRef", name: `$prop_${fieldName}`, slot: -1, type: propertyType.type, container: propertyType.container, span };
+      const combined = this.inferBinary(binaryOp, read, rawValue, span);
+      assigned = { kind: "binary", op: binaryOp, left: read, right: rawValue, type: combined.type, container: combined.container, span };
+    }
+    const value = valueCopy(this.coerce(assigned, propertyType, span), span);
+    const call: IrExpression = { kind: "call", callee: setter, args: [value], builtin: false, type: "void", container: NO_CONTAINER, span };
+    return { kind: "expressionStatement", expression: call, span };
+  }
+
+  private registerGlobalProperties(statements: readonly CstStatement[]): {
+    readonly statements: readonly CstStatement[];
+    readonly functions: readonly IrFunction[];
+    readonly scriptVars: readonly IrScriptVar[];
+  } {
+    const properties = statements.filter(
+      (statement): statement is CstVarDecl =>
+        statement.kind === "varDecl" && (statement.getter !== undefined || statement.setter !== undefined),
+    );
+    if (properties.length === 0) {
+      return { statements, functions: [], scriptVars: [] };
+    }
+    const resolvedTypes = new Map<string, ResolvedType>();
+    for (const field of properties) {
+      if (field.type === undefined) {
+        throw new UnsupportedError("top-level property accessors require an explicit type annotation", field.span);
+      }
+      const resolved = this.resolveType(field.type, field.span);
+      if (this.scopes[0]?.has(field.name) === true) {
+        throw new UnsupportedError(`duplicate declaration of '${field.name}'`, field.span);
+      }
+      this.bind(
+        field.name,
+        resolved.type,
+        resolved.container,
+        false,
+        field.span,
+        undefined,
+        undefined,
+        {
+          ...(field.getter === undefined ? {} : { getter: `$get_${field.name}` }),
+          ...(field.setter === undefined ? {} : { setter: `$set_${field.name}` }),
+          global: true,
+        },
+      );
+      resolvedTypes.set(field.name, resolved);
+    }
+    const scriptVars: IrScriptVar[] = [];
+    const functions: IrFunction[] = [];
+    const previousClass = this.currentClass;
+    const previousMethod = this.currentMethod;
+    const previousStatic = this.currentStatic;
+    try {
+      for (const field of properties) {
+        const resolved = resolvedTypes.get(field.name);
+        if (resolved === undefined) {
+          throw new UnsupportedError(`missing type for top-level property '${field.name}'`, field.span);
+        }
+        const initializer = valueCopy(
+          field.initializer === undefined
+            ? this.defaultValueFor(resolved, field.span)
+            : this.coerce(this.lowerExpressionFor(field.initializer, resolved), resolved, field.span),
+          field.span,
+        );
+        const backingName = `$prop_${field.name}`;
+        scriptVars.push({
+          name: backingName,
+          type: resolved.type,
+          container: resolved.container,
+          initializer,
+          span: field.span,
+        });
+        this.currentClass = undefined;
+        this.currentMethod = undefined;
+        this.currentStatic = false;
+        if (field.getter !== undefined) {
+          this.pushScope();
+          this.bind(field.name, resolved.type, resolved.container, false, field.span, undefined, undefined, undefined, backingName);
+          let body: readonly IrStatement[];
+          try {
+            body = this.lowerStatements(field.getter, resolved, 0);
+          } finally {
+            this.popScope();
+            this.currentClass = undefined;
+            this.currentMethod = undefined;
+            this.currentStatic = false;
+          }
+          functions.push({
+            kind: "function",
+            name: `$get_${field.name}`,
+            params: [],
+            returnType: resolved.type,
+            returnContainer: resolved.container,
+            body,
+            span: field.span,
+          });
+        }
+        if (field.setter !== undefined) {
+          const paramName = field.setter.param ?? "value";
+          this.pushScope();
+          const paramBinding = this.bind(paramName, resolved.type, resolved.container, false, field.span);
+          const params: IrParam[] = [
+            {
+              name: paramName,
+              slot: paramBinding.slot,
+              type: resolved.type,
+              container: resolved.container,
+              defaultValue: undefined,
+              span: field.span,
+            },
+          ];
+          if (paramName !== field.name) {
+            this.bind(field.name, resolved.type, resolved.container, false, field.span, undefined, undefined, undefined, backingName);
+          }
+          let body: readonly IrStatement[];
+          try {
+            body = this.lowerStatements(field.setter.body, { type: "void", container: NO_CONTAINER }, 0);
+          } finally {
+            this.popScope();
+            this.currentClass = undefined;
+            this.currentMethod = undefined;
+            this.currentStatic = false;
+          }
+          functions.push({
+            kind: "function",
+            name: `$set_${field.name}`,
+            params,
+            returnType: "void",
+            returnContainer: NO_CONTAINER,
+            body,
+            span: field.span,
+          });
+        }
+      }
+    } finally {
+      this.currentClass = previousClass;
+      this.currentMethod = previousMethod;
+      this.currentStatic = previousStatic;
+    }
+    return {
+      statements: statements.filter(
+        (statement) => !(statement.kind === "varDecl" && (statement.getter !== undefined || statement.setter !== undefined)),
+      ),
+      functions,
+      scriptVars,
+    };
+  }
+
   private lowerStatements(statements: readonly CstStatement[], returnType: ResolvedType | undefined, loopDepth: number): readonly IrStatement[] {
     const result: IrStatement[] = [];
     for (const statement of statements) {
@@ -5777,6 +6018,23 @@ class LowerContext {
           const targetClass = targetClassPath === undefined ? undefined : this.resolveClassPath(targetClassPath);
           if (statement.target.kind === "identifier") {
             const binding = this.lookup(statement.target.name, statement.span);
+            if (binding.propertyGlobal === true) {
+              if (binding.propertySetter === undefined) {
+                throw new UnsupportedError(`property '${statement.target.name}' has no setter`, statement.span);
+              }
+              result.push(
+                this.globalPropertyAssignmentStatement(
+                  statement.target.name,
+                  binding.propertyGetter,
+                  binding.propertySetter,
+                  { type: binding.type, container: binding.container },
+                  statement.op,
+                  statement.value,
+                  statement.span,
+                ),
+              );
+              break;
+            }
             if (binding.propertySetter !== undefined && binding.propertyOwner !== undefined) {
               result.push(
                 this.propertyAssignmentStatement(
@@ -5873,7 +6131,7 @@ class LowerContext {
             }
             target = {
               kind: "variable",
-              name: statement.target.name,
+              name: binding.emitName ?? statement.target.name,
               slot: binding.slot,
               ...(binding.staticOwner === undefined ? {} : { staticOwner: binding.staticOwner }),
             };
@@ -6884,9 +7142,13 @@ class LowerContext {
       }, false, statement.span);
       programSignals.push({ name: statement.name, span: statement.span });
     }
-    const functions = globalFunctions.map((declaration) => this.lowerFunction(declaration));
+    const globalProperties = this.registerGlobalProperties(globalStatements);
+    const functions = [
+      ...globalProperties.functions,
+      ...globalFunctions.map((declaration) => this.lowerFunction(declaration)),
+    ];
     const statements = this.lowerStatements(
-      globalStatements.filter((statement) => statement.kind !== "signalDecl"),
+      globalProperties.statements.filter((statement) => statement.kind !== "signalDecl"),
       undefined,
       0,
     );
@@ -6898,7 +7160,16 @@ class LowerContext {
       end: { line: 1, column: 1 },
     };
     const span = all.length === 0 ? fallback : { start: all[0]?.span.start ?? fallback.start, end: all[all.length - 1]?.span.end ?? fallback.end };
-    return { kind: "program", classes, enums, functions, signals: programSignals, statements, span };
+    return {
+      kind: "program",
+      classes,
+      enums,
+      functions,
+      signals: programSignals,
+      scriptVars: globalProperties.scriptVars,
+      statements,
+      span,
+    };
   }
 }
 

@@ -1390,6 +1390,9 @@ export function analyze(program: IrProgram): IrProgram {
   for (const declaration of program.functions) {
     checkStatements(declaration.body, program);
   }
+  for (const variable of program.scriptVars ?? []) {
+    checkExpression(variable.initializer, program);
+  }
   for (const declaration of program.classes) {
     for (const field of declaration.fields) {
       if (field.initializer !== undefined) checkExpression(field.initializer, program);

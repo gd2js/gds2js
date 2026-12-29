@@ -2518,3 +2518,28 @@ describe("P97 packed math iteration and membership compiler slices", () => {
     expect(source).toContain("$variantIn(");
   });
 });
+
+describe("P98 top-level property accessors compiler slices", () => {
+  it("compiles top-level properties with backing storage and accessors", () => {
+    const source = compileGd(
+      'var x: int = 5:\n\tget:\n\t\treturn x + 10\n\tset(value):\n\t\tx = value * 2\nfunc show() -> int:\n\treturn x\nprint(x)\nx = 3\nprint(x)\nprint(show())\n',
+    );
+    expect(source).toContain("let $prop_x: number;");
+    expect(source).toContain("function $get_x(host: Host): number");
+    expect(source).toContain("function $set_x(host: Host, value: number): void");
+    expect(source).toContain("$prop_x = 5;");
+  });
+
+  it("supports top-level property compound assignment", () => {
+    const source = compileGd(
+      'var x: int = 5:\n\tget:\n\t\treturn x\n\tset(value):\n\t\tx = value\nx += 3\nprint(x)\n',
+    );
+    expect(source).toContain("$set_x(host");
+  });
+
+  it("rejects assigning to a read-only top-level property", () => {
+    expect(() =>
+      compileGd('var x: int = 5:\n\tget:\n\t\treturn x\nx = 3\n'),
+    ).toThrow(UnsupportedError);
+  });
+});

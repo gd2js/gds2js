@@ -282,6 +282,7 @@ function buildGodotWrapper(input: string): string {
   const lines = input.replace(/\r\n?/g, "\n").split("\n");
   const enumBlocks: string[] = [];
   const signalBlocks: string[] = [];
+  const propertyBlocks: string[] = [];
   const classBlocks: string[] = [];
   const functionBlocks: string[] = [];
   const bodyLines: string[] = [];
@@ -319,6 +320,28 @@ function buildGodotWrapper(input: string): string {
       pendingAnnotations.length = 0;
       index += 1;
       continue;
+    }
+    if (/^var[ \t].*:[ \t]*$/.test(line)) {
+      const blockLines: string[] = [line];
+      let probe = index + 1;
+      while (probe < lines.length) {
+        const next = lines[probe] ?? "";
+        if (next.startsWith("\t") || next.trim() === "") {
+          blockLines.push(next);
+          probe += 1;
+          continue;
+        }
+        break;
+      }
+      if (blockLines.some((item) => /^\t(?:get|set)\b/.test(item))) {
+        while (blockLines.length > 0 && (blockLines[blockLines.length - 1] ?? "").trim() === "") {
+          blockLines.pop();
+        }
+        propertyBlocks.push(...pendingAnnotations, ...blockLines, "");
+        pendingAnnotations.length = 0;
+        index = probe;
+        continue;
+      }
     }
     if (/^class[ \t]/.test(line)) {
       classBlocks.push(...pendingAnnotations, ...takeBlock(), "");
@@ -360,6 +383,7 @@ function buildGodotWrapper(input: string): string {
     "extends SceneTree",
     "",
     ...signalBlocks,
+    ...propertyBlocks,
     ...enumBlocks,
     ...classBlocks,
     ...functionBlocks,

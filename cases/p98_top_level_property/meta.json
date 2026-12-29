@@ -1,0 +1,14 @@
+{
+  "id": "p98_top_level_property",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "top-level script property accessors",
+    "top-level property backing storage and initializer",
+    "getter and setter routing for top-level properties",
+    "global function access to top-level property",
+    "compound/assignment through top-level setter"
+  ]
+}
