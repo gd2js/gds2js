@@ -3,7 +3,7 @@ import { emitCondition } from "./statements.ts";
 import { EMPTY_CONTAINER, MATH_TYPE_CODES, PACKED_TYPE_CODES, TYPE_CODES, elementKind, emitType, mathClass, packedClass, tagDictExpression } from "./type-mapping.ts";
 import { emitValueArgument, emitVariantOperand } from "./values.ts";
 import { UnsupportedError } from "@gd2js/common";
-import type { IrExpression, IrType } from "@gd2js/ir";
+import type { ContainerTypeInfo, IrExpression, IrType } from "@gd2js/ir";
 export function gdVarKindName(type: IrType | undefined, span: IrExpression["span"]): string {
   switch (type) {
     case "int":
@@ -90,6 +90,65 @@ export function hashKindSpec(expression: IrExpression, span: IrExpression["span"
     default:
       throw new UnsupportedError("hash supports primitives, math values, Arrays, Dictionaries, Packed arrays and Variants", span);
   }
+}
+
+function dictHashComponentSpec(
+  type: IrType | undefined,
+  container: ContainerTypeInfo | undefined,
+  isKey: boolean,
+  span: IrExpression["span"],
+): string {
+  switch (type) {
+    case undefined:
+    case "variant":
+      return "Variant";
+    case "int":
+    case "enum":
+      return "int";
+    case "float":
+      return "float";
+    case "string":
+    case "stringName":
+    case "nodePath":
+      return "String";
+    case "bool":
+      return "bool";
+    case "null":
+      return "null";
+    case "math":
+      if (isKey) {
+        const kind = container?.mathKind;
+        if (kind === undefined) {
+          throw new UnsupportedError("Dictionary hash key math type is missing its kind", span);
+        }
+        return kind;
+      }
+      return "Variant";
+    case "packed":
+    case "array":
+    case "dict":
+      return "Variant";
+    default:
+      throw new UnsupportedError(`Dictionary.hash does not support '${type}' keys or values`, span);
+  }
+}
+
+export function emitHashExpression(argument: IrExpression, span: IrExpression["span"]): string {
+  if (argument.type === "dict") {
+    const keyType = argument.container.keyType ?? "variant";
+    const valueType = argument.container.valueType ?? "variant";
+    const keySpec = dictHashComponentSpec(keyType, argument.container.keyContainer, true, span);
+    const valueSpec = dictHashComponentSpec(valueType, argument.container.valueContainer, false, span);
+    const spec = `dict:${keySpec}:${valueSpec}`;
+    const raw = emitExpression(argument);
+    if (keyType === "math") {
+      const kind = argument.container.keyContainer?.mathKind ?? "";
+      const valueKind = elementKind(valueType);
+      return `(() => { const $d = ${raw}; const $h = new GdDict($d.keys().map((key) => [$decodeDictKey_${kind}(String(key)) as never, $d.get(key) as never] as never), ${JSON.stringify(valueKind)}); return gdHashValue($h, ${JSON.stringify(spec)}); })()`;
+    }
+    return `gdHashValue(${raw}, ${JSON.stringify(spec)})`;
+  }
+  return `gdHashValue(${emitExpression(argument)}, ${JSON.stringify(hashKindSpec(argument, span))})`;
 }
 
 export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call" }>): string {
@@ -348,7 +407,7 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       if (argument === undefined) {
         throw new UnsupportedError("hash is missing its argument", expression.span);
       }
-      return `gdHashValue(${emitExpression(argument)}, ${JSON.stringify(hashKindSpec(argument, expression.span))})`;
+      return emitHashExpression(argument, expression.span);
     }
     case "typeof": {
       const argument = args[0];

@@ -1,4 +1,4 @@
-import { hashKindSpec, varToStrKind } from "./builtins.ts";
+import { emitHashExpression, varToStrKind } from "./builtins.ts";
 import { emitDictionaryKey, emitExpression } from "./expressions.ts";
 import {
   EMPTY_CONTAINER,
@@ -96,6 +96,30 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
   const first = args[0] ?? "";
   const second = args[1] ?? "";
   const method = expression.method;
+  if (expression.object.type === "variant") {
+    const extract = `(() => { const $v = (${object}) as never as { $variantType?: string; $callable?: object }; if ($v.$variantType === "callable" && $v.$callable !== undefined) return $v.$callable; throw new Error("Invalid call on non-Callable Variant"); })()`;
+    if (method === "call") {
+      const callArgs = expression.args.map((argument) => `(${emitExpression(argument)} as never)`).join(", ");
+      return `$boxCallableResult(((${extract}) as never as (...args: never[]) => object | number | string | boolean | null | undefined)(${callArgs}))`;
+    }
+    if (method === "callv") {
+      if (expression.args[0] === undefined) {
+        throw new UnsupportedError("Callable.callv is missing its arguments Array", expression.span);
+      }
+      return `$boxCallableResult(((${extract}) as never as (...args: never[]) => object | number | string | boolean | null | undefined)(...(${first}.values() as never[])))`;
+    }
+    if (method === "bind") {
+      const bound = expression.args.map((argument, index) => ({
+        declaration: `const $b${String(index)} = ${emitExpression(argument)};`,
+        value: `$b${String(index)}`,
+      }));
+      const prelude = bound.map((item) => item.declaration).join(" ");
+      const boundValues = [...bound.map((item) => `(${item.value} as never)`), "...$rest"].join(", ");
+      const callValues = bound.length === 0 ? "...$rest" : boundValues;
+      return `(() => { const $fn = (${extract}) as never as (...args: never[]) => object | number | string | boolean | null | undefined; ${prelude} const $bound = ((...$rest: never[]) => $fn(${callValues})) as never; return ({ kind: "json", printValue: "<anonymous lambda>(lambda)", jsonValue: "null", rawValue: null, $variantType: "callable", $typeCode: 25, $callable: $bound } as never); })()`;
+    }
+    throw new UnsupportedError(`cannot emit Variant method '${method}'`, expression.span);
+  }
   if (expression.object.type === "math") {
     const methodMap: Readonly<Record<string, string>> = {
       abs: "abs",
@@ -878,10 +902,17 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
       return `(() => { const $m = (${object}) as never as { ${prop}?: string }; return $m.${prop} === undefined ? "" : ${JSON.stringify(className)}; })()`;
     }
     if (method === "get_typed_key_script" || method === "get_typed_value_script") {
-      return `(() => { const $d = ${object}; void $d; return variantNull(); })()`;
+      const isKey = method === "get_typed_key_script";
+      const type = isKey ? keyType : valueType;
+      const container = isKey ? keyContainer : valueContainer;
+      if (type === "class") {
+        const className = container?.className ?? "";
+        return `(() => { const $d = ${object}; void $d; return $typedScriptValue(${JSON.stringify(className)}, false); })()`;
+      }
+      return `(() => { const $d = ${object}; void $d; return $typedScriptValue("", true); })()`;
     }
     if (method === "hash") {
-      return `gdHashValue(${object}, ${JSON.stringify(hashKindSpec(expression.object, expression.span))})`;
+      return emitHashExpression(expression.object, expression.span);
     }
     const keyArgument = (method === "has" || method === "erase" || method === "get" || method === "get_or_add") && expression.args.length > 0;
     const dictArgs = expression.args.map((argument, index) => {

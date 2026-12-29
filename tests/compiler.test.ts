@@ -2997,6 +2997,35 @@ describe("P124 remaining Dictionary methods compiler slices", () => {
   });
 });
 
+describe("P125 Variant callables and dictionary boundary compiler slices", () => {
+  it("compiles Variant Callable boxing, casts and dynamic calls", () => {
+    const source = compileGd(
+      'signal changed(v: int)\nvar cb: Variant = func(x: int) -> int: return x + 1\nprint(cb is Callable, cb.call(2), cb.callv([3]), cb.bind(4).call(), cb is Signal, cb is int)\nvar c2: Callable = cb as Callable\nprint(c2.call(5), typeof(cb))\nvar sv: Variant = changed\nprint(sv is Signal, typeof(sv))\nvar ss: Signal = sv as Signal\nprint(ss is Signal)\nprint(cb)\n',
+    );
+    expect(source).toContain("$boxCallableResult");
+    expect(source).toContain("$variantTypeCode");
+    expect(source).toContain("$callable");
+    expect(source).toContain("$variantType");
+  });
+
+  it("compiles math-key dictionary hashes and typed script introspection helpers", () => {
+    const source = compileGd(
+      'class K:\n\tvar id: int\nvar k := K.new()\nvar kd: Dictionary[K, int] = {k: 1}\nvar ks: Variant = kd.get_typed_key_script()\nprint(typeof(ks), ks == null, ks != null, kd.get_typed_key_script() == kd.get_typed_key_script())\nvar d: Dictionary[String, int] = {}\nvar ds: Variant = d.get_typed_key_script()\nprint(typeof(ds), ds == null, ds, str(ds))\nconst MD: Dictionary[Vector2i, bool] = {Vector2i(1, 2): true}\nprint(MD.hash(), hash(MD))\n',
+    );
+    expect(source).toContain("$typedScriptValue");
+    expect(source).toContain("$variantEqualsValue");
+    expect(source).toContain("$decodeDictKey_vector2i");
+    expect(source).toContain("gdHashValue");
+  });
+
+  it.each([
+    ["unknown Variant method", "var v: Variant = 1\nv.foo()\n"],
+    ["Variant callv with non-array", "var cb: Variant = func() -> int: return 1\ncb.callv(1)\n"],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
 describe("P119 math dictionary keys and Callable/Signal containers compiler slices", () => {
   it("compiles math-key dictionaries with encode, decode and print helpers", () => {
     const source = compileGd(

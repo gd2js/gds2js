@@ -37,6 +37,7 @@ export function emitTypeScript(program: IrProgram): string {
     variantAsArrayHelper: false,
     variantAsDictionaryHelper: false,
     variantTypeCodeHelper: false,
+    typedScriptHelper: false,
     variantAsStringNameHelper: false,
     variantAsNodePathHelper: false,
     variantEqualsValueHelper: false,
@@ -498,6 +499,7 @@ export function emitTypeScript(program: IrProgram): string {
   const variantTruthHelpers = sets.variantTruthHelpers
     ? [
         "function $variantToBool(value: Variant): boolean {",
+        "  if ((value as never as { $scriptNull?: boolean }).$scriptNull === true) return false;",
         "  if (value.kind === \"null\") return false;",
         "  if (value.kind === \"bool\") return value.value;",
         "  if (value.kind === \"int\" || value.kind === \"float\") return value.value !== 0;",
@@ -515,10 +517,23 @@ export function emitTypeScript(program: IrProgram): string {
   const variantEqualsValueHelper = sets.variantEqualsValueHelper
     ? [
         "function $variantEqualsValue(left: Variant, right: Variant): boolean {",
+        "  const leftMeta = left as never as { $scriptNull?: boolean; $variantType?: string; $callable?: object; $signal?: object; $object?: object };",
+        "  const rightMeta = right as never as { $scriptNull?: boolean; $variantType?: string; $callable?: object; $signal?: object; $object?: object };",
+        "  const leftNull = left.kind === \"null\" || leftMeta.$scriptNull === true;",
+        "  const rightNull = right.kind === \"null\" || rightMeta.$scriptNull === true;",
+        "  if (leftNull || rightNull) return leftNull && rightNull;",
+        "  if (leftMeta.$variantType === \"callable\" || rightMeta.$variantType === \"callable\") {",
+        "    return leftMeta.$callable === rightMeta.$callable;",
+        "  }",
+        "  if (leftMeta.$variantType === \"signal\" || rightMeta.$variantType === \"signal\") {",
+        "    return leftMeta.$signal === rightMeta.$signal;",
+        "  }",
+        "  if (leftMeta.$variantType === \"object\" || rightMeta.$variantType === \"object\") {",
+        "    return leftMeta.$object === rightMeta.$object;",
+        "  }",
         "  if ((left.kind === \"int\" || left.kind === \"float\") && (right.kind === \"int\" || right.kind === \"float\")) {",
         "    return left.value === right.value;",
         "  }",
-        "  if (left.kind === \"null\" || right.kind === \"null\") return left.kind === right.kind;",
         "  if (left.kind !== right.kind) throw new Error(\"Invalid operands in Variant comparison\");",
         "  const kind = left.kind;",
         "  if (kind === \"string\") {",
@@ -587,12 +602,31 @@ export function emitTypeScript(program: IrProgram): string {
   const variantTypeCodeHelper = sets.variantTypeCodeHelper
     ? [
         "function $variantTypeCode(value: Variant): number {",
+        "  const custom = (value as never as { $typeCode?: number }).$typeCode;",
+        "  if (custom !== undefined) return custom;",
         "  if (value.kind === \"string\") {",
         "    const stringKind = (value as never as { readonly $stringKind?: string }).$stringKind;",
         "    if (stringKind === \"stringName\") return 21;",
         "    if (stringKind === \"nodePath\") return 22;",
         "  }",
         "  return variantTypeCode(value);",
+        "}",
+        "",
+      ]
+    : [];
+  const typedScriptHelper = sets.typedScriptHelper
+    ? [
+        "const $typedScripts = new Map<string, Variant>();",
+        "function $typedScriptValue(name: string, isNull: boolean): Variant {",
+        "  let value = $typedScripts.get(name);",
+        "  if (value === undefined) {",
+        "    value = (isNull",
+        "      ? { kind: \"json\", printValue: \"<Object#null>\", jsonValue: \"null\", rawValue: null, $typeCode: 24, $scriptNull: true }",
+        "      : { kind: \"json\", printValue: \"():<GDScript>\", jsonValue: \"null\", rawValue: null, $typeCode: 24 }",
+        "    ) as never as Variant;",
+        "    $typedScripts.set(name, value);",
+        "  }",
+        "  return value;",
         "}",
         "",
       ]
@@ -1116,6 +1150,7 @@ export function emitTypeScript(program: IrProgram): string {
     ...variantAsArrayHelper,
     ...variantAsDictionaryHelper,
     ...variantTypeCodeHelper,
+    ...typedScriptHelper,
     ...variantAsStringNameHelper,
     ...variantAsNodePathHelper,
     ...boxDictKeyHelper,

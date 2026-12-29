@@ -70,12 +70,12 @@ export const TYPE_CODES: Record<IrType, number> = {
   variant: 0,
   array: 28,
   dict: 27,
-  file: 0,
-  dir: 0,
-  class: 0,
+  file: 24,
+  dir: 24,
+  class: 24,
   signal: 26,
-  enum: 0,
-  callable: 0,
+  enum: 2,
+  callable: 25,
   packed: 0,
   math: 0,
 };
@@ -658,6 +658,16 @@ export function godotTypeCode(type: IrType, container: ContainerTypeInfo): numbe
       return 27;
     case "array":
       return 28;
+    case "callable":
+      return 25;
+    case "signal":
+      return 26;
+    case "class":
+    case "file":
+    case "dir":
+      return 24;
+    case "enum":
+      return 2;
     case "math":
       switch (container.mathKind) {
         case "vector2":

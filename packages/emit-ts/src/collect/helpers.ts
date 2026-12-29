@@ -286,9 +286,19 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           case "bytes_to_var":
             sets.containerValues.add("gdBytesToVar");
             break;
-          case "hash":
+          case "hash": {
             sets.containerValues.add("gdHashValue");
+            const argument = expression.args[0];
+            if (argument?.type === "dict" && argument.container.keyType === "math") {
+              const keyContainer = argument.container.keyContainer;
+              if (keyContainer?.mathKind !== undefined) {
+                sets.dictMathKeyDecodeKinds.add(keyContainer.mathKind);
+                sets.containerTypes.add(mathClass(keyContainer.mathKind));
+                sets.containerValues.add("GdDict");
+              }
+            }
             break;
+          }
           case "Callable.call":
           case "Callable.callv": {
             const target = expression.args[0];
@@ -572,6 +582,17 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
       for (const argument of expression.args) {
         collectExpressionHelpers(argument, sets);
       }
+      if (expression.object.type === "variant") {
+        sets.containerTypes.add("Variant");
+        if (expression.method === "call" || expression.method === "callv") {
+          sets.callableResultHelper = true;
+          sets.containerValues.add("variantInt");
+          sets.containerValues.add("variantFloat");
+          sets.containerValues.add("variantString");
+          sets.containerValues.add("variantBool");
+          sets.containerValues.add("variantNull");
+        }
+      }
       if (
         expression.object.type === "array" &&
         (expression.object.container.elementType === "math" ||
@@ -761,6 +782,11 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
         }
         if (expression.method === "hash") {
           sets.containerValues.add("gdHashValue");
+          if (dictKeyType === "math" && dictKeyContainer?.mathKind !== undefined) {
+            sets.dictMathKeyDecodeKinds.add(dictKeyContainer.mathKind);
+            sets.containerTypes.add(mathClass(dictKeyContainer.mathKind));
+            sets.containerValues.add("GdDict");
+          }
         }
         if (expression.method === "sort" && dictKeyType === "math" && dictKeyContainer?.mathKind !== undefined) {
           const kind = dictKeyContainer.mathKind;
@@ -771,7 +797,7 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
         }
         if (expression.method === "get_typed_key_script" || expression.method === "get_typed_value_script") {
           sets.containerTypes.add("Variant");
-          sets.containerValues.add("variantNull");
+          sets.typedScriptHelper = true;
         }
         if (expression.method === "set") {
           const keyArg = expression.args[0];
@@ -1152,10 +1178,8 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             } else if (target.type === "dict") {
               sets.variantIsTypedDictHelper = true;
             }
-          } else if (target.type === "string" || target.type === "stringName" || target.type === "nodePath") {
-            sets.variantTypeCodeHelper = true;
-            sets.containerValues.add("variantTypeCode");
           } else {
+            sets.variantTypeCodeHelper = true;
             sets.containerValues.add("variantTypeCode");
           }
         } else {
@@ -1184,6 +1208,8 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           } else if (target.type === "packed" && target.container.packedKind !== undefined) {
             sets.variantAsPackedKinds.add(target.container.packedKind);
             addTypeHelpers(target.type, target.container, sets);
+          } else if (target.type === "signal") {
+            sets.signalType = true;
           }
         }
       }

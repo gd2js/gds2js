@@ -44,6 +44,12 @@ export function checkExpression(expression: IrExpression, program: IrProgram): v
       ) {
         return;
       }
+      if (expression.object.type === "variant") {
+        if (!["call", "callv", "bind"].includes(expression.method)) {
+          throw new UnsupportedError(`method '${expression.method}' is not supported on Variant`, expression.span);
+        }
+        return;
+      }
       const allowed: readonly string[] =
         expression.object.type === "string" || expression.object.type === "stringName"
           ? [

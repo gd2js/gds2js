@@ -1,0 +1,13 @@
+{
+  "id": "p125_variant_callables_and_dict_boundaries",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "Variant is/as for math, packed, StringName, NodePath, Callable and Signal",
+    "Variant Callable boxing, call, callv, bind and dynamic member calls",
+    "Dictionary.hash and hash() for math-key and math-value dictionaries",
+    "typed dictionary script introspection for class and built-in key types"
+  ]
+}

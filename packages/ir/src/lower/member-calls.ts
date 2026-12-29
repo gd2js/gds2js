@@ -156,6 +156,18 @@ export abstract class MemberCallsLowering extends BuiltinsLowering {
       }
       throw new UnsupportedError(`Callable method '${method}' is outside P5`, span);
     }
+    if (object.type === "variant") {
+      if (method === "call" || method === "bind") {
+        return { type: "variant", container: NO_CONTAINER };
+      }
+      if (method === "callv") {
+        if (args.length !== 1 || args[0]?.type !== "array") {
+          throw new UnsupportedError("Callable.callv expects one Array argument", span);
+        }
+        return { type: "variant", container: NO_CONTAINER };
+      }
+      throw new UnsupportedError(`member call '${method}' on Variant is not supported`, span);
+    }
     throw new UnsupportedError(`member calls on '${object.type}' are outside P5`, span);
   }
 }

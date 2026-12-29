@@ -303,7 +303,7 @@ export function emitExpression(expression: IrExpression): string {
           if (expression.right.type === "array") {
             const elementType = expression.right.container.elementType;
             if (elementType === undefined || elementType === "variant") {
-              return `(variantTypeCode(${value}) === 28)`;
+              return `($variantTypeCode(${value}) === 28)`;
             }
             return `$variantIsTypedArray(${value}, "${elementKind(elementType)}")`;
           }
@@ -313,25 +313,18 @@ export function emitExpression(expression: IrExpression): string {
             const untypedKey = keyType === undefined || keyType === "variant";
             const untypedValue = valueType === undefined || valueType === "variant";
             if (untypedKey && untypedValue) {
-              return `(variantTypeCode(${value}) === 27)`;
+              return `($variantTypeCode(${value}) === 27)`;
             }
             if (!untypedValue && valueType !== undefined) {
               return `$variantIsTypedDict(${value}, "${elementKind(valueType)}")`;
             }
-            return `(variantTypeCode(${value}) === 27)`;
+            return `($variantTypeCode(${value}) === 27)`;
           }
           const code = godotTypeCode(expression.right.type, expression.right.container);
           if (code === undefined) {
             throw new UnsupportedError("cannot emit built-in type test for this type", expression.span);
           }
-          if (
-            expression.right.type === "string" ||
-            expression.right.type === "stringName" ||
-            expression.right.type === "nodePath"
-          ) {
-            return `($variantTypeCode(${value}) === ${String(code)})`;
-          }
-          return `(variantTypeCode(${value}) === ${String(code)})`;
+          return `($variantTypeCode(${value}) === ${String(code)})`;
         }
         if (expression.op === "as" && expression.left.type === "variant") {
           switch (expression.right.type) {
@@ -351,6 +344,10 @@ export function emitExpression(expression: IrExpression): string {
               return `$variantAsArray(${value})`;
             case "dict":
               return `$variantAsDictionary(${value})`;
+            case "callable":
+              return `(() => { const $v = (${value}) as never as { $variantType?: string; $callable?: object }; if ($v.$variantType === "callable" && $v.$callable !== undefined) return $v.$callable; throw new Error("Invalid cast to Callable"); })()`;
+            case "signal":
+              return `(() => { const $v = (${value}) as never as { $variantType?: string; $signal?: object }; if ($v.$variantType === "signal" && $v.$signal !== undefined) return $v.$signal as never as $GdSignal; throw new Error("Invalid cast to Signal"); })()`;
             case "math": {
               const kind = expression.right.container.mathKind;
               if (kind === undefined) {

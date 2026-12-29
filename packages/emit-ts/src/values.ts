@@ -42,6 +42,10 @@ export function emitBox(expression: IrExpression): string {
       }
       return `({ kind: "packed" as const, packedKind: "${kind}", value: ${value} })`;
     }
+    case "callable":
+      return `({ kind: "json", printValue: "<anonymous lambda>(lambda)", jsonValue: "null", rawValue: null, $variantType: "callable", $typeCode: 25, $callable: ${value} } as never)`;
+    case "signal":
+      return `({ kind: "json", printValue: "[signal]", jsonValue: "null", rawValue: null, $variantType: "signal", $typeCode: 26, $signal: ${value} } as never)`;
     default:
       throw new UnsupportedError(`cannot box '${expression.sourceType}' into Variant`, expression.span);
   }

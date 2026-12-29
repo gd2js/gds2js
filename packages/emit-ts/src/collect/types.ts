@@ -25,6 +25,7 @@ export interface ImportSets {
   variantAsArrayHelper: boolean;
   variantAsDictionaryHelper: boolean;
   variantTypeCodeHelper: boolean;
+  typedScriptHelper: boolean;
   variantAsStringNameHelper: boolean;
   variantAsNodePathHelper: boolean;
   variantEqualsValueHelper: boolean;
