@@ -38,6 +38,71 @@ jobs:
       - run: test -d node_modules/@types/node
       - run: pnpm ci:fast
 
+  cli-binaries:
+    name: CLI binaries (${{ matrix.target }})
+    runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: linux-x64
+            node_asset: gds2js-node-linux-x64
+            scriptc_asset: gds2js-scriptc-linux-x64
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: gd2js/gds2js-stdlib
+          path: gds2js-stdlib
+      - run: ln -sfn "$GITHUB_WORKSPACE/gds2js-stdlib" "../gds2js-stdlib"
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.21.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: npm install -g scriptc@0.5.1
+      - run: scriptc --version
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --prod=false
+      - name: Install stdlib dependencies
+        run: pnpm --dir "$GITHUB_WORKSPACE/gds2js-stdlib" install --frozen-lockfile --prod=false
+      - run: pnpm pack:check
+      - name: Read CLI version
+        id: version
+        run: echo "cli_version=$(node -p \"require('./packages/cli/package.json').version\")" >> "$GITHUB_OUTPUT"
+      - name: Install SEA injector
+        run: npm install --prefix tmp/sea-tools --no-save --no-audit --no-fund postject@1.0.0-alpha.6
+      - name: Build node-bundled CLI
+        run: >-
+          node scripts/build-cli-executable.mjs
+          --version "${{ steps.version.outputs.cli_version }}"
+          --tarballs-dir tmp/pack
+          --cli-dist packages/cli/dist
+          --output "dist-exe/${{ matrix.node_asset }}"
+          --smoke-test
+      - name: Build scriptc-compiled CLI
+        run: >-
+          node scripts/build-cli-scriptc.mjs
+          --output "dist-exe/${{ matrix.scriptc_asset }}"
+          --smoke-test
+      - name: Upload node CLI binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.node_asset }}
+          path: dist-exe/${{ matrix.node_asset }}
+          if-no-files-found: error
+      - name: Upload scriptc CLI binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.scriptc_asset }}
+          path: dist-exe/${{ matrix.scriptc_asset }}
+          if-no-files-found: error
+
   full:
     name: full layer (Godot + scriptc)
     if: ${{ vars.GODOT_BIN != '' }}

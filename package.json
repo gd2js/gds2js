@@ -24,6 +24,8 @@
     "ci:fast": "pnpm typecheck && pnpm test && pnpm invariants && pnpm scriptc:probe",
     "ci:full": "pnpm ci:fast && pnpm golden:check && pnpm forms:check && node --experimental-strip-types tools/verify-p8.ts",
     "pack:check": "pnpm build && pnpm --filter \"./packages/*\" pack --pack-destination tmp/pack",
+    "cli:build:node": "node scripts/build-cli-executable.mjs",
+    "cli:build:scriptc": "node scripts/build-cli-scriptc.mjs",
     "release:check": "pnpm ci:fast && pnpm pack:check",
     "changeset": "changeset",
     "changeset:version": "changeset version",

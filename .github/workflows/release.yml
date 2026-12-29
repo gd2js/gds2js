@@ -102,27 +102,49 @@ jobs:
         include:
           - os: ubuntu-22.04
             target: linux-x64
-            asset: gds2js-linux-x64
+            node_asset: gds2js-node-linux-x64
+            scriptc_asset: gds2js-scriptc-linux-x64
           - os: ubuntu-22.04-arm
             target: linux-arm64
-            asset: gds2js-linux-arm64
+            node_asset: gds2js-node-linux-arm64
+            scriptc_asset: gds2js-scriptc-linux-arm64
           - os: windows-latest
             target: windows-x64
-            asset: gds2js-windows-x64.exe
+            node_asset: gds2js-node-windows-x64.exe
+            scriptc_asset: gds2js-scriptc-windows-x64.exe
           - os: macos-15-intel
             target: macos-x64
-            asset: gds2js-macos-x64
+            node_asset: gds2js-node-macos-x64
+            scriptc_asset: gds2js-scriptc-macos-x64
           - os: macos-15
             target: macos-arm64
-            asset: gds2js-macos-arm64
+            node_asset: gds2js-node-macos-arm64
+            scriptc_asset: gds2js-scriptc-macos-arm64
     steps:
       - name: Checkout main
         uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Checkout stdlib
+        uses: actions/checkout@v4
+        with:
+          repository: gd2js/gds2js-stdlib
+          path: gds2js-stdlib
+      - run: ln -sfn "$GITHUB_WORKSPACE/gds2js-stdlib" "../gds2js-stdlib"
+        shell: bash
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.21.0
       - uses: actions/setup-node@v4
         with:
           node-version: "24.23.0"
+          cache: pnpm
+      - run: npm install -g scriptc@0.5.1
+      - run: scriptc --version
+      - run: pnpm install --frozen-lockfile --prod=false
+      - name: Install stdlib dependencies
+        shell: bash
+        run: pnpm --dir "$GITHUB_WORKSPACE/gds2js-stdlib" install --frozen-lockfile --prod=false
       - name: Download CLI package tarballs
         uses: actions/download-artifact@v4
         with:
@@ -132,13 +154,13 @@ jobs:
         run: npm install --prefix tmp/sea-tools --no-save --no-audit --no-fund postject@1.0.0-alpha.6
       - name: Show Node version
         run: node --version
-      - name: Build CLI executable
+      - name: Build node-bundled CLI
         shell: bash
         run: |
           node scripts/build-cli-executable.mjs \
             --version "${{ needs.release.outputs.cli_version }}" \
             --tarballs-dir tmp/cli-executable/tarballs \
-            --output "dist-exe/${{ matrix.asset }}" \
+            --output "dist-exe/${{ matrix.node_asset }}" \
             --smoke-test > build.log 2>&1 || {
             message=$(tail -n 100 build.log | sed 's/\x1b\[[0-9;]*m//g')
             message=${message//'%'/'%25'}
@@ -148,16 +170,43 @@ jobs:
             exit 1
           }
           tail -n 5 build.log
-      - name: Upload executable workflow artifact
+      - name: Build scriptc-compiled CLI
+        shell: bash
+        run: |
+          node scripts/build-cli-scriptc.mjs \
+            --output "dist-exe/${{ matrix.scriptc_asset }}" \
+            --smoke-test > scriptc-build.log 2>&1 || {
+            message=$(tail -n 100 scriptc-build.log | sed 's/\x1b\[[0-9;]*m//g')
+            message=${message//'%'/'%25'}
+            message=${message//$'\r'/'%0D'}
+            message=${message//$'\n'/'%0A'}
+            printf '::error::%s\n' "$message"
+            exit 1
+          }
+          tail -n 5 scriptc-build.log
+      - name: Upload node CLI workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.asset }}
-          path: dist-exe/${{ matrix.asset }}
+          name: ${{ matrix.node_asset }}
+          path: dist-exe/${{ matrix.node_asset }}
           if-no-files-found: error
-      - name: Attach executable to CLI GitHub Release
+      - name: Upload scriptc CLI workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.scriptc_asset }}
+          path: dist-exe/${{ matrix.scriptc_asset }}
+          if-no-files-found: error
+      - name: Attach node CLI to CLI GitHub Release
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           CLI_VERSION: ${{ needs.release.outputs.cli_version }}
-          ASSET: ${{ matrix.asset }}
+          ASSET: ${{ matrix.node_asset }}
+        run: gh release upload "@gd2js/cli@${CLI_VERSION}" "dist-exe/${ASSET}" --clobber
+      - name: Attach scriptc CLI to CLI GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CLI_VERSION: ${{ needs.release.outputs.cli_version }}
+          ASSET: ${{ matrix.scriptc_asset }}
         run: gh release upload "@gd2js/cli@${CLI_VERSION}" "dist-exe/${ASSET}" --clobber
