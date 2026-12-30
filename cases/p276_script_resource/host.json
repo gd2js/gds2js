@@ -1,0 +1,5 @@
+{
+  "files": {
+    "res://tmp/p4-res/p276_script_resource/sample.gd": "@tool\nclass_name SampleScript\nextends Node\n\nsignal ping(value: int)\nsignal pong()\n\nconst LIMIT: int = 3\nvar exported: int = 5\n@export var label: String = \"hi\"\n\nfunc ready_like() -> void:\n\tpass\n\nfunc _init() -> void:\n\tpass\n"
+  }
+}

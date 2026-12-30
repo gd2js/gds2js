@@ -1,0 +1,20 @@
+func run() -> void:
+	var path := "res://tmp/p4-res/p276_script_resource/sample.gd"
+	print("recognized:", ResourceLoader.get_recognized_extensions_for_type("Script"))
+	print("exists:", ResourceLoader.exists(path), "|", ResourceLoader.has_cached(path))
+	var s = ResourceLoader.load(path)
+	print("load:", s != null, "|", s.get_class(), "|", s.is_class("Script"), "|", s.is_class("GDScript"), "|", s.is_class("Resource"), "|", s.is_class("RefCounted"), "|", s.is_class("Object"))
+	print("path:", s.resource_path, "|", s.get_path(), "|", s.has_method("get_source_code"), "|", s.has_method("has_source_code"), "|", s.has_method("reload"), "|", s.has_method("get_instance_base_type"), "|", s.has_method("get_global_name"), "|", s.has_method("has_script_signal"), "|", s.has_method("get_script_signal_list"), "|", s.has_method("get_script_property_list"), "|", s.has_method("get_script_method_list"), "|", s.has_method("get_script_constant_map"), "|", s.has_method("get_property_default_value"))
+	print("source:", s.has_source_code(), "|", s.get_source_code().contains("class_name SampleScript"), "|", s.get_source_code().contains("@export var label"))
+	print("meta:", s.get_base_script() == null, "|", s.get_instance_base_type(), "|", s.get_global_name(), "|", s.is_tool(), "|", s.is_abstract(), "|", s.can_instantiate(), "|", s.get_rpc_config() != null)
+	print("sig:", s.has_script_signal("ping"), "|", s.has_script_signal("pong"), "|", s.has_script_signal("missing"), "|", s.get_script_signal_list().size(), "|", s.get_script_signal_list()[0]["name"], "|", s.get_script_signal_list()[0]["args"].size(), "|", s.get_script_signal_list()[0]["args"][0]["type"])
+	print("props:", s.get_script_property_list().size(), "|", s.get_script_property_list()[0]["name"], "|", s.get_script_property_list()[1]["name"], "|", s.get_script_property_list()[2]["name"], "|", s.get_property_default_value("label"), "|", s.get_property_default_value("exported") == null, "|", s.get_property_default_value("missing") == null)
+	print("methods:", s.get_script_method_list().size(), "|", s.get_script_method_list()[0]["name"], "|", s.get_script_method_list()[1]["name"])
+	print("consts:", s.get_script_constant_map()["LIMIT"], "|", s.get_script_constant_map().size(), "|", s.get_script_constant_map().has("LIMIT"))
+	print("cache:", ResourceLoader.has_cached(path), "|", ResourceLoader.get_cached_ref(path) == s, "|", ResourceLoader.get_dependencies(path).size(), "|", ResourceLoader.list_directory("res://tmp/p4-res/p276_script_resource").has("sample.gd"))
+	s.reload()
+	print("reload:", s.get_source_code().contains("class_name SampleScript"), "|", s.get_instance_base_type(), "|", s.has_script_signal("ping"))
+	s.set_source_code("extends RefCounted\nsignal changed()\n")
+	print("mutate:", s.get_instance_base_type(), "|", s.has_script_signal("changed"), "|", s.has_script_signal("ping"), "|", s.get_global_name() == "", "|", s.get_source_code().contains("RefCounted"))
+
+run()

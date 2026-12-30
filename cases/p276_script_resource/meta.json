@@ -1,0 +1,14 @@
+{
+  "id": "p276_script_resource",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "GDScript resource loading from res:// files",
+    "Script source code, base type, global name, tool and abstract metadata",
+    "Script signal, method, property and constant introspection",
+    "Script caching and reload behavior"
+  ]
+}

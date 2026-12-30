@@ -3937,7 +3937,7 @@ describe("P203 ResourceLoader text resource compiler slices", () => {
     expect(source).toContain("$methods.get_path = (_host: Host): string => $resourcePath;");
     expect(source).toContain("$methods.has_method = (_host: Host, name: string): boolean =>");
     expect(source).toContain("if (!$trimmed.startsWith(\"[gd_resource\") && !$trimmed.startsWith(\"[gd_scene\")) return 43;");
-    expect(source).toContain("if ($ext !== \"json\" && $ext !== \"tres\" && $ext !== \"tscn\") return variantNull();");
+    expect(source).toContain("if ($ext !== \"json\" && $ext !== \"tres\" && $ext !== \"tscn\" && $ext !== \"gd\") return variantNull();");
     expect(source).toContain("const $wrapper = $gdResourceLoaderTextResource($localPath, $ext);");
     expect(source).toContain("const $wrapper = $gdJsonNew();");
   });
@@ -5176,6 +5176,24 @@ describe("P260 PackedScene resource saver compiler slices", () => {
     expect(source).toContain('for (const $entry of $subEntries) $header += "[sub_resource type=\\""');
     expect(source).toContain("if ($record.instancePath !== \"\") { const $info = $resourceInfo($record.instance as never); if ($info !== null) $block += \" instance=\" + ($resourceRefs.get($info.obj) ?? \"\"); }");
     expect(source).toContain('$block += $key + " = " + $rendered + "\\n";');
+  });
+});
+
+describe("P276 GDScript resource compiler slices", () => {
+  it("compiles script resource loading and introspection helpers", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar s = ResourceLoader.load("res://sample.gd")\n\tprint(s.get_class(), s.is_class("Script"), s.get_source_code(), s.get_instance_base_type(), s.get_global_name())\n\tprint(s.has_script_signal("ping"), s.get_script_signal_list().size(), s.get_script_property_list().size(), s.get_script_method_list().size())\n\tprint(s.get_script_constant_map()["LIMIT"], s.get_property_default_value("label"), s.is_tool(), s.is_abstract(), s.can_instantiate())\n\ts.reload()\n\ts.set_source_code("extends RefCounted\\n")\n',
+    );
+    expect(source).toContain("function $gdScriptResourceNew(_host: Host, path: string, source: string): Variant {");
+    expect(source).toContain('if ($ext === "gd") {');
+    expect(source).toContain("const $wrapper = $gdScriptResourceNew(host, $localPath, $text);");
+    expect(source).toContain('$target.get_source_code = (_h: Host): string => $state.source;');
+    expect(source).toContain('$target.has_script_signal = (_h: Host, name: string): boolean => $state.signals.some(($entry) => $entry.name === String(name));');
+    expect(source).toContain('$target.get_script_property_list = (_h: Host): GdArray =>');
+    expect(source).toContain('$target.get_script_constant_map = (_h: Host): GdDict =>');
+    expect(source).toContain('$target.has_method = (_h: Host, name: string): boolean => $scriptMethodNames.includes(String(name))');
+    expect(source).toContain('($className === "GDScript" && $name === "Script")');
+    expect(source).toContain("function $gdScriptParseLiteral(text: string): Variant {");
   });
 });
 

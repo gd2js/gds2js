@@ -1,0 +1,13 @@
+recognized:["tres", "res", "gd", "gdc"]
+exists:true|false
+load:true|GDScript|true|true|true|true|true
+path:res://tmp/p4-res/p276_script_resource/sample.gd|res://tmp/p4-res/p276_script_resource/sample.gd|true|true|true|true|true|true|true|true|true|true|true
+source:true|true|true
+meta:true|Node|SampleScript|true|false|true|true
+sig:true|true|false|2|ping|1|2
+props:3|sample.gd|exported|label|hi|true|true
+methods:2|ready_like|_init
+consts:3|1|true
+cache:true|true|0|true
+reload:true|Node|true
+mutate:Node|false|true|false|true
