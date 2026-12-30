@@ -1023,6 +1023,62 @@ export function checkCall(
               throw new UnsupportedError("FileAccess.set_unix_permissions expects a String path and an int mode", expression.span);
             }
             break;
+          case "FileAccess.get_extended_attribute":
+            if (
+              expression.args.length !== 2 ||
+              expression.args[0]?.type !== "string" ||
+              expression.args[1]?.type !== "string"
+            ) {
+              throw new UnsupportedError("FileAccess.get_extended_attribute expects two String arguments", expression.span);
+            }
+            break;
+          case "FileAccess.set_extended_attribute":
+            if (
+              expression.args.length !== 3 ||
+              expression.args[0]?.type !== "string" ||
+              expression.args[1]?.type !== "string" ||
+              expression.args[2]?.type !== "packed" ||
+              expression.args[2].container.packedKind !== "byte"
+            ) {
+              throw new UnsupportedError(
+                "FileAccess.set_extended_attribute expects two String arguments and a PackedByteArray",
+                expression.span,
+              );
+            }
+            break;
+          case "FileAccess.get_extended_attribute_string":
+            if (
+              expression.args.length !== 2 ||
+              expression.args[0]?.type !== "string" ||
+              expression.args[1]?.type !== "string"
+            ) {
+              throw new UnsupportedError("FileAccess.get_extended_attribute_string expects two String arguments", expression.span);
+            }
+            break;
+          case "FileAccess.set_extended_attribute_string":
+            if (
+              expression.args.length !== 3 ||
+              expression.args[0]?.type !== "string" ||
+              expression.args[1]?.type !== "string" ||
+              expression.args[2]?.type !== "string"
+            ) {
+              throw new UnsupportedError("FileAccess.set_extended_attribute_string expects three String arguments", expression.span);
+            }
+            break;
+          case "FileAccess.remove_extended_attribute":
+            if (
+              expression.args.length !== 2 ||
+              expression.args[0]?.type !== "string" ||
+              expression.args[1]?.type !== "string"
+            ) {
+              throw new UnsupportedError("FileAccess.remove_extended_attribute expects two String arguments", expression.span);
+            }
+            break;
+          case "FileAccess.create_temp":
+            if (expression.args.length > 1 || (expression.args[0] !== undefined && expression.args[0].type !== "int")) {
+              throw new UnsupportedError("FileAccess.create_temp expects an optional int mode", expression.span);
+            }
+            break;
           case "OS.set_environment":
             if (
               expression.args.length !== 2 ||

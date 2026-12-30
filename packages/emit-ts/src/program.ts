@@ -239,6 +239,9 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
     dirChangeHelper: false,
     fileOpenHelper: false,
     fileGetOpenErrorHelper: false,
+    fileExtendedAttrListHelper: false,
+    fileExtendedAttrHelper: false,
+    fileCreateTempHelper: false,
     fileAttrHelper: false,
     fileBinaryHelper: false,
     fileStaticBytesHelper: false,
@@ -7691,6 +7694,41 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
           "",
         ]
       : [];
+  const fileExtendedAttrHelper =
+    sets.fileExtendedAttrHelper || sets.fileExtendedAttrListHelper
+      ? [
+          "let $gdFileExtAttrHost: Host | null = null;",
+          "let $gdFileExtAttrBytes = new Map<string, Map<string, number[]>>();",
+          "let $gdFileExtAttrText = new Map<string, Map<string, string>>();",
+          "function $gdFileExtAttrReset(host: Host): void { if ($gdFileExtAttrHost !== host) { $gdFileExtAttrHost = host; $gdFileExtAttrBytes = new Map<string, Map<string, number[]>>(); $gdFileExtAttrText = new Map<string, Map<string, string>>(); } }",
+          ...(sets.fileExtendedAttrHelper
+            ? [
+                "function $gdFileExtAttrBytesMap(path: string): Map<string, number[]> { let $map = $gdFileExtAttrBytes.get(path); if ($map === undefined) { $map = new Map(); $gdFileExtAttrBytes.set(path, $map); } return $map; }",
+                "function $gdFileExtAttrTextMap(path: string): Map<string, string> { let $map = $gdFileExtAttrText.get(path); if ($map === undefined) { $map = new Map(); $gdFileExtAttrText.set(path, $map); } return $map; }",
+              ]
+            : []),
+          "function $gdFileExtAttributesList(host: Host, path: string): GdPackedStringArray { $gdFileExtAttrReset(host); if (!host.fs.exists(path)) return new GdPackedStringArray([]); const $names: string[] = []; const $bytes = $gdFileExtAttrBytes.get(path); if ($bytes !== undefined) for (const $name of $bytes.keys()) if (!$names.includes($name)) $names.push($name); const $text = $gdFileExtAttrText.get(path); if ($text !== undefined) for (const $name of $text.keys()) if (!$names.includes($name)) $names.push($name); $names.sort(); return new GdPackedStringArray($names); }",
+          ...(sets.fileExtendedAttrHelper
+            ? [
+                "function $gdFileGetExtAttribute(host: Host, path: string, name: string): GdPackedByteArray { $gdFileExtAttrReset(host); const $map = $gdFileExtAttrBytes.get(path); const $value = $map === undefined ? undefined : $map.get(name); return new GdPackedByteArray($value === undefined ? [] : $value); }",
+                "function $gdFileSetExtAttribute(host: Host, path: string, name: string, value: GdPackedByteArray): number { $gdFileExtAttrReset(host); if (!host.fs.exists(path)) return 7; $gdFileExtAttrBytesMap(path).set(name, value.values().slice()); return 0; }",
+                "function $gdFileGetExtAttributeString(host: Host, path: string, name: string): string { $gdFileExtAttrReset(host); const $map = $gdFileExtAttrText.get(path); if ($map === undefined) return \"\"; return $map.get(name) ?? \"\"; }",
+                "function $gdFileSetExtAttributeString(host: Host, path: string, name: string, value: string): number { $gdFileExtAttrReset(host); if (!host.fs.exists(path)) return 7; $gdFileExtAttrTextMap(path).set(name, String(value)); return 0; }",
+                "function $gdFileRemoveExtAttribute(host: Host, path: string, name: string): number { $gdFileExtAttrReset(host); let $removed = false; const $bytes = $gdFileExtAttrBytes.get(path); if ($bytes !== undefined && $bytes.has(name)) { $bytes.delete(name); $removed = true; } const $text = $gdFileExtAttrText.get(path); if ($text !== undefined && $text.has(name)) { $text.delete(name); $removed = true; } return $removed ? 0 : 1; }",
+              ]
+            : []),
+          "",
+        ]
+      : [];
+  const fileCreateTempHelper = sets.fileCreateTempHelper
+    ? [
+        "let $gdFileTempHost: Host | null = null;",
+        "let $gdFileTempCounter = 1;",
+        "function $gdFileTempReset(host: Host): void { if ($gdFileTempHost !== host) { $gdFileTempHost = host; $gdFileTempCounter = 1; } }",
+        "function $gdFileCreateTemp(host: Host, mode: number): number | null { $gdFileTempReset(host); let $path = \"\"; for (;;) { $path = \"res://tmp/gd2js_temp_\" + String($gdFileTempCounter) + \".tmp\"; $gdFileTempCounter += 1; if (!host.fs.exists($path)) break; } const $create = host.fs.open($path, \"write\"); if ($create === null) return null; host.fs.close($create); return host.fs.open($path, mode === 1 ? \"read\" : mode === 2 ? \"write\" : \"read_write\"); }",
+        "",
+      ]
+    : [];
   const fileAttrHelper = sets.fileAttrHelper
     ? [
         "let $gdFileAttrHost: Host | null = null;",
@@ -11080,6 +11118,8 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
     ...dirHandleHelper,
     ...dirChangeHelper,
     ...fileOpenHelper,
+    ...fileExtendedAttrHelper,
+    ...fileCreateTempHelper,
     ...fileAttrHelper,
     ...fileBinaryHelper,
     ...fileStaticBytesHelper,

@@ -1,0 +1,13 @@
+{
+  "id": "p262_file_extended_attributes",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "FileAccess extended attribute byte and string get/set/remove APIs",
+    "FileAccess extended attributes list sorting and missing file errors",
+    "FileAccess.create_temp writable handle creation and text roundtrip"
+  ]
+}

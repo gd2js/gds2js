@@ -1148,7 +1148,43 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
     case "FileAccess.get_extended_attributes_list": {
       const path = args[0];
       if (path === undefined) throw new UnsupportedError("FileAccess.get_extended_attributes_list is missing its path", expression.span);
-      return `(() => { void (${emitExpression(path)}); return new GdPackedStringArray([]); })()`;
+      return `$gdFileExtAttributesList(host, ${emitExpression(path)})`;
+    }
+    case "FileAccess.get_extended_attribute": {
+      const path = args[0];
+      const attribute = args[1];
+      if (path === undefined || attribute === undefined) throw new UnsupportedError("FileAccess.get_extended_attribute is missing its arguments", expression.span);
+      return `$gdFileGetExtAttribute(host, ${emitExpression(path)}, ${emitExpression(attribute)})`;
+    }
+    case "FileAccess.set_extended_attribute": {
+      const path = args[0];
+      const attribute = args[1];
+      const value = args[2];
+      if (path === undefined || attribute === undefined || value === undefined) throw new UnsupportedError("FileAccess.set_extended_attribute is missing its arguments", expression.span);
+      return `$gdFileSetExtAttribute(host, ${emitExpression(path)}, ${emitExpression(attribute)}, ${emitExpression(value)})`;
+    }
+    case "FileAccess.get_extended_attribute_string": {
+      const path = args[0];
+      const attribute = args[1];
+      if (path === undefined || attribute === undefined) throw new UnsupportedError("FileAccess.get_extended_attribute_string is missing its arguments", expression.span);
+      return `$gdFileGetExtAttributeString(host, ${emitExpression(path)}, ${emitExpression(attribute)})`;
+    }
+    case "FileAccess.set_extended_attribute_string": {
+      const path = args[0];
+      const attribute = args[1];
+      const value = args[2];
+      if (path === undefined || attribute === undefined || value === undefined) throw new UnsupportedError("FileAccess.set_extended_attribute_string is missing its arguments", expression.span);
+      return `$gdFileSetExtAttributeString(host, ${emitExpression(path)}, ${emitExpression(attribute)}, ${emitExpression(value)})`;
+    }
+    case "FileAccess.remove_extended_attribute": {
+      const path = args[0];
+      const attribute = args[1];
+      if (path === undefined || attribute === undefined) throw new UnsupportedError("FileAccess.remove_extended_attribute is missing its arguments", expression.span);
+      return `$gdFileRemoveExtAttribute(host, ${emitExpression(path)}, ${emitExpression(attribute)})`;
+    }
+    case "FileAccess.create_temp": {
+      const mode = args[0] === undefined ? "3" : emitExpression(args[0]);
+      return `$gdFileCreateTemp(host, ${mode})`;
     }
     case "FileAccess.file_exists": {
       const path = args[0];

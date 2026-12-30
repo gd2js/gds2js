@@ -5179,6 +5179,37 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P262 FileAccess extended attributes compiler slices", () => {
+  it("compiles extended attribute byte/string APIs and create_temp", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar p := "res://x.txt"\n\tprint(FileAccess.get_extended_attributes_list(p), FileAccess.get_extended_attribute(p, "user.a"), FileAccess.set_extended_attribute(p, "user.a", PackedByteArray([1])), FileAccess.get_extended_attribute_string(p, "user.s"), FileAccess.set_extended_attribute_string(p, "user.s", "v"), FileAccess.remove_extended_attribute(p, "user.a"))\n\tvar t = FileAccess.create_temp(FileAccess.READ_WRITE)\n\tprint(t != null)\n',
+    );
+    expect(source).toContain("let $gdFileExtAttrHost: Host | null = null;");
+    expect(source).toContain("function $gdFileExtAttributesList(host: Host, path: string): GdPackedStringArray");
+    expect(source).toContain("function $gdFileGetExtAttribute(host: Host, path: string, name: string): GdPackedByteArray");
+    expect(source).toContain("function $gdFileSetExtAttribute(host: Host, path: string, name: string, value: GdPackedByteArray): number");
+    expect(source).toContain("function $gdFileGetExtAttributeString(host: Host, path: string, name: string): string");
+    expect(source).toContain("function $gdFileSetExtAttributeString(host: Host, path: string, name: string, value: string): number");
+    expect(source).toContain("function $gdFileRemoveExtAttribute(host: Host, path: string, name: string): number");
+    expect(source).toContain("let $gdFileTempHost: Host | null = null;");
+    expect(source).toContain("function $gdFileCreateTemp(host: Host, mode: number): number | null");
+    expect(source).toContain("$gdFileCreateTemp(host, 3)");
+  });
+
+  it.each([
+    ["extended attribute name non-string", 'print(FileAccess.get_extended_attribute("res://x", 1))\n'],
+    ["set_extended_attribute non-packed", 'print(FileAccess.set_extended_attribute("res://x", "user.a", 1))\n'],
+    ["set_extended_attribute wrong packed kind", 'print(FileAccess.set_extended_attribute("res://x", "user.a", PackedInt32Array([1])))\n'],
+    ["get_extended_attribute_string non-string", 'print(FileAccess.get_extended_attribute_string("res://x", 1))\n'],
+    ["set_extended_attribute_string non-string value", 'print(FileAccess.set_extended_attribute_string("res://x", "user.a", 1))\n'],
+    ["remove_extended_attribute non-string", 'print(FileAccess.remove_extended_attribute("res://x", 1))\n'],
+    ["create_temp non-int mode", 'print(FileAccess.create_temp("read"))\n'],
+    ["create_temp too many arguments", "print(FileAccess.create_temp(FileAccess.READ, 1))\n"],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
 describe("P261 FileAccess query compiler slices", () => {
   it("compiles tracked open errors, time, permission and extended attribute queries", () => {
     const source = compileGd(

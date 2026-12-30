@@ -1,0 +1,10 @@
+exts0:[]
+get0:[]|
+set:0|0
+exts1:["user.note", "user.tag"]
+get1:[1, 2, 3]|hello
+missing:[]||[]
+remove:0|1
+get2:[]|hello|["user.note"]
+temp:true|true|true
+tempread:temp-data

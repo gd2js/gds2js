@@ -611,8 +611,21 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           case "FileAccess.get_open_error":
             sets.fileGetOpenErrorHelper = true;
             break;
+          case "FileAccess.create_temp":
+            sets.fileCreateTempHelper = true;
+            break;
           case "FileAccess.get_extended_attributes_list":
+            sets.fileExtendedAttrListHelper = true;
             sets.containerValues.add("GdPackedStringArray");
+            break;
+          case "FileAccess.get_extended_attribute":
+          case "FileAccess.set_extended_attribute":
+          case "FileAccess.get_extended_attribute_string":
+          case "FileAccess.set_extended_attribute_string":
+          case "FileAccess.remove_extended_attribute":
+            sets.fileExtendedAttrHelper = true;
+            sets.containerValues.add("GdPackedStringArray");
+            sets.containerValues.add("GdPackedByteArray");
             break;
           case "OS.get_connected_midi_inputs":
           case "OS.get_granted_permissions":

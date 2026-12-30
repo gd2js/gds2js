@@ -95,6 +95,9 @@ export interface ImportSets {
   dirChangeHelper: boolean;
   fileOpenHelper: boolean;
   fileGetOpenErrorHelper: boolean;
+  fileExtendedAttrListHelper: boolean;
+  fileExtendedAttrHelper: boolean;
+  fileCreateTempHelper: boolean;
   fileAttrHelper: boolean;
   fileBinaryHelper: boolean;
   fileStaticBytesHelper: boolean;

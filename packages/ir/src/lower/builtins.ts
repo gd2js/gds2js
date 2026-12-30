@@ -989,6 +989,44 @@ export abstract class BuiltinsLowering extends TypeLowering {
         requireCount(1);
         requireString();
         return { type: "packed", container: packedContainer("string") };
+      case "FileAccess.get_extended_attribute":
+        requireCount(2);
+        requireString();
+        if (args[1]?.type !== "string") {
+          throw new UnsupportedError("FileAccess.get_extended_attribute expects two String arguments", span);
+        }
+        return { type: "packed", container: packedContainer("byte") };
+      case "FileAccess.set_extended_attribute":
+        if (
+          args.length !== 3 ||
+          args[0]?.type !== "string" ||
+          args[1]?.type !== "string" ||
+          args[2]?.type !== "packed" ||
+          args[2].container.packedKind !== "byte"
+        ) {
+          throw new UnsupportedError("FileAccess.set_extended_attribute expects two String arguments and a PackedByteArray", span);
+        }
+        return { type: "int", container: NO_CONTAINER };
+      case "FileAccess.get_extended_attribute_string":
+        if (args.length !== 2 || args[0]?.type !== "string" || args[1]?.type !== "string") {
+          throw new UnsupportedError("FileAccess.get_extended_attribute_string expects two String arguments", span);
+        }
+        return { type: "string", container: NO_CONTAINER };
+      case "FileAccess.set_extended_attribute_string":
+        if (args.length !== 3 || args[0]?.type !== "string" || args[1]?.type !== "string" || args[2]?.type !== "string") {
+          throw new UnsupportedError("FileAccess.set_extended_attribute_string expects three String arguments", span);
+        }
+        return { type: "int", container: NO_CONTAINER };
+      case "FileAccess.remove_extended_attribute":
+        if (args.length !== 2 || args[0]?.type !== "string" || args[1]?.type !== "string") {
+          throw new UnsupportedError("FileAccess.remove_extended_attribute expects two String arguments", span);
+        }
+        return { type: "int", container: NO_CONTAINER };
+      case "FileAccess.create_temp":
+        if (args.length > 1 || (args[0] !== undefined && args[0].type !== "int")) {
+          throw new UnsupportedError("FileAccess.create_temp expects an optional int mode", span);
+        }
+        return { type: "file", container: NO_CONTAINER };
       case "FileAccess.get_file_as_string":
       case "FileAccess.get_md5":
       case "FileAccess.get_sha256":
