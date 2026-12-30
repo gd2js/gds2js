@@ -3286,6 +3286,26 @@ describe("P125 Variant callables and dictionary boundary compiler slices", () =>
   });
 });
 
+describe("P160 Variant dynamic collection methods compiler slices", () => {
+  it("compiles dynamic Array and Dictionary mutation, read-only and hash methods", () => {
+    const source = compileGd(
+      'var a: Variant = [3, 1, 2]\na.reverse()\nvar src: Variant = [7, 8]\na.assign(src)\na.make_read_only()\nprint(a, a.is_read_only(), a.duplicate_deep())\nvar d: Variant = {"b": 2, "a": 1}\nprint(d.values(), d.keys())\nd.sort()\nvar dsrc: Variant = {"c": 3}\nd.assign(dsrc)\nprint(d, d.is_read_only(), d.duplicate_deep(), d.hash() == d.hash())\n',
+    );
+    expect(source).toContain('name === "reverse"');
+    expect(source).toContain('name === "duplicate_deep"');
+    expect(source).toContain('name === "is_read_only"');
+    expect(source).toContain("dict:Variant:Variant");
+  });
+
+  it("keeps dynamic read-only assign allowed while blocking other mutations", () => {
+    const source = compileGd(
+      'var a: Variant = [1]\na.make_read_only()\na.append(2)\na.assign([3])\nprint(a)\n',
+    );
+    expect(source).toContain('name === "assign"');
+    expect(source).toContain('"reverse"].includes(name)');
+  });
+});
+
 describe("P159 multibyte and dynamic Variant String compiler slices", () => {
   it("compiles multibyte conversion and remaining Variant String methods", () => {
     const source = compileGd(
