@@ -1,0 +1,28 @@
+func run() -> void:
+	var base := "res://tmp/p4-res/p250_node_resource_paths/"
+	var p := base + "scene.tscn"
+	var ps = ResourceLoader.load(p)
+	var root = ps.instantiate()
+	var child = root.get_node("Child")
+	print("idx1:", root.get_indexed("name"), "|", root.get_indexed("process_mode"), "|", root.get_indexed("item:resource_name"), "|", root.get_indexed("value"))
+	root.set_indexed("value", 22)
+	child.set_indexed("label", "updated")
+	root.set_indexed("name", "Renamed")
+	print("idx2:", root.get_name(), "|", root.get("value"), "|", root.value, "|", child.label, "|", child.get_indexed("value"))
+	print("has:", root.has_node_and_resource("Child"), "|", root.has_node_and_resource("Child:label"), "|", root.has_node_and_resource("Child:missing"), "|", root.has_node_and_resource(".:item"), "|", root.has_node_and_resource(".:missing"), "|", root.has_node_and_resource("item"))
+	var r1 = root.get_node_and_resource("Child")
+	var r2 = root.get_node_and_resource(".:item")
+	var r3 = root.get_node_and_resource(".:item:resource_name")
+	var r4 = root.get_node_and_resource("Child:label")
+	var r5 = root.get_node_and_resource("Child:missing")
+	print("nr1:", r1[0] == child, "|", r1[1] == null, "|", str(r1[2]) == "")
+	print("nr2:", r2[0] == root, "|", r2[1].resource_name, "|", str(r2[2]))
+	print("nr3:", r3[0] == root, "|", r3[1].resource_name, "|", str(r3[2]))
+	print("nr4:", r4[0] == child, "|", r4[1] == null, "|", str(r4[2]))
+	print("nr5:", r5[0] == null, "|", r5[1] == null, "|", str(r5[2]))
+	print("method:", root.has_method("get_indexed"), "|", root.has_method("set_indexed"), "|", root.has_method("get_node_and_resource"))
+	root.free()
+	var list := ResourceLoader.list_directory(base)
+	print("queries:", ResourceLoader.exists(p), "|", ResourceLoader.has_cached(p), "|", ResourceLoader.get_cached_ref(p) == ps, "|", ResourceLoader.get_recognized_extensions_for_type("JSON"), "|", list.has("scene.tscn"))
+
+run()

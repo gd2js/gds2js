@@ -1,0 +1,14 @@
+{
+  "id": "p250_node_resource_paths",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "Node get_indexed and set_indexed property path access",
+    "Nested resource property lookup through Object indexed paths",
+    "Node has_node_and_resource path validation",
+    "Node get_node_and_resource node, resource and remaining path results"
+  ]
+}

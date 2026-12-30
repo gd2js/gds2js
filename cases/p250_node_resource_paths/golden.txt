@@ -1,0 +1,10 @@
+idx1:Root|0|ItemRes|7
+idx2:Renamed|22|22|updated|3
+has:true|true|false|true|false|false
+nr1:true|true|true
+nr2:true|ItemRes|
+nr3:true|ItemRes|:resource_name
+nr4:true|true|:label
+nr5:true|true|
+method:true|true|true
+queries:true|true|true|["tres", "res", "json"]|true

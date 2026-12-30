@@ -4863,7 +4863,7 @@ describe("P243 Node group persistence compiler slices", () => {
     expect(source).toContain("$plain.persistentGroups = $record.groups.slice();");
     expect(source).toContain("if (!$node.persistentGroups.includes($group)) $node.persistentGroups.push($group);");
     expect(source).toContain("groups: $current.persistentGroups.slice(), props: $props");
-    expect(source).toContain('"call_deferred", "set_deferred", "propagate_call", "get_class", "is_class", "get_method_list", "get_property_list", "get_signal_list", "get_name"');
+    expect(source).toContain('"call_deferred", "set_deferred", "propagate_call", "get_class", "is_class", "get_indexed", "set_indexed", "has_node_and_resource", "get_node_and_resource", "get_method_list", "get_property_list", "get_signal_list", "get_name"');
   });
 });
 
@@ -4882,7 +4882,7 @@ describe("P244 Node signal and property list compiler slices", () => {
     expect(source).toContain('this.$propertyEntry("process_mode", "", 2, 2, "Inherit,Pausable,When Paused,Always,Disabled", 6)');
     expect(source).toContain('this.$propertyEntry("multiplayer", "MultiplayerAPI", 24, 17, "MultiplayerAPI", 0)');
     expect(source).toContain('this.$propertyEntry("metadata/" + $key, "", this.$metaTypeCode(this.meta[$key]), 0, "", 6)');
-    expect(source).toContain('"call_deferred", "set_deferred", "propagate_call", "get_class", "is_class", "get_method_list", "get_property_list", "get_signal_list", "get_name"');
+    expect(source).toContain('"call_deferred", "set_deferred", "propagate_call", "get_class", "is_class", "get_indexed", "set_indexed", "has_node_and_resource", "get_node_and_resource", "get_method_list", "get_property_list", "get_signal_list", "get_name"');
   });
 });
 
@@ -4911,7 +4911,7 @@ describe("P246 Node method list compiler slices", () => {
     expect(source).toContain("function $gdNodeMethodList(): GdArray {");
     expect(source).toContain("get_method_list(_host: Host): GdArray { return $gdNodeMethodList(); }");
     expect(source).toContain("get_child(_host: Host, index: number, includeInternal: boolean = false): $GdSceneNode | null { void includeInternal; const $i = Math.trunc(index); const $resolved = $i < 0 ? this.children.length + $i : $i; return this.children[$resolved] ?? null; }");
-    expect(source).toContain('"call_deferred", "set_deferred", "propagate_call", "get_class", "is_class", "get_method_list", "get_property_list", "get_signal_list", "get_name"');
+    expect(source).toContain('"call_deferred", "set_deferred", "propagate_call", "get_class", "is_class", "get_indexed", "set_indexed", "has_node_and_resource", "get_node_and_resource", "get_method_list", "get_property_list", "get_signal_list", "get_name"');
   });
 });
 
@@ -4969,6 +4969,21 @@ describe("P249 ConfigFile compiler slices", () => {
 
   it("rejects ConfigFile.new with arguments", () => {
     expect(() => compileGd("var cfg := ConfigFile.new(1)\n")).toThrow(UnsupportedError);
+  });
+});
+
+describe("P250 Node indexed and resource path compiler slices", () => {
+  it("compiles get_indexed, set_indexed and node resource path lookup methods", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar n := Node.new()\n\tn.set_indexed("value", 3)\n\tprint(n.get_indexed("value"), n.get_indexed("item:resource_name"), n.has_node_and_resource("Child"), n.get_node_and_resource("Child:item"), n.has_method("get_node_and_resource"))\n',
+    );
+    expect(source).toContain("$gdIndexedProperty(name: string): object | number | string | boolean | null | undefined");
+    expect(source).toContain("get_indexed(_host: Host, propertyPath: string): object | number | string | boolean | null | undefined");
+    expect(source).toContain("set_indexed(_host: Host, propertyPath: string, value: object | number | string | boolean | null | undefined): void");
+    expect(source).toContain("$gdIsResourceValue(value: object | number | string | boolean | null | undefined): boolean");
+    expect(source).toContain("has_node_and_resource(_host: Host, path: string): boolean");
+    expect(source).toContain("get_node_and_resource(_host: Host, path: string): GdArray");
+    expect(source).toContain('"call_deferred", "set_deferred", "propagate_call", "get_class", "is_class", "get_indexed", "set_indexed", "has_node_and_resource", "get_node_and_resource", "get_method_list"');
   });
 });
 
