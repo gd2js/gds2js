@@ -149,6 +149,7 @@ export const GLOBAL_BUILTINS: readonly string[] = [
   "Projection",
   "Color",
   "Color8",
+  "RID",
 ];
 export const GLOBAL_CONSTANTS: readonly string[] = ["PI", "TAU", "INF", "NAN"];
 export const GLOBAL_INT_CONSTANTS: Readonly<Record<string, number>> = {

@@ -468,6 +468,11 @@ export abstract class BuiltinsLowering extends TypeLowering {
           throw new UnsupportedError("rid_from_int64 expects one int argument", span);
         }
         return { type: "variant", container: NO_CONTAINER };
+      case "RID":
+        if (args.length !== 0) {
+          throw new UnsupportedError("RID takes no arguments", span);
+        }
+        return { type: "variant", container: NO_CONTAINER };
       case "var_to_str": {
         if (args.length !== 1 || args[0] === undefined) {
           throw new UnsupportedError("var_to_str expects one argument", span);

@@ -75,6 +75,7 @@ export interface ImportSets {
   isInstanceIdValidHelper: boolean;
   ridAllocateHelper: boolean;
   ridFromInt64Helper: boolean;
+  deferredCallHelper: boolean;
   isSameHelper: boolean;
   signalType: boolean;
   readonly customMathKinds: Set<string>;

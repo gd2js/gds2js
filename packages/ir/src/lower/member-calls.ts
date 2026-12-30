@@ -93,6 +93,9 @@ export abstract class MemberCallsLowering extends BuiltinsLowering {
             container: object.container.callableReturnContainer ?? NO_CONTAINER,
           };
         }
+        if (method === "call_deferred") {
+          return { type: "void", container: NO_CONTAINER };
+        }
         if (
           method === "get_method" ||
           method === "get_argument_count" ||
@@ -129,7 +132,7 @@ export abstract class MemberCallsLowering extends BuiltinsLowering {
         }
         throw new UnsupportedError(`Callable method '${method}' is outside P5`, span);
       }
-      if (method === "call") {
+      if (method === "call" || method === "call_deferred") {
         const required = object.container.callableRequired ?? expected.length;
         if (args.length < required || (!callableRest && args.length > expected.length)) {
           throw new UnsupportedError(
@@ -147,6 +150,7 @@ export abstract class MemberCallsLowering extends BuiltinsLowering {
             throw new UnsupportedError(`argument ${String(index + 1)} has the wrong type for Callable.call`, span);
           }
         }
+        if (method === "call_deferred") return { type: "void", container: NO_CONTAINER };
         return {
           type: object.container.callableReturn ?? "void",
           container: object.container.callableReturnContainer ?? NO_CONTAINER,

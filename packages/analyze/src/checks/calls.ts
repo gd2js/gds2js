@@ -164,6 +164,11 @@ export function checkCall(
               throw new UnsupportedError("rid_from_int64 expects one int argument", expression.span);
             }
             break;
+          case "RID":
+            if (expression.args.length !== 0) {
+              throw new UnsupportedError("RID takes no arguments", expression.span);
+            }
+            break;
           case "var_to_str": {
             const argument = expression.args[0];
             const supported =

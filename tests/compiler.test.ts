@@ -3287,6 +3287,30 @@ describe("P125 Variant callables and dictionary boundary compiler slices", () =>
   });
 });
 
+describe("P176 call_deferred and RID methods compiler slices", () => {
+  it("compiles typed and Variant call_deferred with deferred flushing and RID methods", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar c := func(x: int) -> void: print(x)\n\tc.call_deferred(5)\n\tvar v: Variant = c\n\tv.call_deferred(7)\n\tvar r = RID()\n\tvar r2 = rid_from_int64(123)\n\tprint(r.is_valid(), r.get_id(), r2.is_valid(), r2.get_id())\n',
+    );
+    expect(source).toContain("$gdDeferCall(");
+    expect(source).toContain("const $gdDeferredCalls: (() => void)[] = [];");
+    expect(source).toContain("function $gdFlushDeferred(): void {");
+    expect(source).toContain("  $gdFlushDeferred();");
+    expect(source).toContain("$gdRidFromInt64(0)");
+    expect(source).toContain("if (name === \"call_deferred\")");
+    expect(source).toContain("if (name === \"is_valid\") return variantBool(($meta.$rid ?? 0) !== 0);");
+    expect(source).toContain("if (name === \"get_id\") return variantInt($meta.$rid ?? 0);");
+  });
+
+  it.each([
+    ["call_deferred wrong argument type", 'var c := func(x: int) -> void: print(x)\nc.call_deferred("x")\n'],
+    ["call_deferred too many arguments", 'var c := func(x: int) -> void: print(x)\nc.call_deferred(1, 2)\n'],
+    ["RID constructor with args", "print(RID(1))\n"],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
 describe("P175 instance id and RID globals compiler slices", () => {
   it("compiles instance id lookup, reverse object ids and RID helpers", () => {
     const source = compileGd(

@@ -133,6 +133,10 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
   }
   if (expression.object.type === "callable") {
     switch (method) {
+      case "call_deferred": {
+        const callArgs = expression.args.map((argument) => `(${emitExpression(argument)} as never)`).join(", ");
+        return `(() => { const $fn = (${object}) as never as (...args: never[]) => void; const $args = [${callArgs}] as never[]; $gdDeferCall(() => $fn(...$args)); })()`;
+      }
       case "get_method":
         return `(() => { const $fn = (${object}) as never as { $gdName?: string } | null | undefined; if ($fn === null || $fn === undefined) return ""; return $fn.$gdName ?? "<anonymous lambda>"; })()`;
       case "get_argument_count":

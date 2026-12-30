@@ -1,0 +1,14 @@
+{
+  "id": "p176_call_deferred_rid_methods",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedRuntimeError": false,
+  "expectedStderr": "",
+  "features": [
+    "Callable.call_deferred typed and Variant dispatch",
+    "deferred callback queue flushing at end of main",
+    "RID zero-argument constructor and dynamic is_valid/get_id methods",
+    "deferred output ordering relative to synchronous prints"
+  ]
+}

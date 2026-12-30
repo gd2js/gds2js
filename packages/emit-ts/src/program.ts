@@ -88,6 +88,7 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
     isInstanceIdValidHelper: false,
     ridAllocateHelper: false,
     ridFromInt64Helper: false,
+    deferredCallHelper: false,
     isSameHelper: false,
     signalType: false,
     customMathKinds: new Set<string>(),
@@ -5097,7 +5098,11 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
         "    return $variantBoxRaw($result);",
         "  };",
         "  if (receiver.kind === \"json\") {",
-        "    const $meta = receiver as never as { $variantType?: string; $object?: object; $transform2d?: object; $mathValue?: object; $signal?: object };",
+        "    const $meta = receiver as never as { $variantType?: string; $object?: object; $transform2d?: object; $mathValue?: object; $signal?: object; $rid?: number };",
+        "    if ($meta.$variantType === \"rid\") {",
+        "      if (name === \"is_valid\") return variantBool(($meta.$rid ?? 0) !== 0);",
+        "      if (name === \"get_id\") return variantInt($meta.$rid ?? 0);",
+        "    }",
         "    if ($meta.$variantType === \"callable\" && ($meta as never as { $callable?: object }).$callable !== undefined) {",
         "      const $fn = ($meta as never as { $callable: { $gdName?: string; $gdArity?: number; $gdStandard?: boolean; $gdBoundArgs?: (object | number | string | boolean | null)[]; $gdUnbound?: number; $gdObject?: object | null } }).$callable;",
         "      const $wrapCallable = ($bound: object): Variant => ({ kind: \"json\", printValue: \"<anonymous lambda>(lambda)\", jsonValue: \"null\", rawValue: null, $variantType: \"callable\", $typeCode: 25, $callable: $bound } as never as Variant);",
@@ -5113,6 +5118,7 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
         "      if (name === \"is_custom\") return variantBool($fn.$gdStandard !== true);",
         "      if (name === \"is_standard\") return variantBool($fn.$gdStandard === true);",
         "      if (name === \"hash\") return variantInt($callableHash($fn as never as object));",
+        "      if (name === \"call_deferred\") { const $call = $fn as never as (...a: never[]) => void; const $args = [...($rawArgs as never[])]; $gdDeferCall(() => $call(...$args)); return variantNull(); }",
         "      if (name === \"bindv\") {",
         "        const $values = (($rawArgs[0] as never as GdArray).values() as never[]);",
         "        const $call = $fn as never as (...args: never[]) => object | number | string | boolean | null | undefined;",
@@ -6458,6 +6464,23 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
         "",
       ]
     : [];
+  const deferredCallHelper = sets.deferredCallHelper
+    ? [
+        "const $gdDeferredCalls: (() => void)[] = [];",
+        "let $gdDeferredIndex = 0;",
+        "function $gdDeferCall(callback: () => void): void {",
+        "  $gdDeferredCalls.push(callback);",
+        "}",
+        "function $gdFlushDeferred(): void {",
+        "  while ($gdDeferredIndex < $gdDeferredCalls.length) {",
+        "    const $callback = $gdDeferredCalls[$gdDeferredIndex];",
+        "    $gdDeferredIndex += 1;",
+        "    if ($callback !== undefined) $callback();",
+        "  }",
+        "}",
+        "",
+      ]
+    : [];
   const weakRefHelper = sets.weakRefHelper
     ? [
         "function $gdWeakRef(value: Variant): Variant {",
@@ -6728,6 +6751,7 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
     ...padDecimalsHelper,
     ...printRichHelper,
     ...typeConvertHelper,
+    ...deferredCallHelper,
     ...weakRefHelper,
     ...isInstanceValidHelper,
     ...ridAllocateHelper,
@@ -6807,6 +6831,7 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
     ...(scriptHasStaticInit ? ["  _static_init(host);"] : []),
     ...statementsAfterStaticInit,
     ...(trackCallStack ? ["  } finally {", "    $gdPopFrame();", "  }"] : []),
+    ...(sets.deferredCallHelper ? ["  $gdFlushDeferred();"] : []),
     "}",
     "",
   ].join("\n");

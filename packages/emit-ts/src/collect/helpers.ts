@@ -468,6 +468,7 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.ridAllocateHelper = true;
             break;
           case "rid_from_int64":
+          case "RID":
             sets.ridFromInt64Helper = true;
             sets.containerTypes.add("Variant");
             break;
@@ -865,6 +866,7 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
         if (expression.method !== "call" && expression.method !== "callv" && expression.method !== "bind") {
           sets.variantMemberCallHelper = true;
         }
+        if (expression.method === "call_deferred") sets.deferredCallHelper = true;
         if (expression.method === "call" || expression.method === "callv") {
           sets.callableResultHelper = true;
           sets.containerValues.add("variantInt");

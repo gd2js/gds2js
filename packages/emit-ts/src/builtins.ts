@@ -440,6 +440,8 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       if (argument === undefined) throw new UnsupportedError("rid_from_int64 is missing its argument", expression.span);
       return `$gdRidFromInt64(${emitExpression(argument)})`;
     }
+    case "RID":
+      return "$gdRidFromInt64(0)";
     case "type_string": {
       const argument = args[0];
       if (argument === undefined) {
