@@ -1,0 +1,15 @@
+.
+Alpha
+Alpha/AlphaChild
+Beta
+
+ ┖╴Root
+    ┠╴Alpha
+    ┃  ┖╴AlphaChild
+    ┖╴Beta
+
+parent:true|true|true|true
+meta:true|12|5|2|true|true
+meta2:false|9|1|false|true
+dupmeta:true|x|7|1
+method:true|true|true|true

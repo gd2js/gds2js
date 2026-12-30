@@ -1,0 +1,14 @@
+{
+  "id": "p238_node_printing_and_metadata",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "Node print_tree and print_tree_pretty output",
+    "Node find_parent wildcard pattern matching",
+    "Node Object metadata get, set, has, remove and list APIs",
+    "Node duplicate metadata copying"
+  ]
+}

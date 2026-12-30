@@ -4743,6 +4743,25 @@ describe("P237 Node query matching and duplicate compiler slices", () => {
   });
 });
 
+describe("P238 Node printing and metadata compiler slices", () => {
+  it("compiles tree printing, wildcard parent lookup and Object metadata methods", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar root := Node.new()\n\troot.print_tree()\n\troot.print_tree_pretty()\n\troot.find_parent("R*")\n\troot.set_meta("k", 1)\n\troot.get_meta("k", 0)\n\troot.has_meta("k")\n\troot.get_meta_list()\n\troot.remove_meta("k")\n\troot.duplicate()\n',
+    );
+    expect(source).toContain("print_tree(_host: Host): void { gdPrint(_host, [this.get_tree_string(_host)]); }");
+    expect(source).toContain("print_tree_pretty(_host: Host): void { gdPrint(_host, [this.get_tree_string_pretty(_host)]); }");
+    expect(source).toContain("if (gdStringMatch($current.name, String(pattern), true)) return $current;");
+    expect(source).toContain("get_meta(_host: Host, name: string, fallback: object | number | string | boolean | null = null)");
+    expect(source).toContain("set_meta(_host: Host, name: string, value: object | number | string | boolean | null): void { this.meta[name] = value; }");
+    expect(source).toContain("has_meta(_host: Host, name: string): boolean { return this.meta[name] !== undefined; }");
+    expect(source).toContain("remove_meta(_host: Host, name: string): void { delete this.meta[name]; }");
+    expect(source).toContain("get_meta_list(_host: Host): GdArray");
+    expect(source).toContain("for (const $metaKey of Object.keys($source.meta))");
+    expect(source).toMatch(/import \{[^}]*gdPrint[^}]*\} from "@gd2js\/runtime";/);
+    expect(source).toContain('"print_tree", "print_tree_pretty", "duplicate"');
+  });
+});
+
 describe("P181 RID type annotations compiler slices", () => {
   it("compiles RID typed variables, parameters, returns, is and as checks", () => {
     const source = compileGd(
