@@ -5179,6 +5179,45 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P264 ClassDB queries compiler slices", () => {
+  it("compiles ClassDB hierarchy, metadata and enum queries", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tprint(ClassDB.class_exists("Node"), ClassDB.get_class_list().has("Node"), ClassDB.get_parent_class("Node"), ClassDB.is_parent_class("Node", "Object"), ClassDB.get_inheriters_from_class("Node").has("Node2D"))\n\tprint(ClassDB.can_instantiate("Node"), ClassDB.is_class_enabled("Node"), ClassDB.class_get_api_type("Node"), ClassDB.class_get_method_list("Node").size(), ClassDB.class_get_method_argument_count("Node", "add_child"), ClassDB.class_has_method("Node", "add_child"))\n\tprint(ClassDB.class_get_property_list("Node").size(), ClassDB.class_get_property_getter("Node", "name"), ClassDB.class_get_property_setter("Node", "name"), ClassDB.class_get_property_default_value("Resource", "resource_name"))\n\tvar signal_info = ClassDB.class_get_signal("Node", "ready")\n\tprint(ClassDB.class_get_signal_list("Node").size(), ClassDB.class_has_signal("Node", "ready"), signal_info["name"])\n\tprint(ClassDB.class_get_integer_constant_list("Node").size(), ClassDB.class_has_integer_constant("Node", "DUPLICATE_SIGNALS"), ClassDB.class_get_integer_constant("Node", "DUPLICATE_SIGNALS"))\n\tprint(ClassDB.class_get_enum_list("Node").size(), ClassDB.class_has_enum("Node", "ProcessMode"), ClassDB.class_get_enum_constants("Node", "ProcessMode").size(), ClassDB.class_get_integer_constant_enum("Node", "DUPLICATE_SIGNALS"), ClassDB.is_class_enum_bitfield("Node", "ProcessThreadMessages"))\n',
+    );
+    expect(source).toContain("const $gdClassDbJson =");
+    expect(source).toContain("function $gdClassDbRoot(): GdDict");
+    expect(source).toContain("function $gdClassDbClassExists(cls: string): boolean");
+    expect(source).toContain("function $gdClassDbInheriters(cls: string): GdPackedStringArray");
+    expect(source).toContain("function $gdClassDbMethodList(cls: string, noInheritance: boolean): GdArray");
+    expect(source).toContain("function $gdClassDbPropertyDefault(cls: string, property: string): Variant");
+    expect(source).toContain("function $gdClassDbEnumBitfield(cls: string, name: string, noInheritance: boolean): boolean");
+    expect(source).toContain('$gdClassDbMethodList("Node", false)');
+    expect(source).toContain('$gdClassDbPropertyMeta("Node", "name", "getters")');
+    expect(source).toContain('$gdClassDbEnumConstants("Node", "ProcessMode", false)');
+  });
+
+  it.each([
+    ["class_exists non-string", "print(ClassDB.class_exists(1))\n"],
+    ["get_class_list arguments", "print(ClassDB.get_class_list(1))\n"],
+    ["get_parent_class arity", 'print(ClassDB.get_parent_class("Node", "Object"))\n'],
+    ["is_parent_class non-string", 'print(ClassDB.is_parent_class("Node", 1))\n'],
+    ["get_inheriters_from_class non-string", "print(ClassDB.get_inheriters_from_class(1))\n"],
+    ["class_get_api_type arity", 'print(ClassDB.class_get_api_type("Node", true))\n'],
+    ["class_get_method_list non-bool flag", 'print(ClassDB.class_get_method_list("Node", 1))\n'],
+    ["class_has_method non-string method", 'print(ClassDB.class_has_method("Node", 1))\n'],
+    ["class_get_method_argument_count non-bool flag", 'print(ClassDB.class_get_method_argument_count("Node", "add_child", 1))\n'],
+    ["class_get_property_getter non-string property", "print(ClassDB.class_get_property_getter(\"Node\", 1))\n"],
+    ["class_get_property_default_value arity", 'print(ClassDB.class_get_property_default_value("Node"))\n'],
+    ["class_get_signal non-string signal", "print(ClassDB.class_get_signal(\"Node\", 1))\n"],
+    ["class_get_signal_list non-bool flag", 'print(ClassDB.class_get_signal_list("Node", 1))\n'],
+    ["class_get_integer_constant non-string name", "print(ClassDB.class_get_integer_constant(\"Node\", 1))\n"],
+    ["class_get_enum_constants non-string enum", "print(ClassDB.class_get_enum_constants(\"Node\", 1))\n"],
+    ["is_class_enum_bitfield non-bool flag", 'print(ClassDB.is_class_enum_bitfield("Node", "ProcessMode", 1))\n'],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
 describe("P263 DirAccess temp and ProjectSettings compiler slices", () => {
   it("compiles temp directory creation, drive queries and project settings tracking", () => {
     const source = compileGd(

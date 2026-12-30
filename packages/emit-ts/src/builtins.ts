@@ -1683,6 +1683,58 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       }
       return `(() => { void (${emitExpression(info)}); })()`;
     }
+    case "ClassDB.class_exists":
+      return `$gdClassDbClassExists(${emitExpression(args[0]!)})`;
+    case "ClassDB.get_class_list":
+      return "$gdClassDbClassList()";
+    case "ClassDB.get_inheriters_from_class":
+      return `$gdClassDbInheriters(${emitExpression(args[0]!)})`;
+    case "ClassDB.get_parent_class":
+      return `$gdClassDbParent(${emitExpression(args[0]!)})`;
+    case "ClassDB.is_parent_class":
+      return `$gdClassDbIsParent(${emitExpression(args[0]!)}, ${emitExpression(args[1]!)})`;
+    case "ClassDB.can_instantiate":
+      return `$gdClassDbCanInstantiate(${emitExpression(args[0]!)})`;
+    case "ClassDB.is_class_enabled":
+      return `$gdClassDbEnabled(${emitExpression(args[0]!)})`;
+    case "ClassDB.class_get_api_type":
+      return `$gdClassDbApi(${emitExpression(args[0]!)})`;
+    case "ClassDB.class_has_signal":
+      return `$gdClassDbHasSignal(${emitExpression(args[0]!)}, ${emitExpression(args[1]!)})`;
+    case "ClassDB.class_get_signal":
+      return `$gdClassDbSignal(${emitExpression(args[0]!)}, ${emitExpression(args[1]!)})`;
+    case "ClassDB.class_get_signal_list":
+      return `$gdClassDbSignalList(${emitExpression(args[0]!)}, ${args[1] === undefined ? "false" : emitExpression(args[1])})`;
+    case "ClassDB.class_get_property_list":
+      return `$gdClassDbPropertyList(${emitExpression(args[0]!)}, ${args[1] === undefined ? "false" : emitExpression(args[1])})`;
+    case "ClassDB.class_get_property_getter":
+      return `$gdClassDbPropertyMeta(${emitExpression(args[0]!)}, ${emitExpression(args[1]!)}, "getters")`;
+    case "ClassDB.class_get_property_setter":
+      return `$gdClassDbPropertyMeta(${emitExpression(args[0]!)}, ${emitExpression(args[1]!)}, "setters")`;
+    case "ClassDB.class_get_property_default_value":
+      return `$gdClassDbPropertyDefault(${emitExpression(args[0]!)}, ${emitExpression(args[1]!)})`;
+    case "ClassDB.class_has_method":
+      return `$gdClassDbHasMethod(${emitExpression(args[0]!)}, ${emitExpression(args[1]!)}, ${args[2] === undefined ? "false" : emitExpression(args[2])})`;
+    case "ClassDB.class_get_method_argument_count":
+      return `$gdClassDbMethodArgumentCount(${emitExpression(args[0]!)}, ${emitExpression(args[1]!)}, ${args[2] === undefined ? "false" : emitExpression(args[2])})`;
+    case "ClassDB.class_get_method_list":
+      return `$gdClassDbMethodList(${emitExpression(args[0]!)}, ${args[1] === undefined ? "false" : emitExpression(args[1])})`;
+    case "ClassDB.class_get_integer_constant_list":
+      return `$gdClassDbConstantList(${emitExpression(args[0]!)}, ${args[1] === undefined ? "false" : emitExpression(args[1])})`;
+    case "ClassDB.class_has_integer_constant":
+      return `$gdClassDbHasConstant(${emitExpression(args[0]!)}, ${emitExpression(args[1]!)})`;
+    case "ClassDB.class_get_integer_constant":
+      return `$gdClassDbConstant(${emitExpression(args[0]!)}, ${emitExpression(args[1]!)})`;
+    case "ClassDB.class_has_enum":
+      return `$gdClassDbHasEnum(${emitExpression(args[0]!)}, ${emitExpression(args[1]!)}, ${args[2] === undefined ? "false" : emitExpression(args[2])})`;
+    case "ClassDB.class_get_enum_list":
+      return `$gdClassDbEnumList(${emitExpression(args[0]!)}, ${args[1] === undefined ? "false" : emitExpression(args[1])})`;
+    case "ClassDB.class_get_enum_constants":
+      return `$gdClassDbEnumConstants(${emitExpression(args[0]!)}, ${emitExpression(args[1]!)}, ${args[2] === undefined ? "false" : emitExpression(args[2])})`;
+    case "ClassDB.class_get_integer_constant_enum":
+      return `$gdClassDbConstantEnum(${emitExpression(args[0]!)}, ${emitExpression(args[1]!)}, ${args[2] === undefined ? "false" : emitExpression(args[2])})`;
+    case "ClassDB.is_class_enum_bitfield":
+      return `$gdClassDbEnumBitfield(${emitExpression(args[0]!)}, ${emitExpression(args[1]!)}, ${args[2] === undefined ? "false" : emitExpression(args[2])})`;
     case "ResourceLoader.exists": {
       const path = args[0];
       if (path === undefined) throw new UnsupportedError("ResourceLoader.exists is missing its path", expression.span);

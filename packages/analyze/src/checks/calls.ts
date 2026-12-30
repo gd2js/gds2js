@@ -1610,6 +1610,69 @@ export function checkCall(
               throw new UnsupportedError("ProjectSettings.set_order expects a String and an int", expression.span);
             }
             break;
+          case "ClassDB.get_class_list":
+            if (expression.args.length !== 0) {
+              throw new UnsupportedError("ClassDB.get_class_list takes no arguments", expression.span);
+            }
+            break;
+          case "ClassDB.class_exists":
+          case "ClassDB.get_inheriters_from_class":
+          case "ClassDB.get_parent_class":
+          case "ClassDB.can_instantiate":
+          case "ClassDB.is_class_enabled":
+          case "ClassDB.class_get_api_type":
+            if (expression.args.length !== 1 || expression.args[0]?.type !== "string") {
+              throw new UnsupportedError(`${expression.callee} expects one String argument`, expression.span);
+            }
+            break;
+          case "ClassDB.is_parent_class":
+          case "ClassDB.class_has_signal":
+          case "ClassDB.class_get_signal":
+          case "ClassDB.class_get_property_getter":
+          case "ClassDB.class_get_property_setter":
+          case "ClassDB.class_get_property_default_value":
+          case "ClassDB.class_has_integer_constant":
+          case "ClassDB.class_get_integer_constant":
+            if (expression.args.length !== 2 || expression.args[0]?.type !== "string" || expression.args[1]?.type !== "string") {
+              throw new UnsupportedError(`${expression.callee} expects two String arguments`, expression.span);
+            }
+            break;
+          case "ClassDB.class_get_signal_list":
+          case "ClassDB.class_get_property_list":
+          case "ClassDB.class_get_method_list":
+          case "ClassDB.class_get_integer_constant_list":
+          case "ClassDB.class_get_enum_list":
+            if (
+              expression.args.length < 1 ||
+              expression.args.length > 2 ||
+              expression.args[0]?.type !== "string" ||
+              (expression.args[1] !== undefined && expression.args[1].type !== "bool")
+            ) {
+              throw new UnsupportedError(
+                `${expression.callee} expects a String and an optional bool`,
+                expression.span,
+              );
+            }
+            break;
+          case "ClassDB.class_has_method":
+          case "ClassDB.class_get_method_argument_count":
+          case "ClassDB.class_has_enum":
+          case "ClassDB.class_get_enum_constants":
+          case "ClassDB.class_get_integer_constant_enum":
+          case "ClassDB.is_class_enum_bitfield":
+            if (
+              expression.args.length < 2 ||
+              expression.args.length > 3 ||
+              expression.args[0]?.type !== "string" ||
+              expression.args[1]?.type !== "string" ||
+              (expression.args[2] !== undefined && expression.args[2].type !== "bool")
+            ) {
+              throw new UnsupportedError(
+                `${expression.callee} expects two Strings and an optional bool`,
+                expression.span,
+              );
+            }
+            break;
           case "ResourceLoader.exists":
             if (
               expression.args.length < 1 ||

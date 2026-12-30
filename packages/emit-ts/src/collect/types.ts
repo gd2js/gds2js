@@ -110,6 +110,7 @@ export interface ImportSets {
   osMemoryHelper: boolean;
   osKeycodeHelper: boolean;
   projectSettingsHelper: boolean;
+  classDbHelper: boolean;
   projectSettingsGlobalizeHelper: boolean;
   projectSettingsLocalizeHelper: boolean;
   sceneNodeHelper: boolean;

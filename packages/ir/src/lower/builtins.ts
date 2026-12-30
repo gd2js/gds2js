@@ -1533,6 +1533,110 @@ export abstract class BuiltinsLowering extends TypeLowering {
           throw new UnsupportedError("ProjectSettings.add_property_info expects one Dictionary argument", span);
         }
         return { type: "void", container: NO_CONTAINER };
+      case "ClassDB.get_class_list":
+        requireCount(0);
+        return { type: "packed", container: packedContainer("string") };
+      case "ClassDB.class_exists":
+      case "ClassDB.can_instantiate":
+      case "ClassDB.is_class_enabled":
+        requireCount(1);
+        requireString();
+        return { type: "bool", container: NO_CONTAINER };
+      case "ClassDB.get_parent_class":
+        requireCount(1);
+        requireString();
+        return { type: "string", container: NO_CONTAINER };
+      case "ClassDB.get_inheriters_from_class":
+        requireCount(1);
+        requireString();
+        return { type: "packed", container: packedContainer("string") };
+      case "ClassDB.is_parent_class":
+      case "ClassDB.class_has_signal":
+        if (args.length !== 2 || args[0]?.type !== "string" || args[1]?.type !== "string") {
+          throw new UnsupportedError(`${namespace}.${method} expects two String arguments`, span);
+        }
+        return { type: "bool", container: NO_CONTAINER };
+      case "ClassDB.class_get_api_type":
+      case "ClassDB.class_get_integer_constant":
+        requireCount(method === "class_get_integer_constant" ? 2 : 1);
+        requireString();
+        if (method === "class_get_integer_constant" && args[1]?.type !== "string") {
+          throw new UnsupportedError("ClassDB.class_get_integer_constant expects two String arguments", span);
+        }
+        return { type: "int", container: NO_CONTAINER };
+      case "ClassDB.class_get_signal":
+        if (args.length !== 2 || args[0]?.type !== "string" || args[1]?.type !== "string") {
+          throw new UnsupportedError("ClassDB.class_get_signal expects two String arguments", span);
+        }
+        return {
+          type: "dict",
+          container: { elementType: undefined, keyType: "string", valueType: "variant" },
+        };
+      case "ClassDB.class_get_signal_list":
+      case "ClassDB.class_get_property_list":
+      case "ClassDB.class_get_method_list":
+        if (
+          args.length < 1 ||
+          args.length > 2 ||
+          args[0]?.type !== "string" ||
+          (args[1] !== undefined && args[1].type !== "bool")
+        ) {
+          throw new UnsupportedError(`${namespace}.${method} expects a String and an optional bool`, span);
+        }
+        return {
+          type: "array",
+          container: {
+            elementType: "dict",
+            keyType: undefined,
+            valueType: undefined,
+            elementContainer: { elementType: undefined, keyType: "string", valueType: "variant" },
+          },
+        };
+      case "ClassDB.class_get_property_getter":
+      case "ClassDB.class_get_property_setter":
+        if (args.length !== 2 || args[0]?.type !== "string" || args[1]?.type !== "string") {
+          throw new UnsupportedError(`${namespace}.${method} expects two String arguments`, span);
+        }
+        return { type: "string", container: NO_CONTAINER };
+      case "ClassDB.class_get_property_default_value":
+        if (args.length !== 2 || args[0]?.type !== "string" || args[1]?.type !== "string") {
+          throw new UnsupportedError("ClassDB.class_get_property_default_value expects two String arguments", span);
+        }
+        return { type: "variant", container: NO_CONTAINER };
+      case "ClassDB.class_has_method":
+      case "ClassDB.class_get_method_argument_count":
+      case "ClassDB.class_has_enum":
+      case "ClassDB.class_get_enum_constants":
+      case "ClassDB.class_get_integer_constant_enum":
+      case "ClassDB.is_class_enum_bitfield":
+        if (
+          args.length < 2 ||
+          args.length > 3 ||
+          args[0]?.type !== "string" ||
+          args[1]?.type !== "string" ||
+          (args[2] !== undefined && args[2].type !== "bool")
+        ) {
+          throw new UnsupportedError(`${namespace}.${method} expects two Strings and an optional bool`, span);
+        }
+        if (method === "class_get_enum_constants") return { type: "packed", container: packedContainer("string") };
+        if (method === "class_get_integer_constant_enum") return { type: "string", container: NO_CONTAINER };
+        return { type: method === "class_get_method_argument_count" ? "int" : "bool", container: NO_CONTAINER };
+      case "ClassDB.class_get_integer_constant_list":
+      case "ClassDB.class_get_enum_list":
+        if (
+          args.length < 1 ||
+          args.length > 2 ||
+          args[0]?.type !== "string" ||
+          (args[1] !== undefined && args[1].type !== "bool")
+        ) {
+          throw new UnsupportedError(`${namespace}.${method} expects a String and an optional bool`, span);
+        }
+        return { type: "packed", container: packedContainer("string") };
+      case "ClassDB.class_has_integer_constant":
+        if (args.length !== 2 || args[0]?.type !== "string" || args[1]?.type !== "string") {
+          throw new UnsupportedError("ClassDB.class_has_integer_constant expects two String arguments", span);
+        }
+        return { type: "bool", container: NO_CONTAINER };
       case "ResourceLoader.exists":
         if (
           args.length < 1 ||

@@ -1,0 +1,14 @@
+{
+  "id": "p264_class_db_queries",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "ClassDB class existence, class list, inheritance and inheriter queries",
+    "ClassDB method, property and signal metadata list queries",
+    "ClassDB integer constant and enum metadata queries",
+    "ClassDB property getter, setter and default value queries"
+  ]
+}

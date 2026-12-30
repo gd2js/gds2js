@@ -764,6 +764,56 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           case "ProjectSettings.get_global_class_list":
             sets.containerValues.add("GdArray");
             break;
+          case "ClassDB.get_class_list":
+          case "ClassDB.get_inheriters_from_class":
+          case "ClassDB.class_get_integer_constant_list":
+          case "ClassDB.class_get_enum_list":
+          case "ClassDB.class_get_enum_constants":
+            sets.classDbHelper = true;
+            sets.containerTypes.add("Variant");
+            sets.containerValues.add("GdArray");
+            sets.containerValues.add("GdDict");
+            sets.containerValues.add("GdPackedStringArray");
+            sets.containerValues.add("gdJsonParse");
+            sets.containerValues.add("variantNull");
+            sets.containerValues.add("variantInt");
+            sets.containerValues.add("variantFloat");
+            sets.containerValues.add("variantString");
+            sets.containerValues.add("variantBool");
+            break;
+          case "ClassDB.class_exists":
+          case "ClassDB.class_get_signal":
+          case "ClassDB.get_parent_class":
+          case "ClassDB.is_parent_class":
+          case "ClassDB.can_instantiate":
+          case "ClassDB.is_class_enabled":
+          case "ClassDB.class_get_api_type":
+          case "ClassDB.class_has_signal":
+          case "ClassDB.class_get_signal_list":
+          case "ClassDB.class_get_property_list":
+          case "ClassDB.class_get_property_getter":
+          case "ClassDB.class_get_property_setter":
+          case "ClassDB.class_get_property_default_value":
+          case "ClassDB.class_has_method":
+          case "ClassDB.class_get_method_argument_count":
+          case "ClassDB.class_get_method_list":
+          case "ClassDB.class_has_integer_constant":
+          case "ClassDB.class_get_integer_constant":
+          case "ClassDB.class_has_enum":
+          case "ClassDB.class_get_integer_constant_enum":
+          case "ClassDB.is_class_enum_bitfield":
+            sets.classDbHelper = true;
+            sets.containerTypes.add("Variant");
+            sets.containerValues.add("GdArray");
+            sets.containerValues.add("GdDict");
+            sets.containerValues.add("GdPackedStringArray");
+            sets.containerValues.add("gdJsonParse");
+            sets.containerValues.add("variantNull");
+            sets.containerValues.add("variantInt");
+            sets.containerValues.add("variantFloat");
+            sets.containerValues.add("variantString");
+            sets.containerValues.add("variantBool");
+            break;
           case "ResourceLoader.exists":
           case "ResourceLoader.get_recognized_extensions_for_type":
           case "ResourceLoader.list_directory":

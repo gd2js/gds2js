@@ -1,0 +1,16 @@
+class:true|true|false
+list:true|true|true|false
+parent:Object|Resource|true
+inherit:true|true|false|true
+subs:true|true|false|0
+flags:true|true|true|true|0
+methods:196|134|_process|8|_process|cancel_free
+methodQ:true|true|true|false|false
+argc:3|1|0|0
+props:19|19|name|0|unique_name_in_owner|1
+propQ:get_name|set_name|||false
+sigs:13|11|ready|4|true|false|false
+sig:ready|0|1|27
+consts:80|72|true|true|1|1
+enums:8|7|true|true|false|true|false
+enumConsts:5|true|DuplicateFlags|ConnectFlags|true
