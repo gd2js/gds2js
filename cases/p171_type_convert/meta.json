@@ -1,0 +1,14 @@
+{
+  "id": "p171_type_convert",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "type_convert scalar, bool and string conversions",
+    "math, transform, color and object-like Variant conversions",
+    "Array and packed array cross conversions",
+    "invalid target fallback and compile-time constant inputs"
+  ]
+}

@@ -10,6 +10,7 @@ export const GLOBAL_BUILTINS: readonly string[] = [
   "int",
   "float",
   "typeof",
+  "type_convert",
   "type_string",
   "is_same",
   "var_to_str",

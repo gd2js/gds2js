@@ -3287,6 +3287,34 @@ describe("P125 Variant callables and dictionary boundary compiler slices", () =>
   });
 });
 
+describe("P171 type_convert compiler slices", () => {
+  it("compiles type_convert to the local Variant conversion helper", () => {
+    const source = compileGd(
+      'var v: Variant = "42"\nprint(type_convert(v, TYPE_INT), type_convert(42, TYPE_STRING))\nprint(type_convert(Vector2(1, 2), TYPE_VECTOR2I))\n',
+    );
+    expect(source).toContain('$gdTypeConvert(v, 2)');
+    expect(source).toContain('$gdTypeConvert(variantInt(42), 4)');
+    expect(source).toContain("function $gdTypeConvert(value: Variant, target: number): Variant {");
+    expect(source).toContain("function $gdTypeConvertBoxItem(");
+    expect(source).toContain("function $gdTypeConvertPackedBox(");
+    expect(source).toContain("function $gdTypeConvertArrayItems(");
+    expect(source).toContain('if (target === 35) return ({ kind: "packed", packedKind: "vector2", value: new GdPackedVector2Array(');
+    expect(source).toContain("function $gdStringToInt(text: string): number {");
+    expect(source).toContain("function $gdStringToFloat(text: string): number {");
+    expect(source).toContain("GdPackedColorArray");
+  });
+
+  it.each([
+    ["type_convert missing args", "print(type_convert())\n"],
+    ["type_convert missing type", "print(type_convert(1))\n"],
+    ["type_convert string type", 'print(type_convert(1, "int"))\n'],
+    ["type_convert float type", "print(type_convert(1, 2.5))\n"],
+    ["type_convert void value", 'print(type_convert(print("x"), TYPE_INT))\n'],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
 describe("P170 Godot string conversion semantics compiler slices", () => {
   it("uses local Godot-style string-to-int and string-to-float helpers", () => {
     const source = compileGd(

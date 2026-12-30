@@ -390,6 +390,14 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
         argument.container,
       );
     }
+    case "type_convert": {
+      const valueArgument = args[0];
+      const typeArgument = args[1];
+      if (valueArgument === undefined || typeArgument === undefined) {
+        throw new UnsupportedError("type_convert expects a value and an int type argument", expression.span);
+      }
+      return `$gdTypeConvert(${emitVariantOperand(valueArgument)}, ${emitExpression(typeArgument)})`;
+    }
     case "type_string": {
       const argument = args[0];
       if (argument === undefined) {

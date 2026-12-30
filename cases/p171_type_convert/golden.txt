@@ -1,0 +1,885 @@
+nil->Nil:0=<null>|b=false
+true->Nil:0=<null>|b=false
+int->Nil:0=<null>|b=false
+neg->Nil:0=<null>|b=false
+float->Nil:0=<null>|b=false
+snum->Nil:0=<null>|b=false
+sneg->Nil:0=<null>|b=false
+sfloat->Nil:0=<null>|b=false
+sempty->Nil:0=<null>|b=false
+v2->Nil:0=<null>|b=false
+v2i->Nil:0=<null>|b=false
+v3->Nil:0=<null>|b=false
+v3i->Nil:0=<null>|b=false
+v4->Nil:0=<null>|b=false
+v4i->Nil:0=<null>|b=false
+rect2->Nil:0=<null>|b=false
+rect2i->Nil:0=<null>|b=false
+plane->Nil:0=<null>|b=false
+quat->Nil:0=<null>|b=false
+color->Nil:0=<null>|b=false
+black->Nil:0=<null>|b=false
+transparent->Nil:0=<null>|b=false
+red->Nil:0=<null>|b=false
+hex->Nil:0=<null>|b=false
+abc->Nil:0=<null>|b=false
+sn->Nil:0=<null>|b=false
+np->Nil:0=<null>|b=false
+arr->Nil:0=<null>|b=false
+p32->Nil:0=<null>|b=false
+pstr->Nil:0=<null>|b=false
+pvec->Nil:0=<null>|b=false
+pcol->Nil:0=<null>|b=false
+emptyarr->Nil:0=<null>|b=false
+dict->Nil:0=<null>|b=false
+emptydict->Nil:0=<null>|b=false
+nil->bool:1=false|b=false
+true->bool:1=true|b=true
+int->bool:1=true|b=true
+neg->bool:1=true|b=true
+float->bool:1=true|b=true
+snum->bool:1=true|b=true
+sneg->bool:1=true|b=true
+sfloat->bool:1=true|b=true
+sempty->bool:1=false|b=false
+v2->bool:1=true|b=true
+v2i->bool:1=true|b=true
+v3->bool:1=true|b=true
+v3i->bool:1=true|b=true
+v4->bool:1=true|b=true
+v4i->bool:1=true|b=true
+rect2->bool:1=true|b=true
+rect2i->bool:1=true|b=true
+plane->bool:1=true|b=true
+quat->bool:1=true|b=true
+color->bool:1=true|b=true
+black->bool:1=false|b=false
+transparent->bool:1=true|b=true
+red->bool:1=true|b=true
+hex->bool:1=true|b=true
+abc->bool:1=true|b=true
+sn->bool:1=true|b=true
+np->bool:1=true|b=true
+arr->bool:1=true|b=true
+p32->bool:1=true|b=true
+pstr->bool:1=true|b=true
+pvec->bool:1=true|b=true
+pcol->bool:1=true|b=true
+emptyarr->bool:1=false|b=false
+dict->bool:1=true|b=true
+emptydict->bool:1=false|b=false
+nil->int:2=0|b=false
+true->int:2=1|b=true
+int->int:2=42|b=true
+neg->int:2=-7|b=true
+float->int:2=3|b=true
+snum->int:2=42|b=true
+sneg->int:2=-42|b=true
+sfloat->int:2=3|b=true
+sempty->int:2=0|b=false
+v2->int:2=0|b=false
+v2i->int:2=0|b=false
+v3->int:2=0|b=false
+v3i->int:2=0|b=false
+v4->int:2=0|b=false
+v4i->int:2=0|b=false
+rect2->int:2=0|b=false
+rect2i->int:2=0|b=false
+plane->int:2=0|b=false
+quat->int:2=0|b=false
+color->int:2=0|b=false
+black->int:2=0|b=false
+transparent->int:2=0|b=false
+red->int:2=0|b=false
+hex->int:2=112233|b=true
+abc->int:2=0|b=false
+sn->int:2=0|b=false
+np->int:2=0|b=false
+arr->int:2=0|b=false
+p32->int:2=0|b=false
+pstr->int:2=0|b=false
+pvec->int:2=0|b=false
+pcol->int:2=0|b=false
+emptyarr->int:2=0|b=false
+dict->int:2=0|b=false
+emptydict->int:2=0|b=false
+nil->float:3=0.0|b=false
+true->float:3=1.0|b=true
+int->float:3=42.0|b=true
+neg->float:3=-7.0|b=true
+float->float:3=3.7|b=true
+snum->float:3=42.0|b=true
+sneg->float:3=-42.0|b=true
+sfloat->float:3=3.5|b=true
+sempty->float:3=0.0|b=false
+v2->float:3=0.0|b=false
+v2i->float:3=0.0|b=false
+v3->float:3=0.0|b=false
+v3i->float:3=0.0|b=false
+v4->float:3=0.0|b=false
+v4i->float:3=0.0|b=false
+rect2->float:3=0.0|b=false
+rect2i->float:3=0.0|b=false
+plane->float:3=0.0|b=false
+quat->float:3=0.0|b=false
+color->float:3=0.0|b=false
+black->float:3=0.0|b=false
+transparent->float:3=0.0|b=false
+red->float:3=0.0|b=false
+hex->float:3=0.0|b=false
+abc->float:3=0.0|b=false
+sn->float:3=0.0|b=false
+np->float:3=0.0|b=false
+arr->float:3=0.0|b=false
+p32->float:3=0.0|b=false
+pstr->float:3=0.0|b=false
+pvec->float:3=0.0|b=false
+pcol->float:3=0.0|b=false
+emptyarr->float:3=0.0|b=false
+dict->float:3=0.0|b=false
+emptydict->float:3=0.0|b=false
+nil->String:4=<null>|b=true
+true->String:4=true|b=true
+int->String:4=42|b=true
+neg->String:4=-7|b=true
+float->String:4=3.7|b=true
+snum->String:4=42|b=true
+sneg->String:4=-42|b=true
+sfloat->String:4=3.5abc|b=true
+sempty->String:4=|b=false
+v2->String:4=(1.5, 2.5)|b=true
+v2i->String:4=(2, 3)|b=true
+v3->String:4=(1.5, 2.5, 3.5)|b=true
+v3i->String:4=(2, 3, 4)|b=true
+v4->String:4=(1.5, 2.5, 3.5, 4.5)|b=true
+v4i->String:4=(2, 3, 4, 5)|b=true
+rect2->String:4=[P: (1.0, 2.0), S: (3.0, 4.0)]|b=true
+rect2i->String:4=[P: (2, 3), S: (4, 5)]|b=true
+plane->String:4=[N: (1.0, 2.0, 3.0), D: 4]|b=true
+quat->String:4=(0.1, 0.2, 0.3, 0.9)|b=true
+color->String:4=(0.2, 0.4, 0.6, 0.8)|b=true
+black->String:4=(0.0, 0.0, 0.0, 1.0)|b=true
+transparent->String:4=(0.0, 0.0, 0.0, 0.0)|b=true
+red->String:4=red|b=true
+hex->String:4=#112233|b=true
+abc->String:4=abc|b=true
+sn->String:4=abc|b=true
+np->String:4=a/b|b=true
+arr->String:4=[1, "x", true, (1.0, 2.0)]|b=true
+p32->String:4=[1, 2]|b=true
+pstr->String:4=["a", "b"]|b=true
+pvec->String:4=[(1.0, 2.0)]|b=true
+pcol->String:4=[(1.0, 0.0, 0.0, 1.0)]|b=true
+emptyarr->String:4=[]|b=true
+dict->String:4={ "a": 1 }|b=true
+emptydict->String:4={  }|b=true
+nil->StringName:21=|b=false
+true->StringName:21=|b=false
+int->StringName:21=|b=false
+neg->StringName:21=|b=false
+float->StringName:21=|b=false
+snum->StringName:21=42|b=true
+sneg->StringName:21=-42|b=true
+sfloat->StringName:21=3.5abc|b=true
+sempty->StringName:21=|b=false
+v2->StringName:21=|b=false
+v2i->StringName:21=|b=false
+v3->StringName:21=|b=false
+v3i->StringName:21=|b=false
+v4->StringName:21=|b=false
+v4i->StringName:21=|b=false
+rect2->StringName:21=|b=false
+rect2i->StringName:21=|b=false
+plane->StringName:21=|b=false
+quat->StringName:21=|b=false
+color->StringName:21=|b=false
+black->StringName:21=|b=false
+transparent->StringName:21=|b=false
+red->StringName:21=red|b=true
+hex->StringName:21=#112233|b=true
+abc->StringName:21=abc|b=true
+sn->StringName:21=abc|b=true
+np->StringName:21=|b=false
+arr->StringName:21=|b=false
+p32->StringName:21=|b=false
+pstr->StringName:21=|b=false
+pvec->StringName:21=|b=false
+pcol->StringName:21=|b=false
+emptyarr->StringName:21=|b=false
+dict->StringName:21=|b=false
+emptydict->StringName:21=|b=false
+nil->NodePath:22=|b=false
+true->NodePath:22=|b=false
+int->NodePath:22=|b=false
+neg->NodePath:22=|b=false
+float->NodePath:22=|b=false
+snum->NodePath:22=42|b=true
+sneg->NodePath:22=-42|b=true
+sfloat->NodePath:22=3.5abc|b=true
+sempty->NodePath:22=|b=false
+v2->NodePath:22=|b=false
+v2i->NodePath:22=|b=false
+v3->NodePath:22=|b=false
+v3i->NodePath:22=|b=false
+v4->NodePath:22=|b=false
+v4i->NodePath:22=|b=false
+rect2->NodePath:22=|b=false
+rect2i->NodePath:22=|b=false
+plane->NodePath:22=|b=false
+quat->NodePath:22=|b=false
+color->NodePath:22=|b=false
+black->NodePath:22=|b=false
+transparent->NodePath:22=|b=false
+red->NodePath:22=red|b=true
+hex->NodePath:22=#112233|b=true
+abc->NodePath:22=abc|b=true
+sn->NodePath:22=|b=false
+np->NodePath:22=a/b|b=true
+arr->NodePath:22=|b=false
+p32->NodePath:22=|b=false
+pstr->NodePath:22=|b=false
+pvec->NodePath:22=|b=false
+pcol->NodePath:22=|b=false
+emptyarr->NodePath:22=|b=false
+dict->NodePath:22=|b=false
+emptydict->NodePath:22=|b=false
+nil->RID:23=RID(0)|b=false
+true->RID:23=RID(0)|b=false
+int->RID:23=RID(0)|b=false
+neg->RID:23=RID(0)|b=false
+float->RID:23=RID(0)|b=false
+snum->RID:23=RID(0)|b=false
+sneg->RID:23=RID(0)|b=false
+sfloat->RID:23=RID(0)|b=false
+sempty->RID:23=RID(0)|b=false
+v2->RID:23=RID(0)|b=false
+v2i->RID:23=RID(0)|b=false
+v3->RID:23=RID(0)|b=false
+v3i->RID:23=RID(0)|b=false
+v4->RID:23=RID(0)|b=false
+v4i->RID:23=RID(0)|b=false
+rect2->RID:23=RID(0)|b=false
+rect2i->RID:23=RID(0)|b=false
+plane->RID:23=RID(0)|b=false
+quat->RID:23=RID(0)|b=false
+color->RID:23=RID(0)|b=false
+black->RID:23=RID(0)|b=false
+transparent->RID:23=RID(0)|b=false
+red->RID:23=RID(0)|b=false
+hex->RID:23=RID(0)|b=false
+abc->RID:23=RID(0)|b=false
+sn->RID:23=RID(0)|b=false
+np->RID:23=RID(0)|b=false
+arr->RID:23=RID(0)|b=false
+p32->RID:23=RID(0)|b=false
+pstr->RID:23=RID(0)|b=false
+pvec->RID:23=RID(0)|b=false
+pcol->RID:23=RID(0)|b=false
+emptyarr->RID:23=RID(0)|b=false
+dict->RID:23=RID(0)|b=false
+emptydict->RID:23=RID(0)|b=false
+nil->Object:24=<Object#null>|b=false
+true->Object:24=<Object#null>|b=false
+int->Object:24=<Object#null>|b=false
+neg->Object:24=<Object#null>|b=false
+float->Object:24=<Object#null>|b=false
+snum->Object:24=<Object#null>|b=false
+sneg->Object:24=<Object#null>|b=false
+sfloat->Object:24=<Object#null>|b=false
+sempty->Object:24=<Object#null>|b=false
+v2->Object:24=<Object#null>|b=false
+v2i->Object:24=<Object#null>|b=false
+v3->Object:24=<Object#null>|b=false
+v3i->Object:24=<Object#null>|b=false
+v4->Object:24=<Object#null>|b=false
+v4i->Object:24=<Object#null>|b=false
+rect2->Object:24=<Object#null>|b=false
+rect2i->Object:24=<Object#null>|b=false
+plane->Object:24=<Object#null>|b=false
+quat->Object:24=<Object#null>|b=false
+color->Object:24=<Object#null>|b=false
+black->Object:24=<Object#null>|b=false
+transparent->Object:24=<Object#null>|b=false
+red->Object:24=<Object#null>|b=false
+hex->Object:24=<Object#null>|b=false
+abc->Object:24=<Object#null>|b=false
+sn->Object:24=<Object#null>|b=false
+np->Object:24=<Object#null>|b=false
+arr->Object:24=<Object#null>|b=false
+p32->Object:24=<Object#null>|b=false
+pstr->Object:24=<Object#null>|b=false
+pvec->Object:24=<Object#null>|b=false
+pcol->Object:24=<Object#null>|b=false
+emptyarr->Object:24=<Object#null>|b=false
+dict->Object:24=<Object#null>|b=false
+emptydict->Object:24=<Object#null>|b=false
+nil->Callable:25=null::null|b=false
+true->Callable:25=null::null|b=false
+int->Callable:25=null::null|b=false
+neg->Callable:25=null::null|b=false
+float->Callable:25=null::null|b=false
+snum->Callable:25=null::null|b=false
+sneg->Callable:25=null::null|b=false
+sfloat->Callable:25=null::null|b=false
+sempty->Callable:25=null::null|b=false
+v2->Callable:25=null::null|b=false
+v2i->Callable:25=null::null|b=false
+v3->Callable:25=null::null|b=false
+v3i->Callable:25=null::null|b=false
+v4->Callable:25=null::null|b=false
+v4i->Callable:25=null::null|b=false
+rect2->Callable:25=null::null|b=false
+rect2i->Callable:25=null::null|b=false
+plane->Callable:25=null::null|b=false
+quat->Callable:25=null::null|b=false
+color->Callable:25=null::null|b=false
+black->Callable:25=null::null|b=false
+transparent->Callable:25=null::null|b=false
+red->Callable:25=null::null|b=false
+hex->Callable:25=null::null|b=false
+abc->Callable:25=null::null|b=false
+sn->Callable:25=null::null|b=false
+np->Callable:25=null::null|b=false
+arr->Callable:25=null::null|b=false
+p32->Callable:25=null::null|b=false
+pstr->Callable:25=null::null|b=false
+pvec->Callable:25=null::null|b=false
+pcol->Callable:25=null::null|b=false
+emptyarr->Callable:25=null::null|b=false
+dict->Callable:25=null::null|b=false
+emptydict->Callable:25=null::null|b=false
+nil->Signal:26=null::[signal]|b=false
+true->Signal:26=null::[signal]|b=false
+int->Signal:26=null::[signal]|b=false
+neg->Signal:26=null::[signal]|b=false
+float->Signal:26=null::[signal]|b=false
+snum->Signal:26=null::[signal]|b=false
+sneg->Signal:26=null::[signal]|b=false
+sfloat->Signal:26=null::[signal]|b=false
+sempty->Signal:26=null::[signal]|b=false
+v2->Signal:26=null::[signal]|b=false
+v2i->Signal:26=null::[signal]|b=false
+v3->Signal:26=null::[signal]|b=false
+v3i->Signal:26=null::[signal]|b=false
+v4->Signal:26=null::[signal]|b=false
+v4i->Signal:26=null::[signal]|b=false
+rect2->Signal:26=null::[signal]|b=false
+rect2i->Signal:26=null::[signal]|b=false
+plane->Signal:26=null::[signal]|b=false
+quat->Signal:26=null::[signal]|b=false
+color->Signal:26=null::[signal]|b=false
+black->Signal:26=null::[signal]|b=false
+transparent->Signal:26=null::[signal]|b=false
+red->Signal:26=null::[signal]|b=false
+hex->Signal:26=null::[signal]|b=false
+abc->Signal:26=null::[signal]|b=false
+sn->Signal:26=null::[signal]|b=false
+np->Signal:26=null::[signal]|b=false
+arr->Signal:26=null::[signal]|b=false
+p32->Signal:26=null::[signal]|b=false
+pstr->Signal:26=null::[signal]|b=false
+pvec->Signal:26=null::[signal]|b=false
+pcol->Signal:26=null::[signal]|b=false
+emptyarr->Signal:26=null::[signal]|b=false
+dict->Signal:26=null::[signal]|b=false
+emptydict->Signal:26=null::[signal]|b=false
+nil->Dictionary:27={  }|b=false
+true->Dictionary:27={  }|b=false
+int->Dictionary:27={  }|b=false
+neg->Dictionary:27={  }|b=false
+float->Dictionary:27={  }|b=false
+snum->Dictionary:27={  }|b=false
+sneg->Dictionary:27={  }|b=false
+sfloat->Dictionary:27={  }|b=false
+sempty->Dictionary:27={  }|b=false
+v2->Dictionary:27={  }|b=false
+v2i->Dictionary:27={  }|b=false
+v3->Dictionary:27={  }|b=false
+v3i->Dictionary:27={  }|b=false
+v4->Dictionary:27={  }|b=false
+v4i->Dictionary:27={  }|b=false
+rect2->Dictionary:27={  }|b=false
+rect2i->Dictionary:27={  }|b=false
+plane->Dictionary:27={  }|b=false
+quat->Dictionary:27={  }|b=false
+color->Dictionary:27={  }|b=false
+black->Dictionary:27={  }|b=false
+transparent->Dictionary:27={  }|b=false
+red->Dictionary:27={  }|b=false
+hex->Dictionary:27={  }|b=false
+abc->Dictionary:27={  }|b=false
+sn->Dictionary:27={  }|b=false
+np->Dictionary:27={  }|b=false
+arr->Dictionary:27={  }|b=false
+p32->Dictionary:27={  }|b=false
+pstr->Dictionary:27={  }|b=false
+pvec->Dictionary:27={  }|b=false
+pcol->Dictionary:27={  }|b=false
+emptyarr->Dictionary:27={  }|b=false
+dict->Dictionary:27={ "a": 1 }|b=true
+emptydict->Dictionary:27={  }|b=false
+nil->Array:28=[]|b=false
+true->Array:28=[]|b=false
+int->Array:28=[]|b=false
+neg->Array:28=[]|b=false
+float->Array:28=[]|b=false
+snum->Array:28=[]|b=false
+sneg->Array:28=[]|b=false
+sfloat->Array:28=[]|b=false
+sempty->Array:28=[]|b=false
+v2->Array:28=[]|b=false
+v2i->Array:28=[]|b=false
+v3->Array:28=[]|b=false
+v3i->Array:28=[]|b=false
+v4->Array:28=[]|b=false
+v4i->Array:28=[]|b=false
+rect2->Array:28=[]|b=false
+rect2i->Array:28=[]|b=false
+plane->Array:28=[]|b=false
+quat->Array:28=[]|b=false
+color->Array:28=[]|b=false
+black->Array:28=[]|b=false
+transparent->Array:28=[]|b=false
+red->Array:28=[]|b=false
+hex->Array:28=[]|b=false
+abc->Array:28=[]|b=false
+sn->Array:28=[]|b=false
+np->Array:28=[]|b=false
+arr->Array:28=[1, "x", true, (1.0, 2.0)]|b=true
+p32->Array:28=[1, 2]|b=true
+pstr->Array:28=["a", "b"]|b=true
+pvec->Array:28=[(1.0, 2.0)]|b=true
+pcol->Array:28=[(1.0, 0.0, 0.0, 1.0)]|b=true
+emptyarr->Array:28=[]|b=false
+dict->Array:28=[]|b=false
+emptydict->Array:28=[]|b=false
+nil->bool:1=false|b=false
+true->bool:1=true|b=true
+int->bool:1=true|b=true
+neg->bool:1=true|b=true
+float->bool:1=true|b=true
+v2->bool:1=true|b=true
+v2i->bool:1=true|b=true
+v3->bool:1=true|b=true
+v3i->bool:1=true|b=true
+v4->bool:1=true|b=true
+v4i->bool:1=true|b=true
+rect2i->bool:1=true|b=true
+quat->bool:1=true|b=true
+color->bool:1=true|b=true
+black->bool:1=false|b=false
+transparent->bool:1=true|b=true
+red->bool:1=true|b=true
+hex->bool:1=true|b=true
+sn->bool:1=true|b=true
+p32->bool:1=true|b=true
+nil->Vector2:5=(0.0, 0.0)|b=false
+true->Vector2:5=(0.0, 0.0)|b=false
+int->Vector2:5=(0.0, 0.0)|b=false
+neg->Vector2:5=(0.0, 0.0)|b=false
+float->Vector2:5=(0.0, 0.0)|b=false
+v2->Vector2:5=(1.5, 2.5)|b=true
+v2i->Vector2:5=(2.0, 3.0)|b=true
+v3->Vector2:5=(1.5, 2.5)|b=true
+v3i->Vector2:5=(2.0, 3.0)|b=true
+v4->Vector2:5=(1.5, 2.5)|b=true
+v4i->Vector2:5=(2.0, 3.0)|b=true
+rect2i->Vector2:5=(0.0, 0.0)|b=false
+quat->Vector2:5=(0.0, 0.0)|b=false
+color->Vector2:5=(0.0, 0.0)|b=false
+black->Vector2:5=(0.0, 0.0)|b=false
+transparent->Vector2:5=(0.0, 0.0)|b=false
+red->Vector2:5=(0.0, 0.0)|b=false
+hex->Vector2:5=(0.0, 0.0)|b=false
+sn->Vector2:5=(0.0, 0.0)|b=false
+p32->Vector2:5=(0.0, 0.0)|b=false
+nil->Vector2i:6=(0, 0)|b=false
+true->Vector2i:6=(0, 0)|b=false
+int->Vector2i:6=(0, 0)|b=false
+neg->Vector2i:6=(0, 0)|b=false
+float->Vector2i:6=(0, 0)|b=false
+v2->Vector2i:6=(1, 2)|b=true
+v2i->Vector2i:6=(2, 3)|b=true
+v3->Vector2i:6=(1, 2)|b=true
+v3i->Vector2i:6=(2, 3)|b=true
+v4->Vector2i:6=(1, 2)|b=true
+v4i->Vector2i:6=(2, 3)|b=true
+rect2i->Vector2i:6=(0, 0)|b=false
+quat->Vector2i:6=(0, 0)|b=false
+color->Vector2i:6=(0, 0)|b=false
+black->Vector2i:6=(0, 0)|b=false
+transparent->Vector2i:6=(0, 0)|b=false
+red->Vector2i:6=(0, 0)|b=false
+hex->Vector2i:6=(0, 0)|b=false
+sn->Vector2i:6=(0, 0)|b=false
+p32->Vector2i:6=(0, 0)|b=false
+nil->Vector3:9=(0.0, 0.0, 0.0)|b=false
+true->Vector3:9=(0.0, 0.0, 0.0)|b=false
+int->Vector3:9=(0.0, 0.0, 0.0)|b=false
+neg->Vector3:9=(0.0, 0.0, 0.0)|b=false
+float->Vector3:9=(0.0, 0.0, 0.0)|b=false
+v2->Vector3:9=(1.5, 2.5, 0.0)|b=true
+v2i->Vector3:9=(2.0, 3.0, 0.0)|b=true
+v3->Vector3:9=(1.5, 2.5, 3.5)|b=true
+v3i->Vector3:9=(2.0, 3.0, 4.0)|b=true
+v4->Vector3:9=(1.5, 2.5, 3.5)|b=true
+v4i->Vector3:9=(2.0, 3.0, 4.0)|b=true
+rect2i->Vector3:9=(0.0, 0.0, 0.0)|b=false
+quat->Vector3:9=(0.0, 0.0, 0.0)|b=false
+color->Vector3:9=(0.0, 0.0, 0.0)|b=false
+black->Vector3:9=(0.0, 0.0, 0.0)|b=false
+transparent->Vector3:9=(0.0, 0.0, 0.0)|b=false
+red->Vector3:9=(0.0, 0.0, 0.0)|b=false
+hex->Vector3:9=(0.0, 0.0, 0.0)|b=false
+sn->Vector3:9=(0.0, 0.0, 0.0)|b=false
+p32->Vector3:9=(0.0, 0.0, 0.0)|b=false
+nil->Vector3i:10=(0, 0, 0)|b=false
+true->Vector3i:10=(0, 0, 0)|b=false
+int->Vector3i:10=(0, 0, 0)|b=false
+neg->Vector3i:10=(0, 0, 0)|b=false
+float->Vector3i:10=(0, 0, 0)|b=false
+v2->Vector3i:10=(1, 2, 0)|b=true
+v2i->Vector3i:10=(2, 3, 0)|b=true
+v3->Vector3i:10=(1, 2, 3)|b=true
+v3i->Vector3i:10=(2, 3, 4)|b=true
+v4->Vector3i:10=(1, 2, 3)|b=true
+v4i->Vector3i:10=(2, 3, 4)|b=true
+rect2i->Vector3i:10=(0, 0, 0)|b=false
+quat->Vector3i:10=(0, 0, 0)|b=false
+color->Vector3i:10=(0, 0, 0)|b=false
+black->Vector3i:10=(0, 0, 0)|b=false
+transparent->Vector3i:10=(0, 0, 0)|b=false
+red->Vector3i:10=(0, 0, 0)|b=false
+hex->Vector3i:10=(0, 0, 0)|b=false
+sn->Vector3i:10=(0, 0, 0)|b=false
+p32->Vector3i:10=(0, 0, 0)|b=false
+nil->Vector4:12=(0.0, 0.0, 0.0, 0.0)|b=false
+true->Vector4:12=(0.0, 0.0, 0.0, 0.0)|b=false
+int->Vector4:12=(0.0, 0.0, 0.0, 0.0)|b=false
+neg->Vector4:12=(0.0, 0.0, 0.0, 0.0)|b=false
+float->Vector4:12=(0.0, 0.0, 0.0, 0.0)|b=false
+v2->Vector4:12=(1.5, 2.5, 0.0, 0.0)|b=true
+v2i->Vector4:12=(2.0, 3.0, 0.0, 0.0)|b=true
+v3->Vector4:12=(1.5, 2.5, 3.5, 0.0)|b=true
+v3i->Vector4:12=(2.0, 3.0, 4.0, 0.0)|b=true
+v4->Vector4:12=(1.5, 2.5, 3.5, 4.5)|b=true
+v4i->Vector4:12=(2.0, 3.0, 4.0, 5.0)|b=true
+rect2i->Vector4:12=(0.0, 0.0, 0.0, 0.0)|b=false
+quat->Vector4:12=(0.0, 0.0, 0.0, 0.0)|b=false
+color->Vector4:12=(0.0, 0.0, 0.0, 0.0)|b=false
+black->Vector4:12=(0.0, 0.0, 0.0, 0.0)|b=false
+transparent->Vector4:12=(0.0, 0.0, 0.0, 0.0)|b=false
+red->Vector4:12=(0.0, 0.0, 0.0, 0.0)|b=false
+hex->Vector4:12=(0.0, 0.0, 0.0, 0.0)|b=false
+sn->Vector4:12=(0.0, 0.0, 0.0, 0.0)|b=false
+p32->Vector4:12=(0.0, 0.0, 0.0, 0.0)|b=false
+nil->Vector4i:13=(0, 0, 0, 0)|b=false
+true->Vector4i:13=(0, 0, 0, 0)|b=false
+int->Vector4i:13=(0, 0, 0, 0)|b=false
+neg->Vector4i:13=(0, 0, 0, 0)|b=false
+float->Vector4i:13=(0, 0, 0, 0)|b=false
+v2->Vector4i:13=(1, 2, 0, 0)|b=true
+v2i->Vector4i:13=(2, 3, 0, 0)|b=true
+v3->Vector4i:13=(1, 2, 3, 0)|b=true
+v3i->Vector4i:13=(2, 3, 4, 0)|b=true
+v4->Vector4i:13=(1, 2, 3, 4)|b=true
+v4i->Vector4i:13=(2, 3, 4, 5)|b=true
+rect2i->Vector4i:13=(0, 0, 0, 0)|b=false
+quat->Vector4i:13=(0, 0, 0, 0)|b=false
+color->Vector4i:13=(0, 0, 0, 0)|b=false
+black->Vector4i:13=(0, 0, 0, 0)|b=false
+transparent->Vector4i:13=(0, 0, 0, 0)|b=false
+red->Vector4i:13=(0, 0, 0, 0)|b=false
+hex->Vector4i:13=(0, 0, 0, 0)|b=false
+sn->Vector4i:13=(0, 0, 0, 0)|b=false
+p32->Vector4i:13=(0, 0, 0, 0)|b=false
+nil->Color:20=(0.0, 0.0, 0.0, 1.0)|b=false
+true->Color:20=(0.0, 0.0, 0.0, 1.0)|b=false
+int->Color:20=(0.0, 0.0, 0.0, 0.1647)|b=true
+neg->Color:20=(1.0, 1.0, 1.0, 0.9765)|b=true
+float->Color:20=(0.0, 0.0, 0.0, 1.0)|b=false
+v2->Color:20=(0.0, 0.0, 0.0, 1.0)|b=false
+v2i->Color:20=(0.0, 0.0, 0.0, 1.0)|b=false
+v3->Color:20=(0.0, 0.0, 0.0, 1.0)|b=false
+v3i->Color:20=(0.0, 0.0, 0.0, 1.0)|b=false
+v4->Color:20=(0.0, 0.0, 0.0, 1.0)|b=false
+v4i->Color:20=(0.0, 0.0, 0.0, 1.0)|b=false
+rect2i->Color:20=(0.0, 0.0, 0.0, 1.0)|b=false
+quat->Color:20=(0.0, 0.0, 0.0, 1.0)|b=false
+color->Color:20=(0.2, 0.4, 0.6, 0.8)|b=true
+black->Color:20=(0.0, 0.0, 0.0, 1.0)|b=false
+transparent->Color:20=(0.0, 0.0, 0.0, 0.0)|b=true
+red->Color:20=(1.0, 0.0, 0.0, 1.0)|b=true
+hex->Color:20=(0.0667, 0.1333, 0.2, 1.0)|b=true
+sn->Color:20=(0.0, 0.0, 0.0, 1.0)|b=false
+p32->Color:20=(0.0, 0.0, 0.0, 1.0)|b=false
+nil->Vector2:5=(0.0, 0.0)|b=false
+neg->Vector2:5=(0.0, 0.0)|b=false
+float->Vector2:5=(0.0, 0.0)|b=false
+v2->Vector2:5=(1.5, 2.5)|b=true
+v2i->Vector2:5=(2.0, 3.0)|b=true
+v3->Vector2:5=(1.5, 2.5)|b=true
+v3i->Vector2:5=(2.0, 3.0)|b=true
+v4->Vector2:5=(1.5, 2.5)|b=true
+v4i->Vector2:5=(2.0, 3.0)|b=true
+rect2->Vector2:5=(0.0, 0.0)|b=false
+rect2i->Vector2:5=(0.0, 0.0)|b=false
+plane->Vector2:5=(0.0, 0.0)|b=false
+quat->Vector2:5=(0.0, 0.0)|b=false
+color->Vector2:5=(0.0, 0.0)|b=false
+nil->Vector2i:6=(0, 0)|b=false
+neg->Vector2i:6=(0, 0)|b=false
+float->Vector2i:6=(0, 0)|b=false
+v2->Vector2i:6=(1, 2)|b=true
+v2i->Vector2i:6=(2, 3)|b=true
+v3->Vector2i:6=(1, 2)|b=true
+v3i->Vector2i:6=(2, 3)|b=true
+v4->Vector2i:6=(1, 2)|b=true
+v4i->Vector2i:6=(2, 3)|b=true
+rect2->Vector2i:6=(0, 0)|b=false
+rect2i->Vector2i:6=(0, 0)|b=false
+plane->Vector2i:6=(0, 0)|b=false
+quat->Vector2i:6=(0, 0)|b=false
+color->Vector2i:6=(0, 0)|b=false
+nil->Rect2:7=[P: (0.0, 0.0), S: (0.0, 0.0)]|b=false
+neg->Rect2:7=[P: (0.0, 0.0), S: (0.0, 0.0)]|b=false
+float->Rect2:7=[P: (0.0, 0.0), S: (0.0, 0.0)]|b=false
+v2->Rect2:7=[P: (0.0, 0.0), S: (0.0, 0.0)]|b=false
+v2i->Rect2:7=[P: (0.0, 0.0), S: (0.0, 0.0)]|b=false
+v3->Rect2:7=[P: (0.0, 0.0), S: (0.0, 0.0)]|b=false
+v3i->Rect2:7=[P: (0.0, 0.0), S: (0.0, 0.0)]|b=false
+v4->Rect2:7=[P: (0.0, 0.0), S: (0.0, 0.0)]|b=false
+v4i->Rect2:7=[P: (0.0, 0.0), S: (0.0, 0.0)]|b=false
+rect2->Rect2:7=[P: (1.0, 2.0), S: (3.0, 4.0)]|b=true
+rect2i->Rect2:7=[P: (2.0, 3.0), S: (4.0, 5.0)]|b=true
+plane->Rect2:7=[P: (0.0, 0.0), S: (0.0, 0.0)]|b=false
+quat->Rect2:7=[P: (0.0, 0.0), S: (0.0, 0.0)]|b=false
+color->Rect2:7=[P: (0.0, 0.0), S: (0.0, 0.0)]|b=false
+nil->Rect2i:8=[P: (0, 0), S: (0, 0)]|b=false
+neg->Rect2i:8=[P: (0, 0), S: (0, 0)]|b=false
+float->Rect2i:8=[P: (0, 0), S: (0, 0)]|b=false
+v2->Rect2i:8=[P: (0, 0), S: (0, 0)]|b=false
+v2i->Rect2i:8=[P: (0, 0), S: (0, 0)]|b=false
+v3->Rect2i:8=[P: (0, 0), S: (0, 0)]|b=false
+v3i->Rect2i:8=[P: (0, 0), S: (0, 0)]|b=false
+v4->Rect2i:8=[P: (0, 0), S: (0, 0)]|b=false
+v4i->Rect2i:8=[P: (0, 0), S: (0, 0)]|b=false
+rect2->Rect2i:8=[P: (1, 2), S: (3, 4)]|b=true
+rect2i->Rect2i:8=[P: (2, 3), S: (4, 5)]|b=true
+plane->Rect2i:8=[P: (0, 0), S: (0, 0)]|b=false
+quat->Rect2i:8=[P: (0, 0), S: (0, 0)]|b=false
+color->Rect2i:8=[P: (0, 0), S: (0, 0)]|b=false
+nil->Vector3:9=(0.0, 0.0, 0.0)|b=false
+neg->Vector3:9=(0.0, 0.0, 0.0)|b=false
+float->Vector3:9=(0.0, 0.0, 0.0)|b=false
+v2->Vector3:9=(1.5, 2.5, 0.0)|b=true
+v2i->Vector3:9=(2.0, 3.0, 0.0)|b=true
+v3->Vector3:9=(1.5, 2.5, 3.5)|b=true
+v3i->Vector3:9=(2.0, 3.0, 4.0)|b=true
+v4->Vector3:9=(1.5, 2.5, 3.5)|b=true
+v4i->Vector3:9=(2.0, 3.0, 4.0)|b=true
+rect2->Vector3:9=(0.0, 0.0, 0.0)|b=false
+rect2i->Vector3:9=(0.0, 0.0, 0.0)|b=false
+plane->Vector3:9=(0.0, 0.0, 0.0)|b=false
+quat->Vector3:9=(0.0, 0.0, 0.0)|b=false
+color->Vector3:9=(0.0, 0.0, 0.0)|b=false
+nil->Vector3i:10=(0, 0, 0)|b=false
+neg->Vector3i:10=(0, 0, 0)|b=false
+float->Vector3i:10=(0, 0, 0)|b=false
+v2->Vector3i:10=(1, 2, 0)|b=true
+v2i->Vector3i:10=(2, 3, 0)|b=true
+v3->Vector3i:10=(1, 2, 3)|b=true
+v3i->Vector3i:10=(2, 3, 4)|b=true
+v4->Vector3i:10=(1, 2, 3)|b=true
+v4i->Vector3i:10=(2, 3, 4)|b=true
+rect2->Vector3i:10=(0, 0, 0)|b=false
+rect2i->Vector3i:10=(0, 0, 0)|b=false
+plane->Vector3i:10=(0, 0, 0)|b=false
+quat->Vector3i:10=(0, 0, 0)|b=false
+color->Vector3i:10=(0, 0, 0)|b=false
+nil->Vector4:12=(0.0, 0.0, 0.0, 0.0)|b=false
+neg->Vector4:12=(0.0, 0.0, 0.0, 0.0)|b=false
+float->Vector4:12=(0.0, 0.0, 0.0, 0.0)|b=false
+v2->Vector4:12=(1.5, 2.5, 0.0, 0.0)|b=true
+v2i->Vector4:12=(2.0, 3.0, 0.0, 0.0)|b=true
+v3->Vector4:12=(1.5, 2.5, 3.5, 0.0)|b=true
+v3i->Vector4:12=(2.0, 3.0, 4.0, 0.0)|b=true
+v4->Vector4:12=(1.5, 2.5, 3.5, 4.5)|b=true
+v4i->Vector4:12=(2.0, 3.0, 4.0, 5.0)|b=true
+rect2->Vector4:12=(0.0, 0.0, 0.0, 0.0)|b=false
+rect2i->Vector4:12=(0.0, 0.0, 0.0, 0.0)|b=false
+plane->Vector4:12=(0.0, 0.0, 0.0, 0.0)|b=false
+quat->Vector4:12=(0.0, 0.0, 0.0, 0.0)|b=false
+color->Vector4:12=(0.0, 0.0, 0.0, 0.0)|b=false
+nil->Vector4i:13=(0, 0, 0, 0)|b=false
+neg->Vector4i:13=(0, 0, 0, 0)|b=false
+float->Vector4i:13=(0, 0, 0, 0)|b=false
+v2->Vector4i:13=(1, 2, 0, 0)|b=true
+v2i->Vector4i:13=(2, 3, 0, 0)|b=true
+v3->Vector4i:13=(1, 2, 3, 0)|b=true
+v3i->Vector4i:13=(2, 3, 4, 0)|b=true
+v4->Vector4i:13=(1, 2, 3, 4)|b=true
+v4i->Vector4i:13=(2, 3, 4, 5)|b=true
+rect2->Vector4i:13=(0, 0, 0, 0)|b=false
+rect2i->Vector4i:13=(0, 0, 0, 0)|b=false
+plane->Vector4i:13=(0, 0, 0, 0)|b=false
+quat->Vector4i:13=(0, 0, 0, 0)|b=false
+color->Vector4i:13=(0, 0, 0, 0)|b=false
+nil->Plane:14=[N: (0.0, 0.0, 0.0), D: 0]|b=false
+neg->Plane:14=[N: (0.0, 0.0, 0.0), D: 0]|b=false
+float->Plane:14=[N: (0.0, 0.0, 0.0), D: 0]|b=false
+v2->Plane:14=[N: (0.0, 0.0, 0.0), D: 0]|b=false
+v2i->Plane:14=[N: (0.0, 0.0, 0.0), D: 0]|b=false
+v3->Plane:14=[N: (0.0, 0.0, 0.0), D: 0]|b=false
+v3i->Plane:14=[N: (0.0, 0.0, 0.0), D: 0]|b=false
+v4->Plane:14=[N: (0.0, 0.0, 0.0), D: 0]|b=false
+v4i->Plane:14=[N: (0.0, 0.0, 0.0), D: 0]|b=false
+rect2->Plane:14=[N: (0.0, 0.0, 0.0), D: 0]|b=false
+rect2i->Plane:14=[N: (0.0, 0.0, 0.0), D: 0]|b=false
+plane->Plane:14=[N: (1.0, 2.0, 3.0), D: 4]|b=true
+quat->Plane:14=[N: (0.0, 0.0, 0.0), D: 0]|b=false
+color->Plane:14=[N: (0.0, 0.0, 0.0), D: 0]|b=false
+nil->Quaternion:15=(0, 0, 0, 1)|b=false
+neg->Quaternion:15=(0, 0, 0, 1)|b=false
+float->Quaternion:15=(0, 0, 0, 1)|b=false
+v2->Quaternion:15=(0, 0, 0, 1)|b=false
+v2i->Quaternion:15=(0, 0, 0, 1)|b=false
+v3->Quaternion:15=(0, 0, 0, 1)|b=false
+v3i->Quaternion:15=(0, 0, 0, 1)|b=false
+v4->Quaternion:15=(0, 0, 0, 1)|b=false
+v4i->Quaternion:15=(0, 0, 0, 1)|b=false
+rect2->Quaternion:15=(0, 0, 0, 1)|b=false
+rect2i->Quaternion:15=(0, 0, 0, 1)|b=false
+plane->Quaternion:15=(0, 0, 0, 1)|b=false
+quat->Quaternion:15=(0.1, 0.2, 0.3, 0.9)|b=true
+color->Quaternion:15=(0, 0, 0, 1)|b=false
+nil->AABB:16=[P: (0.0, 0.0, 0.0), S: (0.0, 0.0, 0.0)]|b=false
+neg->AABB:16=[P: (0.0, 0.0, 0.0), S: (0.0, 0.0, 0.0)]|b=false
+float->AABB:16=[P: (0.0, 0.0, 0.0), S: (0.0, 0.0, 0.0)]|b=false
+v2->AABB:16=[P: (0.0, 0.0, 0.0), S: (0.0, 0.0, 0.0)]|b=false
+v2i->AABB:16=[P: (0.0, 0.0, 0.0), S: (0.0, 0.0, 0.0)]|b=false
+v3->AABB:16=[P: (0.0, 0.0, 0.0), S: (0.0, 0.0, 0.0)]|b=false
+v3i->AABB:16=[P: (0.0, 0.0, 0.0), S: (0.0, 0.0, 0.0)]|b=false
+v4->AABB:16=[P: (0.0, 0.0, 0.0), S: (0.0, 0.0, 0.0)]|b=false
+v4i->AABB:16=[P: (0.0, 0.0, 0.0), S: (0.0, 0.0, 0.0)]|b=false
+rect2->AABB:16=[P: (0.0, 0.0, 0.0), S: (0.0, 0.0, 0.0)]|b=false
+rect2i->AABB:16=[P: (0.0, 0.0, 0.0), S: (0.0, 0.0, 0.0)]|b=false
+plane->AABB:16=[P: (0.0, 0.0, 0.0), S: (0.0, 0.0, 0.0)]|b=false
+quat->AABB:16=[P: (0.0, 0.0, 0.0), S: (0.0, 0.0, 0.0)]|b=false
+color->AABB:16=[P: (0.0, 0.0, 0.0), S: (0.0, 0.0, 0.0)]|b=false
+nil->Basis:17=[X: (1.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0), Z: (0.0, 0.0, 1.0)]|b=false
+neg->Basis:17=[X: (1.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0), Z: (0.0, 0.0, 1.0)]|b=false
+float->Basis:17=[X: (1.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0), Z: (0.0, 0.0, 1.0)]|b=false
+v2->Basis:17=[X: (1.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0), Z: (0.0, 0.0, 1.0)]|b=false
+v2i->Basis:17=[X: (1.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0), Z: (0.0, 0.0, 1.0)]|b=false
+v3->Basis:17=[X: (1.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0), Z: (0.0, 0.0, 1.0)]|b=false
+v3i->Basis:17=[X: (1.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0), Z: (0.0, 0.0, 1.0)]|b=false
+v4->Basis:17=[X: (1.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0), Z: (0.0, 0.0, 1.0)]|b=false
+v4i->Basis:17=[X: (1.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0), Z: (0.0, 0.0, 1.0)]|b=false
+rect2->Basis:17=[X: (1.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0), Z: (0.0, 0.0, 1.0)]|b=false
+rect2i->Basis:17=[X: (1.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0), Z: (0.0, 0.0, 1.0)]|b=false
+plane->Basis:17=[X: (1.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0), Z: (0.0, 0.0, 1.0)]|b=false
+quat->Basis:17=[X: (0.726316, 0.610526, -0.315789), Y: (-0.526316, 0.789474, 0.315789), Z: (0.442105, -0.063158, 0.894737)]|b=true
+color->Basis:17=[X: (1.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0), Z: (0.0, 0.0, 1.0)]|b=false
+nil->Transform3D:18=[X: (1.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0), Z: (0.0, 0.0, 1.0), O: (0.0, 0.0, 0.0)]|b=false
+neg->Transform3D:18=[X: (1.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0), Z: (0.0, 0.0, 1.0), O: (0.0, 0.0, 0.0)]|b=false
+float->Transform3D:18=[X: (1.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0), Z: (0.0, 0.0, 1.0), O: (0.0, 0.0, 0.0)]|b=false
+v2->Transform3D:18=[X: (1.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0), Z: (0.0, 0.0, 1.0), O: (0.0, 0.0, 0.0)]|b=false
+v2i->Transform3D:18=[X: (1.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0), Z: (0.0, 0.0, 1.0), O: (0.0, 0.0, 0.0)]|b=false
+v3->Transform3D:18=[X: (1.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0), Z: (0.0, 0.0, 1.0), O: (0.0, 0.0, 0.0)]|b=false
+v3i->Transform3D:18=[X: (1.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0), Z: (0.0, 0.0, 1.0), O: (0.0, 0.0, 0.0)]|b=false
+v4->Transform3D:18=[X: (1.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0), Z: (0.0, 0.0, 1.0), O: (0.0, 0.0, 0.0)]|b=false
+v4i->Transform3D:18=[X: (1.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0), Z: (0.0, 0.0, 1.0), O: (0.0, 0.0, 0.0)]|b=false
+rect2->Transform3D:18=[X: (1.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0), Z: (0.0, 0.0, 1.0), O: (0.0, 0.0, 0.0)]|b=false
+rect2i->Transform3D:18=[X: (1.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0), Z: (0.0, 0.0, 1.0), O: (0.0, 0.0, 0.0)]|b=false
+plane->Transform3D:18=[X: (1.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0), Z: (0.0, 0.0, 1.0), O: (0.0, 0.0, 0.0)]|b=false
+quat->Transform3D:18=[X: (0.726316, 0.610526, -0.315789), Y: (-0.526316, 0.789474, 0.315789), Z: (0.442105, -0.063158, 0.894737), O: (0.0, 0.0, 0.0)]|b=true
+color->Transform3D:18=[X: (1.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0), Z: (0.0, 0.0, 1.0), O: (0.0, 0.0, 0.0)]|b=false
+nil->Projection:19=[X: (1.0, 0.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0, 0.0), Z: (0.0, 0.0, 1.0, 0.0), W: (0.0, 0.0, 0.0, 1.0)]|b=false
+neg->Projection:19=[X: (1.0, 0.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0, 0.0), Z: (0.0, 0.0, 1.0, 0.0), W: (0.0, 0.0, 0.0, 1.0)]|b=false
+float->Projection:19=[X: (1.0, 0.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0, 0.0), Z: (0.0, 0.0, 1.0, 0.0), W: (0.0, 0.0, 0.0, 1.0)]|b=false
+v2->Projection:19=[X: (1.0, 0.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0, 0.0), Z: (0.0, 0.0, 1.0, 0.0), W: (0.0, 0.0, 0.0, 1.0)]|b=false
+v2i->Projection:19=[X: (1.0, 0.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0, 0.0), Z: (0.0, 0.0, 1.0, 0.0), W: (0.0, 0.0, 0.0, 1.0)]|b=false
+v3->Projection:19=[X: (1.0, 0.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0, 0.0), Z: (0.0, 0.0, 1.0, 0.0), W: (0.0, 0.0, 0.0, 1.0)]|b=false
+v3i->Projection:19=[X: (1.0, 0.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0, 0.0), Z: (0.0, 0.0, 1.0, 0.0), W: (0.0, 0.0, 0.0, 1.0)]|b=false
+v4->Projection:19=[X: (1.0, 0.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0, 0.0), Z: (0.0, 0.0, 1.0, 0.0), W: (0.0, 0.0, 0.0, 1.0)]|b=false
+v4i->Projection:19=[X: (1.0, 0.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0, 0.0), Z: (0.0, 0.0, 1.0, 0.0), W: (0.0, 0.0, 0.0, 1.0)]|b=false
+rect2->Projection:19=[X: (1.0, 0.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0, 0.0), Z: (0.0, 0.0, 1.0, 0.0), W: (0.0, 0.0, 0.0, 1.0)]|b=false
+rect2i->Projection:19=[X: (1.0, 0.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0, 0.0), Z: (0.0, 0.0, 1.0, 0.0), W: (0.0, 0.0, 0.0, 1.0)]|b=false
+plane->Projection:19=[X: (1.0, 0.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0, 0.0), Z: (0.0, 0.0, 1.0, 0.0), W: (0.0, 0.0, 0.0, 1.0)]|b=false
+quat->Projection:19=[X: (0.726316, 0.610526, -0.315789, 0.0), Y: (-0.526316, 0.789474, 0.315789, 0.0), Z: (0.442105, -0.063158, 0.894737, 0.0), W: (0.0, 0.0, 0.0, 1.0)]|b=true
+color->Projection:19=[X: (1.0, 0.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0, 0.0), Z: (0.0, 0.0, 1.0, 0.0), W: (0.0, 0.0, 0.0, 1.0)]|b=false
+nil->PackedByteArray:29=[]|b=false
+arr->PackedByteArray:29=[1, 0, 1, 0]|b=true
+p32->PackedByteArray:29=[1, 2]|b=true
+pstr->PackedByteArray:29=[0, 0]|b=true
+pvec->PackedByteArray:29=[0]|b=true
+pcol->PackedByteArray:29=[0]|b=true
+emptyarr->PackedByteArray:29=[]|b=false
+nil->PackedInt32Array:30=[]|b=false
+arr->PackedInt32Array:30=[1, 0, 1, 0]|b=true
+p32->PackedInt32Array:30=[1, 2]|b=true
+pstr->PackedInt32Array:30=[0, 0]|b=true
+pvec->PackedInt32Array:30=[0]|b=true
+pcol->PackedInt32Array:30=[0]|b=true
+emptyarr->PackedInt32Array:30=[]|b=false
+nil->PackedInt64Array:31=[]|b=false
+arr->PackedInt64Array:31=[1, 0, 1, 0]|b=true
+p32->PackedInt64Array:31=[1, 2]|b=true
+pstr->PackedInt64Array:31=[0, 0]|b=true
+pvec->PackedInt64Array:31=[0]|b=true
+pcol->PackedInt64Array:31=[0]|b=true
+emptyarr->PackedInt64Array:31=[]|b=false
+nil->PackedFloat32Array:32=[]|b=false
+arr->PackedFloat32Array:32=[1.0, 0.0, 1.0, 0.0]|b=true
+p32->PackedFloat32Array:32=[1.0, 2.0]|b=true
+pstr->PackedFloat32Array:32=[0.0, 0.0]|b=true
+pvec->PackedFloat32Array:32=[0.0]|b=true
+pcol->PackedFloat32Array:32=[0.0]|b=true
+emptyarr->PackedFloat32Array:32=[]|b=false
+nil->PackedFloat64Array:33=[]|b=false
+arr->PackedFloat64Array:33=[1.0, 0.0, 1.0, 0.0]|b=true
+p32->PackedFloat64Array:33=[1.0, 2.0]|b=true
+pstr->PackedFloat64Array:33=[0.0, 0.0]|b=true
+pvec->PackedFloat64Array:33=[0.0]|b=true
+pcol->PackedFloat64Array:33=[0.0]|b=true
+emptyarr->PackedFloat64Array:33=[]|b=false
+nil->PackedStringArray:34=[]|b=false
+arr->PackedStringArray:34=["1", "x", "true", "(1.0, 2.0)"]|b=true
+p32->PackedStringArray:34=["1", "2"]|b=true
+pstr->PackedStringArray:34=["a", "b"]|b=true
+pvec->PackedStringArray:34=["(1.0, 2.0)"]|b=true
+pcol->PackedStringArray:34=["(1.0, 0.0, 0.0, 1.0)"]|b=true
+emptyarr->PackedStringArray:34=[]|b=false
+nil->PackedVector2Array:35=[]|b=false
+arr->PackedVector2Array:35=[(0.0, 0.0), (0.0, 0.0), (0.0, 0.0), (1.0, 2.0)]|b=true
+p32->PackedVector2Array:35=[(0.0, 0.0), (0.0, 0.0)]|b=true
+pstr->PackedVector2Array:35=[(0.0, 0.0), (0.0, 0.0)]|b=true
+pvec->PackedVector2Array:35=[(1.0, 2.0)]|b=true
+pcol->PackedVector2Array:35=[(0.0, 0.0)]|b=true
+emptyarr->PackedVector2Array:35=[]|b=false
+nil->PackedVector3Array:36=[]|b=false
+arr->PackedVector3Array:36=[(0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (1.0, 2.0, 0.0)]|b=true
+p32->PackedVector3Array:36=[(0.0, 0.0, 0.0), (0.0, 0.0, 0.0)]|b=true
+pstr->PackedVector3Array:36=[(0.0, 0.0, 0.0), (0.0, 0.0, 0.0)]|b=true
+pvec->PackedVector3Array:36=[(1.0, 2.0, 0.0)]|b=true
+pcol->PackedVector3Array:36=[(0.0, 0.0, 0.0)]|b=true
+emptyarr->PackedVector3Array:36=[]|b=false
+nil->PackedVector4Array:38=[]|b=false
+arr->PackedVector4Array:38=[(0.0, 0.0, 0.0, 0.0), (0.0, 0.0, 0.0, 0.0), (0.0, 0.0, 0.0, 0.0), (1.0, 2.0, 0.0, 0.0)]|b=true
+p32->PackedVector4Array:38=[(0.0, 0.0, 0.0, 0.0), (0.0, 0.0, 0.0, 0.0)]|b=true
+pstr->PackedVector4Array:38=[(0.0, 0.0, 0.0, 0.0), (0.0, 0.0, 0.0, 0.0)]|b=true
+pvec->PackedVector4Array:38=[(1.0, 2.0, 0.0, 0.0)]|b=true
+pcol->PackedVector4Array:38=[(0.0, 0.0, 0.0, 0.0)]|b=true
+emptyarr->PackedVector4Array:38=[]|b=false
+nil->PackedColorArray:37=[]|b=false
+p32->PackedColorArray:37=[(0.0, 0.0, 0.0, 0.0039), (0.0, 0.0, 0.0, 0.0078)]|b=true
+pvec->PackedColorArray:37=[(0.0, 0.0, 0.0, 1.0)]|b=true
+pcol->PackedColorArray:37=[(1.0, 0.0, 0.0, 1.0)]|b=true
+emptyarr->PackedColorArray:37=[]|b=false
+invalid-target|999|2=42
+invalid-nil|999|0=<null>
+invalid-target|-1|2=42
+invalid-nil|-1|0=<null>
+static|42|(1, 2)|[1.0, 2.0]
+static2|10|3.5|(0.0, 0.0, 0.0, 1.0)

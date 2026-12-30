@@ -125,6 +125,13 @@ export function checkCall(
             }
             break;
           }
+          case "type_convert": {
+            const value = expression.args[0];
+            if (expression.args.length !== 2 || value === undefined || value.type === "void" || expression.args[1]?.type !== "int") {
+              throw new UnsupportedError("type_convert expects a value and an int type argument", expression.span);
+            }
+            break;
+          }
           case "var_to_str": {
             const argument = expression.args[0];
             const supported =
