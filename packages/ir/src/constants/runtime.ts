@@ -32,6 +32,7 @@ export const MATH_TYPE_NAMES: Readonly<Record<string, IrMathKind>> = {
 };
 export const FILE_MODE_VALUES: Readonly<Record<string, number>> = { READ: 1, WRITE: 2, READ_WRITE: 3 };
 export const RESOURCE_UID_CONSTANT_VALUES: Readonly<Record<string, number>> = { INVALID_ID: -1 };
+export const RESOURCE_CONSTANT_VALUES: Readonly<Record<string, number>> = { DEEP_DUPLICATE_NONE: 0, DEEP_DUPLICATE_INTERNAL: 1, DEEP_DUPLICATE_ALL: 2 };
 export const RESOURCE_LOADER_CONSTANT_VALUES: Readonly<Record<string, number>> = {
   CACHE_MODE_IGNORE: 0,
   CACHE_MODE_REUSE: 1,

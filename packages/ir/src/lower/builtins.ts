@@ -1460,6 +1460,12 @@ export abstract class BuiltinsLowering extends TypeLowering {
         requireCount(1);
         requireString();
         return { type: "variant", container: NO_CONTAINER };
+      case "ResourceLoader.set_abort_on_missing_resources":
+        requireCount(1);
+        if (args[0]?.type !== "bool") {
+          throw new UnsupportedError("ResourceLoader.set_abort_on_missing_resources expects one bool argument", span);
+        }
+        return { type: "void", container: NO_CONTAINER };
       case "ResourceUID.id_to_text":
       case "ResourceUID.get_id_path":
         requireCount(1);

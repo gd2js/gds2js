@@ -1,0 +1,7 @@
+{
+  "files": {
+    "res://tmp/p4-res/p228_resource_subresource_refs/holder.gd": "extends Resource\n@export var value: int = 0\n@export var label: String = \"\"\n@export var other: Resource\n@export var child: Resource\n@export var leaf: Resource\n@export var nested: Resource\n",
+    "res://tmp/p4-res/p228_resource_subresource_refs/external.tres": "[gd_resource type=\"Resource\" format=3]\n\n[resource]\nresource_name = \"External\"\n",
+    "res://tmp/p4-res/p228_resource_subresource_refs/main.tres": "[gd_resource type=\"Resource\" script_class=\"Holder\" load_steps=6 format=3]\n\n[ext_resource type=\"Script\" path=\"res://tmp/p4-res/p228_resource_subresource_refs/holder.gd\" id=\"1_script\"]\n[ext_resource type=\"Resource\" path=\"res://tmp/p4-res/p228_resource_subresource_refs/external.tres\" id=\"2_external\"]\n\n[sub_resource type=\"Resource\" id=\"Resource_leaf\"]\nscript = ExtResource(\"1_script\")\nresource_name = \"Leaf\"\nvalue = 2\n\n[sub_resource type=\"Resource\" id=\"Resource_child\"]\nscript = ExtResource(\"1_script\")\nresource_name = \"Child\"\nvalue = 5\nlabel = \"sub\"\nother = ExtResource(\"2_external\")\nnested = SubResource(\"Resource_leaf\")\n\n[resource]\nscript = ExtResource(\"1_script\")\nresource_name = \"Main\"\nvalue = 7\nlabel = \"hi\"\nother = ExtResource(\"2_external\")\nchild = SubResource(\"Resource_child\")\nleaf = SubResource(\"Resource_leaf\")\nnested = SubResource(\"Resource_child\")\n"
+  }
+}

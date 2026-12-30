@@ -1592,6 +1592,11 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       if (path === undefined) throw new UnsupportedError("ResourceLoader.list_directory is missing its path", expression.span);
       return `$gdResourceLoaderListDirectory(host, ${emitExpression(path)})`;
     }
+    case "ResourceLoader.set_abort_on_missing_resources": {
+      const enabled = args[0];
+      if (enabled === undefined) throw new UnsupportedError("ResourceLoader.set_abort_on_missing_resources is missing its bool", expression.span);
+      return `(() => { void (${emitExpression(enabled)}); })()`;
+    }
     case "ResourceUID.id_to_text": {
       const id = args[0];
       if (id === undefined) throw new UnsupportedError("ResourceUID.id_to_text is missing its id", expression.span);

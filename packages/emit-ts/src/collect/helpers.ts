@@ -703,6 +703,8 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.resourceLoaderHelper = true;
             sets.containerValues.add("GdPackedStringArray");
             break;
+          case "ResourceLoader.set_abort_on_missing_resources":
+            break;
           case "ResourceLoader.get_dependencies":
             sets.resourceLoaderDependenciesHelper = true;
             sets.containerValues.add("GdPackedStringArray");

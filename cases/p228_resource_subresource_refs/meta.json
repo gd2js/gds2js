@@ -1,0 +1,14 @@
+{
+  "id": "p228_resource_subresource_refs",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "Subresource scripts and ext_resource references resolved through shared maps",
+    "Subresource references preserve identity between main and nested resources",
+    "Resource DeepDuplicateMode constants for duplicate_deep modes",
+    "ResourceLoader set_abort_on_missing_resources compatibility call"
+  ]
+}

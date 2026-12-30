@@ -4198,7 +4198,7 @@ describe("P212 text resource reference compiler slices", () => {
     expect(source).toContain("if ($line.startsWith(\"[ext_resource\")) {");
     expect(source).toContain("if ($line.startsWith(\"[sub_resource\")) {");
     expect(source).toContain('if ($extType === "Script") {');
-    expect(source).toContain('$extResources.set($extId, $gdResourceLoaderTextResource($extResolved, "tres", "GDScript"));');
+    expect(source).toContain('$extMap.set($extId, $gdResourceLoaderTextResource($extResolved, "tres", "GDScript"));');
     expect(source).toContain("let $extValue = $gdResourceLoaderLoadDependency(host, $extResolved, $extType);");
     expect(source).toContain('$gdResourceLoaderTextResource(path + "::" + $subId, "tres", $subType === "" ? "Resource" : $subType)');
     expect(source).toContain('if ($rawValue.startsWith("ExtResource(") && $rawValue.endsWith(")")) {');
@@ -4419,7 +4419,7 @@ describe("P223 ResourceLoader dependency cache compiler slices", () => {
     expect(source).toContain('const $extUid = $gdResourceLoaderTextAttribute($line, "uid");');
     expect(source).toContain("let $extValue = $gdResourceLoaderLoadDependency(host, $extResolved, $extType);");
     expect(source).toContain("const $uidPath = $gdResourceLoaderResolvePath(host, $extUid);");
-    expect(source).toContain('$extResources.set($extId, $gdResourceLoaderTextResource($extResolved, "tres", "GDScript"));');
+    expect(source).toContain('$extMap.set($extId, $gdResourceLoaderTextResource($extResolved, "tres", "GDScript"));');
   });
 });
 
@@ -4519,6 +4519,39 @@ describe("P227 text resource math values compiler slices", () => {
     expect(source).toContain("class $GdTransform2D {");
     expect(source).toContain("class $GdTransform3D {");
     expect(source).toContain("class $GdProjection {");
+  });
+});
+
+describe("P228 resource subresource references compiler slices", () => {
+  it("compiles shared ext and subresource maps for subresource parsing", () => {
+    const source = compileGd('print(ResourceLoader.load("res://a.tres"))\n');
+    expect(source).toContain("parse: (host: Host, text: string, keepText?: boolean, sharedExt?: Map<string, Variant>, sharedSub?: Map<string, Variant>) => number;");
+    expect(source).toContain("const $extMap = sharedExt !== undefined ? sharedExt : $extResources;");
+    expect(source).toContain("const $subMap = sharedSub !== undefined ? sharedSub : $subResources;");
+    expect(source).toContain("if (sharedExt === undefined) $extResources.clear();");
+    expect(source).toContain("if (sharedSub === undefined) $subResources.clear();");
+    expect(source).toContain('$subObject.parse(host, "[gd_resource type=\\"Resource\\"]\\n[resource]\\n" + $subLines.join("\\n") + "\\n", false, $extMap, $subMap);');
+    expect(source).toContain("$subMap.set($subId, $subWrapper);");
+    expect(source).toContain("const $ref = $extMap.get($refId);");
+    expect(source).toContain("const $ref = $subMap.get($refId);");
+  });
+
+  it("compiles Resource deep duplicate constants and abort flag", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tprint(Resource.DEEP_DUPLICATE_NONE, Resource.DEEP_DUPLICATE_INTERNAL, Resource.DEEP_DUPLICATE_ALL)\n\tResourceLoader.set_abort_on_missing_resources(true)\n',
+    );
+    expect(source).toContain("gdFormatInt(0)");
+    expect(source).toContain("gdFormatInt(1)");
+    expect(source).toContain("gdFormatInt(2)");
+    expect(source).toContain("void (true)");
+  });
+
+  it.each([
+    ["Resource unknown constant", "print(Resource.UNKNOWN)\n"],
+    ["set_abort_on_missing_resources missing bool", "ResourceLoader.set_abort_on_missing_resources()\n"],
+    ["set_abort_on_missing_resources non-bool", "ResourceLoader.set_abort_on_missing_resources(1)\n"],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
   });
 });
 

@@ -1470,6 +1470,11 @@ export function checkCall(
               throw new UnsupportedError(`${expression.callee} expects one String argument`, expression.span);
             }
             break;
+          case "ResourceLoader.set_abort_on_missing_resources":
+            if (expression.args.length !== 1 || expression.args[0]?.type !== "bool") {
+              throw new UnsupportedError("ResourceLoader.set_abort_on_missing_resources expects one bool argument", expression.span);
+            }
+            break;
           case "ResourceUID.id_to_text":
           case "ResourceUID.get_id_path":
           case "ResourceUID.has_id":

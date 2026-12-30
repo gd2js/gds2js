@@ -1,0 +1,6 @@
+root:Main|7|External|true|true|true
+child:Child|5|sub|Resource|true|res://tmp/p4-res/p228_resource_subresource_refs/holder.gd
+refs:true|true|Leaf|2|true
+consts:0|1|2
+deep:true|true|true|5|true
+queries:true|true|true|["tres", "res", "json"]|true
