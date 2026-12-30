@@ -1,0 +1,8 @@
+script:true|GDScript|true|true|true|true|Node|true|false
+sig:true|false|1|true|false|14
+siglist:1|1|0|0|1|0
+conn:0|true|1
+emit:[7]|3
+disc:false|0
+direct:true|GDScript|true|true|2|0
+cache:true|true|1|true|true|true

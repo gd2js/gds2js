@@ -4198,7 +4198,8 @@ describe("P212 text resource reference compiler slices", () => {
     expect(source).toContain("if ($line.startsWith(\"[ext_resource\")) {");
     expect(source).toContain("if ($line.startsWith(\"[sub_resource\")) {");
     expect(source).toContain('if ($extType === "Script") {');
-    expect(source).toContain('$extMap.set($extId, $gdResourceLoaderTextResource($extResolved, "tres", "GDScript"));');
+    expect(source).toContain('$extScriptValue = $gdScriptResourceNew(host, $extResolved, $extScriptText);');
+    expect(source).toContain('$extMap.set($extId, $extScriptValue);');
     expect(source).toContain("let $extValue = $gdResourceLoaderLoadDependency(host, $extResolved, $extType);");
     expect(source).toContain('$gdResourceLoaderTextResource(path + "::" + $subId, "tres", $subType === "" ? "Resource" : $subType)');
     expect(source).toContain('if ($rawValue.startsWith("ExtResource(") && $rawValue.endsWith(")")) {');
@@ -4419,7 +4420,8 @@ describe("P223 ResourceLoader dependency cache compiler slices", () => {
     expect(source).toContain('const $extUid = $gdResourceLoaderTextAttribute($line, "uid");');
     expect(source).toContain("let $extValue = $gdResourceLoaderLoadDependency(host, $extResolved, $extType);");
     expect(source).toContain("const $uidPath = $gdResourceLoaderResolvePath(host, $extUid);");
-    expect(source).toContain('$extMap.set($extId, $gdResourceLoaderTextResource($extResolved, "tres", "GDScript"));');
+    expect(source).toContain('$extScriptValue = $gdScriptResourceNew(host, $extResolved, $extScriptText);');
+    expect(source).toContain('$extMap.set($extId, $extScriptValue);');
   });
 });
 
@@ -5176,6 +5178,20 @@ describe("P260 PackedScene resource saver compiler slices", () => {
     expect(source).toContain('for (const $entry of $subEntries) $header += "[sub_resource type=\\""');
     expect(source).toContain("if ($record.instancePath !== \"\") { const $info = $resourceInfo($record.instance as never); if ($info !== null) $block += \" instance=\" + ($resourceRefs.get($info.obj) ?? \"\"); }");
     expect(source).toContain('$block += $key + " = " + $rendered + "\\n";');
+  });
+});
+
+describe("P279 scene script integration compiler slices", () => {
+  it("compiles real GDScript external resources and Node script signals", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar ps = ResourceLoader.load("res://main.tscn")\n\tvar root = ps.instantiate()\n\tvar sc = root.get_script()\n\tprint(sc.get_class(), sc.get_source_code(), root.has_signal("custom_sig"), root.get_signal_list().size())\n\troot.connect("custom_sig", func(v: int) -> void: print(v))\n\troot.emit_signal("custom_sig", 7)\n\troot.free()\n',
+    );
+    expect(source).toContain('if ($extType === "Script") {');
+    expect(source).toContain("$extScriptValue = $gdScriptResourceNew(host, $extResolved, $extScriptText);");
+    expect(source).toContain("if ($extScriptMeta.kind === \"null\") $extScriptValue = $gdResourceLoaderTextResource($extResolved, \"tres\", \"GDScript\");");
+    expect(source).toContain('const $scriptMeta = this.scriptValue as never as { $variantType?: string; $object?: { has_script_signal?: (host: Host, name: string) => boolean } | null;');
+    expect(source).toContain('const $scriptMeta = this.scriptValue as never as { $variantType?: string; $object?: { get_script_signal_list?: (host: Host) => GdArray } | null;');
+    expect(source).toContain("if ($scriptSignals instanceof GdArray) for (const $item of $scriptSignals.values()) $entries.push($item as never);");
   });
 });
 

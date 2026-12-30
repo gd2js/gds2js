@@ -1,0 +1,14 @@
+{
+  "id": "p279_scene_script_integration",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "Scene external Script resources load as real GDScript objects",
+    "Node script signals integrate with has_signal, get_signal_list and connections",
+    "Scene instantiation preserves script source and properties",
+    "Script direct load remains cached and inspectable"
+  ]
+}
