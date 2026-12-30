@@ -1,0 +1,14 @@
+{
+  "id": "p218_resource_path_ids",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "Resource.generate_scene_unique_id deterministic unique id generation",
+    "Resource.set_id_for_path and get_id_for_path per-resource mapping",
+    "Resource.get_local_scene and setup_local_to_scene helpers",
+    "Resource set_path_cache and local scene regression coverage"
+  ]
+}

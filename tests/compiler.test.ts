@@ -4301,6 +4301,23 @@ describe("P217 Resource object model compiler slices", () => {
   });
 });
 
+describe("P218 Resource path ids compiler slices", () => {
+  it("compiles unique id generation, path id maps and local scene methods", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar r = ResourceLoader.load("res://a.tres")\n\tprint(r.generate_scene_unique_id(), r.get_id_for_path("res://foo"), r.get_local_scene())\n\tr.set_id_for_path("res://foo", "fid")\n\tr.setup_local_to_scene()\n\tr.set_path_cache("res://b.tres")\n',
+    );
+    expect(source).toContain("const $pathIds = new Map<string, string>();");
+    expect(source).toContain("let $uniqueCounter = 1;");
+    expect(source).toContain("$methods.generate_scene_unique_id = (_host: Host): string => { const $id = \"uid\" + String($uniqueCounter); $uniqueCounter += 1; return $id; };");
+    expect(source).toContain("$methods.get_id_for_path = (_host: Host, pathKey: string): string => $pathIds.get(pathKey) ?? \"\";");
+    expect(source).toContain("$methods.set_id_for_path = (_host: Host, pathKey: string, id: string): void => { $pathIds.set(pathKey, id); };");
+    expect(source).toContain("$methods.get_local_scene = (_host: Host): Variant => variantNull();");
+    expect(source).toContain("$methods.setup_local_to_scene = (_host: Host): void => {};");
+    expect(source).toContain("$methods.set_path_cache = (_host: Host, nextPath: string): void =>");
+    expect(source).toContain('"generate_scene_unique_id", "get_id_for_path", "set_id_for_path", "get_local_scene"');
+  });
+});
+
 describe("P181 RID type annotations compiler slices", () => {
   it("compiles RID typed variables, parameters, returns, is and as checks", () => {
     const source = compileGd(

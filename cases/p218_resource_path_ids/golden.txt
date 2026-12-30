@@ -1,0 +1,8 @@
+has:true|true|true
+gen:4|true|true
+scene:true|true
+path0:[]
+path1:fid|
+local:true
+setup:true
+queries:true|true|true|["tres", "res", "json"]|true
