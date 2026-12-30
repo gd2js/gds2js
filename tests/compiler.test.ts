@@ -171,7 +171,7 @@ describe("unsupported inputs", () => {
     ["OS.get_system_dir bool", "print(OS.get_system_dir(true))\n"],
     ["OS unknown constant", "print(OS.UNKNOWN_FEATURE)\n"],
     ["OS.get_version with arg", "print(OS.get_version(1))\n"],
-    ["unknown OS info method", "print(OS.get_video_adapter_driver_info())\n"],
+    ["unknown OS info method", "print(OS.get_system_fonts())\n"],
     ["Time int method with float", "print(Time.get_datetime_dict_from_unix_time(1.5))\n"],
     ["Time dict method wrong dict", 'var d: Dictionary[String, String] = {"year": "2024"}\nprint(Time.get_unix_time_from_datetime_dict(d))\n'],
     ["Time string method bad flag", "print(Time.get_datetime_string_from_unix_time(1, 1))\n"],
@@ -4072,6 +4072,31 @@ describe("P207 OS host query compiler slices", () => {
     ["get_process_exit_code non-int", 'print(OS.get_process_exit_code("a"))\n'],
     ["static memory usage argument", "print(OS.get_static_memory_usage(1))\n"],
     ["static memory peak argument", "print(OS.get_static_memory_peak_usage(1))\n"],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
+describe("P208 OS environment info compiler slices", () => {
+  it("compiles video driver info, CA certificates and memory info helpers", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tprint(OS.get_video_adapter_driver_info(), OS.get_system_ca_certificates(), OS.get_memory_info())\n',
+    );
+    expect(source).toContain('host.os.getEnvironment("GD2JS_VIDEO_DRIVER_INFO")');
+    expect(source).toContain("new GdPackedStringArray($raw.split(\"\\n\"))");
+    expect(source).toContain('host.os.getEnvironment("GD2JS_SYSTEM_CA_CERTIFICATES")');
+    expect(source).toContain('"-----BEGIN CERTIFICATE-----\\n" + "A".repeat(80) + "\\n-----END CERTIFICATE-----\\n"');
+    expect(source).toContain("function $gdOsMemoryRead(host: Host, key: string, fallback: number): number {");
+    expect(source).toContain("function $gdOsMemoryInfo(host: Host): GdDict {");
+    expect(source).toContain('["physical", variantInt($gdOsMemoryRead(host, "GD2JS_MEMORY_PHYSICAL", 4096))]');
+    expect(source).toContain('["stack", variantInt($gdOsMemoryRead(host, "GD2JS_MEMORY_STACK", 512))]');
+    expect(source).toContain("$gdOsMemoryInfo(host)");
+  });
+
+  it.each([
+    ["video driver info argument", "print(OS.get_video_adapter_driver_info(1))\n"],
+    ["system ca certificates argument", "print(OS.get_system_ca_certificates(1))\n"],
+    ["memory info argument", "print(OS.get_memory_info(1))\n"],
   ])("rejects %s", (_name, source) => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
   });

@@ -104,6 +104,7 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
     fileVarHelper: false,
     filePascalHelper: false,
     osStateHelper: false,
+    osMemoryHelper: false,
     osKeycodeHelper: false,
     projectSettingsHelper: false,
     projectSettingsGlobalizeHelper: false,
@@ -7766,6 +7767,25 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
         "",
       ]
     : [];
+  const osMemoryHelper = sets.osMemoryHelper
+    ? [
+        "function $gdOsMemoryRead(host: Host, key: string, fallback: number): number {",
+        "  const $raw = host.os.getEnvironment(key);",
+        "  if ($raw === \"\") return fallback;",
+        "  const $parsed = Math.trunc(Number($raw));",
+        "  return Number.isFinite($parsed) && $parsed > 0 ? $parsed : fallback;",
+        "}",
+        "function $gdOsMemoryInfo(host: Host): GdDict {",
+        "  return new GdDict([",
+        "    [\"physical\", variantInt($gdOsMemoryRead(host, \"GD2JS_MEMORY_PHYSICAL\", 4096))],",
+        "    [\"free\", variantInt($gdOsMemoryRead(host, \"GD2JS_MEMORY_FREE\", 2048))],",
+        "    [\"available\", variantInt($gdOsMemoryRead(host, \"GD2JS_MEMORY_AVAILABLE\", 2048))],",
+        "    [\"stack\", variantInt($gdOsMemoryRead(host, \"GD2JS_MEMORY_STACK\", 512))]",
+        "  ], \"Variant\");",
+        "}",
+        "",
+      ]
+    : [];
   const osKeycodeHelper = sets.osKeycodeHelper
     ? [
         "const $gdOsKeycodeNames: readonly (readonly [number, string])[] = [",
@@ -9183,6 +9203,7 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
     ...fileVarHelper,
     ...filePascalHelper,
     ...osStateHelper,
+    ...osMemoryHelper,
     ...osKeycodeHelper,
     ...projectSettingsHelper,
     ...projectSettingsPathHelper,

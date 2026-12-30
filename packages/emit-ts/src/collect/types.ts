@@ -91,6 +91,7 @@ export interface ImportSets {
   fileVarHelper: boolean;
   filePascalHelper: boolean;
   osStateHelper: boolean;
+  osMemoryHelper: boolean;
   osKeycodeHelper: boolean;
   projectSettingsHelper: boolean;
   projectSettingsGlobalizeHelper: boolean;

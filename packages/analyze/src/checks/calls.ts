@@ -1076,6 +1076,9 @@ export function checkCall(
           case "OS.get_executable_path":
           case "OS.get_static_memory_usage":
           case "OS.get_static_memory_peak_usage":
+          case "OS.get_system_ca_certificates":
+          case "OS.get_video_adapter_driver_info":
+          case "OS.get_memory_info":
           case "Time.get_ticks_usec":
           case "Time.get_time_zone_from_system":
             if (expression.args.length !== 0) {

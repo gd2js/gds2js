@@ -1058,8 +1058,18 @@ export abstract class BuiltinsLowering extends TypeLowering {
       case "OS.get_processor_name":
       case "OS.get_model_name":
       case "OS.get_executable_path":
+      case "OS.get_system_ca_certificates":
         requireCount(0);
         return { type: "string", container: NO_CONTAINER };
+      case "OS.get_video_adapter_driver_info":
+        requireCount(0);
+        return { type: "packed", container: packedContainer("string") };
+      case "OS.get_memory_info":
+        requireCount(0);
+        return {
+          type: "dict",
+          container: { elementType: undefined, keyType: "string", valueType: "variant" },
+        };
       case "OS.is_debug_build":
         requireCount(0);
         return { type: "bool", container: NO_CONTAINER };

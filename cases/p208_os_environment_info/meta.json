@@ -1,0 +1,14 @@
+{
+  "id": "p208_os_environment_info",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "OS.get_video_adapter_driver_info packed string array query",
+    "OS.get_system_ca_certificates PEM string query",
+    "OS.get_memory_info dictionary keys and positive integer values",
+    "OS memory info environment overrides and deterministic defaults"
+  ]
+}

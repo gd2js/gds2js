@@ -1241,6 +1241,12 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       return `(() => { const $raw = host.os.getEnvironment("GD2JS_STATIC_MEMORY_USAGE"); if ($raw === "") return 1024; const $parsed = Math.trunc(Number($raw)); return Number.isFinite($parsed) && $parsed > 0 ? $parsed : 1024; })()`;
     case "OS.get_static_memory_peak_usage":
       return `(() => { const $raw = host.os.getEnvironment("GD2JS_STATIC_MEMORY_PEAK_USAGE"); if ($raw === "") return 2048; const $parsed = Math.trunc(Number($raw)); return Number.isFinite($parsed) && $parsed > 0 ? $parsed : 2048; })()`;
+    case "OS.get_video_adapter_driver_info":
+      return `(() => { const $raw = host.os.getEnvironment("GD2JS_VIDEO_DRIVER_INFO"); return $raw === "" ? new GdPackedStringArray() : new GdPackedStringArray($raw.split("\\n")); })()`;
+    case "OS.get_system_ca_certificates":
+      return `(() => { const $raw = host.os.getEnvironment("GD2JS_SYSTEM_CA_CERTIFICATES"); return $raw === "" ? "-----BEGIN CERTIFICATE-----\\n" + "A".repeat(80) + "\\n-----END CERTIFICATE-----\\n" : $raw; })()`;
+    case "OS.get_memory_info":
+      return "$gdOsMemoryInfo(host)";
     case "OS.get_entropy": {
       const size = args[0];
       if (size === undefined) throw new UnsupportedError("OS.get_entropy is missing its size", expression.span);

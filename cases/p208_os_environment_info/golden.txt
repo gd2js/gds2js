@@ -1,0 +1,7 @@
+video:34|0|false
+certs:4|true|true
+meminfo:27|4|true|true|true|true
+physical:2|true
+free:2|true
+available:2|true
+stack:2|true

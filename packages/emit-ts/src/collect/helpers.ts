@@ -615,6 +615,14 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           case "OS.get_entropy":
             sets.containerValues.add("GdPackedByteArray");
             break;
+          case "OS.get_video_adapter_driver_info":
+            sets.containerValues.add("GdPackedStringArray");
+            break;
+          case "OS.get_memory_info":
+            sets.osMemoryHelper = true;
+            sets.containerValues.add("GdDict");
+            sets.containerValues.add("variantInt");
+            break;
           case "OS.get_environment":
           case "OS.has_environment":
           case "OS.set_environment":
