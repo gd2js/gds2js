@@ -122,9 +122,16 @@ export function memberCallPacked(
           }
           expectCount(0);
           return { type: "packed", container: packedContainer("byte") };
+        case "get_string_from_multibyte_char":
+          if (kind !== "byte") {
+            throw new UnsupportedError("packed array method 'get_string_from_multibyte_char' is only on PackedByteArray", span);
+          }
+          if (args.length > 1 || (args[0] !== undefined && args[0].type !== "string")) {
+            throw new UnsupportedError("PackedByteArray.get_string_from_multibyte_char takes an optional String encoding", span);
+          }
+          return { type: "string", container: NO_CONTAINER };
         case "hex_encode":
         case "get_string_from_utf8":
-        case "get_string_from_multibyte_char":
           if (kind !== "byte") {
             throw new UnsupportedError(`packed array method '${method}' is only on PackedByteArray`, span);
           }

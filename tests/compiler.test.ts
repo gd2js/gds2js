@@ -4257,6 +4257,28 @@ describe("P215 ResourceLoader UID query compiler slices", () => {
   });
 });
 
+describe("P216 multibyte encoding compiler slices", () => {
+  it("compiles optional encoding arguments for multibyte conversions", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar s = "hi"\n\tprint(s.to_multibyte_char_buffer("UTF-8"), PackedByteArray([104, 105, 0]).get_string_from_multibyte_char("utf-8"))\n\tvar v: Variant = s\n\tvar p: Variant = PackedByteArray([104, 0])\n\tprint(v.to_multibyte_char_buffer("UTF-8"), p.get_string_from_multibyte_char("UTF-8"))\n',
+    );
+    expect(source).toContain("const $encoding = \"UTF-8\".toLowerCase();");
+    expect(source).toContain('if ($encoding !== "" && $encoding !== "utf-8" && $encoding !== "utf8") return new GdPackedByteArray([]);');
+    expect(source).toContain('if ($encoding !== "" && $encoding !== "utf-8" && $encoding !== "utf8") return "";');
+    expect(source).toContain("return new GdPackedByteArray([...gdStringToUtf8Buffer($text), 0]);");
+    expect(source).toContain("const $encoding = String($rawArgs[0] ?? \"\").toLowerCase();");
+  });
+
+  it.each([
+    ["to_multibyte_char_buffer non-string encoding", 'print("a".to_multibyte_char_buffer(1))\n'],
+    ["to_multibyte_char_buffer too many args", 'print("a".to_multibyte_char_buffer("UTF-8", "x"))\n'],
+    ["get_string_from_multibyte_char non-string encoding", 'print(PackedByteArray([1]).get_string_from_multibyte_char(1))\n'],
+    ["get_string_from_multibyte_char too many args", 'print(PackedByteArray([1]).get_string_from_multibyte_char("UTF-8", "x"))\n'],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
 describe("P181 RID type annotations compiler slices", () => {
   it("compiles RID typed variables, parameters, returns, is and as checks", () => {
     const source = compileGd(

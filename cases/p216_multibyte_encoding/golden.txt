@@ -1,0 +1,4 @@
+str:[104, 195, 169, 108, 108, 111, 0]|true|7|0
+dec:hié|hié|true
+var-str:[104, 195, 169, 108, 108, 111, 0]|true
+var-dec:hié|true

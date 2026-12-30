@@ -142,9 +142,13 @@ export function memberCallString(
             throw new UnsupportedError("String.split_floats expects a String delimiter and an optional bool", span);
           }
           return { type: "packed", container: packedContainer("float64") };
+        case "to_multibyte_char_buffer":
+          if (args.length > 1 || (args[0] !== undefined && args[0].type !== "string")) {
+            throw new UnsupportedError("String.to_multibyte_char_buffer takes an optional String encoding", span);
+          }
+          return { type: "packed", container: packedContainer("byte") };
         case "hex_decode":
         case "to_utf8_buffer":
-        case "to_multibyte_char_buffer":
         case "to_ascii_buffer":
         case "to_utf16_buffer":
         case "to_utf32_buffer":

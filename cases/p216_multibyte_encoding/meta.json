@@ -1,0 +1,14 @@
+{
+  "id": "p216_multibyte_encoding",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "String.to_multibyte_char_buffer optional encoding argument",
+    "PackedByteArray.get_string_from_multibyte_char optional encoding argument",
+    "Variant dynamic multibyte encoding calls",
+    "UTF-8 uppercase and lowercase encoding aliases"
+  ]
+}
