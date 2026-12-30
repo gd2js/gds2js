@@ -1,0 +1,14 @@
+{
+  "id": "p247_resource_and_node_propagate",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "Resource get_signal_list built-in signal metadata",
+    "Resource get_method_list full method metadata array",
+    "Node propagate_call recursive method dispatch",
+    "Resource and Node has_method updates"
+  ]
+}

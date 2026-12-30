@@ -4863,7 +4863,7 @@ describe("P243 Node group persistence compiler slices", () => {
     expect(source).toContain("$plain.persistentGroups = $record.groups.slice();");
     expect(source).toContain("if (!$node.persistentGroups.includes($group)) $node.persistentGroups.push($group);");
     expect(source).toContain("groups: $current.persistentGroups.slice(), props: $props");
-    expect(source).toContain('"call_deferred", "set_deferred", "get_class", "is_class", "get_method_list", "get_property_list", "get_signal_list", "get_name"');
+    expect(source).toContain('"call_deferred", "set_deferred", "propagate_call", "get_class", "is_class", "get_method_list", "get_property_list", "get_signal_list", "get_name"');
   });
 });
 
@@ -4882,7 +4882,7 @@ describe("P244 Node signal and property list compiler slices", () => {
     expect(source).toContain('this.$propertyEntry("process_mode", "", 2, 2, "Inherit,Pausable,When Paused,Always,Disabled", 6)');
     expect(source).toContain('this.$propertyEntry("multiplayer", "MultiplayerAPI", 24, 17, "MultiplayerAPI", 0)');
     expect(source).toContain('this.$propertyEntry("metadata/" + $key, "", this.$metaTypeCode(this.meta[$key]), 0, "", 6)');
-    expect(source).toContain('"call_deferred", "set_deferred", "get_class", "is_class", "get_method_list", "get_property_list", "get_signal_list", "get_name"');
+    expect(source).toContain('"call_deferred", "set_deferred", "propagate_call", "get_class", "is_class", "get_method_list", "get_property_list", "get_signal_list", "get_name"');
   });
 });
 
@@ -4894,7 +4894,7 @@ describe("P245 Node deferred calls compiler slices", () => {
     expect(source).toContain("call_deferred(_host: Host, method: string, ...args: (object | number | string | boolean | null | undefined)[]): void");
     expect(source).toContain('const $name = String(method); const $deferredArgs = args.slice(); $gdDeferCall(() => {');
     expect(source).toContain("set_deferred(_host: Host, property: string, value: object | number | string | boolean | null | undefined): void { const $name = String(property); $gdDeferCall(() => { this.$gdSetProperty($name, value); }); }");
-    expect(source).toContain('"call_deferred", "set_deferred", "get_class"');
+    expect(source).toContain('"call_deferred", "set_deferred", "propagate_call", "get_class"');
     expect(source).toContain("function $gdDeferCall(callback: () => void): void {");
     expect(source).toContain("function $gdFlushDeferred(): void {");
     expect(source).toContain("  $gdFlushDeferred();");
@@ -4911,7 +4911,25 @@ describe("P246 Node method list compiler slices", () => {
     expect(source).toContain("function $gdNodeMethodList(): GdArray {");
     expect(source).toContain("get_method_list(_host: Host): GdArray { return $gdNodeMethodList(); }");
     expect(source).toContain("get_child(_host: Host, index: number, includeInternal: boolean = false): $GdSceneNode | null { void includeInternal; const $i = Math.trunc(index); const $resolved = $i < 0 ? this.children.length + $i : $i; return this.children[$resolved] ?? null; }");
-    expect(source).toContain('"call_deferred", "set_deferred", "get_class", "is_class", "get_method_list", "get_property_list", "get_signal_list", "get_name"');
+    expect(source).toContain('"call_deferred", "set_deferred", "propagate_call", "get_class", "is_class", "get_method_list", "get_property_list", "get_signal_list", "get_name"');
+  });
+});
+
+describe("P247 Resource metadata and Node propagate_call compiler slices", () => {
+  it("compiles Resource signal and method metadata queries and Node tree method propagation", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar res = ResourceLoader.load("res://a.tres")\n\tprint(res.get_signal_list().size(), res.get_method_list().size(), res.has_method("get_method_list"), res.has_method("get_signal_list"))\n\tvar root := Node.new()\n\troot.propagate_call("set_process", [true])\n\troot.propagate_call("set_process", [false], true)\n\tprint(root.has_method("propagate_call"))\n',
+    );
+    expect(source).toContain("get_method_list: (host: Host) => GdArray;");
+    expect(source).toContain("get_signal_list: (host: Host) => GdArray;");
+    expect(source).toContain("$methods.get_method_list = (_host: Host): GdArray => $gdResourceMethodList();");
+    expect(source).toContain("$methods.get_signal_list = (_host: Host): GdArray => {");
+    expect(source).toContain("$make(\"setup_local_to_scene_requested\")");
+    expect(source).toContain("const $gdResourceMethodListJson =");
+    expect(source).toContain("function $gdResourceMethodList(): GdArray {");
+    expect(source).toContain("propagate_call(_host: Host, method: string, args: object | number | string | boolean | null | undefined = undefined, parentFirst: boolean = false): void");
+    expect(source).toContain("if (parentFirst) $invoke($node); for (const $child of $node.children) $visit($child); if (!parentFirst) $invoke($node);");
+    expect(source).toContain('"get_property_list", "get_method_list", "get_signal_list", "property_can_revert"');
   });
 });
 

@@ -1,0 +1,6 @@
+sigs:4|changed|1|setup_local_to_scene_requested|script_changed|property_list_changed|0
+methods:91|_setup_local_to_scene|duplicate|1|deep|1|1|5|Resource|get_method_list|get_signal_list
+prop1:true|true|true|true
+prop2:false|false|false|false
+method:true|true|true
+queries:true|true|true|["tres", "res", "json"]|true
