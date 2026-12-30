@@ -1438,7 +1438,7 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           sets.variantTruthHelpers = true;
           sets.containerTypes.add("Variant");
         } else if (expression.op === "-" || expression.op === "~") {
-          sets.variantArithHelpers = true;
+          sets.variantArithOps.add(expression.op === "-" ? "neg" : "bitnot");
           sets.containerTypes.add("Variant");
           sets.containerValues.add("variantInt");
           sets.containerValues.add("variantFloat");
@@ -1639,7 +1639,19 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           expression.op === "<<" ||
           expression.op === ">>"
         ) {
-          sets.variantArithHelpers = true;
+          const arithOp =
+            expression.op === "-"
+              ? "sub"
+              : expression.op === "*"
+                ? "mul"
+                : expression.op === "/"
+                  ? "div"
+                  : expression.op === "%"
+                    ? "mod"
+                    : expression.op === "**"
+                      ? "pow"
+                      : "bitwise";
+          sets.variantArithOps.add(arithOp);
           sets.containerTypes.add("Variant");
           sets.containerValues.add("variantInt");
           sets.containerValues.add("variantFloat");

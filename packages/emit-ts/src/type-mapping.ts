@@ -299,6 +299,13 @@ export function dictTypingSpecs(container: ContainerTypeInfo): { key: string; va
   };
 }
 
+export function tagArrayExpression(code: string, container: ContainerTypeInfo): string {
+  if (container.arrayInferred === true) return code;
+  const spec = dictTypeSpec(container.elementType, container.elementContainer);
+  if (spec === "") return code;
+  return `(() => { const $array = ${code}; ($array as never as { $elementTyping?: string }).$elementTyping = ${JSON.stringify(spec)}; return $array; })()`;
+}
+
 export function tagDictExpression(code: string, container: ContainerTypeInfo): string {
   const { key, value } = dictTypingSpecs(container);
   if (key === "" && value === "") return code;

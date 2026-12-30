@@ -64,7 +64,7 @@ export function emitTypeScript(program: IrProgram): string {
     variantOrderHelper: false,
     variantTruthHelpers: false,
     variantInHelpers: false,
-    variantArithHelpers: false,
+    variantArithOps: new Set<string>(),
     variantMatchArrayHelpers: false,
     variantMatchDictHelpers: false,
     variantMatchEqualsHelper: false,
@@ -1179,20 +1179,37 @@ export function emitTypeScript(program: IrProgram): string {
       : []),
     ...(sets.variantMatchArrayHelpers || sets.variantMatchDictHelpers || sets.variantMatchEqualsHelper ? [""] : []),
   ];
-  const variantArithHelpers = sets.variantArithHelpers
-    ? [
+  const variantArithOps = sets.variantArithOps;
+  const variantArithNeedNumber =
+    variantArithOps.has("sub") || variantArithOps.has("mul") || variantArithOps.has("div") || variantArithOps.has("pow");
+  const variantArithHelpers = (() => {
+    const lines: string[] = [];
+    if (variantArithNeedNumber) {
+      lines.push(
         "function $variantNumber(value: Variant): number {",
         "  if (value.kind === \"int\" || value.kind === \"float\") return value.value;",
         "  throw new Error(\"Variant arithmetic requires numeric operands\");",
         "}",
+      );
+    }
+    if (variantArithOps.has("sub")) {
+      lines.push(
         "function $variantSub(left: Variant, right: Variant): Variant {",
         "  const result = $variantNumber(left) - $variantNumber(right);",
         "  return left.kind === \"int\" && right.kind === \"int\" ? variantInt(result) : variantFloat(result);",
         "}",
+      );
+    }
+    if (variantArithOps.has("mul")) {
+      lines.push(
         "function $variantMul(left: Variant, right: Variant): Variant {",
         "  const result = $variantNumber(left) * $variantNumber(right);",
         "  return left.kind === \"int\" && right.kind === \"int\" ? variantInt(result) : variantFloat(result);",
         "}",
+      );
+    }
+    if (variantArithOps.has("div")) {
+      lines.push(
         "function $variantDiv(left: Variant, right: Variant): Variant {",
         "  const dividend = $variantNumber(left);",
         "  const divisor = $variantNumber(right);",
@@ -1202,6 +1219,10 @@ export function emitTypeScript(program: IrProgram): string {
         "  }",
         "  return variantFloat(dividend / divisor);",
         "}",
+      );
+    }
+    if (variantArithOps.has("mod")) {
+      lines.push(
         "function $variantMod(left: Variant, right: Variant): Variant {",
         "  if (left.kind === \"int\" && right.kind === \"int\") {",
         "    if (right.value === 0) throw new Error(\"Division by zero\");",
@@ -1209,17 +1230,29 @@ export function emitTypeScript(program: IrProgram): string {
         "  }",
         "  throw new Error(\"Variant % requires int operands\");",
         "}",
+      );
+    }
+    if (variantArithOps.has("neg")) {
+      lines.push(
         "function $variantNeg(value: Variant): Variant {",
         "  if (value.kind === \"int\") return variantInt(-value.value);",
         "  if (value.kind === \"float\") return variantFloat(-value.value);",
         "  throw new Error(\"Variant unary minus requires numeric operand\");",
         "}",
+      );
+    }
+    if (variantArithOps.has("pow")) {
+      lines.push(
         "function $variantPow(left: Variant, right: Variant): Variant {",
         "  const base = $variantNumber(left);",
         "  const exponent = $variantNumber(right);",
         "  const result = Math.pow(base, exponent);",
         "  return left.kind === \"int\" && right.kind === \"int\" ? variantInt(result) : variantFloat(result);",
         "}",
+      );
+    }
+    if (variantArithOps.has("bitwise")) {
+      lines.push(
         "function $variantBitwise(left: Variant, right: Variant, operator: string): Variant {",
         "  if (left.kind !== \"int\" || right.kind !== \"int\") throw new Error(\"Variant bitwise operators require int operands\");",
         "  const first = BigInt(left.value);",
@@ -1230,13 +1263,19 @@ export function emitTypeScript(program: IrProgram): string {
         "  if (operator === \"<<\") return variantInt(Number(first << second));",
         "  return variantInt(Number(first >> second));",
         "}",
+      );
+    }
+    if (variantArithOps.has("bitnot")) {
+      lines.push(
         "function $variantBitNot(value: Variant): Variant {",
         "  if (value.kind !== \"int\") throw new Error(\"Variant bitwise not requires an int operand\");",
         "  return variantInt(Number(~BigInt(value.value)));",
         "}",
-        "",
-      ]
-    : [];
+      );
+    }
+    if (lines.length > 0) lines.push("");
+    return lines;
+  })();
   const variantInHelpers = sets.variantInHelpers
     ? [
         "function $variantInEquals(left: Variant, right: Variant): boolean {",
@@ -1808,6 +1847,50 @@ export function emitTypeScript(program: IrProgram): string {
         "  for (let $i = 1; $i < $parts.length; $i += 1) { const $part = $parts[$i] ?? \"\"; if ($part.length > 0) $out += $part.charAt(0).toUpperCase() + $part.slice(1); }",
         "  return $out;",
         "}",
+        "function $typingCode(spec: string | undefined): number {",
+        "  if (spec === undefined || spec === \"\" || spec === \"Variant\") return 0;",
+        "  if (spec === \"int\") return 2;",
+        "  if (spec === \"float\") return 3;",
+        "  if (spec === \"String\") return 4;",
+        "  if (spec === \"bool\") return 1;",
+        "  if (spec === \"null\") return 0;",
+        "  if (spec === \"StringName\") return 21;",
+        "  if (spec === \"NodePath\") return 22;",
+        "  if (spec === \"Callable\") return 25;",
+        "  if (spec === \"Signal\") return 26;",
+        "  if (spec.startsWith(\"class:\") || spec === \"FileAccess\" || spec === \"DirAccess\") return 24;",
+        "  if (spec.startsWith(\"math:\")) { const $k = spec.slice(5); if ($k === \"vector2\") return 5; if ($k === \"vector2i\") return 6; if ($k === \"rect2\") return 7; if ($k === \"rect2i\") return 8; if ($k === \"vector3\") return 9; if ($k === \"vector3i\") return 10; if ($k === \"transform2d\") return 11; if ($k === \"vector4\") return 12; if ($k === \"vector4i\") return 13; if ($k === \"plane\") return 14; if ($k === \"quaternion\") return 15; if ($k === \"aabb\") return 16; if ($k === \"basis\") return 17; if ($k === \"transform3d\") return 18; if ($k === \"projection\") return 19; if ($k === \"color\") return 20; return 0; }",
+        "  if (spec.startsWith(\"packed:\")) { const $k = spec.slice(7); if ($k === \"byte\") return 29; if ($k === \"int32\") return 30; if ($k === \"int64\") return 31; if ($k === \"float32\") return 32; if ($k === \"float64\") return 33; if ($k === \"string\") return 34; if ($k === \"vector2\") return 35; if ($k === \"vector3\") return 36; if ($k === \"color\") return 37; if ($k === \"vector4\") return 38; return 0; }",
+        "  return 0;",
+        "}",
+        "function $variantCallBool(callback: (...a: never[]) => object | number | string | boolean | null | undefined, ...cbArgs: never[]): boolean {",
+        "  return Boolean($variantUnwrapRaw(callback(...cbArgs) as never));",
+        "}",
+        "function $copyArrayTyping(source: GdArray, target: GdArray): GdArray {",
+        "  const $meta = source as never as { $elementTyping?: string };",
+        "  if ($meta.$elementTyping !== undefined) (target as never as { $elementTyping?: string }).$elementTyping = $meta.$elementTyping;",
+        "  return target;",
+        "}",
+        "function $variantValueEquals(left: object | number | string | boolean | null | undefined, right: object | number | string | boolean | null | undefined): boolean {",
+        "  const $l = $variantUnwrapRaw(left);",
+        "  const $r = $variantUnwrapRaw(right);",
+        "  if ($l === $r) return true;",
+        "  if ($l === null || $l === undefined || $r === null || $r === undefined) return false;",
+        "  if (typeof $l === \"object\" && typeof $r === \"object\") {",
+        "    const $equals = ($l as never as { equals?: (other: never) => boolean }).equals;",
+        "    if (typeof $equals === \"function\") return Boolean($equals.call($l, $r as never));",
+        "  }",
+        "  return false;",
+        "}",
+        "function $variantValueCompare(left: object | number | string | boolean | null | undefined, right: object | number | string | boolean | null | undefined): number | undefined {",
+        "  const $l = $variantUnwrapRaw(left);",
+        "  const $r = $variantUnwrapRaw(right);",
+        "  if (typeof $l === \"number\" && typeof $r === \"number\") return $l < $r ? -1 : $l > $r ? 1 : 0;",
+        "  if (typeof $l === \"string\" && typeof $r === \"string\") return $l < $r ? -1 : $l > $r ? 1 : 0;",
+        "  if (typeof $l === \"boolean\" && typeof $r === \"boolean\") return $l === $r ? 0 : $l ? 1 : -1;",
+        "  if ($l === null && $r === null) return 0;",
+        "  return undefined;",
+        "}",
         "function $variantMemberCall(host: Host, receiver: Variant, name: string, ...args: (object | number | string | boolean | null | undefined)[]): Variant {",
         "  const $rawArgs = args.map((arg: object | number | string | boolean | null | undefined) => $variantUnwrapRaw(arg));",
         "  const $floatMethods = [\"length\", \"length_squared\", \"lengthSquared\", \"distance_to\", \"distanceTo\", \"distance_squared_to\", \"distanceSquaredTo\", \"dot\", \"angle\", \"angle_to\", \"angleTo\", \"angle_to_point\", \"angleToPoint\", \"determinant\", \"get_volume\", \"getVolume\", \"get_area\", \"getArea\", \"get_luminance\", \"getLuminance\", \"aspect\", \"get_rotation\", \"getRotation\", \"get_skew\", \"getSkew\"];",
@@ -1889,6 +1972,14 @@ export function emitTypeScript(program: IrProgram): string {
         "  if (receiver.kind === \"vector2\" || receiver.kind === \"vector2i\" || receiver.kind === \"vector3\" || receiver.kind === \"vector3i\" || receiver.kind === \"vector4\" || receiver.kind === \"vector4i\" || receiver.kind === \"rect2\" || receiver.kind === \"rect2i\" || receiver.kind === \"color\" || receiver.kind === \"plane\" || receiver.kind === \"quaternion\") return $callMath(receiver.value as never as object);",
         "  if (receiver.kind === \"array\") {",
         "    if ([\"append\", \"push_back\", \"set\", \"push_front\", \"insert\", \"remove_at\", \"fill\", \"resize\", \"erase\", \"clear\", \"append_array\", \"sort\", \"sort_custom\", \"shuffle\", \"pop_back\", \"pop_front\", \"pop_at\", \"reverse\"].includes(name) && ((receiver.value as never as { $readOnly?: boolean }).$readOnly === true)) return variantNull();",
+        "    const $arrayVals = receiver.value.values();",
+        "    if (name === \"has\") { for (const $item of $arrayVals) { if ($variantValueEquals($item, $rawArgs[0])) return variantBool(true); } return variantBool(false); }",
+        "    if (name === \"count\") { let $n = 0; for (const $item of $arrayVals) { if ($variantValueEquals($item, $rawArgs[0])) $n += 1; } return variantInt($n); }",
+        "    if (name === \"erase\") { for (let $i = 0; $i < $arrayVals.length; $i += 1) { if ($variantValueEquals($arrayVals[$i], $rawArgs[0])) { receiver.value.removeAt($i); return variantNull(); } } return variantNull(); }",
+        "    if (name === \"find\" || name === \"rfind\") { const $reverse = name === \"rfind\"; const $rawFrom = $rawArgs.length > 1 ? Number($rawArgs[1]) : ($reverse ? -1 : 0); let $start = $reverse ? ($rawFrom < 0 ? $arrayVals.length + $rawFrom : Math.min($rawFrom, $arrayVals.length - 1)) : $rawFrom; if ($start < 0) return variantInt(-1); for (let $i = $start; $reverse ? $i >= 0 : $i < $arrayVals.length; $i += $reverse ? -1 : 1) { if ($variantValueEquals($arrayVals[$i], $rawArgs[0])) return variantInt($i); } return variantInt(-1); }",
+        "    if (name === \"bsearch\") { const $value = $rawArgs[0]; const $before = args.length < 2 ? true : Boolean($rawArgs[1]); let $lo = 0; let $hi = $arrayVals.length; while ($lo < $hi) { const $mid = Math.floor(($lo + $hi) / 2); const $cmp = $variantValueCompare($arrayVals[$mid], $value); if ($cmp === undefined) throw new Error(\"Cannot compare values in bsearch\"); if ($before ? $cmp < 0 : $cmp <= 0) $lo = $mid + 1; else $hi = $mid; } return variantInt($lo); }",
+        "    if (name === \"sort\") { for (const $left of $arrayVals) { for (const $right of $arrayVals) { if ($variantValueCompare($left, $right) === undefined) return variantNull(); } } const $sorted = $arrayVals.slice(); $sorted.sort(($left, $right) => $variantValueCompare($left, $right) ?? 0); const $arr = receiver.value; $arr.clear(); for (const $item of $sorted) $arr.append($item as never); return variantNull(); }",
+        "    if (name === \"min\" || name === \"max\") { if ($arrayVals.length === 0) return variantNull(); const $maximum = name === \"max\"; let $best = $arrayVals[0]; for (let $i = 1; $i < $arrayVals.length; $i += 1) { const $cmp = $variantValueCompare($arrayVals[$i], $best); if ($cmp === undefined) return variantNull(); if ($maximum ? $cmp > 0 : $cmp < 0) $best = $arrayVals[$i]; } return $variantBoxRaw($best as never); }",
         "    if (name === \"pop_at\") {",
         "      const $array = receiver.value;",
         "      const $rawIndex = Number($rawArgs[0] ?? 0);",
@@ -1903,16 +1994,37 @@ export function emitTypeScript(program: IrProgram): string {
         "      return variantInt(gdHashValue(receiver.value, \"array:\" + $kind));",
         "    }",
         "    if (name === \"reverse\") { const $arr = receiver.value; const $vals = $arr.values().slice().reverse(); $arr.clear(); for (const $item of $vals) $arr.append($item as never); return variantNull(); }",
-        "    if (name === \"duplicate_deep\") return ({ kind: \"array\", value: receiver.value.duplicate(true) } as never as Variant);",
+        "    if (name === \"duplicate_deep\") return ({ kind: \"array\", value: $copyArrayTyping(receiver.value, receiver.value.duplicate(true)) } as never as Variant);",
         "    if (name === \"assign\") { const $src = $rawArgs[0]; if (!($src instanceof GdArray)) throw new Error(\"Array.assign expects an Array\"); const $arr = receiver.value; $arr.clear(); for (const $item of $src.values()) $arr.append($item as never); return variantNull(); }",
         "    if (name === \"is_read_only\") return variantBool(((receiver.value as never as { $readOnly?: boolean }).$readOnly === true));",
         "    if (name === \"make_read_only\") { (receiver.value as never as { $readOnly?: boolean }).$readOnly = true; return variantNull(); }",
-        "    if (name === \"find\") {",
-        "      const $values = receiver.value.values();",
-        "      const $start = $rawArgs.length > 1 ? Number($rawArgs[1]) : 0;",
-        "      if ($start < 0) return variantInt(-1);",
-        "      for (let $i = $start; $i < $values.length; $i += 1) { if ($values[$i] === $rawArgs[0]) return variantInt($i); }",
-        "      return variantInt(-1);",
+        "    if (name === \"is_typed\" || name === \"get_typed_builtin\" || name === \"get_typed_class_name\" || name === \"get_typed_script\" || name === \"is_same_typed\") {",
+        "      const $metaA = receiver.value as never as { $elementTyping?: string };",
+        "      const $spec = $metaA.$elementTyping;",
+        "      const $has = $spec !== undefined && $spec !== \"\";",
+        "      if (name === \"is_typed\") return variantBool($has);",
+        "      if (name === \"get_typed_builtin\") return variantInt($typingCode($spec));",
+        "      if (name === \"get_typed_class_name\") return variantString($has && $spec.startsWith(\"class:\") ? $spec.slice(6) : \"\");",
+        "      if (name === \"get_typed_script\") return variantNull();",
+        "      const $other = $rawArgs[0]; if (!($other instanceof GdArray)) return variantBool(false);",
+        "      const $otherSpec = ($other as never as { $elementTyping?: string }).$elementTyping;",
+        "      return variantBool(($spec ?? \"\") === ($otherSpec ?? \"\"));",
+        "    }",
+        "    if (name === \"map\" || name === \"filter\" || name === \"any\" || name === \"all\" || name === \"reduce\" || name === \"find_custom\" || name === \"rfind_custom\" || name === \"sort_custom\" || name === \"bsearch_custom\") {",
+        "      const $cb = $rawArgs[0];",
+        "      if (name === \"bsearch_custom\") { const $bc = $rawArgs[1]; if (typeof $bc !== \"function\") throw new Error(\"Array.bsearch_custom expects a Callable\"); }",
+        "      if (typeof $cb !== \"function\" && name !== \"bsearch_custom\") throw new Error(\"Array.\" + name + \" expects a Callable\");",
+        "      const $call = (name === \"bsearch_custom\" ? $rawArgs[1] : $cb) as never as (...cbArgs: never[]) => object | number | string | boolean | null | undefined;",
+        "      const $arr = receiver.value;",
+        "      const $vals = $arr.values();",
+        "      if (name === \"map\") { const $out = $vals.map(($item) => $variantBoxRaw($call($variantBoxRaw($item as never) as never))); return ({ kind: \"array\", value: new GdArray($out as never, \"Variant\") } as never as Variant); }",
+        "      if (name === \"filter\") { const $out = $vals.filter(($item) => $variantCallBool($call, $variantBoxRaw($item as never) as never)); return ({ kind: \"array\", value: $copyArrayTyping($arr, new GdArray($out as never, $arr.elementKind)) } as never as Variant); }",
+        "      if (name === \"any\") return variantBool($vals.some(($item) => $variantCallBool($call, $variantBoxRaw($item as never) as never)));",
+        "      if (name === \"all\") return variantBool($vals.every(($item) => $variantCallBool($call, $variantBoxRaw($item as never) as never)));",
+        "      if (name === \"bsearch_custom\") { const $value = $variantBoxRaw($rawArgs[0]); const $before = args.length < 3 ? true : Boolean($rawArgs[2]); let $lo = 0; let $hi = $vals.length; while ($lo < $hi) { const $mid = Math.floor(($lo + $hi) / 2); const $item = $variantBoxRaw(($vals[$mid] ?? null) as never); if ($before) { if ($variantCallBool($call, $item as never, $value as never)) $lo = $mid + 1; else $hi = $mid; } else { if ($variantCallBool($call, $value as never, $item as never)) $hi = $mid; else $lo = $mid + 1; } } return variantInt($lo); }",
+        "      if (name === \"find_custom\" || name === \"rfind_custom\") { const $reverse = name === \"rfind_custom\"; const $rawFrom = $rawArgs.length > 1 ? Number($rawArgs[1]) : ($reverse ? -1 : 0); let $start = $reverse ? ($rawFrom < 0 ? $vals.length + $rawFrom : Math.min($rawFrom, $vals.length - 1)) : $rawFrom; if (!$reverse && $start < 0) return variantInt(-1); if ($start < 0) return variantInt(-1); for (let $i = $start; $reverse ? $i >= 0 : $i < $vals.length; $i += $reverse ? -1 : 1) { if ($variantCallBool($call, $variantBoxRaw(($vals[$i] ?? null) as never) as never)) return variantInt($i); } return variantInt(-1); }",
+        "      if (name === \"reduce\") { let $acc: Variant; let $start = 0; if (args.length > 1) { $acc = $variantBoxRaw($rawArgs[1]); } else { $acc = $variantBoxRaw(($vals[0] ?? null) as never); $start = 1; } for (let $i = $start; $i < $vals.length; $i += 1) { const $res = $call($acc as never, $variantBoxRaw(($vals[$i] ?? null) as never) as never); $acc = $variantBoxRaw($res); } return $acc; }",
+        "      if (name === \"sort_custom\") { const $sorted = $vals.slice(); $sorted.sort(($left, $right) => $variantCallBool($call, $variantBoxRaw($left as never) as never, $variantBoxRaw($right as never) as never) ? -1 : $variantCallBool($call, $variantBoxRaw($right as never) as never, $variantBoxRaw($left as never) as never) ? 1 : 0); $arr.clear(); for (const $item of $sorted) $arr.append($item as never); return variantNull(); }",
         "    }",
         "    const $target = receiver.value as never as object;",
         "    const $methods = $target as never as { [key: string]: (...a: never[]) => object | number | string | boolean | null | undefined };",
@@ -1921,6 +2033,7 @@ export function emitTypeScript(program: IrProgram): string {
         "    if (typeof $fn !== \"function\") throw new Error(\"Invalid method '\" + name + \"' on Variant\");",
         "    const $invoke = $fn as never as { call(thisArg: object, ...a: never[]): object | number | string | boolean | null | undefined };",
         "    const $result = $invoke.call($target, ...($rawArgs as never[]));",
+        "    if ($result instanceof GdArray) return ({ kind: \"array\", value: $copyArrayTyping(receiver.value, $result) } as never as Variant);",
         "    if (name === \"size\" || name === \"count\" || name === \"rfind\" || name === \"bsearch\" || name === \"bsearch_custom\") return variantInt(Number($result));",
         "    if (typeof $result === \"boolean\") return variantBool($result);",
         "    if ($result === null || $result === undefined) return variantNull();",
@@ -1935,6 +2048,25 @@ export function emitTypeScript(program: IrProgram): string {
         "    if (name === \"hash\") return variantInt(gdHashValue(receiver.value, \"dict:Variant:Variant\"));",
         "    if (name === \"is_read_only\") return variantBool(((receiver.value as never as { $readOnly?: boolean }).$readOnly === true));",
         "    if (name === \"make_read_only\") { (receiver.value as never as { $readOnly?: boolean }).$readOnly = true; return variantNull(); }",
+        "    if (name === \"is_typed\" || name === \"is_typed_key\" || name === \"is_typed_value\" || name === \"get_typed_key_builtin\" || name === \"get_typed_value_builtin\" || name === \"get_typed_key_class_name\" || name === \"get_typed_value_class_name\" || name === \"get_typed_key_script\" || name === \"get_typed_value_script\" || name === \"is_same_typed\" || name === \"is_same_typed_key\" || name === \"is_same_typed_value\") {",
+        "      const $metaD = receiver.value as never as { $keyTyping?: string; $valueTyping?: string };",
+        "      const $keySpec = $metaD.$keyTyping; const $valueSpec = $metaD.$valueTyping;",
+        "      const $hasKey = $keySpec !== undefined && $keySpec !== \"\";",
+        "      const $hasValue = $valueSpec !== undefined && $valueSpec !== \"\";",
+        "      if (name === \"is_typed\") return variantBool($hasKey || $hasValue);",
+        "      if (name === \"is_typed_key\") return variantBool($hasKey);",
+        "      if (name === \"is_typed_value\") return variantBool($hasValue);",
+        "      if (name === \"get_typed_key_builtin\") return variantInt($typingCode($keySpec));",
+        "      if (name === \"get_typed_value_builtin\") return variantInt($typingCode($valueSpec));",
+        "      if (name === \"get_typed_key_class_name\" || name === \"get_typed_value_class_name\") { const $spec = name === \"get_typed_key_class_name\" ? $keySpec : $valueSpec; return variantString($spec !== undefined && $spec.startsWith(\"class:\") ? $spec.slice(6) : \"\"); }",
+        "      if (name === \"get_typed_key_script\" || name === \"get_typed_value_script\") return variantNull();",
+        "      const $other = $rawArgs[0]; if (!($other instanceof GdDict)) return variantBool(false);",
+        "      const $otherMeta = $other as never as { $keyTyping?: string; $valueTyping?: string };",
+        "      const $otherKey = $otherMeta.$keyTyping; const $otherValue = $otherMeta.$valueTyping;",
+        "      if (name === \"is_same_typed_key\") return variantBool(($keySpec ?? \"\") === ($otherKey ?? \"\"));",
+        "      if (name === \"is_same_typed_value\") return variantBool(($valueSpec ?? \"\") === ($otherValue ?? \"\"));",
+        "      return variantBool(($keySpec ?? \"\") === ($otherKey ?? \"\") && ($valueSpec ?? \"\") === ($otherValue ?? \"\"));",
+        "    }",
         "    if (name === \"assign\") { const $src = $rawArgs[0]; if (!($src instanceof GdDict)) throw new Error(\"Dictionary.assign expects a Dictionary\"); const $dst = receiver.value; $dst.clear(); for (const $key of $src.keys()) $dst.set($key, $src.get($key) as never); return variantNull(); }",
         "    if (name === \"sort\") { const $dst = receiver.value; const $entries = $dst.keys().map((key) => [key, $dst.get(key)] as const); $entries.sort((left, right) => { const $a = left[0]; const $b = right[0]; if (typeof $a === \"number\" && typeof $b === \"number\") return Number($a) - Number($b); if (typeof $a === \"string\" && typeof $b === \"string\") return $a < $b ? -1 : $a > $b ? 1 : 0; if (typeof $a === \"boolean\" && typeof $b === \"boolean\") return Number($a) - Number($b); return 0; }); $dst.clear(); for (const [$key, $value] of $entries) $dst.set($key, $value as never); return variantNull(); }",
         "    const $target = receiver.value as never as object;",

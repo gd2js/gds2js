@@ -3,7 +3,7 @@ import { emitDynamicStringFormat, emitStringFormat } from "./format.ts";
 import { emitMathBinary } from "./math.ts";
 import { emitMemberCall } from "./member-calls.ts";
 import { emitCondition, emitStatements } from "./statements.ts";
-import { COMPARISON_OPS, asType, deepComparableContainer, elementKind, emitFloat, emitType, godotTypeCode, tagDictExpression } from "./type-mapping.ts";
+import { COMPARISON_OPS, asType, deepComparableContainer, elementKind, emitFloat, emitType, godotTypeCode, tagArrayExpression, tagDictExpression } from "./type-mapping.ts";
 import { emitBox, emitVariantOperand } from "./values.ts";
 import { UnsupportedError } from "@gd2js/common";
 import type { ContainerTypeInfo, IrExpression, IrIndex, IrType } from "@gd2js/ir";
@@ -115,7 +115,10 @@ export function emitExpression(expression: IrExpression): string {
           : boxed
             ? expression.items.map(emitVariantOperand)
             : expression.items.map(emitExpression);
-      return `new GdArray([${items.join(", ")}], "${elementKind(expression.container.elementType)}")`;
+      return tagArrayExpression(
+        `new GdArray([${items.join(", ")}], "${elementKind(expression.container.elementType)}")`,
+        expression.container,
+      );
     }
     case "mathList":
       return `[${expression.items.map(emitExpression).join(", ")}]`;

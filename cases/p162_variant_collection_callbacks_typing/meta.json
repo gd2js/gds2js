@@ -1,0 +1,13 @@
+{
+  "id": "p162_variant_collection_callbacks_typing",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "Variant dynamic Array map, filter, reduce, any, all, find_custom, rfind_custom, sort_custom and bsearch_custom callbacks",
+    "Variant dynamic Array typing introspection, duplicate metadata preservation, has/count/find/rfind/erase/sort/min/max",
+    "Variant dynamic Dictionary typing introspection",
+    "static inferred array typing and filter/duplicate metadata preservation"
+  ]
+}

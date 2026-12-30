@@ -19,11 +19,13 @@ export function memberCallArray(
         keyType: undefined;
         valueType: undefined;
         elementContainer?: typeof elementContainer;
+        arrayInferred?: boolean;
       } => ({
         elementType,
         keyType: undefined,
         valueType: undefined,
         ...(object.container.elementContainer === undefined ? {} : { elementContainer: object.container.elementContainer }),
+        ...(object.container.arrayInferred === true ? { arrayInferred: true } : {}),
       });
       const matchesElement = (index = 0): boolean => {
         const argument = args[index];
@@ -265,6 +267,7 @@ export function memberCallArray(
               elementType: returnType,
               keyType: undefined,
               valueType: undefined,
+              arrayInferred: true,
               ...(["math", "packed", "class", "array", "dict"].includes(returnType)
                 ? { elementContainer: returnContainer }
                 : {}),

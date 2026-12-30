@@ -13,6 +13,7 @@ import {
   emitType,
   godotTypeCode,
   sameDictStorageType,
+  tagArrayExpression,
   tagDictExpression,
 } from "./type-mapping.ts";
 import { emitVariantOperand } from "./values.ts";
@@ -717,8 +718,13 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
       }
       return emitExpression(argument);
     });
+    const inferredArray = expression.object.container.arrayInferred === true;
+    const arraySignature = (container: ContainerTypeInfo): string =>
+      container.arrayInferred === true || container.elementType === undefined || container.elementType === "variant"
+        ? "variant"
+        : elementTypeSignature(container);
     if (method === "is_typed") {
-      const typed = elementType !== undefined && elementType !== "variant";
+      const typed = !inferredArray && elementType !== undefined && elementType !== "variant";
       return `(() => { const $a = ${object}; void $a; return ${typed ? "true" : "false"}; })()`;
     }
     if (method === "is_same_typed") {
@@ -726,24 +732,24 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
       const same =
         other !== undefined &&
         other.type === "array" &&
-        elementTypeSignature(expression.object.container) === elementTypeSignature(other.container);
+        arraySignature(expression.object.container) === arraySignature(other.container);
       const otherValue = other === undefined ? "null" : emitExpression(other);
       return `(() => { const $a = ${object}; const $b = ${otherValue}; void $a; void $b; return ${same ? "true" : "false"}; })()`;
     }
     if (method === "get_typed_builtin") {
       let code = 0;
-      if (elementType !== undefined && elementType !== "variant") {
+      if (!inferredArray && elementType !== undefined && elementType !== "variant") {
         code = godotTypeCode(elementType, expression.object.container.elementContainer ?? EMPTY_CONTAINER) ?? 0;
       }
       return `(() => { const $a = ${object}; void $a; return ${String(code)}; })()`;
     }
     if (method === "get_typed_class_name") {
-      const className = JSON.stringify(dictClassNameForTyping(elementType));
+      const className = inferredArray ? '""' : JSON.stringify(dictClassNameForTyping(elementType));
       return `(() => { const $a = ${object}; void $a; return ${className}; })()`;
     }
     if (method === "get_typed_script") {
       const scriptValue = (() => {
-        if (elementType === "class") {
+        if (!inferredArray && elementType === "class") {
           const className = expression.object.container.elementContainer?.className ?? "";
           return `$typedScriptValue(${JSON.stringify(className)}, false)`;
         }
@@ -804,7 +810,10 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
       return `(() => { const $a = ${object}; const $values = $a.values().slice().reverse(); $a.clear(); for (const $item of $values) $a.append(($item) as never); })()`;
     }
     if (method === "duplicate_deep") {
-      return `($copyValueDeep(${object}) as never as ${emitType(expression.type, expression.container)})`;
+      return tagArrayExpression(
+        `($copyValueDeep(${object}) as never as ${emitType(expression.type, expression.container)})`,
+        expression.container,
+      );
     }
     if (method === "assign") {
       const sourceArg = expression.args[0];
@@ -901,7 +910,9 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
         const fn = arrayArgs[0];
         if (fn !== undefined) {
           const raw = `${object}.${emittedMethod}((value: Variant) => $variantToBool((${fn})(value)))`;
-          return expression.type === "void" ? raw : asType(raw, expression.type, expression.container);
+          if (expression.type === "void") return raw;
+          const typed = asType(raw, expression.type, expression.container);
+          return method === "filter" ? tagArrayExpression(typed, expression.container) : typed;
         }
       }
       if (callbackReturnsVariant && method === "sort_custom") {
@@ -929,7 +940,9 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
         if (fn !== undefined) {
           const wrapped = `((item: never) => (${fn})(${unboxSource("item")})) as never`;
           const raw = `${object}.${emittedMethod}(${wrapped})`;
-          return expression.type === "void" ? raw : asType(raw, expression.type, expression.container);
+          if (expression.type === "void") return raw;
+          const typed = asType(raw, expression.type, expression.container);
+          return method === "filter" ? tagArrayExpression(typed, expression.container) : typed;
         }
       }
       if (sourceComplex && method === "sort_custom") {
@@ -994,7 +1007,11 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
       ) {
         return unboxVariantValue(raw, expression.type, expression.container);
       }
-      return expression.type === "void" ? raw : asType(raw, expression.type, expression.container);
+      if (expression.type === "void") return raw;
+      const typed = asType(raw, expression.type, expression.container);
+      return method === "filter" || method === "slice" || method === "duplicate"
+        ? tagArrayExpression(typed, expression.container)
+        : typed;
     }
   }
   if (expression.object.type === "dict") {

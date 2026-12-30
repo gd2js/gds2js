@@ -733,7 +733,7 @@ export abstract class ExpressionLowering extends MemberCallsLowering {
             kind: "arrayLiteral",
             items: [],
             type: "array",
-            container: { elementType: "variant", keyType: undefined, valueType: undefined },
+            container: { elementType: "variant", keyType: undefined, valueType: undefined, arrayInferred: true },
             span: expression.span,
           };
         }
@@ -747,7 +747,7 @@ export abstract class ExpressionLowering extends MemberCallsLowering {
             kind: "arrayLiteral",
             items,
             type: "array",
-            container: { elementType: "variant", keyType: undefined, valueType: undefined },
+            container: { elementType: "variant", keyType: undefined, valueType: undefined, arrayInferred: true },
             span: expression.span,
           };
         }
@@ -756,7 +756,7 @@ export abstract class ExpressionLowering extends MemberCallsLowering {
             kind: "arrayLiteral",
             items,
             type: "array",
-            container: { elementType: "variant", keyType: undefined, valueType: undefined },
+            container: { elementType: "variant", keyType: undefined, valueType: undefined, arrayInferred: true },
             span: expression.span,
           };
         }
@@ -768,6 +768,7 @@ export abstract class ExpressionLowering extends MemberCallsLowering {
             elementType: first.type,
             keyType: undefined,
             valueType: undefined,
+            arrayInferred: true,
             ...(["class", "array", "dict", "callable", "signal"].includes(first.type)
               ? { elementContainer: first.container }
               : {}),

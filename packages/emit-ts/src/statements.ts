@@ -1,7 +1,7 @@
 import { emitDictionaryKey, emitExpression } from "./expressions.ts";
 import { emitVariantOperand } from "./values.ts";
 import { rectSetterName } from "./math.ts";
-import { elementKind, emitType, markDictReadOnlyExpression, tagDictExpression } from "./type-mapping.ts";
+import { elementKind, emitType, markDictReadOnlyExpression, tagArrayExpression, tagDictExpression } from "./type-mapping.ts";
 import { UnsupportedError } from "@gd2js/common";
 import type { IrClassDecl, IrEnumDecl, IrExpression, IrFunction, IrStatement } from "@gd2js/ir";
 export function emitCondition(expression: IrExpression): string {
@@ -269,7 +269,7 @@ export function emitClass(declaration: IrClassDecl): string[] {
           : field.type === "string" || field.type === "stringName" || field.type === "nodePath"
             ? '""'
             : field.type === "array"
-              ? `new GdArray([], "${elementKind(field.container.elementType)}")`
+              ? tagArrayExpression(`new GdArray([], "${elementKind(field.container.elementType)}")`, field.container)
               : field.type === "dict"
                 ? tagDictExpression(`new GdDict([], "${elementKind(field.container.valueType)}")`, field.container)
                 : undefined;

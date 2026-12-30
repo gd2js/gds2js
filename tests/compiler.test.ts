@@ -2863,10 +2863,10 @@ describe("P117 default values compiler slices", () => {
       'var a: int\nvar b: Array[String]\nvar c: Dictionary[String, int]\nclass C:\n\tvar xs: Array[int]\n\tvar d: Dictionary[String, String]\n\tvar text: StringName\n',
     );
     expect(source).toContain("let a: number = 0;");
-    expect(source).toContain('let b: GdArray = new GdArray([], "String");');
+    expect(source).toContain('new GdArray([], "String")');
     expect(source).toContain("let c: GdDict = ");
     expect(source).toContain('new GdDict([], "int")');
-    expect(source).toContain('xs: GdArray = new GdArray([], "int");');
+    expect(source).toContain('new GdArray([], "int")');
     expect(source).toContain("d: GdDict = ");
     expect(source).toContain('new GdDict([], "String")');
     expect(source).toContain('text: string = "";');
@@ -3281,6 +3281,39 @@ describe("P125 Variant callables and dictionary boundary compiler slices", () =>
 
   it.each([
     ["Variant callv with non-array", "var cb: Variant = func() -> int: return 1\ncb.callv(1)\n"],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
+describe("P162 Variant collection callbacks and typing compiler slices", () => {
+  it("compiles dynamic Array callbacks, searches and typing introspection", () => {
+    const source = compileGd(
+      'var a: Variant = [1, 2, 3, 4]\nprint(a.map(func(x): return x * 2), a.filter(func(x): return x % 2 == 0), a.any(func(x): return x > 3), a.all(func(x): return x > 0))\nprint(a.reduce(func(acc, x): return acc + x, 0), a.find_custom(func(x): return x == 3), a.rfind_custom(func(x): return x < 3))\na.sort_custom(func(x, y): return x < y)\nprint(a.bsearch_custom(2, func(x, v): return x < v), a.bsearch(2), a.has(4), a.count(2), a.find(2), a.rfind(2))\nprint(a.is_typed(), a.get_typed_builtin(), a.is_same_typed(a))\nvar t: Array[int] = [1]\nvar tv: Variant = t\nprint(tv.filter(func(x): return x > 0), tv.duplicate(), tv.get_typed_builtin())\nvar d: Dictionary[String, int] = {"a": 1}\nvar dv: Variant = d\nprint(dv.is_typed_key(), dv.get_typed_value_builtin())\n',
+    );
+    expect(source).toContain("$variantValueEquals(");
+    expect(source).toContain("$variantValueCompare(");
+    expect(source).toContain("$copyArrayTyping(");
+    expect(source).toContain("$typingCode(");
+    expect(source).toContain('name === "map"');
+    expect(source).toContain('name === "filter"');
+    expect(source).toContain('name === "bsearch_custom"');
+  });
+
+  it("treats inferred array literals as untyped and preserves explicit array typing metadata", () => {
+    const source = compileGd(
+      'var ia = [1, 2, 3]\nprint(ia.is_typed(), ia.get_typed_builtin())\nvar ib: Array[int] = [1, 2, 3]\nvar f = ib.filter(func(x: int) -> bool: return x > 1)\nvar d = ib.duplicate()\nprint(ia.is_same_typed(ib), ib.is_same_typed(ia), f.is_typed(), d.is_typed())\n',
+    );
+    expect(source).toContain("return false;");
+    expect(source).toContain("return 0;");
+    expect(source).toContain('$elementTyping = "int"');
+    expect(source).toContain("ib.filter(");
+    expect(source).toContain("ib.duplicate()");
+  });
+
+  it.each([
+    ["Array.filter wrong predicate return", "var a: Array[int] = [1]\nprint(a.filter(func(x: int) -> int: return x))\n"],
+    ["Array.map void callback", "var a: Array[int] = [1]\nprint(a.map(func(x: int) -> void: pass))\n"],
   ])("rejects %s", (_name, source) => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
   });
