@@ -1,0 +1,14 @@
+{
+  "id": "p207_os_host_queries",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "OS distribution, processor and model name configurable queries",
+    "OS executable path host environment override",
+    "OS process running and exit code deterministic queries",
+    "OS static memory usage and peak usage query helpers"
+  ]
+}

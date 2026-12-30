@@ -1,0 +1,15 @@
+func run() -> void:
+	var dist := OS.get_distribution_name()
+	var proc := OS.get_processor_name()
+	var model := OS.get_model_name()
+	var exe := OS.get_executable_path()
+	print("names:", typeof(dist), "|", dist.length() > 0, "|", typeof(proc), "|", proc.length() > 0, "|", typeof(model), "|", model.length() > 0)
+	print("exe:", typeof(exe), "|", exe.length() > 0, "|", exe.ends_with("Godot_v4.6.3-stable_win64.exe"), "|", exe.contains("Godot"))
+	var pid := OS.get_process_id()
+	print("running:", OS.is_process_running(pid), "|", OS.is_process_running(-1), "|", OS.is_process_running(99999999))
+	print("exit:", OS.get_process_exit_code(pid), "|", OS.get_process_exit_code(-1))
+	var usage := OS.get_static_memory_usage()
+	var peak := OS.get_static_memory_peak_usage()
+	print("memory:", usage > 0, "|", peak > 0, "|", peak >= usage)
+
+run()

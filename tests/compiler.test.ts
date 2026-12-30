@@ -171,7 +171,7 @@ describe("unsupported inputs", () => {
     ["OS.get_system_dir bool", "print(OS.get_system_dir(true))\n"],
     ["OS unknown constant", "print(OS.UNKNOWN_FEATURE)\n"],
     ["OS.get_version with arg", "print(OS.get_version(1))\n"],
-    ["unknown OS info method", "print(OS.get_processor_name())\n"],
+    ["unknown OS info method", "print(OS.get_video_adapter_driver_info())\n"],
     ["Time int method with float", "print(Time.get_datetime_dict_from_unix_time(1.5))\n"],
     ["Time dict method wrong dict", 'var d: Dictionary[String, String] = {"year": "2024"}\nprint(Time.get_unix_time_from_datetime_dict(d))\n'],
     ["Time string method bad flag", "print(Time.get_datetime_string_from_unix_time(1, 1))\n"],
@@ -4040,6 +4040,38 @@ describe("P206 OS query compiler slices", () => {
     ["get_unique_id argument", "print(OS.get_unique_id(1))\n"],
     ["get_entropy missing size", "print(OS.get_entropy())\n"],
     ["get_entropy non-int", 'print(OS.get_entropy("a"))\n'],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
+describe("P207 OS host query compiler slices", () => {
+  it("compiles configurable names, executable path, process and memory queries", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar pid = OS.get_process_id()\n\tprint(OS.get_distribution_name(), OS.get_processor_name(), OS.get_model_name(), OS.get_executable_path())\n\tprint(OS.is_process_running(pid), OS.get_process_exit_code(pid), OS.get_static_memory_usage(), OS.get_static_memory_peak_usage())\n',
+    );
+    expect(source).toContain('host.os.getEnvironment("GD2JS_DISTRIBUTION_NAME")');
+    expect(source).toContain('host.os.getEnvironment("GD2JS_PROCESSOR_NAME")');
+    expect(source).toContain('host.os.getEnvironment("GD2JS_MODEL_NAME")');
+    expect(source).toContain('host.os.getEnvironment("GD2JS_EXECUTABLE_PATH")');
+    expect(source).toContain('"Godot_v4.6.3-stable_win64.exe"');
+    expect(source).toContain("return $pid === $current;");
+    expect(source).toContain("void (pid); return -1;");
+    expect(source).toContain('host.os.getEnvironment("GD2JS_STATIC_MEMORY_USAGE")');
+    expect(source).toContain('host.os.getEnvironment("GD2JS_STATIC_MEMORY_PEAK_USAGE")');
+  });
+
+  it.each([
+    ["distribution name argument", "print(OS.get_distribution_name(1))\n"],
+    ["processor name argument", "print(OS.get_processor_name(1))\n"],
+    ["model name argument", "print(OS.get_model_name(1))\n"],
+    ["executable path argument", "print(OS.get_executable_path(1))\n"],
+    ["is_process_running missing pid", "print(OS.is_process_running())\n"],
+    ["is_process_running non-int", 'print(OS.is_process_running("a"))\n'],
+    ["get_process_exit_code missing pid", "print(OS.get_process_exit_code())\n"],
+    ["get_process_exit_code non-int", 'print(OS.get_process_exit_code("a"))\n'],
+    ["static memory usage argument", "print(OS.get_static_memory_usage(1))\n"],
+    ["static memory peak argument", "print(OS.get_static_memory_peak_usage(1))\n"],
   ])("rejects %s", (_name, source) => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
   });

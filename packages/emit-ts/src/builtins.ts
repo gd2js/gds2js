@@ -1219,6 +1219,28 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       return `(() => { const $raw = host.os.getEnvironment("GD2JS_THREAD_ID"); if ($raw === "") return 1; const $value = Math.trunc(Number($raw)); return Number.isFinite($value) && $value > 0 ? $value : 1; })()`;
     case "OS.get_unique_id":
       return `(() => { const $value = host.os.getEnvironment("GD2JS_UNIQUE_ID"); return $value === "" ? "0".repeat(38) : $value; })()`;
+    case "OS.get_distribution_name":
+      return `(() => { const $value = host.os.getEnvironment("GD2JS_DISTRIBUTION_NAME"); return $value === "" ? "Unknown" : $value; })()`;
+    case "OS.get_processor_name":
+      return `(() => { const $value = host.os.getEnvironment("GD2JS_PROCESSOR_NAME"); return $value === "" ? "Unknown" : $value; })()`;
+    case "OS.get_model_name":
+      return `(() => { const $value = host.os.getEnvironment("GD2JS_MODEL_NAME"); return $value === "" ? "Unknown" : $value; })()`;
+    case "OS.get_executable_path":
+      return `(() => { const $value = host.os.getEnvironment("GD2JS_EXECUTABLE_PATH"); return $value === "" ? "Godot_v4.6.3-stable_win64.exe" : $value; })()`;
+    case "OS.is_process_running": {
+      const pid = args[0];
+      if (pid === undefined) throw new UnsupportedError("OS.is_process_running is missing its pid", expression.span);
+      return `(() => { const $pid = Math.trunc(${emitExpression(pid)}); if ($pid <= 0) return false; const $raw = host.os.getEnvironment("GD2JS_PROCESS_ID"); const $parsed = $raw === "" ? 1 : Math.trunc(Number($raw)); const $current = Number.isFinite($parsed) && $parsed > 0 ? $parsed : 1; return $pid === $current; })()`;
+    }
+    case "OS.get_process_exit_code": {
+      const pid = args[0];
+      if (pid === undefined) throw new UnsupportedError("OS.get_process_exit_code is missing its pid", expression.span);
+      return `(() => { void (${emitExpression(pid)}); return -1; })()`;
+    }
+    case "OS.get_static_memory_usage":
+      return `(() => { const $raw = host.os.getEnvironment("GD2JS_STATIC_MEMORY_USAGE"); if ($raw === "") return 1024; const $parsed = Math.trunc(Number($raw)); return Number.isFinite($parsed) && $parsed > 0 ? $parsed : 1024; })()`;
+    case "OS.get_static_memory_peak_usage":
+      return `(() => { const $raw = host.os.getEnvironment("GD2JS_STATIC_MEMORY_PEAK_USAGE"); if ($raw === "") return 2048; const $parsed = Math.trunc(Number($raw)); return Number.isFinite($parsed) && $parsed > 0 ? $parsed : 2048; })()`;
     case "OS.get_entropy": {
       const size = args[0];
       if (size === undefined) throw new UnsupportedError("OS.get_entropy is missing its size", expression.span);

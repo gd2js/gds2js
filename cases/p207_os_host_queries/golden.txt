@@ -1,0 +1,5 @@
+names:4|true|4|true|4|true
+exe:4|true|true|true
+running:true|false|false
+exit:-1|-1
+memory:true|true|true

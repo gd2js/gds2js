@@ -1054,6 +1054,10 @@ export abstract class BuiltinsLowering extends TypeLowering {
       case "OS.get_config_dir":
       case "OS.get_data_dir":
       case "OS.get_unique_id":
+      case "OS.get_distribution_name":
+      case "OS.get_processor_name":
+      case "OS.get_model_name":
+      case "OS.get_executable_path":
         requireCount(0);
         return { type: "string", container: NO_CONTAINER };
       case "OS.is_debug_build":
@@ -1063,7 +1067,21 @@ export abstract class BuiltinsLowering extends TypeLowering {
       case "OS.get_process_id":
       case "OS.get_main_thread_id":
       case "OS.get_thread_caller_id":
+      case "OS.get_static_memory_usage":
+      case "OS.get_static_memory_peak_usage":
         requireCount(0);
+        return { type: "int", container: NO_CONTAINER };
+      case "OS.is_process_running":
+        requireCount(1);
+        if (args[0]?.type !== "int") {
+          throw new UnsupportedError("OS.is_process_running expects one int pid", span);
+        }
+        return { type: "bool", container: NO_CONTAINER };
+      case "OS.get_process_exit_code":
+        requireCount(1);
+        if (args[0]?.type !== "int") {
+          throw new UnsupportedError("OS.get_process_exit_code expects one int pid", span);
+        }
         return { type: "int", container: NO_CONTAINER };
       case "OS.get_entropy":
         requireCount(1);

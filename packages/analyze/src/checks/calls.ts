@@ -1070,6 +1070,12 @@ export function checkCall(
           case "OS.get_main_thread_id":
           case "OS.get_thread_caller_id":
           case "OS.get_unique_id":
+          case "OS.get_distribution_name":
+          case "OS.get_processor_name":
+          case "OS.get_model_name":
+          case "OS.get_executable_path":
+          case "OS.get_static_memory_usage":
+          case "OS.get_static_memory_peak_usage":
           case "Time.get_ticks_usec":
           case "Time.get_time_zone_from_system":
             if (expression.args.length !== 0) {
@@ -1473,6 +1479,12 @@ export function checkCall(
           case "OS.get_entropy":
             if (expression.args.length !== 1 || expression.args[0]?.type !== "int") {
               throw new UnsupportedError("OS.get_entropy expects one int size argument", expression.span);
+            }
+            break;
+          case "OS.is_process_running":
+          case "OS.get_process_exit_code":
+            if (expression.args.length !== 1 || expression.args[0]?.type !== "int") {
+              throw new UnsupportedError(`${expression.callee} expects one int pid argument`, expression.span);
             }
             break;
           default:
