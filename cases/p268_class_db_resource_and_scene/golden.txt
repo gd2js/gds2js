@@ -1,0 +1,7 @@
+res:true|24|Resource|true
+resName:MyRes|MyRes|MyRes
+resLocal:true|true|true
+dup:true|true|MyRes|true
+ps:true|24|PackedScene|false
+pack:0|true|1
+inst:true|Root|0

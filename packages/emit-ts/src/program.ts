@@ -265,6 +265,7 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
     jsonClassHelper: false,
     configFileHelper: false,
     regexHelper: false,
+    regexCreateHelper: false,
     resourceSaverHelper: false,
     packedDataContainerHelper: false,
     rngHelper: false,
@@ -10449,7 +10450,11 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
         "}",
         "function $gdRegExBuildMatch(regex: $GdRegEx, subject: string, result: { index?: number; length: number; [key: number]: string | undefined }): Variant { const $base = result.index ?? 0; const $whole = result[0] ?? \"\"; const $groups: string[] = []; const $starts: number[] = []; const $ends: number[] = []; let $cursor = 0; for (let $i = 0; $i < result.length; $i += 1) { const $value = result[$i]; const $text = $value === undefined ? \"\" : String($value); $groups.push($text); if ($i === 0) { $starts.push($base); $ends.push($base + $whole.length); continue; } if ($value === undefined) { $starts.push(-1); $ends.push(-1); continue; } const $rel = $whole.indexOf($text, $cursor); if ($rel >= 0) { const $abs = $base + $rel; $starts.push($abs); $ends.push($abs + $text.length); $cursor = $rel + $text.length; } else { const $fallback = subject.indexOf($text, $base); $starts.push($fallback); $ends.push($fallback < 0 ? -1 : $fallback + $text.length); } } const $match = new $GdRegExMatch(subject, $groups, $starts, $ends, regex.names, regex.nameIndices); return ({ kind: \"json\", printValue: \"<RegExMatch#-1>\", jsonValue: \"null\", rawValue: null, $variantType: \"object\", $typeCode: 24, $object: $match } as never as Variant); }",
         "function $gdRegExNew(): Variant { return ({ kind: \"json\", printValue: \"<RegEx#-1>\", jsonValue: \"null\", rawValue: null, $variantType: \"object\", $typeCode: 24, $object: new $GdRegEx() } as never as Variant); }",
-        "function $gdRegExCreateFromString(pattern: string): Variant { const $regex = new $GdRegEx(); $regex.$compilePattern(String(pattern)); return ({ kind: \"json\", printValue: \"<RegEx#-1>\", jsonValue: \"null\", rawValue: null, $variantType: \"object\", $typeCode: 24, $object: $regex } as never as Variant); }",
+        ...(sets.regexCreateHelper
+          ? [
+              "function $gdRegExCreateFromString(pattern: string): Variant { const $regex = new $GdRegEx(); $regex.$compilePattern(String(pattern)); return ({ kind: \"json\", printValue: \"<RegEx#-1>\", jsonValue: \"null\", rawValue: null, $variantType: \"object\", $typeCode: 24, $object: $regex } as never as Variant); }",
+            ]
+          : []),
         "",
       ]
     : [];

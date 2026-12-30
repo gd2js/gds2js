@@ -5179,6 +5179,25 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P268 ClassDB Resource and PackedScene compiler slices", () => {
+  it("compiles Resource and PackedScene instantiation with property access", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar res = ClassDB.instantiate("Resource")\n\tClassDB.class_set_property(res, "resource_name", "MyRes")\n\tprint(res.get_name(), ClassDB.class_get_property(res, "resource_name"), res.duplicate() != res)\n\tvar ps = ClassDB.instantiate("PackedScene")\n\tvar root := Node.new()\n\troot.set_name("Root")\n\tprint(ps.pack(root), ps.can_instantiate(), ps.get_state().get_node_count())\n\tvar inst = ps.instantiate()\n\tprint(inst.get_name())\n\troot.free()\n\tinst.free()\n',
+    );
+    expect(source).toContain('if ($className === "Resource") return $gdResourceLoaderTextResource("", "tres", "Resource");');
+    expect(source).toContain('if ($className === "PackedScene") return $gdResourceLoaderTextResource("", "tscn", "PackedScene");');
+    expect(source).toContain("function $gdResourceLoaderTextResource(path: string, extension: string, classNameOverride: string = \"\"): Variant");
+    expect(source).toContain('$methods.get_class = (_host: Host): string => $className;');
+    expect(source).toContain('$methods.set_name = (_host: Host, name: string): void => { $resource.resource_name = name; $emitChanged(); };');
+    expect(source).toContain('$methods.duplicate = (host: Host, deep: boolean = false): Variant =>');
+    expect(source).toContain('$methods.can_instantiate = (_host: Host): boolean =>');
+    expect(source).toContain('$methods.pack = (_host: Host, node: $GdSceneNode | null): number =>');
+    expect(source).toContain('$methods.instantiate = (_host: Host, editState: number = 0): Variant =>');
+    expect(source).toContain('$variantMemberWrite(res, "resource_name", variantString("MyRes"))');
+    expect(source).toContain('$variantMemberRead(res, "resource_name")');
+  });
+});
+
 describe("P267 Node extended methods and properties compiler slices", () => {
   it("compiles node instance identity, multiplayer, rpc and property sync helpers", () => {
     const source = compileGd(

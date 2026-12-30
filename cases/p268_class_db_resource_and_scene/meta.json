@@ -1,0 +1,13 @@
+{
+  "id": "p268_class_db_resource_and_scene",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "ClassDB.instantiate Resource with property reads and writes",
+    "Resource name and local_to_scene property synchronization and duplication",
+    "ClassDB.instantiate PackedScene with pack, state and instantiate roundtrip"
+  ]
+}

@@ -1,0 +1,21 @@
+func run() -> void:
+	var res = ClassDB.instantiate("Resource")
+	print("res:", res != null, "|", typeof(res), "|", res.get_class(), "|", res.resource_name == "")
+	ClassDB.class_set_property(res, "resource_name", "MyRes")
+	print("resName:", res.resource_name, "|", res.get_name(), "|", ClassDB.class_get_property(res, "resource_name"))
+	ClassDB.class_set_property(res, "resource_local_to_scene", true)
+	print("resLocal:", res.resource_local_to_scene, "|", res.is_local_to_scene(), "|", ClassDB.class_get_property(res, "resource_local_to_scene"))
+	var dup = res.duplicate()
+	print("dup:", dup != null, "|", dup != res, "|", dup.resource_name, "|", dup.resource_local_to_scene)
+	var ps = ClassDB.instantiate("PackedScene")
+	print("ps:", ps != null, "|", typeof(ps), "|", ps.get_class(), "|", ps.can_instantiate())
+	var root := Node.new()
+	root.set_name("Root")
+	print("pack:", ps.pack(root), "|", ps.can_instantiate(), "|", ps.get_state().get_node_count())
+	var inst = ps.instantiate()
+	print("inst:", inst != null, "|", inst.get_name(), "|", inst.get_child_count())
+	root.free()
+	if inst != null:
+		inst.free()
+
+run()

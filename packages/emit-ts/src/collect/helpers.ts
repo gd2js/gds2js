@@ -788,6 +788,7 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.rngHelper = true;
             sets.packedDataContainerHelper = true;
             sets.jsonClassHelper = true;
+            sets.resourceLoaderLoadHelper = true;
             sets.streamPeerBufferHelper = true;
             sets.containerValues.add("gdBytesToVar");
             sets.containerTypes.add("Variant");
@@ -826,6 +827,7 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             ]) {
               sets.containerValues.add(name);
             }
+            for (const kind of ["transform2d", "transform3d", "basis", "aabb", "projection"]) sets.customMathKinds.add(kind);
             break;
           case "ClassDB.class_get_property":
             sets.variantMemberReadHelper = true;
@@ -847,6 +849,7 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.jsonStringifyHelper = true;
             sets.jsonNativeHelper = true;
             sets.regexHelper = true;
+            sets.regexCreateHelper = true;
             sets.dirAccessHelper = true;
             sets.fileAttrHelper = true;
             sets.fileExtendedAttrHelper = true;
@@ -1220,6 +1223,7 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           case "RegEx.new":
           case "RegEx.create_from_string":
             sets.regexHelper = true;
+            if (expression.callee === "RegEx.create_from_string") sets.regexCreateHelper = true;
             sets.containerTypes.add("Variant");
             sets.containerValues.add("GdArray");
             sets.containerValues.add("GdDict");
