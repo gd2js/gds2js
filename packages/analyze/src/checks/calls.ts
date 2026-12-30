@@ -1444,6 +1444,7 @@ export function checkCall(
             break;
           case "Node.new":
           case "PackedScene.new":
+          case "Resource.new":
             if (expression.args.length !== 0) {
               throw new UnsupportedError(`${expression.callee} takes no arguments`, expression.span);
             }

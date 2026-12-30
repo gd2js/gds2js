@@ -1,0 +1,14 @@
+{
+  "id": "p269_resource_object_model",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "Resource.new constructor and Resource class identity queries",
+    "Resource indexed property reads and writes with nested path support",
+    "Resource string conversion, instance id, connection and lifecycle methods",
+    "Resource translation domain and message translation helpers"
+  ]
+}

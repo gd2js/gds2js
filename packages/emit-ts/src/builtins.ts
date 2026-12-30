@@ -190,6 +190,7 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
     return '(() => { const $node = new $GdSceneNode("Node", "Node", ""); $node.name = "Node"; return ({ kind: "json", printValue: "<Node#-1>", jsonValue: "null", rawValue: null, $variantType: "object", $typeCode: 24, $object: $node } as never as Variant); })()';
   }
   if (expression.callee === "PackedScene.new") return '$gdResourceLoaderTextResource("", "tscn", "PackedScene")';
+  if (expression.callee === "Resource.new") return '$gdResourceLoaderTextResource("", "tres", "Resource")';
   const classNew = /^([A-Za-z_][A-Za-z0-9_]*)\.(new|new_init)$/.exec(expression.callee);
   if (classNew !== null) {
     const className = classNew[1] ?? "Object";
@@ -2028,6 +2029,8 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       return '(() => { const $node = new $GdSceneNode("Node", "Node", ""); $node.name = "Node"; return ({ kind: "json", printValue: "<Node#-1>", jsonValue: "null", rawValue: null, $variantType: "object", $typeCode: 24, $object: $node } as never as Variant); })()';
     case "PackedScene.new":
       return '$gdResourceLoaderTextResource("", "tscn", "PackedScene")';
+    case "Resource.new":
+      return '$gdResourceLoaderTextResource("", "tres", "Resource")';
     case "JSON.from_native": {
       const value = args[0];
       if (value === undefined) throw new UnsupportedError("JSON.from_native is missing its value", expression.span);

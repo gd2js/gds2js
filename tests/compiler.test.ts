@@ -5179,6 +5179,30 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P269 Resource object model compiler slices", () => {
+  it("compiles Resource.new and extended Resource object methods", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar r := Resource.new()\n\tr.resource_name = "Res"\n\tr.set_indexed("resource_name", "Indexed")\n\tprint(r.get_class(), r.is_class("Resource"), r.get_indexed("resource_name"), r.to_string(), r.get_instance_id())\n\tprint(r.has_connections("changed"), r.get_incoming_connections(), r.is_queued_for_deletion())\n\tr.cancel_free()\n\tr.notification(1000)\n\tr.set_message_translation(false)\n\tr.set_translation_domain("dom")\n\tprint(r.can_translate_messages(), r.get_translation_domain(), r.tr("hello"), r.tr_n("one", "many", 2))\n',
+    );
+    expect(source).toContain('$gdResourceLoaderTextResource("", "tres", "Resource")');
+    expect(source).toContain("let $gdResourceLoaderInstanceCounter = 1;");
+    expect(source).toContain("$methods.is_class = (_host: Host, className: string): boolean =>");
+    expect(source).toContain("$methods.to_string = (_host: Host): string =>");
+    expect(source).toContain("$methods.get_instance_id = (_host: Host): number => $instanceId;");
+    expect(source).toContain("$methods.set_indexed = (_host: Host, propertyPath: string, value:");
+    expect(source).toContain("$methods.get_indexed = (_host: Host, propertyPath: string):");
+    expect(source).toContain("$methods.set_message_translation = (_host: Host, enable: boolean): void =>");
+    expect(source).toContain("$methods.tr_n = (_host: Host, message: string, pluralMessage: string, n: number, context: string = \"\"): string =>");
+    expect(source).toContain('"tr", "tr_n"].includes(name);');
+  });
+
+  it.each([
+    ["Resource.new argument", "var r = Resource.new(1)\n"],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
 describe("P268 ClassDB Resource and PackedScene compiler slices", () => {
   it("compiles Resource and PackedScene instantiation with property access", () => {
     const source = compileGd(

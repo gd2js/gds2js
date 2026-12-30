@@ -1035,6 +1035,7 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.containerValues.add("GdPackedStringArray");
             break;
           case "PackedScene.new":
+          case "Resource.new":
             sets.sceneNodeHelper = true;
             sets.resourceLoaderLoadHelper = true;
             sets.jsonClassHelper = true;

@@ -1,0 +1,7 @@
+new:true|24|Resource|true|true|false
+indexed:Indexed|Indexed|true
+str:true|true
+conn:false|0
+queue:false
+tr:hello|many||true
+tr2:false|dom
