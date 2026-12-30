@@ -1606,6 +1606,12 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
         return '(() => { const $raw = host.os.getEnvironment("GD2JS_FILESYSTEM_TYPE"); if ($raw !== "") return $raw; const $name = host.os.getName(); return $name === "Windows" ? "NTFS" : $name === "macOS" ? "APFS" : "ext4"; })()';
       case "get_space_left":
         return '(() => { const $raw = host.os.getEnvironment("GD2JS_SPACE_LEFT"); if ($raw === "") return 1000000000; const $value = Math.trunc(Number($raw)); return Number.isFinite($value) && $value >= 0 ? $value : 1000000000; })()';
+      case "get_current_drive":
+        return "0";
+      case "get_drive_count":
+        return "1";
+      case "get_drive_name":
+        return `(() => { const $index = Math.trunc(${first}); return $index === 0 ? "res://" : ""; })()`;
       case "is_case_sensitive":
         return `(() => { void (${first}); const $raw = host.os.getEnvironment("GD2JS_CASE_SENSITIVE"); return $raw === "" ? host.os.getName() !== "Windows" : !($raw === "0" || $raw.toLowerCase() === "false"); })()`;
       case "is_bundle":

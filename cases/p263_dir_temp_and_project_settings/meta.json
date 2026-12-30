@@ -1,0 +1,14 @@
+{
+  "id": "p263_dir_temp_and_project_settings",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "DirAccess.create_temp temporary directory handles with prefix and keep options",
+    "DirAccess drive queries for current drive, count and names",
+    "ProjectSettings changed settings tracking and group checks",
+    "ProjectSettings custom feature override query and initial value setter"
+  ]
+}

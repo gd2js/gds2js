@@ -5179,6 +5179,39 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P263 DirAccess temp and ProjectSettings compiler slices", () => {
+  it("compiles temp directory creation, drive queries and project settings tracking", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar d := DirAccess.create_temp("p_", true)\n\tprint(d != null, d.make_dir("sub"), d.get_current_drive(), d.get_drive_count(), d.get_drive_name(0))\n\tProjectSettings.set_setting("a/b", 42)\n\tprint(ProjectSettings.get_changed_settings().has("a/b"), ProjectSettings.check_changed_settings_in_group("a"), ProjectSettings.get_setting_with_override_and_custom_features("a/b", PackedStringArray(["x"])), ProjectSettings.get_setting("a/b", "fb"))\n\tProjectSettings.set_initial_value("a/b", 7)\n',
+    );
+    expect(source).toContain("function $gdDirCreateTemp(host: Host, prefix: string, keep: boolean): number | null");
+    expect(source).toContain('$gdDirCreateTemp(host, "p_", true)');
+    expect(source).toContain("Math.trunc(0)");
+    expect(source).toContain('return $index === 0 ? "res://" : "";');
+    expect(source).toContain("let $gdProjectSettingsChanged = new Set<string>();");
+    expect(source).toContain("$gdProjectSettingsChanged.add(name);");
+    expect(source).toContain("(() => { $gdProjectSettingsReset(host); return new GdPackedStringArray([...$gdProjectSettingsChanged].sort()); })()");
+    expect(source).toContain("for (const $name of $gdProjectSettingsChanged) if ($name.startsWith($prefix)) return true; return false;");
+    expect(source).toContain("void (variantInt(7));");
+  });
+
+  it.each([
+    ["create_temp non-string prefix", 'print(DirAccess.create_temp(1))\n'],
+    ["create_temp non-bool keep", 'print(DirAccess.create_temp("p", 1))\n'],
+    ["create_temp too many args", 'print(DirAccess.create_temp("p", true, 1))\n'],
+    ["get_current_drive argument", "var d = DirAccess.open(\"res://\")\nprint(d.get_current_drive(1))\n"],
+    ["get_drive_count argument", "var d = DirAccess.open(\"res://\")\nprint(d.get_drive_count(1))\n"],
+    ["get_drive_name non-int", 'var d = DirAccess.open("res://")\nprint(d.get_drive_name("0"))\n'],
+    ["changed settings arguments", "print(ProjectSettings.get_changed_settings(1))\n"],
+    ["changed group non-string", "print(ProjectSettings.check_changed_settings_in_group(1))\n"],
+    ["custom features non-packed", 'print(ProjectSettings.get_setting_with_override_and_custom_features("a", "x"))\n'],
+    ["custom features wrong packed kind", 'print(ProjectSettings.get_setting_with_override_and_custom_features("a", PackedInt32Array([1])))\n'],
+    ["set_initial_value missing value", 'ProjectSettings.set_initial_value("a")\n'],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
 describe("P262 FileAccess extended attributes compiler slices", () => {
   it("compiles extended attribute byte/string APIs and create_temp", () => {
     const source = compileGd(

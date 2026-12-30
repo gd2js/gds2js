@@ -1144,6 +1144,15 @@ export function checkCall(
               throw new UnsupportedError("DirAccess.copy_absolute expects two String arguments and an optional int chmod_flags", expression.span);
             }
             break;
+          case "DirAccess.create_temp":
+            if (
+              expression.args.length > 2 ||
+              (expression.args[0] !== undefined && expression.args[0].type !== "string") ||
+              (expression.args[1] !== undefined && expression.args[1].type !== "bool")
+            ) {
+              throw new UnsupportedError("DirAccess.create_temp expects an optional String prefix and bool keep", expression.span);
+            }
+            break;
           case "DirAccess.get_open_error":
           case "OS.get_version":
           case "OS.get_version_alias":
@@ -1543,8 +1552,37 @@ export function checkCall(
             }
             break;
           case "ProjectSettings.get_global_class_list":
+          case "ProjectSettings.get_changed_settings":
             if (expression.args.length !== 0) {
-              throw new UnsupportedError("ProjectSettings.get_global_class_list takes no arguments", expression.span);
+              throw new UnsupportedError(`${expression.callee} takes no arguments`, expression.span);
+            }
+            break;
+          case "ProjectSettings.check_changed_settings_in_group":
+            if (expression.args.length !== 1 || expression.args[0]?.type !== "string") {
+              throw new UnsupportedError("ProjectSettings.check_changed_settings_in_group expects one String argument", expression.span);
+            }
+            break;
+          case "ProjectSettings.get_setting_with_override_and_custom_features":
+            if (
+              expression.args.length !== 2 ||
+              expression.args[0]?.type !== "string" ||
+              expression.args[1]?.type !== "packed" ||
+              expression.args[1].container.packedKind !== "string"
+            ) {
+              throw new UnsupportedError(
+                "ProjectSettings.get_setting_with_override_and_custom_features expects a String and a PackedStringArray",
+                expression.span,
+              );
+            }
+            break;
+          case "ProjectSettings.set_initial_value":
+            if (
+              expression.args.length !== 2 ||
+              expression.args[0]?.type !== "string" ||
+              expression.args[1] === undefined ||
+              expression.args[1].type === "void"
+            ) {
+              throw new UnsupportedError("ProjectSettings.set_initial_value expects a String and a value", expression.span);
             }
             break;
           case "ProjectSettings.set_as_basic":

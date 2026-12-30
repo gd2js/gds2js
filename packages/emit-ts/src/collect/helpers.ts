@@ -727,9 +727,30 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           case "ProjectSettings.set_order":
           case "ProjectSettings.get_order":
           case "ProjectSettings.get_setting_with_override":
+          case "ProjectSettings.get_setting_with_override_and_custom_features":
+          case "ProjectSettings.set_initial_value": {
             sets.projectSettingsHelper = true;
             sets.containerTypes.add("Variant");
             sets.containerValues.add("variantNull");
+            if (expression.callee === "ProjectSettings.get_setting") {
+              const fallback = expression.args[1];
+              if (fallback !== undefined && fallback.type !== "variant") addBoxHelper(fallback.type, sets);
+            }
+            if (
+              expression.callee === "ProjectSettings.set_setting" ||
+              expression.callee === "ProjectSettings.set_initial_value"
+            ) {
+              const value = expression.args[1];
+              if (value !== undefined && value.type !== "variant") addBoxHelper(value.type, sets);
+            }
+            break;
+          }
+          case "ProjectSettings.get_changed_settings":
+            sets.projectSettingsHelper = true;
+            sets.containerValues.add("GdPackedStringArray");
+            break;
+          case "ProjectSettings.check_changed_settings_in_group":
+            sets.projectSettingsHelper = true;
             break;
           case "ProjectSettings.globalize_path":
             sets.projectSettingsGlobalizeHelper = true;
@@ -920,6 +941,9 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           case "DirAccess.rename_absolute":
           case "DirAccess.copy_absolute":
             sets.dirAccessHelper = true;
+            break;
+          case "DirAccess.create_temp":
+            sets.dirTempHelper = true;
             break;
           case "Time.get_unix_time_from_datetime_dict":
           case "Time.get_datetime_dict_from_unix_time":

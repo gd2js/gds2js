@@ -229,6 +229,17 @@ export function memberCallHost(
         case "get_space_left":
           if (args.length !== 0) throw new UnsupportedError("DirAccess.get_space_left takes no arguments", span);
           return { type: "int", container: NO_CONTAINER };
+        case "get_current_drive":
+          if (args.length !== 0) throw new UnsupportedError("DirAccess.get_current_drive takes no arguments", span);
+          return { type: "int", container: NO_CONTAINER };
+        case "get_drive_count":
+          if (args.length !== 0) throw new UnsupportedError("DirAccess.get_drive_count takes no arguments", span);
+          return { type: "int", container: NO_CONTAINER };
+        case "get_drive_name":
+          if (args.length !== 1 || args[0]?.type !== "int") {
+            throw new UnsupportedError("DirAccess.get_drive_name expects one int index", span);
+          }
+          return { type: "string", container: NO_CONTAINER };
         case "is_case_sensitive":
         case "is_bundle":
         case "is_link":

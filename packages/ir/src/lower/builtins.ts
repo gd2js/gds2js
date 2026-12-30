@@ -1087,6 +1087,15 @@ export abstract class BuiltinsLowering extends TypeLowering {
         requireCount(1);
         requireString();
         return { type: "dir", container: NO_CONTAINER };
+      case "DirAccess.create_temp":
+        if (
+          args.length > 2 ||
+          (args[0] !== undefined && args[0].type !== "string") ||
+          (args[1] !== undefined && args[1].type !== "bool")
+        ) {
+          throw new UnsupportedError("DirAccess.create_temp expects an optional String prefix and bool keep", span);
+        }
+        return { type: "dir", container: NO_CONTAINER };
       case "DirAccess.get_open_error":
         requireCount(0);
         return { type: "int", container: NO_CONTAINER };
@@ -1471,6 +1480,33 @@ export abstract class BuiltinsLowering extends TypeLowering {
         requireCount(1);
         requireString();
         return { type: "variant", container: NO_CONTAINER };
+      case "ProjectSettings.get_changed_settings":
+        requireCount(0);
+        return { type: "packed", container: packedContainer("string") };
+      case "ProjectSettings.check_changed_settings_in_group":
+        requireCount(1);
+        requireString();
+        return { type: "bool", container: NO_CONTAINER };
+      case "ProjectSettings.get_setting_with_override_and_custom_features":
+        if (
+          args.length !== 2 ||
+          args[0]?.type !== "string" ||
+          args[1]?.type !== "packed" ||
+          args[1].container.packedKind !== "string"
+        ) {
+          throw new UnsupportedError(
+            "ProjectSettings.get_setting_with_override_and_custom_features expects a String and a PackedStringArray",
+            span,
+          );
+        }
+        return { type: "variant", container: NO_CONTAINER };
+      case "ProjectSettings.set_initial_value":
+        requireCount(2);
+        requireString();
+        if (args[1] === undefined || args[1].type === "void") {
+          throw new UnsupportedError("ProjectSettings.set_initial_value expects a String and a value", span);
+        }
+        return { type: "void", container: NO_CONTAINER };
       case "ProjectSettings.get_global_class_list":
         requireCount(0);
         return {

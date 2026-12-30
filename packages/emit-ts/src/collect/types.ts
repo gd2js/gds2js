@@ -90,6 +90,7 @@ export interface ImportSets {
   jsonNativeHelper: boolean;
   jsonStringifyHelper: boolean;
   dirAccessHelper: boolean;
+  dirTempHelper: boolean;
   dirIterationHelper: boolean;
   dirHandleHelper: boolean;
   dirChangeHelper: boolean;

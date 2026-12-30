@@ -1282,6 +1282,11 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       if (path === undefined) throw new UnsupportedError("DirAccess.open is missing its path", expression.span);
       return `host.fs.openDir(${emitExpression(path)})`;
     }
+    case "DirAccess.create_temp": {
+      const prefix = args[0] === undefined ? '""' : emitExpression(args[0]);
+      const keep = args[1] === undefined ? "false" : emitExpression(args[1]);
+      return `$gdDirCreateTemp(host, ${prefix}, ${keep})`;
+    }
     case "DirAccess.get_open_error":
       return "host.fs.getDirOpenError()";
     case "OS.get_name":
@@ -1635,6 +1640,29 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
         throw new UnsupportedError("ProjectSettings.get_setting_with_override is missing its name", expression.span);
       }
       return `$gdProjectSettingsGet(host, ${emitExpression(name)}, variantNull())`;
+    }
+    case "ProjectSettings.get_changed_settings":
+      return "(() => { $gdProjectSettingsReset(host); return new GdPackedStringArray([...$gdProjectSettingsChanged].sort()); })()";
+    case "ProjectSettings.check_changed_settings_in_group": {
+      const prefix = args[0];
+      if (prefix === undefined) throw new UnsupportedError("ProjectSettings.check_changed_settings_in_group is missing its prefix", expression.span);
+      return `(() => { $gdProjectSettingsReset(host); const $prefix = ${emitExpression(prefix)}; for (const $name of $gdProjectSettingsChanged) if ($name.startsWith($prefix)) return true; return false; })()`;
+    }
+    case "ProjectSettings.get_setting_with_override_and_custom_features": {
+      const name = args[0];
+      const features = args[1];
+      if (name === undefined || features === undefined) {
+        throw new UnsupportedError("ProjectSettings.get_setting_with_override_and_custom_features is missing its arguments", expression.span);
+      }
+      return `(() => { void (${emitExpression(features)}); return $gdProjectSettingsGet(host, ${emitExpression(name)}, variantNull()); })()`;
+    }
+    case "ProjectSettings.set_initial_value": {
+      const name = args[0];
+      const value = args[1];
+      if (name === undefined || value === undefined) {
+        throw new UnsupportedError("ProjectSettings.set_initial_value is missing its arguments", expression.span);
+      }
+      return `(() => { void (${emitExpression(name)}); void (${emitVariantOperand(value)}); })()`;
     }
     case "ProjectSettings.get_global_class_list":
       return 'new GdArray([], "Variant")';

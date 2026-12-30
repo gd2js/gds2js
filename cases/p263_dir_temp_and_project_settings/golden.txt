@@ -1,0 +1,12 @@
+temp:true|true|true
+tempDir:0|true|0|false
+keep:true|true
+drive:true|true|true|true|true|true|true
+settingsStart:false|false
+settingsSet:42|abc|true
+changed:true|true|false
+group:true|false|true
+features:42|abc
+initial:true
+order:3
+clear:true|false|fallback
