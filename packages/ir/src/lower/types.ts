@@ -269,6 +269,15 @@ export abstract class TypeLowering extends LowerCore {
     ) {
       return { ...value, container: target.container };
     }
+    if (
+      target.type === "array" &&
+      value.type === "array" &&
+      value.kind === "arrayLiteral" &&
+      value.container.arrayInferred === true &&
+      target.container.arrayInferred !== true
+    ) {
+      return { ...value, container: target.container };
+    }
     return value;
   }
 

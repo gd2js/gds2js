@@ -1,0 +1,88 @@
+null => <null> | typeof=0 | str=null | back=<null>
+true => true | typeof=1 | str=true | back=true
+int => i:-42 | typeof=4 | str="i:-42" | back=-42
+float_int => f:2.0 | typeof=4 | str="f:2.0" | back=2.0
+float => f:-1.25 | typeof=4 | str="f:-1.25" | back=-1.25
+inf => f:inf | typeof=4 | str="f:inf" | back=inf
+ninf => f:-inf | typeof=4 | str="f:-inf" | back=-inf
+nan => f:nan | typeof=4 | str="f:nan" | back=nan
+string => s:a"b
+ | typeof=4 | str="s:a\"b\n" | back=a"b
+
+sn => sn:hello | typeof=4 | str="sn:hello" | back=hello
+np => np:a/b:c | typeof=4 | str="np:a/b:c" | back=a/b:c
+vector2 => { "type": "Vector2", "args": [1.5, 2.5] } | typeof=27 | str={"args":[1.5,2.5],"type":"Vector2"} | back=(1.5, 2.5)
+vector2i => { "type": "Vector2i", "args": [2, 3] } | typeof=27 | str={"args":[2,3],"type":"Vector2i"} | back=(2, 3)
+rect2 => { "type": "Rect2", "args": [1.0, 2.0, 3.0, 4.0] } | typeof=27 | str={"args":[1.0,2.0,3.0,4.0],"type":"Rect2"} | back=[P: (1.0, 2.0), S: (3.0, 4.0)]
+rect2i => { "type": "Rect2i", "args": [1, 2, 3, 4] } | typeof=27 | str={"args":[1,2,3,4],"type":"Rect2i"} | back=[P: (1, 2), S: (3, 4)]
+vector3 => { "type": "Vector3", "args": [1.0, 2.0, 3.0] } | typeof=27 | str={"args":[1.0,2.0,3.0],"type":"Vector3"} | back=(1.0, 2.0, 3.0)
+vector3i => { "type": "Vector3i", "args": [1, 2, 3] } | typeof=27 | str={"args":[1,2,3],"type":"Vector3i"} | back=(1, 2, 3)
+transform2d => { "type": "Transform2D", "args": [1.0, 2.0, 3.0, 4.0, 5.0, 6.0] } | typeof=27 | str={"args":[1.0,2.0,3.0,4.0,5.0,6.0],"type":"Transform2D"} | back=[X: (1.0, 2.0), Y: (3.0, 4.0), O: (5.0, 6.0)]
+vector4 => { "type": "Vector4", "args": [1.0, 2.0, 3.0, 4.0] } | typeof=27 | str={"args":[1.0,2.0,3.0,4.0],"type":"Vector4"} | back=(1.0, 2.0, 3.0, 4.0)
+vector4i => { "type": "Vector4i", "args": [1, 2, 3, 4] } | typeof=27 | str={"args":[1,2,3,4],"type":"Vector4i"} | back=(1, 2, 3, 4)
+plane => { "type": "Plane", "args": [1.0, 2.0, 3.0, 4.0] } | typeof=27 | str={"args":[1.0,2.0,3.0,4.0],"type":"Plane"} | back=[N: (1.0, 2.0, 3.0), D: 4]
+quaternion => { "type": "Quaternion", "args": [1.0, 2.0, 3.0, 4.0] } | typeof=27 | str={"args":[1.0,2.0,3.0,4.0],"type":"Quaternion"} | back=(1, 2, 3, 4)
+aabb => { "type": "AABB", "args": [1.0, 2.0, 3.0, 4.0, 5.0, 6.0] } | typeof=27 | str={"args":[1.0,2.0,3.0,4.0,5.0,6.0],"type":"AABB"} | back=[P: (1.0, 2.0, 3.0), S: (4.0, 5.0, 6.0)]
+basis => { "type": "Basis", "args": [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0] } | typeof=27 | str={"args":[1.0,2.0,3.0,4.0,5.0,6.0,7.0,8.0,9.0],"type":"Basis"} | back=[X: (1.0, 2.0, 3.0), Y: (4.0, 5.0, 6.0), Z: (7.0, 8.0, 9.0)]
+transform3d => { "type": "Transform3D", "args": [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0] } | typeof=27 | str={"args":[1.0,2.0,3.0,4.0,5.0,6.0,7.0,8.0,9.0,10.0,11.0,12.0],"type":"Transform3D"} | back=[X: (1.0, 2.0, 3.0), Y: (4.0, 5.0, 6.0), Z: (7.0, 8.0, 9.0), O: (10.0, 11.0, 12.0)]
+projection => { "type": "Projection", "args": [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0, 13.0, 14.0, 15.0, 16.0] } | typeof=27 | str={"args":[1.0,2.0,3.0,4.0,5.0,6.0,7.0,8.0,9.0,10.0,11.0,12.0,13.0,14.0,15.0,16.0],"type":"Projection"} | back=[X: (1.0, 2.0, 3.0, 4.0), Y: (5.0, 6.0, 7.0, 8.0), Z: (9.0, 10.0, 11.0, 12.0), W: (13.0, 14.0, 15.0, 16.0)]
+color => { "type": "Color", "args": [1.0, 0.5, 0.25, 0.75] } | typeof=27 | str={"args":[1.0,0.5,0.25,0.75],"type":"Color"} | back=(1.0, 0.5, 0.25, 0.75)
+packed_byte => { "type": "PackedByteArray", "args": [1, 255] } | typeof=27 | str={"args":[1,255],"type":"PackedByteArray"} | back=[1, 255]
+packed_byte_empty => { "type": "PackedByteArray", "args": [] } | typeof=27 | str={"args":[],"type":"PackedByteArray"} | back=[]
+packed_i32 => { "type": "PackedInt32Array", "args": [1, -2] } | typeof=27 | str={"args":[1,-2],"type":"PackedInt32Array"} | back=[1, -2]
+packed_i64 => { "type": "PackedInt64Array", "args": [1, -2] } | typeof=27 | str={"args":[1,-2],"type":"PackedInt64Array"} | back=[1, -2]
+packed_f32 => { "type": "PackedFloat32Array", "args": [1.5, 2.5] } | typeof=27 | str={"args":[1.5,2.5],"type":"PackedFloat32Array"} | back=[1.5, 2.5]
+packed_f64 => { "type": "PackedFloat64Array", "args": [1.5, 2.5] } | typeof=27 | str={"args":[1.5,2.5],"type":"PackedFloat64Array"} | back=[1.5, 2.5]
+packed_str => { "type": "PackedStringArray", "args": ["a", "b"] } | typeof=27 | str={"args":["a","b"],"type":"PackedStringArray"} | back=["a", "b"]
+packed_v2 => { "type": "PackedVector2Array", "args": [1.0, 2.0, 3.0, 4.0] } | typeof=27 | str={"args":[1.0,2.0,3.0,4.0],"type":"PackedVector2Array"} | back=[(1.0, 2.0), (3.0, 4.0)]
+packed_v3 => { "type": "PackedVector3Array", "args": [1.0, 2.0, 3.0] } | typeof=27 | str={"args":[1.0,2.0,3.0],"type":"PackedVector3Array"} | back=[(1.0, 2.0, 3.0)]
+packed_col => { "type": "PackedColorArray", "args": [1.0, 0.0, 0.0, 1.0] } | typeof=27 | str={"args":[1.0,0.0,0.0,1.0],"type":"PackedColorArray"} | back=[(1.0, 0.0, 0.0, 1.0)]
+packed_v4 => { "type": "PackedVector4Array", "args": [1.0, 2.0, 3.0, 4.0] } | typeof=27 | str={"args":[1.0,2.0,3.0,4.0],"type":"PackedVector4Array"} | back=[(1.0, 2.0, 3.0, 4.0)]
+typed_ai => { "type": "Array", "elem_type": "int", "args": ["i:1", "i:2"] } | typeof=27 | str={"args":["i:1","i:2"],"elem_type":"int","type":"Array"} | back=[1, 2]
+typed_af => { "type": "Array", "elem_type": "float", "args": ["f:1.5", "f:2.5"] } | typeof=27 | str={"args":["f:1.5","f:2.5"],"elem_type":"float","type":"Array"} | back=[1.5, 2.5]
+typed_as => { "type": "Array", "elem_type": "String", "args": ["s:a", "s:b"] } | typeof=27 | str={"args":["s:a","s:b"],"elem_type":"String","type":"Array"} | back=["a", "b"]
+typed_ab => { "type": "Array", "elem_type": "bool", "args": [true, false] } | typeof=27 | str={"args":[true,false],"elem_type":"bool","type":"Array"} | back=[true, false]
+typed_av => { "type": "Array", "elem_type": "Vector2", "args": [{ "type": "Vector2", "args": [1.0, 2.0] }] } | typeof=27 | str={"args":[{"args":[1.0,2.0],"type":"Vector2"}],"elem_type":"Vector2","type":"Array"} | back=[(1.0, 2.0)]
+typed_empty => { "type": "Array", "elem_type": "int", "args": [] } | typeof=27 | str={"args":[],"elem_type":"int","type":"Array"} | back=[]
+typed_empty_v2 => { "type": "Array", "elem_type": "Vector2", "args": [] } | typeof=27 | str={"args":[],"elem_type":"Vector2","type":"Array"} | back=[]
+dict => { "type": "Dictionary", "args": ["s:a", "i:1", "s:b", [true, <null>]] } | typeof=27 | str={"args":["s:a","i:1","s:b",[true,null]],"type":"Dictionary"} | back={ "a": 1, "b": [true, <null>] }
+dict_t => { "type": "Dictionary", "key_type": "String", "value_type": "int", "args": ["s:x", "i:1"] } | typeof=27 | str={"args":["s:x","i:1"],"key_type":"String","type":"Dictionary","value_type":"int"} | back={ "x": 1 }
+dict_tk => { "type": "Dictionary", "key_type": "int", "value_type": "String", "args": ["i:1", "s:a"] } | typeof=27 | str={"args":["i:1","s:a"],"key_type":"int","type":"Dictionary","value_type":"String"} | back={ 1: "a" }
+dict_tv => { "type": "Dictionary", "key_type": "String", "value_type": "Vector2", "args": ["s:x", { "type": "Vector2", "args": [1.0, 2.0] }] } | typeof=27 | str={"args":["s:x",{"args":[1.0,2.0],"type":"Vector2"}],"key_type":"String","type":"Dictionary","value_type":"Vector2"} | back={ "x": (1.0, 2.0) }
+dict_empty => { "type": "Dictionary", "args": [] } | typeof=27 | str={"args":[],"type":"Dictionary"} | back={  }
+array => ["i:1", "s:a", { "type": "Dictionary", "args": ["s:k", "i:2"] }] | typeof=28 | str=["i:1","s:a",{"args":["s:k","i:2"],"type":"Dictionary"}] | back=[1, "a", { "k": 2 }]
+array_empty => [] | typeof=28 | str=[] | back=[]
+duration:s:i:12|s:f:2.5|s:s:x
+rid_from={ "type": "RID" }
+to:i:12 => 12|2
+to:i: 12x => 12|2
+to:i:-34 => -34|2
+to:i:abc => 0|2
+to:i:42.9 => 42|2
+to:f:2.5 => 2.5|3
+to:f:-1e2 => -100.0|3
+to:f:.5 => 0.5|3
+to:f:inf => inf|3
+to:f:-inf => -inf|3
+to:f:nan => nan|3
+to:f:INF => 0.0|3
+to:f:abc => 0.0|3
+to:f:2.5xyz => 2.5|3
+to:s: => |4
+to:s:hi => hi|4
+to:sn:name => name|21
+to:np:root/a:b => root/a:b|22
+to-vec:(1.0, 2.0)|5|1.0|2.0
+to-vec-bad:(1.0, 0.0)|5
+to-dict:{ "a": 1, "b": "two" }|27|1|two
+to-array:[<null>, false, "ok", 2]|28|0|4
+to-array-special:21|nm|22|path/x|["sn:nm", "np:path/x"]
+typed-array:[1, 2]|true|2|2|{"args":["i:1","i:2"],"elem_type":"int","type":"Array"}
+typed-vec:[(1.0, 2.0)]|true|5|(1.0, 2.0)
+typed-dict:{ "a": 1 }|true|true|true|4|2|{ "a": 1 }
+pb:[1, 2, 255]|29|{ "type": "PackedByteArray", "args": [1, 2, 255] }
+pv2:[(1.0, 2.0), (3.0, 4.0)]|35|{ "type": "PackedVector2Array", "args": [1.0, 2.0, 3.0, 4.0] }
+rid:RID(0)|23
+callable:null::null|25
+signal:null::[signal]|26
+pv2-bad:[(0.0, 1.0)]

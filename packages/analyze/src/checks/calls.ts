@@ -1174,6 +1174,18 @@ export function checkCall(
               throw new UnsupportedError("JSON.new takes no arguments", expression.span);
             }
             break;
+          case "JSON.from_native":
+          case "JSON.to_native":
+            if (
+              expression.args.length < 1 ||
+              expression.args.length > 2 ||
+              expression.args[0] === undefined ||
+              expression.args[0].type === "void" ||
+              (expression.args[1] !== undefined && expression.args[1].type !== "bool")
+            ) {
+              throw new UnsupportedError(`${expression.callee} expects a value and an optional bool`, expression.span);
+            }
+            break;
           case "JSON.stringify":
             if (
               expression.args.length < 1 ||

@@ -80,6 +80,8 @@ export interface ImportSets {
   base64EncodeHelper: boolean;
   base64DecodeHelper: boolean;
   jsonClassHelper: boolean;
+  jsonNativeHelper: boolean;
+  jsonStringifyHelper: boolean;
   isSameHelper: boolean;
   signalType: boolean;
   readonly customMathKinds: Set<string>;

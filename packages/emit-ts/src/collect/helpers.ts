@@ -696,10 +696,60 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.containerValues.add("variantNull");
             break;
           case "JSON.stringify":
+            sets.jsonStringifyHelper = true;
+            sets.containerTypes.add("GdElement");
             sets.containerValues.add("gdJsonStringify");
+            sets.containerValues.add("GdArray");
+            sets.containerValues.add("GdDict");
+            sets.runtimeValues.add("gdFormatFloat");
             break;
           case "JSON.parse_string":
             sets.containerValues.add("gdJsonParse");
+            break;
+          case "JSON.from_native":
+          case "JSON.to_native":
+            sets.jsonNativeHelper = true;
+            sets.containerTypes.add("Variant");
+            sets.containerTypes.add("GdElement");
+            sets.runtimeValues.add("gdFormatFloat");
+            sets.stringToIntHelper = true;
+            sets.stringToFloatHelper = true;
+            sets.untypedDictKeyHelpers = true;
+            for (const name of [
+              "variantNull",
+              "variantInt",
+              "variantFloat",
+              "variantString",
+              "variantBool",
+              "GdArray",
+              "GdDict",
+              "GdVector2",
+              "GdVector2i",
+              "GdVector3",
+              "GdVector3i",
+              "GdVector4",
+              "GdVector4i",
+              "GdRect2",
+              "GdRect2i",
+              "GdColor",
+              "GdPlane",
+              "GdQuaternion",
+              "GdPackedByteArray",
+              "GdPackedInt32Array",
+              "GdPackedInt64Array",
+              "GdPackedFloat32Array",
+              "GdPackedFloat64Array",
+              "GdPackedStringArray",
+              "GdPackedVector2Array",
+              "GdPackedVector3Array",
+              "GdPackedVector4Array",
+              "GdPackedColorArray",
+            ]) {
+              sets.containerValues.add(name);
+            }
+            for (const kind of ["transform2d", "basis", "aabb", "transform3d", "projection"]) {
+              sets.customMathKinds.add(kind);
+            }
             break;
           case "Vector2":
           case "Vector2i":

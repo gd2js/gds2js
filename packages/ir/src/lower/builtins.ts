@@ -1185,6 +1185,19 @@ export abstract class BuiltinsLowering extends TypeLowering {
           throw new UnsupportedError("Marshalls.base64_to_variant expects a String and an optional bool", span);
         }
         return { type: "variant", container: NO_CONTAINER };
+      case "JSON.from_native":
+      case "JSON.to_native": {
+        if (
+          args.length < 1 ||
+          args.length > 2 ||
+          args[0] === undefined ||
+          args[0].type === "void" ||
+          (args[1] !== undefined && args[1].type !== "bool")
+        ) {
+          throw new UnsupportedError(`${namespace}.${method} expects a value and an optional bool`, span);
+        }
+        return { type: "variant", container: NO_CONTAINER };
+      }
       case "JSON.stringify": {
         if (args.length < 1 || args.length > 4) {
           throw new UnsupportedError("JSON.stringify expects one to four arguments", span);

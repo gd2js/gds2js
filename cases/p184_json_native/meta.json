@@ -1,0 +1,14 @@
+{
+  "id": "p184_json_native",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "JSON.from_native encoding for primitives, strings, math, packed arrays and typed containers",
+    "JSON.to_native decoding for type prefixes, math and packed wrappers, arrays and dictionaries",
+    "JSON native round-trip formatting and typed array and dictionary metadata",
+    "JSON.stringify compatibility for Variant float fields"
+  ]
+}

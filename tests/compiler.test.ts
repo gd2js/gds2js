@@ -3351,6 +3351,43 @@ describe("P183 JSON parser diagnostics compiler slices", () => {
   });
 });
 
+describe("P184 JSON native conversion compiler slices", () => {
+  it("compiles JSON.from_native and JSON.to_native with runtime helpers", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar native = JSON.from_native([1, "a"], true)\n\tprint(JSON.to_native(native))\n\tprint(JSON.stringify(native))\n',
+    );
+    expect(source).toContain("function $gdJsonFromNative(value: Variant, fullObjects: boolean = false): Variant {");
+    expect(source).toContain("function $gdJsonToNative(value: Variant, allowObjects: boolean = false): Variant {");
+    expect(source).toContain("function $gdJsonTypeSpec(name: string): { spec: string; kind: string } | null {");
+    expect(source).toContain("function $gdJsonPrepare(value: GdElement | GdArray | GdDict): GdElement | GdArray | GdDict {");
+    expect(source).toContain("function $gdJsonStringifyCompat(value: GdElement | GdArray | GdDict, indent: string, sortKeys: boolean, fullPrecision: boolean): string {");
+    expect(source).toContain("$gdJsonFromNative(");
+    expect(source).toContain("$gdJsonToNative(");
+    expect(source).toContain("$gdJsonStringifyCompat(");
+    expect(source).toContain("$untypedDictKey(key as never as object)");
+  });
+
+  it("retags primitive typed array literals with runtime element typing metadata", () => {
+    const source = compileGd(
+      'var names: Array[String] = ["a", "b"]\nvar flags: Array[bool] = [true, false]\nvar paths: Array[NodePath] = [^"root/x"]\nprint(JSON.from_native(names), JSON.from_native(flags), JSON.from_native(paths))\n',
+    );
+    expect(source).toContain('$elementTyping = "String"');
+    expect(source).toContain('$elementTyping = "bool"');
+    expect(source).toContain('$elementTyping = "NodePath"');
+  });
+
+  it.each([
+    ["JSON.from_native without arguments", "print(JSON.from_native())\n"],
+    ["JSON.to_native without arguments", "print(JSON.to_native())\n"],
+    ["JSON.from_native with non-bool flag", "print(JSON.from_native({}, 1))\n"],
+    ["JSON.to_native with non-bool flag", "print(JSON.to_native({}, 1))\n"],
+    ["JSON.from_native with void value", 'print(JSON.from_native(print("x")))\n'],
+    ["JSON.to_native with void value", 'print(JSON.to_native(print("x")))\n'],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
 describe("P181 RID type annotations compiler slices", () => {
   it("compiles RID typed variables, parameters, returns, is and as checks", () => {
     const source = compileGd(
