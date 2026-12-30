@@ -307,6 +307,12 @@ export function memberCallMath(
             expectTransform(0);
             expectNumeric(1);
             return returnsSelf;
+          case "looking_at":
+            if (args.length > 1) {
+              throw new UnsupportedError("Transform2D.looking_at expects an optional Vector2 target", span);
+            }
+            if (args[0] !== undefined) expectVector2(0);
+            return returnsSelf;
           case "rotated":
           case "rotated_local":
             expectCount(1);
@@ -433,6 +439,24 @@ export function memberCallMath(
             expectTransform3D(0);
             if (args[1] === undefined || !isNumeric(args[1].type)) {
               throw new UnsupportedError("Transform3D.interpolate_with expects a numeric weight", span);
+            }
+            return returnsSelf;
+          case "looking_at":
+            if (args.length < 1 || args.length > 3) {
+              throw new UnsupportedError(
+                "Transform3D.looking_at expects a Vector3 target, optional Vector3 up and optional bool",
+                span,
+              );
+            }
+            expectVector3(0);
+            if (
+              args[1] !== undefined &&
+              (args[1].type !== "math" || args[1].container.mathKind !== "vector3")
+            ) {
+              throw new UnsupportedError("Transform3D.looking_at up must be a Vector3", span);
+            }
+            if (args[2] !== undefined && args[2].type !== "bool") {
+              throw new UnsupportedError("Transform3D.looking_at use_model_front must be a bool", span);
             }
             return returnsSelf;
           case "rotated":
@@ -631,6 +655,13 @@ export function memberCallMath(
             expectCount(1);
             expectPoint(0);
             return { type: "bool", container: NO_CONTAINER };
+          case "get_support":
+            if (kind !== "rect2") {
+              throw new UnsupportedError("Rect2.get_support is only supported on Rect2", span);
+            }
+            expectCount(1);
+            expectPoint(0);
+            return { type: "math", container: mathContainer("vector2") };
           case "grow":
             expectCount(1);
             expectNumeric(0);
@@ -917,6 +948,13 @@ export function memberCallMath(
           }
           expectCount(0);
           return { type: "math", container: mathContainer("vector2") };
+        case "outer":
+          if (kind !== "vector3") {
+            throw new UnsupportedError("outer is only supported on Vector3", span);
+          }
+          expectCount(1);
+          expectSameKind(0);
+          return { type: "math", container: mathContainer("basis") };
         case "reflect":
         case "slide":
         case "bounce":

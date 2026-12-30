@@ -1116,20 +1116,48 @@ export abstract class ExpressionLowering extends MemberCallsLowering {
         }
         if (expression.object.kind === "identifier" && expression.object.name === "Basis") {
           const args = getArgs();
-          if (expression.method !== "from_scale") {
+          if (expression.method === "from_scale") {
+            if (
+              args.length !== 1 ||
+              args[0] === undefined ||
+              args[0].type !== "math" ||
+              args[0].container.mathKind !== "vector3"
+            ) {
+              throw new UnsupportedError("Basis.from_scale expects one Vector3", expression.span);
+            }
+          } else if (expression.method === "from_euler") {
+            if (
+              args.length < 1 ||
+              args.length > 2 ||
+              args[0] === undefined ||
+              args[0].type !== "math" ||
+              args[0].container.mathKind !== "vector3" ||
+              (args[1] !== undefined && args[1].type !== "int")
+            ) {
+              throw new UnsupportedError("Basis.from_euler expects a Vector3 and an optional int order", expression.span);
+            }
+          } else if (expression.method === "looking_at") {
+            if (
+              args.length < 1 ||
+              args.length > 3 ||
+              args[0] === undefined ||
+              args[0].type !== "math" ||
+              args[0].container.mathKind !== "vector3" ||
+              (args[1] !== undefined &&
+                (args[1].type !== "math" || args[1].container.mathKind !== "vector3")) ||
+              (args[2] !== undefined && args[2].type !== "bool")
+            ) {
+              throw new UnsupportedError(
+                "Basis.looking_at expects a Vector3 target, optional Vector3 up and optional bool",
+                expression.span,
+              );
+            }
+          } else {
             throw new UnsupportedError(`Basis.${expression.method} is outside Basis`, expression.span);
-          }
-          if (
-            args.length !== 1 ||
-            args[0] === undefined ||
-            args[0].type !== "math" ||
-            args[0].container.mathKind !== "vector3"
-          ) {
-            throw new UnsupportedError("Basis.from_scale expects one Vector3", expression.span);
           }
           return {
             kind: "call",
-            callee: "Basis.from_scale",
+            callee: `Basis.${expression.method}`,
             args,
             builtin: true,
             type: "math",

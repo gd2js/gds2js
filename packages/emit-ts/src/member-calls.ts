@@ -165,6 +165,20 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
     }
   }
   if (expression.object.type === "math") {
+    if (expression.method === "outer" && expression.object.container.mathKind === "vector3") {
+      const argument = expression.args[0];
+      if (argument === undefined) {
+        throw new UnsupportedError("Vector3.outer is missing its argument", expression.span);
+      }
+      return `(() => { const $v = ${object}; const $w = ${emitExpression(argument)}; return new $GdBasis($v.scale($w.x), $v.scale($w.y), $v.scale($w.z)); })()`;
+    }
+    if (expression.method === "get_support" && expression.object.container.mathKind === "rect2") {
+      const argument = expression.args[0];
+      if (argument === undefined) {
+        throw new UnsupportedError("Rect2.get_support is missing its direction", expression.span);
+      }
+      return `(() => { const $r = ${object}; const $p = $r.getPosition(); const $s = $r.getSize(); const $d = ${emitExpression(argument)}; return new GdVector2($d.x > 0 ? $p.x + $s.x : $p.x, $d.y > 0 ? $p.y + $s.y : $p.y); })()`;
+    }
     const methodMap: Readonly<Record<string, string>> = {
       abs: "abs",
       affine_inverse: "affineInverse",
@@ -186,6 +200,7 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
       get_aspect: "getAspect",
       get_far_plane_half_extents: "getFarPlaneHalfExtents",
       interpolate_with: "interpolateWith",
+      looking_at: "lookingAt",
       get_rotation_quaternion: "getRotationQuaternion",
       tdotx: "tdotx",
       tdoty: "tdoty",

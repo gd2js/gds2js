@@ -981,6 +981,20 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       }
       return `$GdBasis.fromScale(${emitExpression(scale)})`;
     }
+    case "Basis.from_euler": {
+      const euler = args[0];
+      if (euler === undefined) {
+        throw new UnsupportedError("Basis.from_euler is missing its euler angles", expression.span);
+      }
+      return `$GdBasis.fromEuler(${[euler, ...args.slice(1)].map(emitExpression).join(", ")})`;
+    }
+    case "Basis.looking_at": {
+      const target = args[0];
+      if (target === undefined) {
+        throw new UnsupportedError("Basis.looking_at is missing its target", expression.span);
+      }
+      return `$GdBasis.lookingAt(${[target, ...args.slice(1)].map(emitExpression).join(", ")})`;
+    }
     case "FileAccess.open": {
       const path = args[0];
       const mode = args[1];

@@ -1,0 +1,12 @@
+{
+  "id": "p156_basis_euler_looking_methods",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "Vector3.outer and Rect2.get_support",
+    "Basis.from_euler for all six Euler orders",
+    "Basis.looking_at and Transform2D/Transform3D looking_at including model-front orientation"
+  ]
+}

@@ -602,6 +602,34 @@ export function checkCall(
               throw new UnsupportedError("Basis.from_scale expects one Vector3 argument", expression.span);
             }
             break;
+          case "Basis.from_euler":
+            if (
+              expression.args.length < 1 ||
+              expression.args.length > 2 ||
+              expression.args[0]?.type !== "math" ||
+              expression.args[0]?.container.mathKind !== "vector3" ||
+              (expression.args[1] !== undefined && expression.args[1].type !== "int")
+            ) {
+              throw new UnsupportedError("Basis.from_euler expects a Vector3 and an optional int order", expression.span);
+            }
+            break;
+          case "Basis.looking_at":
+            if (
+              expression.args.length < 1 ||
+              expression.args.length > 3 ||
+              expression.args[0]?.type !== "math" ||
+              expression.args[0]?.container.mathKind !== "vector3" ||
+              (expression.args[1] !== undefined &&
+                (expression.args[1].type !== "math" ||
+                  expression.args[1].container.mathKind !== "vector3")) ||
+              (expression.args[2] !== undefined && expression.args[2].type !== "bool")
+            ) {
+              throw new UnsupportedError(
+                "Basis.looking_at expects a Vector3 target, optional Vector3 up and optional bool",
+                expression.span,
+              );
+            }
+            break;
           case "Plane": {
             const mathKindAt = (index: number): string | undefined => {
               const argument = expression.args[index];

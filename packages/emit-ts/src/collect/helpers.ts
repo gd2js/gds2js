@@ -599,6 +599,8 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.containerValues.add("GdQuaternion");
             break;
           case "Basis.from_scale":
+          case "Basis.from_euler":
+          case "Basis.looking_at":
             sets.customMathKinds.add("basis");
             break;
           case "Projection.create_depth_correction":
@@ -1338,6 +1340,7 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
       }
       if (expression.object.type === "math") {
         addTypeHelpers(expression.type, expression.container, sets);
+        if (expression.method === "get_support") sets.containerValues.add("GdVector2");
       }
       if (expression.object.type === "file" && expression.method === "get_csv_line") {
         sets.containerValues.add("GdPackedStringArray");

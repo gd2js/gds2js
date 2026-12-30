@@ -3031,7 +3031,7 @@ describe("P129 Transform2D compiler slices", () => {
     ["Transform2D addition", "var t := Transform2D()\nprint(t + t)\n"],
     ["Transform2D unary minus", "var t := Transform2D()\nprint(-t)\n"],
     ["Transform2D division by Transform2D", "var t := Transform2D()\nprint(t / t)\n"],
-    ["Transform2D unknown method", "var t := Transform2D()\nprint(t.looking_at(Vector2(1, 2)))\n"],
+    ["Transform2D unknown method", "var t := Transform2D()\nprint(t.unknown_method(Vector2(1, 2)))\n"],
   ])("rejects %s", (_name, source) => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
   });
@@ -3281,6 +3281,29 @@ describe("P125 Variant callables and dictionary boundary compiler slices", () =>
 
   it.each([
     ["Variant callv with non-array", "var cb: Variant = func() -> int: return 1\ncb.callv(1)\n"],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
+describe("P156 Basis euler and looking_at compiler slices", () => {
+  it("compiles Vector3.outer, Rect2.get_support, Basis.from_euler/looking_at and transform looking_at", () => {
+    const source = compileGd(
+      'print(Vector3(1, 2, 3).outer(Vector3(4, 5, 6)))\nprint(Rect2(1, 2, 3, 4).get_support(Vector2(1, 1)))\nprint(Basis.from_euler(Vector3(0.2, 0.3, 0.4), 0))\nprint(Basis.looking_at(Vector3(1, 2, 3), Vector3(0, 1, 0), true))\nprint(Transform2D(0.0, Vector2(1, 2)).looking_at(Vector2(4, 6)))\nprint(Transform3D(Basis(), Vector3(1, 2, 3)).looking_at(Vector3(4, 5, 6), Vector3(0, 1, 0), true))\n',
+    );
+    expect(source).toContain("$GdBasis.fromEuler(");
+    expect(source).toContain("$GdBasis.lookingAt(");
+    expect(source).toContain(".lookingAt(");
+    expect(source).toContain("new GdVector2(");
+  });
+
+  it.each([
+    ["Vector3.outer wrong type", "print(Vector3().outer(Vector2()))\n"],
+    ["Rect2.get_support wrong type", "print(Rect2().get_support(Vector3()))\n"],
+    ["Basis.from_euler wrong order", "print(Basis.from_euler(Vector3(), 1.0))\n"],
+    ["Basis.looking_at wrong up", "print(Basis.looking_at(Vector3(), Vector2()))\n"],
+    ["Transform2D.looking_at wrong target", "print(Transform2D().looking_at(Vector3()))\n"],
+    ["Transform3D.looking_at wrong front", "print(Transform3D().looking_at(Vector3(), Vector3(), 1))\n"],
   ])("rejects %s", (_name, source) => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
   });
