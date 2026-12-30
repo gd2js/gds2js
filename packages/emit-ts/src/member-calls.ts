@@ -514,7 +514,7 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
       case "rstrip":
         return `gdStringRstrip(${object}, ${first})`;
       case "pad_decimals":
-        return `gdStringPadDecimals(${object}, ${first})`;
+        return `$gdStringPadDecimals(${object}, ${first})`;
       case "pad_zeros":
         return `gdStringPadZeros(${object}, ${first})`;
       case "repeat":

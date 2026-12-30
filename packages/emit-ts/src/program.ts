@@ -50,6 +50,7 @@ export function emitTypeScript(program: IrProgram): string {
     floatKeyDictPrintSpecs: new Set<string>(),
     packedDictKeyHelper: false,
     dictGetVariantHelper: false,
+    padDecimalsHelper: false,
     variantIsTypedArrayHelper: false,
     variantIsTypedDictHelper: false,
     variantAsArrayHelper: false,
@@ -133,6 +134,7 @@ export function emitTypeScript(program: IrProgram): string {
     sets.godotObjectFormatHelper = true;
     sets.godotObjectIdHelper = true;
     sets.nodePathHashHelper = true;
+    sets.padDecimalsHelper = true;
   }
   const variantMemberBox = sets.variantMemberReadHelper || sets.variantMemberCallHelper || sets.variantIndexReadHelper;
   const variantMemberUnwrap =
@@ -242,7 +244,6 @@ export function emitTypeScript(program: IrProgram): string {
       "gdStringSha1Text",
       "gdStringSha256Bytes",
       "gdStringSha256Text",
-      "gdStringPadDecimals",
       "gdStringPadZeros",
       "gdStringJoin",
       "gdStringBigrams",
@@ -5296,7 +5297,7 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
         "    if (name === \"sha1_text\") return variantString(gdStringSha1Text($text));",
         "    if (name === \"sha256_buffer\") return ({ kind: \"packed\", packedKind: \"byte\", value: new GdPackedByteArray(gdStringSha256Bytes($text)) } as never as Variant);",
         "    if (name === \"sha256_text\") return variantString(gdStringSha256Text($text));",
-        "    if (name === \"pad_decimals\") return variantString(gdStringPadDecimals($text, Number($rawArgs[0] ?? 0)));",
+        "    if (name === \"pad_decimals\") return variantString($gdStringPadDecimals($text, Number($rawArgs[0] ?? 0)));",
         "    if (name === \"pad_zeros\") return variantString(gdStringPadZeros($text, Number($rawArgs[0] ?? 0)));",
         "    if (name === \"format\") return variantString(gdStringFormat($text, ($rawArgs[0] as never as GdArray | GdDict), String($rawArgs[1] ?? \"{_}\")));",
         "    if (name === \"join\") return variantString(gdStringJoin($text, (($rawArgs[0] as never as { values(): readonly never[] }).values()).map((item) => String(item))));",
@@ -5921,6 +5922,25 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
         "",
       ]
     : [];
+  const padDecimalsHelper = sets.padDecimalsHelper
+    ? [
+        "function $gdStringPadDecimals(value: string, digits: number): string {",
+        "  const $dot = value.indexOf(\".\");",
+        "  if (digits <= 0) return $dot < 0 ? value : value.slice(0, $dot);",
+        "  if ($dot < 0) {",
+        "    let $result = value + \".\";",
+        "    for (let $i = 0; $i < digits; $i += 1) $result += \"0\";",
+        "    return $result;",
+        "  }",
+        "  const $decimals = value.length - $dot - 1;",
+        "  if ($decimals >= digits) return value.slice(0, $dot + 1 + digits);",
+        "  let $result = value;",
+        "  for (let $i = $decimals; $i < digits; $i += 1) $result += \"0\";",
+        "  return $result;",
+        "}",
+        "",
+      ]
+    : [];
   const nodePathHashHelpers = sets.nodePathHashHelper
     ? [
         "function $gdNodePathStringHash(text: string): number {",
@@ -6053,6 +6073,7 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
     ...(programSignals.length > 0 ? [""] : []),
     ...nodePathHashHelpers,
     ...nodePathHelpers,
+    ...padDecimalsHelper,
     ...stringFormatHelpers,
     ...variantPackedBoxHelper,
     ...typeStringHelper,

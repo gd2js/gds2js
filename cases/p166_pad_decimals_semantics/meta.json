@@ -1,0 +1,13 @@
+{
+  "id": "p166_pad_decimals_semantics",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "String.pad_decimals string-based truncation and zero padding semantics",
+    "non-numeric and malformed inputs match Godot 4.6.3",
+    "Variant dynamic String.pad_decimals dispatch"
+  ]
+}

@@ -3287,6 +3287,18 @@ describe("P125 Variant callables and dictionary boundary compiler slices", () =>
   });
 });
 
+describe("P166 String.pad_decimals semantics compiler slices", () => {
+  it("uses the local string-based pad_decimals helper for static and dynamic strings", () => {
+    const source = compileGd(
+      'print("hello".pad_decimals(2))\nvar v: Variant = "hello"\nprint(v.pad_decimals(3))\n',
+    );
+    expect(source).toContain('$gdStringPadDecimals("hello", 2)');
+    expect(source).toContain('function $gdStringPadDecimals(value: string, digits: number): string {');
+    expect(source).toContain('return variantString($gdStringPadDecimals($text, Number($rawArgs[0] ?? 0)));');
+    expect(source).not.toMatch(/import \{[^}]*\bgdStringPadDecimals\b/);
+  });
+});
+
 describe("P165 invalid cast error reporting compiler slices", () => {
   it("embeds cast line, function and owner metadata in variant cast helpers", () => {
     const source = compileGd(

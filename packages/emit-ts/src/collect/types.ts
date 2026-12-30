@@ -37,6 +37,7 @@ export interface ImportSets {
   readonly floatKeyDictPrintSpecs: Set<string>;
   packedDictKeyHelper: boolean;
   dictGetVariantHelper: boolean;
+  padDecimalsHelper: boolean;
   variantIsTypedArrayHelper: boolean;
   variantIsTypedDictHelper: boolean;
   variantAsArrayHelper: boolean;

@@ -1250,7 +1250,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           strip_edges: "gdStringStripEdges",
           lstrip: "gdStringLstrip",
           rstrip: "gdStringRstrip",
-          pad_decimals: "gdStringPadDecimals",
           pad_zeros: "gdStringPadZeros",
           repeat: "gdStringRepeat",
           reverse: "gdStringReverse",
@@ -1338,6 +1337,7 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
         const helper = helpers[expression.method];
         if (helper !== undefined) sets.runtimeValues.add(helper);
         if (expression.method === "format") sets.containerValues.add("gdStringFormat");
+        if (expression.method === "pad_decimals") sets.padDecimalsHelper = true;
         if (expression.method === "rsplit" || expression.method === "bigrams") sets.containerValues.add("GdPackedStringArray");
         if (expression.method === "split") sets.containerValues.add("GdArray");
         if (expression.method === "split_floats") sets.containerValues.add("GdPackedFloat64Array");
