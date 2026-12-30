@@ -1389,6 +1389,74 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       return '""';
     case "Engine.is_in_physics_frame":
       return "false";
+    case "Engine.get_physics_ticks_per_second":
+      return "$gdEngineStateGet(host).physicsTicks";
+    case "Engine.set_physics_ticks_per_second": {
+      const value = args[0];
+      if (value === undefined) throw new UnsupportedError("Engine.set_physics_ticks_per_second is missing its value", expression.span);
+      return `(() => { $gdEngineStateGet(host).physicsTicks = Math.trunc(${emitExpression(value)}); })()`;
+    }
+    case "Engine.get_max_physics_steps_per_frame":
+      return "$gdEngineStateGet(host).maxPhysicsSteps";
+    case "Engine.set_max_physics_steps_per_frame": {
+      const value = args[0];
+      if (value === undefined) throw new UnsupportedError("Engine.set_max_physics_steps_per_frame is missing its value", expression.span);
+      return `(() => { $gdEngineStateGet(host).maxPhysicsSteps = Math.trunc(${emitExpression(value)}); })()`;
+    }
+    case "Engine.get_physics_jitter_fix":
+      return "$gdEngineStateGet(host).physicsJitterFix";
+    case "Engine.set_physics_jitter_fix": {
+      const value = args[0];
+      if (value === undefined) throw new UnsupportedError("Engine.set_physics_jitter_fix is missing its value", expression.span);
+      return `(() => { $gdEngineStateGet(host).physicsJitterFix = Number(${emitExpression(value)}); })()`;
+    }
+    case "Engine.get_physics_interpolation_fraction":
+      return "0.0";
+    case "Engine.get_max_fps":
+      return "$gdEngineStateGet(host).maxFps";
+    case "Engine.set_max_fps": {
+      const value = args[0];
+      if (value === undefined) throw new UnsupportedError("Engine.set_max_fps is missing its value", expression.span);
+      return `(() => { $gdEngineStateGet(host).maxFps = Math.trunc(${emitExpression(value)}); })()`;
+    }
+    case "Engine.get_time_scale":
+      return "$gdEngineStateGet(host).timeScale";
+    case "Engine.set_time_scale": {
+      const value = args[0];
+      if (value === undefined) throw new UnsupportedError("Engine.set_time_scale is missing its value", expression.span);
+      return `(() => { $gdEngineStateGet(host).timeScale = Number(${emitExpression(value)}); })()`;
+    }
+    case "Engine.get_frames_drawn":
+    case "Engine.get_physics_frames":
+    case "Engine.get_process_frames":
+      return "0";
+    case "Engine.is_embedded_in_editor":
+      return "false";
+    case "Engine.is_printing_to_stdout":
+      return "$gdEngineStateGet(host).printingToStdout";
+    case "Engine.set_print_to_stdout": {
+      const value = args[0];
+      if (value === undefined) throw new UnsupportedError("Engine.set_print_to_stdout is missing its value", expression.span);
+      return `(() => { $gdEngineStateGet(host).printingToStdout = ${emitExpression(value)}; })()`;
+    }
+    case "Engine.is_printing_error_messages":
+      return "$gdEngineStateGet(host).printingErrorMessages";
+    case "Engine.set_print_error_messages": {
+      const value = args[0];
+      if (value === undefined) throw new UnsupportedError("Engine.set_print_error_messages is missing its value", expression.span);
+      return `(() => { $gdEngineStateGet(host).printingErrorMessages = ${emitExpression(value)}; })()`;
+    }
+    case "Engine.get_architecture_name":
+      return '(() => { const $value = host.os.getEnvironment("GD2JS_ARCHITECTURE_NAME"); return $value === "" ? "x86_64" : $value; })()';
+    case "Engine.get_script_language_count":
+      return "1";
+    case "Engine.has_singleton": {
+      const name = args[0];
+      if (name === undefined) throw new UnsupportedError("Engine.has_singleton is missing its name", expression.span);
+      return `(() => { const $name = String(${emitExpression(name)}); return ["Engine", "OS", "ProjectSettings", "Time", "ResourceLoader", "ResourceSaver", "ResourceUID", "Input", "InputMap", "DisplayServer", "RenderingServer", "AudioServer", "PhysicsServer2D", "PhysicsServer3D", "NavigationServer2D", "NavigationServer3D", "XRServer", "ThemeDB", "TranslationServer", "TextServerManager", "CameraServer", "EngineDebugger"].includes($name); })()`;
+    }
+    case "Engine.get_singleton_list":
+      return 'new GdPackedStringArray(["Engine", "OS", "ProjectSettings", "Time", "ResourceLoader", "ResourceSaver", "ResourceUID", "Input", "InputMap", "DisplayServer", "RenderingServer", "AudioServer", "PhysicsServer2D", "PhysicsServer3D", "NavigationServer2D", "NavigationServer3D", "XRServer", "ThemeDB", "TranslationServer", "TextServerManager", "CameraServer", "EngineDebugger"])';
     case "ProjectSettings.get_setting": {
       const name = args[0];
       if (name === undefined) throw new UnsupportedError("ProjectSettings.get_setting is missing its name", expression.span);

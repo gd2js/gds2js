@@ -1259,6 +1259,59 @@ export abstract class BuiltinsLowering extends TypeLowering {
       case "Engine.is_in_physics_frame":
         requireCount(0);
         return { type: "bool", container: NO_CONTAINER };
+      case "Engine.get_physics_ticks_per_second":
+      case "Engine.get_max_physics_steps_per_frame":
+      case "Engine.get_max_fps":
+      case "Engine.get_frames_drawn":
+      case "Engine.get_physics_frames":
+      case "Engine.get_process_frames":
+      case "Engine.get_script_language_count":
+        requireCount(0);
+        return { type: "int", container: NO_CONTAINER };
+      case "Engine.get_physics_jitter_fix":
+      case "Engine.get_physics_interpolation_fraction":
+      case "Engine.get_time_scale":
+        requireCount(0);
+        return { type: "float", container: NO_CONTAINER };
+      case "Engine.is_embedded_in_editor":
+      case "Engine.is_printing_to_stdout":
+      case "Engine.is_printing_error_messages":
+        requireCount(0);
+        return { type: "bool", container: NO_CONTAINER };
+      case "Engine.get_architecture_name":
+        requireCount(0);
+        return { type: "string", container: NO_CONTAINER };
+      case "Engine.get_singleton_list":
+        requireCount(0);
+        return { type: "packed", container: packedContainer("string") };
+      case "Engine.has_singleton":
+        requireCount(1);
+        if (args[0]?.type !== "string" && args[0]?.type !== "stringName") {
+          throw new UnsupportedError("Engine.has_singleton expects a String argument", span);
+        }
+        return { type: "bool", container: NO_CONTAINER };
+      case "Engine.set_physics_ticks_per_second":
+      case "Engine.set_max_physics_steps_per_frame":
+      case "Engine.set_max_fps":
+        requireCount(1);
+        if (args[0]?.type !== "int") {
+          throw new UnsupportedError(`${namespace}.${method} expects an int argument`, span);
+        }
+        return { type: "void", container: NO_CONTAINER };
+      case "Engine.set_physics_jitter_fix":
+      case "Engine.set_time_scale":
+        requireCount(1);
+        if (args[0]?.type !== "int" && args[0]?.type !== "float") {
+          throw new UnsupportedError(`${namespace}.${method} expects a numeric argument`, span);
+        }
+        return { type: "void", container: NO_CONTAINER };
+      case "Engine.set_print_to_stdout":
+      case "Engine.set_print_error_messages":
+        requireCount(1);
+        if (args[0]?.type !== "bool") {
+          throw new UnsupportedError(`${namespace}.${method} expects a bool argument`, span);
+        }
+        return { type: "void", container: NO_CONTAINER };
       case "ProjectSettings.get_setting":
         if (
           args.length < 1 ||

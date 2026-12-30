@@ -1,0 +1,14 @@
+defaults:60|8|0.5|0.0|0|1.0
+frames:0|0|0
+flags:false|false|true|true
+write-movie:
+singletons:true|true|false|true|true|true
+languages:1|x86_64
+set:30|4|0.25|120|2.0
+types:3|3|3
+print-errors:false
+print-errors2:true
+print-stdout:true
+spb-has:true|true|true|false
+spb-partial:[0, 3]|4|4|[1, 9, 8, 7]
+spb-partial2:[0, 2]|2|[5, 6, 8, 7]

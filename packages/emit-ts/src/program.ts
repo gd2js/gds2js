@@ -106,6 +106,7 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
     fileVarHelper: false,
     filePascalHelper: false,
     osStateHelper: false,
+    engineStateHelper: false,
     osMemoryHelper: false,
     osKeycodeHelper: false,
     projectSettingsHelper: false,
@@ -7789,6 +7790,20 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
         "",
       ]
     : [];
+  const engineStateHelper = sets.engineStateHelper
+    ? [
+        "let $gdEngineStateHost: Host | null = null;",
+        "let $gdEngineState = { physicsTicks: 60, maxPhysicsSteps: 8, physicsJitterFix: 0.5, maxFps: 0, timeScale: 1.0, printingToStdout: true, printingErrorMessages: true };",
+        "function $gdEngineStateGet(host: Host): { physicsTicks: number; maxPhysicsSteps: number; physicsJitterFix: number; maxFps: number; timeScale: number; printingToStdout: boolean; printingErrorMessages: boolean } {",
+        "  if ($gdEngineStateHost !== host) {",
+        "    $gdEngineStateHost = host;",
+        "    $gdEngineState = { physicsTicks: 60, maxPhysicsSteps: 8, physicsJitterFix: 0.5, maxFps: 0, timeScale: 1.0, printingToStdout: true, printingErrorMessages: true };",
+        "  }",
+        "  return $gdEngineState;",
+        "}",
+        "",
+      ]
+    : [];
   const osMemoryHelper = sets.osMemoryHelper
     ? [
         "function $gdOsMemoryRead(host: Host, key: string, fallback: number): number {",
@@ -9274,6 +9289,7 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
         "    set_big_endian: (_host: Host, enable: boolean): void => { $state.big = Boolean(enable); },",
         "    is_big_endian_enabled: (_host: Host): boolean => $state.big,",
         "    put_data: (_host: Host, data: GdPackedByteArray): number => { for (const $byte of data.values()) $writeByte($byte); return 0; },",
+        "    put_partial_data: (_host: Host, data: GdPackedByteArray): Variant => { const $bytes = data.values(); for (const $byte of $bytes) $writeByte($byte); return ({ kind: 'array', value: new GdArray([variantInt(0), variantInt($bytes.length)], 'Variant') } as never as Variant); },",
         "    get_data: (_host: Host, bytes: number): Variant => { const $count = Math.max(0, Math.trunc(bytes)); if ($state.pos + $count > $state.data.length) return $dataResult(31, []); const $slice = $state.data.slice($state.pos, $state.pos + $count); $state.pos += $count; return $dataResult(0, $slice); },",
         "    get_partial_data: (_host: Host, bytes: number): Variant => { const $count = Math.max(0, Math.trunc(bytes)); const $available = Math.max(0, $state.data.length - $state.pos); const $take = Math.min($count, $available); const $slice = $state.data.slice($state.pos, $state.pos + $take); $state.pos += $take; return $dataResult(0, $slice); },",
         "    get_available_bytes: (_host: Host): number => Math.max(0, $state.data.length - $state.pos),",
@@ -9305,6 +9321,7 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
         "    get_utf8_string: (_host: Host, bytes: number = -1): string => $readString(bytes),",
         "    put_var_data: (_host: Host, bytes: readonly number[]): void => { $writeUint(bytes.length, 4); for (const $byte of bytes) $writeByte($byte); },",
         "    get_var: (_host: Host, allowObjects: boolean = false): Variant => { void allowObjects; const $length = $readUint(4); const $bytes: number[] = []; for (let $i = 0; $i < $length; $i += 1) $bytes.push($readByte()); return gdBytesToVar(new GdPackedByteArray($bytes)); },",
+        "    has_method: (_host: Host, name: string): boolean => ['seek', 'get_size', 'get_position', 'resize', 'set_data_array', 'get_data_array', 'clear', 'duplicate', 'set_big_endian', 'is_big_endian_enabled', 'put_data', 'put_partial_data', 'get_data', 'get_partial_data', 'get_available_bytes', 'put_8', 'put_u8', 'put_16', 'put_u16', 'put_32', 'put_u32', 'put_64', 'put_u64', 'put_half', 'put_float', 'put_double', 'put_string', 'put_utf8_string', 'get_8', 'get_u8', 'get_16', 'get_u16', 'get_32', 'get_u32', 'get_64', 'get_u64', 'get_half', 'get_float', 'get_double', 'get_string', 'get_utf8_string', 'put_var', 'get_var', 'has_method'].includes(name),",
         "  };",
         "  return ({ kind: 'json', printValue: '<StreamPeerBuffer#-1>', jsonValue: 'null', rawValue: null, $variantType: 'object', $typeCode: 24, $object: $wrapper } as never as Variant);",
         "}",
@@ -9811,6 +9828,7 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
     ...fileVarHelper,
     ...filePascalHelper,
     ...osStateHelper,
+    ...engineStateHelper,
     ...osMemoryHelper,
     ...osKeycodeHelper,
     ...projectSettingsHelper,

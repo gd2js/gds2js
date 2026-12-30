@@ -1288,8 +1288,53 @@ export function checkCall(
           case "Engine.get_version_info":
           case "Engine.get_write_movie_path":
           case "Engine.is_in_physics_frame":
+          case "Engine.get_physics_ticks_per_second":
+          case "Engine.get_max_physics_steps_per_frame":
+          case "Engine.get_physics_jitter_fix":
+          case "Engine.get_physics_interpolation_fraction":
+          case "Engine.get_max_fps":
+          case "Engine.get_time_scale":
+          case "Engine.get_frames_drawn":
+          case "Engine.get_physics_frames":
+          case "Engine.get_process_frames":
+          case "Engine.is_embedded_in_editor":
+          case "Engine.is_printing_to_stdout":
+          case "Engine.is_printing_error_messages":
+          case "Engine.get_architecture_name":
+          case "Engine.get_singleton_list":
+          case "Engine.get_script_language_count":
             if (expression.args.length !== 0) {
               throw new UnsupportedError(`${expression.callee} takes no arguments`, expression.span);
+            }
+            break;
+          case "Engine.has_singleton":
+            if (
+              expression.args.length !== 1 ||
+              (expression.args[0]?.type !== "string" && expression.args[0]?.type !== "stringName")
+            ) {
+              throw new UnsupportedError("Engine.has_singleton expects one String argument", expression.span);
+            }
+            break;
+          case "Engine.set_physics_ticks_per_second":
+          case "Engine.set_max_physics_steps_per_frame":
+          case "Engine.set_max_fps":
+            if (expression.args.length !== 1 || expression.args[0]?.type !== "int") {
+              throw new UnsupportedError(`${expression.callee} expects one int argument`, expression.span);
+            }
+            break;
+          case "Engine.set_physics_jitter_fix":
+          case "Engine.set_time_scale":
+            if (
+              expression.args.length !== 1 ||
+              (expression.args[0]?.type !== "int" && expression.args[0]?.type !== "float")
+            ) {
+              throw new UnsupportedError(`${expression.callee} expects one numeric argument`, expression.span);
+            }
+            break;
+          case "Engine.set_print_to_stdout":
+          case "Engine.set_print_error_messages":
+            if (expression.args.length !== 1 || expression.args[0]?.type !== "bool") {
+              throw new UnsupportedError(`${expression.callee} expects one bool argument`, expression.span);
             }
             break;
           case "ProjectSettings.get_setting":

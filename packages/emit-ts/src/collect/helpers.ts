@@ -655,6 +655,25 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.containerValues.add("variantInt");
             sets.containerValues.add("variantString");
             break;
+          case "Engine.get_physics_ticks_per_second":
+          case "Engine.set_physics_ticks_per_second":
+          case "Engine.get_max_physics_steps_per_frame":
+          case "Engine.set_max_physics_steps_per_frame":
+          case "Engine.get_physics_jitter_fix":
+          case "Engine.set_physics_jitter_fix":
+          case "Engine.get_max_fps":
+          case "Engine.set_max_fps":
+          case "Engine.get_time_scale":
+          case "Engine.set_time_scale":
+          case "Engine.set_print_to_stdout":
+          case "Engine.is_printing_to_stdout":
+          case "Engine.set_print_error_messages":
+          case "Engine.is_printing_error_messages":
+            sets.engineStateHelper = true;
+            break;
+          case "Engine.get_singleton_list":
+            sets.containerValues.add("GdPackedStringArray");
+            break;
           case "ProjectSettings.get_setting":
           case "ProjectSettings.set_setting":
           case "ProjectSettings.has_setting":

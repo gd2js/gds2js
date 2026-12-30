@@ -4448,6 +4448,38 @@ describe("P224 Resource duplicate semantics compiler slices", () => {
   });
 });
 
+describe("P225 Engine state and StreamPeerBuffer partial data compiler slices", () => {
+  it("compiles Engine state accessors, singleton queries and put_partial_data", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tEngine.set_physics_ticks_per_second(30)\n\tEngine.set_max_physics_steps_per_frame(4)\n\tEngine.set_physics_jitter_fix(0.25)\n\tEngine.set_max_fps(120)\n\tEngine.set_time_scale(2.0)\n\tEngine.set_print_to_stdout(false)\n\tEngine.set_print_error_messages(false)\n\tprint(Engine.get_physics_ticks_per_second(), Engine.get_max_physics_steps_per_frame(), Engine.get_physics_jitter_fix(), Engine.get_physics_interpolation_fraction(), Engine.get_max_fps(), Engine.get_time_scale())\n\tprint(Engine.get_frames_drawn(), Engine.get_physics_frames(), Engine.get_process_frames(), Engine.is_embedded_in_editor(), Engine.is_printing_to_stdout(), Engine.is_printing_error_messages())\n\tprint(Engine.has_singleton("Engine"), Engine.get_singleton_list(), Engine.get_architecture_name(), Engine.get_script_language_count())\n\tvar b := StreamPeerBuffer.new()\n\tprint(b.has_method("put_partial_data"), b.put_partial_data(PackedByteArray([1, 2])))\n',
+    );
+    expect(source).toContain("function $gdEngineStateGet(host: Host): { physicsTicks: number;");
+    expect(source).toContain("$gdEngineStateGet(host).physicsTicks = Math.trunc(30);");
+    expect(source).toContain("$gdEngineStateGet(host).physicsJitterFix = Number(0.25);");
+    expect(source).toContain("$gdEngineStateGet(host).maxFps = Math.trunc(120);");
+    expect(source).toContain("$gdEngineStateGet(host).timeScale = Number(2.0);");
+    expect(source).toContain("$gdEngineStateGet(host).printingToStdout = false;");
+    expect(source).toContain("$gdEngineStateGet(host).printingErrorMessages = false;");
+    expect(source).toContain('const $value = host.os.getEnvironment("GD2JS_ARCHITECTURE_NAME");');
+    expect(source).toContain('["Engine", "OS", "ProjectSettings", "Time", "ResourceLoader"');
+    expect(source).toContain('new GdPackedStringArray(["Engine", "OS", "ProjectSettings"');
+    expect(source).toContain("put_partial_data: (_host: Host, data: GdPackedByteArray): Variant => { const $bytes = data.values();");
+    expect(source).toContain("'put_partial_data'");
+  });
+
+  it.each([
+    ["Engine.set_physics_ticks_per_second missing argument", "Engine.set_physics_ticks_per_second()\n"],
+    ["Engine.set_physics_ticks_per_second non-int", 'Engine.set_physics_ticks_per_second("a")\n'],
+    ["Engine.set_time_scale non-numeric", 'Engine.set_time_scale("a")\n'],
+    ["Engine.set_print_to_stdout non-bool", "Engine.set_print_to_stdout(1)\n"],
+    ["Engine.has_singleton missing argument", "Engine.has_singleton()\n"],
+    ["Engine.has_singleton non-string", "Engine.has_singleton(1)\n"],
+    ["Engine.get_max_fps with argument", "Engine.get_max_fps(1)\n"],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
 describe("P181 RID type annotations compiler slices", () => {
   it("compiles RID typed variables, parameters, returns, is and as checks", () => {
     const source = compileGd(

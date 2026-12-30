@@ -1,0 +1,14 @@
+{
+  "id": "p225_engine_state_and_stream_peer",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "Engine runtime physics, timing and print flag state getters and setters",
+    "Engine singleton query, script language count and architecture name helpers",
+    "StreamPeerBuffer put_partial_data writes and has_method queries",
+    "Engine and StreamPeerBuffer state reset across host instances"
+  ]
+}
