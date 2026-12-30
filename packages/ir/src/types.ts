@@ -57,6 +57,7 @@ export interface ContainerTypeInfo {
   readonly arrayInferred?: boolean;
   readonly packedKind?: IrPackedKind;
   readonly mathKind?: IrMathKind;
+  readonly rid?: boolean;
 }
 export interface IrExpressionBase {
   readonly type: IrType;

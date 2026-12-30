@@ -165,6 +165,11 @@ export abstract class TypeLowering extends LowerCore {
         return { type: "stringName", container: NO_CONTAINER };
       case "NodePath":
         return { type: "nodePath", container: NO_CONTAINER };
+      case "RID":
+        if (annotation.args.length !== 0) {
+          throw new UnsupportedError("RID does not take type arguments", annotation.span);
+        }
+        return { type: "variant", container: { elementType: undefined, keyType: undefined, valueType: undefined, rid: true } };
       case "Callable":
         return { type: "callable", container: NO_CONTAINER };
       case "Signal":
@@ -227,6 +232,12 @@ export abstract class TypeLowering extends LowerCore {
   protected coerce(value: IrExpression, target: ResolvedType, span: SourceSpan): IrExpression {
     if (value.type === "void") {
       throw new UnsupportedError("a void expression cannot be used as a value", span);
+    }
+    if (target.container.rid === true) {
+      if (value.type !== "variant") {
+        throw new UnsupportedError(`type mismatch: expected RID, got ${value.type}`, span);
+      }
+      return value;
     }
     if (target.type === "variant" && value.type !== "variant") {
       return { kind: "box", value, sourceType: value.type, type: "variant", container: NO_CONTAINER, span };

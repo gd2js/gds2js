@@ -1,0 +1,14 @@
+{
+  "id": "p181_rid_type",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "RID type annotations for variables, parameters and returns",
+    "Variant RID is and as runtime checks with invalid cast metadata",
+    "typed RID method dispatch and comparisons",
+    "RID constructor and value function interoperability"
+  ]
+}

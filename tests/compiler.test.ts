@@ -3313,6 +3313,28 @@ describe("P179 static FileAccess and DirAccess helpers compiler slices", () => {
   });
 });
 
+describe("P181 RID type annotations compiler slices", () => {
+  it("compiles RID typed variables, parameters, returns, is and as checks", () => {
+    const source = compileGd(
+      'func get_rid() -> RID:\n\treturn rid_from_int64(7)\nfunc take(value: RID) -> String:\n\treturn str(value.get_id())\nfunc run() -> void:\n\tvar r: RID = get_rid()\n\tvar v: Variant = rid_from_int64(9)\n\tprint(r.get_id(), take(r), r is RID, v is RID, (v as RID).get_id())\n',
+    );
+    expect(source).toContain("function take(host: Host, value: Variant): string {");
+    expect(source).toContain("($variantTypeCode(r) === 23)");
+    expect(source).toContain("($variantTypeCode(v) === 23)");
+    expect(source).toContain('throw $gdInvalidCast("RID",');
+    expect(source).toContain("$variantTypeCode($v) === 23");
+    expect(source).toContain('function $gdInvalidCast(target: string, line: number, fn: string, owner: string): Error {');
+  });
+
+  it.each([
+    ["RID variable initialized with int", "var r: RID = 1\n"],
+    ["RID return with int", "func f() -> RID:\n\treturn 1\n"],
+    ["RID type arguments", "var r: RID[int] = RID()\n"],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
 describe("P180 Marshalls base64 helpers compiler slices", () => {
   it("compiles Marshalls raw, UTF-8 and Variant base64 helpers", () => {
     const source = compileGd(

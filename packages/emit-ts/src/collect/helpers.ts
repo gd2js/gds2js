@@ -1769,6 +1769,9 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             addTypeHelpers(target.type, target.container, sets);
           } else if (target.type === "signal") {
             sets.signalType = true;
+          } else if (target.container.rid === true) {
+            sets.variantTypeCodeHelper = true;
+            sets.containerValues.add("variantTypeCode");
           }
         }
       }

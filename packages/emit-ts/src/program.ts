@@ -162,6 +162,7 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
     sets.containerTypes.add("Variant");
   }
   if (sets.variantMemberCallHelper) {
+    sets.deferredCallHelper = true;
     sets.containerValues.add("gdHashValue");
     sets.containerValues.add("gdStringFormat");
     sets.containerValues.add("GdPackedByteArray");

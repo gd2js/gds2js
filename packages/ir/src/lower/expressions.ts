@@ -1906,6 +1906,7 @@ export abstract class ExpressionLowering extends MemberCallsLowering {
           }
           if (expression.op === "as" && left.type === "variant") {
             if (
+              target.container.rid !== true &&
               ![
                 "int",
                 "float",

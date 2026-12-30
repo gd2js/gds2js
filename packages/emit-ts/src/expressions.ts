@@ -403,6 +403,7 @@ export function emitExpression(expression: IrExpression): string {
           return expression.op === "is" ? `(${value} instanceof ${className})` : `(${value} as ${className})`;
         }
         if (expression.op === "is" && expression.left.type === "variant") {
+          if (expression.right.container.rid === true) return `($variantTypeCode(${value}) === 23)`;
           if (expression.right.type === "array") {
             const elementType = expression.right.container.elementType;
             if (elementType === undefined || elementType === "variant") {
@@ -433,6 +434,9 @@ export function emitExpression(expression: IrExpression): string {
           const site = currentFunctionSite();
           const line = String(expression.span.start.line);
           const location = `, ${line}, ${JSON.stringify(site.name)}, ${JSON.stringify(site.owner)}`;
+          if (expression.right.container.rid === true) {
+            return `(() => { const $v = ${value}; if ($variantTypeCode($v) === 23) return $v; throw $gdInvalidCast("RID", ${line}, ${JSON.stringify(site.name)}, ${JSON.stringify(site.owner)}); })()`;
+          }
           switch (expression.right.type) {
             case "int":
               return `$variantAsInt(${value}${location})`;
