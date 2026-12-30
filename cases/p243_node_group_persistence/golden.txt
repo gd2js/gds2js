@@ -1,0 +1,7 @@
+groups:2|true|true|2
+dup:2|true|true|1|true|false
+late:0|0
+pack:0|1|true|false|1|true|false
+inst:1|false|true|false|true
+class:true|true|false
+method:true

@@ -1,0 +1,14 @@
+{
+  "id": "p243_node_group_persistence",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "Node group persistence tracking for add_to_group and remove_from_group",
+    "PackedScene packing only persistent node groups",
+    "Node duplicate preservation of persistent group metadata",
+    "Node is_class queries for scene nodes"
+  ]
+}

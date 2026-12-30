@@ -4679,7 +4679,7 @@ describe("P234 SceneState and node groups compiler slices", () => {
     expect(source).toContain("get_node_groups: (_h: Host, index: number): GdPackedStringArray => new GdPackedStringArray($sceneNodes[index]?.groups ?? []),");
     expect(source).toContain("is_in_group(_host: Host, group: string): boolean { return this.groups.includes(String(group)); }");
     expect(source).toContain("$plain.groups = $record.groups.slice();");
-    expect(source).toContain("groups: $current.groups.slice(), props: $props");
+    expect(source).toContain("groups: $current.persistentGroups.slice(), props: $props");
   });
 });
 
@@ -4733,7 +4733,7 @@ describe("P237 Node query matching and duplicate compiler slices", () => {
     expect(source).toContain("get_tree_string_pretty(_host: Host): string");
     expect(source).toContain("duplicate(_host: Host, flags: number = 15): $GdSceneNode");
     expect(source).toContain("if (($copyFlags & 4) !== 0)");
-    expect(source).toContain("if (($copyFlags & 2) !== 0) $copy.groups = $source.groups.slice();");
+    expect(source).toContain("if (($copyFlags & 2) !== 0) { $copy.groups = $source.groups.slice(); $copy.persistentGroups = $source.persistentGroups.slice(); }");
     expect(source).toContain("return $clone(this);");
     expect(source).toMatch(/import \{[^}]*gdStringMatch[^}]*\} from "@gd2js\/runtime";/);
   });
@@ -4847,6 +4847,23 @@ describe("P242 Node user signals compiler slices", () => {
     expect(source).toContain("get_signal_connection_list(_host: Host, signalName: string): GdArray");
     expect(source).toContain('"add_user_signal", "remove_user_signal", "has_user_signal", "has_signal", "connect", "disconnect", "is_connected", "emit_signal", "get_signal_connection_list"');
     expect(source).toMatch(/import \{[^}]*GdDict[^}]*\} from "@gd2js\/containers";/);
+  });
+});
+
+describe("P243 Node group persistence compiler slices", () => {
+  it("compiles persistent group tracking, packing and is_class queries", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar root := Node.new()\n\troot.add_to_group("persist", true)\n\troot.remove_from_group("persist")\n\tprint(root.is_in_group("persist"), root.is_class("Node"), root.get_groups().size())\n\tvar copy := root.duplicate()\n\tvar ps := PackedScene.new()\n\tps.pack(root)\n\tvar st := ps.get_state()\n\tprint(st.get_node_groups(0), copy)\n',
+    );
+    expect(source).toContain("persistentGroups: string[] = [];");
+    expect(source).toContain("is_class(_host: Host, className: string): boolean { const $name = String(className); return $name === this.type || $name === \"Node\" || $name === \"Object\"; }");
+    expect(source).toContain("if (persistent) this.persistentGroups.push($name);");
+    expect(source).toContain("const $pindex = this.persistentGroups.indexOf($name); if ($pindex >= 0) this.persistentGroups.splice($pindex, 1);");
+    expect(source).toContain("$copy.persistentGroups = $source.persistentGroups.slice();");
+    expect(source).toContain("$plain.persistentGroups = $record.groups.slice();");
+    expect(source).toContain("if (!$node.persistentGroups.includes($group)) $node.persistentGroups.push($group);");
+    expect(source).toContain("groups: $current.persistentGroups.slice(), props: $props");
+    expect(source).toContain('"get_class", "is_class", "get_name"');
   });
 });
 
