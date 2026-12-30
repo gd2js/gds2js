@@ -4296,9 +4296,9 @@ describe("P217 Resource object model compiler slices", () => {
     expect(source).toContain("$methods.set_path = (_host: Host, nextPath: string): void =>");
     expect(source).toContain("$methods.get_rid = (_host: Host): Variant => ({ kind: \"json\"");
     expect(source).toContain("$methods.emit_changed = (_host: Host): void => {};");
-    expect(source).toContain("$methods.duplicate = (host: Host, deep: boolean = false): Variant => {");
-    expect(source).toContain("$methods.duplicate_deep = (host: Host, mode: number = 1): Variant =>");
-    expect(source).toContain("$copyObject.set_meta(host, $key, $value);");
+    expect(source).toContain("$methods.duplicate = (host: Host, deep: boolean = false): Variant => $methods.duplicate_state(host, deep ? 1 : -1, new Map<object, Variant>());");
+    expect(source).toContain("$methods.duplicate_deep = (host: Host, mode: number = 1): Variant => { const $mode = mode === 0 ? 0 : mode === 2 ? 2 : 1; return $methods.duplicate_state(host, $mode, new Map<object, Variant>()); };");
+    expect(source).toContain("$copyObject.set_meta(host, $key, $transform($value));");
   });
 });
 
@@ -4420,6 +4420,31 @@ describe("P223 ResourceLoader dependency cache compiler slices", () => {
     expect(source).toContain("let $extValue = $gdResourceLoaderLoadDependency(host, $extResolved, $extType);");
     expect(source).toContain("const $uidPath = $gdResourceLoaderResolvePath(host, $extUid);");
     expect(source).toContain('$extResources.set($extId, $gdResourceLoaderTextResource($extResolved, "tres", "GDScript"));');
+  });
+});
+
+describe("P224 Resource duplicate semantics compiler slices", () => {
+  it("compiles shallow, deep and mode-controlled resource duplication", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar r = ResourceLoader.load("res://a.tres")\n\tvar s = r.duplicate()\n\tvar d = r.duplicate(true)\n\tvar m = r.duplicate_deep(2)\n\tprint(s, d, m, s.list, d.map, d.packed)\n',
+    );
+    expect(source).toContain("$methods.duplicate_state = (host: Host, mode: number, seen: Map<object, Variant>): Variant => {");
+    expect(source).toContain("const $selfKey = $resource as never as object;");
+    expect(source).toContain("const $existing = seen.get($selfKey);");
+    expect(source).toContain("if (mode === 2 || (mode === 1 && $path.includes(\"::\"))) return $objectMeta.duplicate_state(host, mode, seen);");
+    expect(source).toContain("if (value instanceof GdArray) return new GdArray(value.values().map((item) => $transform(item as never) as never), value.elementKind);");
+    expect(source).toContain('if ($meta.kind === "packed" && $meta.value !== null');
+    expect(source).toContain("$copyObject.set_script_ref(host, $script, $scriptPath);");
+    expect(source).toContain("$copyObject.set_meta(host, $key, $transform($value));");
+    expect(source).toContain("mode === 0 ? 0 : mode === 2 ? 2 : 1");
+  });
+
+  it("boxes raw packed arrays read from dynamic resource properties", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar r = ResourceLoader.load("res://a.tres")\n\tprint(r.packed, r.packed.size())\n',
+    );
+    expect(source).toContain('if (raw instanceof GdPackedByteArray) return ({ kind: "packed", packedKind: "byte", value: raw } as never as Variant);');
+    expect(source).toContain('if (raw instanceof GdPackedColorArray) return ({ kind: "packed", packedKind: "color", value: raw } as never as Variant);');
   });
 });
 

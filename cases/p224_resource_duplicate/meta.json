@@ -1,0 +1,14 @@
+{
+  "id": "p224_resource_duplicate",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "Resource shallow duplicate sharing nested containers and resources",
+    "Resource deep duplicate copying arrays, dictionaries, packed arrays and local subresources",
+    "Resource duplicate_deep mode zero and all semantics for resource references",
+    "Resource duplicate metadata, script identity and shared subresource deduplication"
+  ]
+}

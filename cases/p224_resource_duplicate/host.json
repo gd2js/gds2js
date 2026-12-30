@@ -1,0 +1,7 @@
+{
+  "files": {
+    "res://tmp/p4-res/p224_resource_duplicate/holder.gd": "extends Resource\n@export var value: int = 0\n@export var label: String = \"\"\n@export var child: Resource\n@export var shared_a: Resource\n@export var shared_b: Resource\n@export var external: Resource\n@export var external_b: Resource\n@export var list: Array = []\n@export var map: Dictionary = {}\n@export var packed: PackedByteArray\n",
+    "res://tmp/p4-res/p224_resource_duplicate/external.tres": "[gd_resource type=\"Resource\" format=3]\n\n[resource]\nresource_name = \"External\"\n",
+    "res://tmp/p4-res/p224_resource_duplicate/main.tres": "[gd_resource type=\"Resource\" script_class=\"Holder\" load_steps=5 format=3]\n\n[ext_resource type=\"Script\" path=\"res://tmp/p4-res/p224_resource_duplicate/holder.gd\" id=\"1_script\"]\n[ext_resource type=\"Resource\" path=\"res://tmp/p4-res/p224_resource_duplicate/external.tres\" id=\"2_external\"]\n\n[sub_resource type=\"Resource\" id=\"Resource_child\"]\nresource_name = \"Child\"\nresource_local_to_scene = true\n\n[resource]\nresource_name = \"Main\"\nscript = ExtResource(\"1_script\")\nvalue = 7\nlabel = \"hi\"\nchild = SubResource(\"Resource_child\")\nshared_a = SubResource(\"Resource_child\")\nshared_b = SubResource(\"Resource_child\")\nexternal = ExtResource(\"2_external\")\nexternal_b = ExtResource(\"2_external\")\nlist = [[1, 2], {\"k\": [3]}]\nmap = {\"nested\": [4, 5], \"text\": \"x\"}\n"
+  }
+}
