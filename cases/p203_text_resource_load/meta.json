@@ -1,0 +1,14 @@
+{
+  "id": "p203_text_resource_load",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "ResourceLoader.load minimal tres Resource wrappers with class and path metadata",
+    "text resource resource_name get, set and property parsing",
+    "text resource metadata get, set and has_meta helpers",
+    "text resource cache ignore, replace refresh and tscn PackedScene wrapper"
+  ]
+}

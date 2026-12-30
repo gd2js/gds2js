@@ -3925,6 +3925,23 @@ describe("P202 ResourceLoader dependency parser compiler slices", () => {
   });
 });
 
+describe("P203 ResourceLoader text resource compiler slices", () => {
+  it("compiles minimal tres and tscn resource wrappers", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar r = ResourceLoader.load("res://a.tres")\n\tprint(r.get_class(), r.resource_path, r.resource_name, r.get("resource_name"), r.get_meta("x", 7))\n\tr.set("resource_name", "x")\n\tr.set_meta("x", 5)\n',
+    );
+    expect(source).toContain("function $gdResourceLoaderTextResource(path: string, extension: string): Variant {");
+    expect(source).toContain("const $className = extension === \"tscn\" ? \"PackedScene\" : \"Resource\";");
+    expect(source).toContain("$methods.get_class = (_host: Host): string => $className;");
+    expect(source).toContain("$methods.get_path = (_host: Host): string => path;");
+    expect(source).toContain("$methods.has_method = (_host: Host, name: string): boolean =>");
+    expect(source).toContain("if (!$trimmed.startsWith(\"[gd_resource\") && !$trimmed.startsWith(\"[gd_scene\")) return 43;");
+    expect(source).toContain("if ($ext !== \"json\" && $ext !== \"tres\" && $ext !== \"tscn\") return variantNull();");
+    expect(source).toContain("const $wrapper = $gdResourceLoaderTextResource(path, $ext);");
+    expect(source).toContain("const $wrapper = $gdJsonNew();");
+  });
+});
+
 describe("P181 RID type annotations compiler slices", () => {
   it("compiles RID typed variables, parameters, returns, is and as checks", () => {
     const source = compileGd(

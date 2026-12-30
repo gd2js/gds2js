@@ -1,0 +1,11 @@
+load:true|Resource|res://tmp/p4-res/p203_text_resource_load/item.tres|res://tmp/p4-res/p203_text_resource_load/item.tres|First|First|res://tmp/p4-res/p203_text_resource_load/item.tres|<null>
+methods:true|true|false
+set:Renamed|Renamed
+meta0:7|false
+meta1:5|true|9
+cached:true|true
+ignore:false|Second|Renamed
+replace:true|Second|Second
+scene:true|PackedScene|res://tmp/p4-res/p203_text_resource_load/scene.tscn||res://tmp/p4-res/p203_text_resource_load/scene.tscn
+scene2:PackedScene|res://tmp/p4-res/p203_text_resource_load/scene_reuse.tscn|false
+queries:true|["tres", "res", "json"]|true|true
