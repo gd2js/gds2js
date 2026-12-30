@@ -4197,8 +4197,9 @@ describe("P212 text resource reference compiler slices", () => {
     expect(source).toContain("$methods.get_script = (_host: Host): object | number | string | boolean | null | undefined => $script;");
     expect(source).toContain("if ($line.startsWith(\"[ext_resource\")) {");
     expect(source).toContain("if ($line.startsWith(\"[sub_resource\")) {");
-    expect(source).toContain('const $extClass = $extType === "Script" ? "GDScript" : ($extType === "" ? "Resource" : $extType);');
-    expect(source).toContain("$gdResourceLoaderTextResource($extPath, \"tres\", $extClass)");
+    expect(source).toContain('if ($extType === "Script") {');
+    expect(source).toContain('$extResources.set($extId, $gdResourceLoaderTextResource($extResolved, "tres", "GDScript"));');
+    expect(source).toContain("let $extValue = $gdResourceLoaderLoadDependency(host, $extResolved, $extType);");
     expect(source).toContain('$gdResourceLoaderTextResource(path + "::" + $subId, "tres", $subType === "" ? "Resource" : $subType)');
     expect(source).toContain('if ($rawValue.startsWith("ExtResource(") && $rawValue.endsWith(")")) {');
     expect(source).toContain('if ($rawValue.startsWith("SubResource(") && $rawValue.endsWith(")")) {');
@@ -4219,7 +4220,7 @@ describe("P213 text resource literal and recursive ext loading compiler slices",
     expect(source).toContain('$stringKind: "stringName"');
     expect(source).toContain('$stringKind: "nodePath"');
     expect(source).toContain("$value = $gdResourceLoaderTextValue($rawValue);");
-    expect(source).toContain("if ($extType !== \"Script\" && $extPath !== path && host.fs.exists($extPath)) {");
+    expect(source).toContain("if ($extResolved !== \"\" && $extResolved !== path) {");
     expect(source).toContain("$extObject.parse(host, $extText, false);");
   });
 });
@@ -4403,6 +4404,22 @@ describe("P222 StreamPeerBuffer variant compiler slices", () => {
     ["put_var callable value", 'func run() -> void:\n\tvar b := StreamPeerBuffer.new()\n\tvar cb := func() -> void: pass\n\tb.put_var(cb)\n'],
   ])("rejects %s", (_name, source) => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
+describe("P223 ResourceLoader dependency cache compiler slices", () => {
+  it("compiles cached ext_resource dependency loading with uid fallback", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar r = ResourceLoader.load("res://a.tres")\n\tprint(r.child, ResourceLoader.has_cached("res://b.tres"), ResourceLoader.get_cached_ref("res://b.tres"))\n',
+    );
+    expect(source).toContain("function $gdResourceLoaderLoadDependency(host: Host, path: string, typeHint: string): Variant {");
+    expect(source).toContain("const $resolved = $gdResourceLoaderResolvePath(host, path);");
+    expect(source).toContain("const $cached = $gdResourceLoaderCache.get($resolved);");
+    expect(source).toContain("return $gdResourceLoaderLoad(host, $resolved, typeHint, 1);");
+    expect(source).toContain('const $extUid = $gdResourceLoaderTextAttribute($line, "uid");');
+    expect(source).toContain("let $extValue = $gdResourceLoaderLoadDependency(host, $extResolved, $extType);");
+    expect(source).toContain("const $uidPath = $gdResourceLoaderResolvePath(host, $extUid);");
+    expect(source).toContain('$extResources.set($extId, $gdResourceLoaderTextResource($extResolved, "tres", "GDScript"));');
   });
 });
 

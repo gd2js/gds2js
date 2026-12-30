@@ -1,0 +1,9 @@
+{
+  "files": {
+    "res://tmp/p4-res/p223_resource_cache/leaf.tres": "[gd_resource type=\"Resource\" format=3]\n\n[resource]\nresource_name = \"Leaf\"\n",
+    "res://tmp/p4-res/p223_resource_cache/holder.gd": "extends Resource\n@export var leaf_a: Resource\n@export var leaf_b: Resource\n@export var nested: Resource\n",
+    "res://tmp/p4-res/p223_resource_cache/nested_holder.gd": "extends Resource\n@export var leaf: Resource\n",
+    "res://tmp/p4-res/p223_resource_cache/nested.tres": "[gd_resource type=\"Resource\" script_class=\"NestedHolder\" load_steps=3 format=3]\n\n[ext_resource type=\"Script\" path=\"res://tmp/p4-res/p223_resource_cache/nested_holder.gd\" id=\"1_script\"]\n[ext_resource type=\"Resource\" path=\"res://tmp/p4-res/p223_resource_cache/leaf.tres\" id=\"2_leaf\"]\n\n[resource]\nresource_name = \"Nested\"\nscript = ExtResource(\"1_script\")\nleaf = ExtResource(\"2_leaf\")\n",
+    "res://tmp/p4-res/p223_resource_cache/main.tres": "[gd_resource type=\"Resource\" script_class=\"Holder\" load_steps=5 format=3]\n\n[ext_resource type=\"Script\" path=\"res://tmp/p4-res/p223_resource_cache/holder.gd\" id=\"1_script\"]\n[ext_resource type=\"Resource\" path=\"res://tmp/p4-res/p223_resource_cache/leaf.tres\" id=\"2_leaf_a\"]\n[ext_resource type=\"Resource\" path=\"res://tmp/p4-res/p223_resource_cache/leaf.tres\" id=\"3_leaf_b\"]\n[ext_resource type=\"Resource\" path=\"res://tmp/p4-res/p223_resource_cache/nested.tres\" id=\"4_nested\"]\n\n[resource]\nscript = ExtResource(\"1_script\")\nleaf_a = ExtResource(\"2_leaf_a\")\nleaf_b = ExtResource(\"3_leaf_b\")\nnested = ExtResource(\"4_nested\")\n"
+  }
+}

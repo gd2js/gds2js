@@ -1,0 +1,9 @@
+before:false|false
+root:true|
+refs:true|true|true|true|Nested|true
+ident:true|true|true|true
+reload:true|true|true
+ignore:true|false|true|true|true
+replace:true|true|true
+ignore-ident:true|true|true
+queries:true|true|4|["tres", "res", "json"]|true

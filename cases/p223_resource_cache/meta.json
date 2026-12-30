@@ -1,0 +1,14 @@
+{
+  "id": "p223_resource_cache",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "ResourceLoader ext_resource dependency loading through shared cache",
+    "Recursive nested resource references preserve dependency identity",
+    "ResourceLoader cache ignore and replace modes keep cached dependencies",
+    "ResourceLoader dependency queries and cache lookups after recursive loads"
+  ]
+}
