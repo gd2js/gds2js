@@ -1,0 +1,13 @@
+{
+  "id": "p192_engine_info",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "Engine.get_version_info dictionary fields and types",
+    "Engine version metadata matches Godot 4.6.3 stable official",
+    "Engine.is_in_physics_frame and write movie path queries"
+  ]
+}

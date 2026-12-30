@@ -629,6 +629,11 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           case "OS.find_keycode_from_string":
             sets.osKeycodeHelper = true;
             break;
+          case "Engine.get_version_info":
+            sets.containerValues.add("GdDict");
+            sets.containerValues.add("variantInt");
+            sets.containerValues.add("variantString");
+            break;
           case "FileAccess.get_file_as_bytes":
             sets.runtimeValues.add("gdStringToUtf8Buffer");
             sets.containerValues.add("GdPackedByteArray");

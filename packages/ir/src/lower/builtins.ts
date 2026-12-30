@@ -1121,6 +1121,18 @@ export abstract class BuiltinsLowering extends TypeLowering {
       case "OS.get_stderr_type":
         requireCount(0);
         return { type: "int", container: NO_CONTAINER };
+      case "Engine.get_version_info":
+        requireCount(0);
+        return {
+          type: "dict",
+          container: { elementType: undefined, keyType: "string", valueType: "variant" },
+        };
+      case "Engine.get_write_movie_path":
+        requireCount(0);
+        return { type: "string", container: NO_CONTAINER };
+      case "Engine.is_in_physics_frame":
+        requireCount(0);
+        return { type: "bool", container: NO_CONTAINER };
       case "Time.get_ticks_msec":
       case "Time.get_ticks_usec":
         requireCount(0);

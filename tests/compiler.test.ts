@@ -3604,6 +3604,28 @@ describe("P191 OS keycode compiler slices", () => {
   });
 });
 
+describe("P192 Engine info compiler slices", () => {
+  it("compiles Engine version info, movie path and physics frame queries", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar info := Engine.get_version_info()\n\tprint(info, info["major"], Engine.is_in_physics_frame(), Engine.get_write_movie_path())\n',
+    );
+    expect(source).toContain('new GdDict([["major", variantInt(4)]');
+    expect(source).toContain('["hex", variantInt(263683)]');
+    expect(source).toContain('["string", variantString("4.6.3-stable (official)")]');
+    expect(source).toContain('["hash", variantString("7d41c59c457bd5a245092b4e7eb2d833e3b3f8c3")]');
+    expect(source).toContain("gdFormatBool(false)");
+    expect(source).toContain('""');
+  });
+
+  it.each([
+    ["Engine.get_version_info argument", "print(Engine.get_version_info(1))\n"],
+    ["Engine.get_write_movie_path argument", 'print(Engine.get_write_movie_path("x"))\n'],
+    ["Engine.is_in_physics_frame argument", "print(Engine.is_in_physics_frame(true))\n"],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
 describe("P181 RID type annotations compiler slices", () => {
   it("compiles RID typed variables, parameters, returns, is and as checks", () => {
     const source = compileGd(

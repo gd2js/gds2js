@@ -1281,6 +1281,12 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
     case "OS.get_stdout_type":
     case "OS.get_stderr_type":
       return "3";
+    case "Engine.get_version_info":
+      return 'new GdDict([["major", variantInt(4)], ["minor", variantInt(6)], ["patch", variantInt(3)], ["hex", variantInt(263683)], ["status", variantString("stable")], ["build", variantString("official")], ["hash", variantString("7d41c59c457bd5a245092b4e7eb2d833e3b3f8c3")], ["timestamp", variantInt(0)], ["string", variantString("4.6.3-stable (official)")]], undefined)';
+    case "Engine.get_write_movie_path":
+      return '""';
+    case "Engine.is_in_physics_frame":
+      return "false";
     case "Time.get_ticks_usec":
       return "host.os.ticksUsec()";
     case "Time.get_unix_time_from_datetime_dict":
