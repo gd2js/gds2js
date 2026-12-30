@@ -1,0 +1,14 @@
+{
+  "id": "p177_annotation_policy",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "known Godot annotation name validation",
+    "annotation placement rules for variables, functions, classes and headers",
+    "no-argument annotation argument validation",
+    "export, warning_ignore and rpc annotations remain metadata no-ops at runtime"
+  ]
+}

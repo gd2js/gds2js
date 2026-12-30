@@ -3287,6 +3287,32 @@ describe("P125 Variant callables and dictionary boundary compiler slices", () =>
   });
 });
 
+describe("P177 annotation policy compiler slices", () => {
+  it("accepts supported Godot annotations in matching declaration contexts", () => {
+    const source = compileGd(
+      '@tool\n@icon("res://icon.svg")\nclass_name Annotated\n@export_category("Settings")\n@export var count: int = 2\n@export_range(0, 10, 1)\nvar level: int = 3\n@onready var ready_value: int = 4\n@warning_ignore("unused_variable")\nconst K: int = 5\n@rpc("any_peer")\nfunc ping() -> int:\n\treturn K + count\n@abstract\nclass Shape:\n\t@abstract func area() -> int\nfunc run() -> void:\n\t@warning_ignore("unused_variable")\n\tvar local := ping() + level + ready_value\n\tprint(local, count)\n',
+    );
+    expect(source).toContain("count: number = 2;");
+    expect(source).toContain("class Shape");
+  });
+
+  it.each([
+    ["unknown annotation", "@unknown\nvar x := 1\n"],
+    ["abstract on variable", "@abstract\nvar x := 1\n"],
+    ["export on function", "@export\nfunc f() -> void:\n\tpass\n"],
+    ["onready on function", "@onready\nfunc f() -> void:\n\tpass\n"],
+    ["rpc on variable", "@rpc\nvar x := 1\n"],
+    ["export inside function", "func run() -> void:\n\t@export var x := 1\n"],
+    ["tool with arguments", '@tool("x")\nclass_name X\n'],
+    ["onready with arguments", '@onready("x")\nvar x := 1\n'],
+    ["abstract with arguments", '@abstract("x")\nclass A:\n\tpass\n'],
+    ["export with arguments", '@export("x")\nvar x := 1\n'],
+    ["abstract on enum", "@abstract\nenum E { A }\n"],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
 describe("P176 call_deferred and RID methods compiler slices", () => {
   it("compiles typed and Variant call_deferred with deferred flushing and RID methods", () => {
     const source = compileGd(

@@ -202,14 +202,109 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
     return params;
   };
 
+  const knownAnnotations = new Set<string>([
+    "abstract",
+    "tool",
+    "icon",
+    "static_unload",
+    "onready",
+    "rpc",
+    "warning_ignore",
+    "warning_ignore_start",
+    "warning_ignore_restore",
+    "export",
+    "export_category",
+    "export_color_no_alpha",
+    "export_custom",
+    "export_dir",
+    "export_enum",
+    "export_exp_easing",
+    "export_file",
+    "export_flags",
+    "export_flags_2d_navigation",
+    "export_flags_2d_physics",
+    "export_flags_2d_render",
+    "export_flags_3d_navigation",
+    "export_flags_3d_physics",
+    "export_flags_3d_render",
+    "export_global_dir",
+    "export_global_file",
+    "export_group",
+    "export_multiline",
+    "export_node_path",
+    "export_placeholder",
+    "export_range",
+    "export_storage",
+    "export_subgroup",
+    "export_tool_button",
+  ]);
+  const noArgumentAnnotations = new Set<string>([
+    "abstract",
+    "tool",
+    "static_unload",
+    "onready",
+    "export",
+    "export_color_no_alpha",
+    "export_multiline",
+    "export_storage",
+  ]);
+  const warningAnnotations = new Set<string>(["warning_ignore", "warning_ignore_start", "warning_ignore_restore"]);
+  const exportAnnotations = new Set<string>([
+    "export",
+    "export_category",
+    "export_color_no_alpha",
+    "export_custom",
+    "export_dir",
+    "export_enum",
+    "export_exp_easing",
+    "export_file",
+    "export_flags",
+    "export_flags_2d_navigation",
+    "export_flags_2d_physics",
+    "export_flags_2d_render",
+    "export_flags_3d_navigation",
+    "export_flags_3d_physics",
+    "export_flags_3d_render",
+    "export_global_dir",
+    "export_global_file",
+    "export_group",
+    "export_multiline",
+    "export_node_path",
+    "export_placeholder",
+    "export_range",
+    "export_storage",
+    "export_subgroup",
+    "export_tool_button",
+  ]);
+  const validateAnnotations = (
+    annotations: readonly string[],
+    category: "statement" | "var" | "func" | "class" | "header",
+    span: SourceSpan | undefined,
+  ): void => {
+    for (const name of annotations) {
+      if (warningAnnotations.has(name)) continue;
+      if (category === "var" && (exportAnnotations.has(name) || name === "onready")) continue;
+      if (category === "func" && (name === "rpc" || name === "abstract")) continue;
+      if (category === "class" && name === "abstract") continue;
+      if (category === "header" && (name === "tool" || name === "icon" || name === "static_unload" || name === "abstract")) continue;
+      throw new UnsupportedError(`annotation '@${name}' is not allowed on ${category}`, span);
+    }
+  };
   const parseAnnotations = (): readonly string[] => {
     const names: string[] = [];
     while (isOperator("@")) {
       advance();
       const name = expectIdentifier(undefined);
+      if (!knownAnnotations.has(name.text)) {
+        throw new UnsupportedError(`unsupported annotation '@${name.text}'`, name.span);
+      }
       names.push(name.text);
+      let argumentCount = 0;
       if (isOperator("(")) {
-        parseArguments();
+        argumentCount = parseArguments().length;
+      }
+      if (noArgumentAnnotations.has(name.text) && argumentCount !== 0) {
+        throw new UnsupportedError(`annotation '@${name.text}' takes no arguments`, name.span);
       }
       skipNewlines();
     }
@@ -1144,6 +1239,16 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
       if (token?.kind !== "identifier") {
         throw new UnsupportedError("unsupported class member", token?.span);
       }
+      const memberKeyword = token.text === "static" ? peek(1) : token;
+      const memberCategory =
+        memberKeyword?.kind === "identifier" && memberKeyword.text === "var"
+          ? "var"
+          : memberKeyword?.kind === "identifier" && memberKeyword.text === "func"
+            ? "func"
+            : memberKeyword?.kind === "identifier" && memberKeyword.text === "class"
+              ? "class"
+              : "statement";
+      validateAnnotations(annotations, memberCategory, token.span);
       switch (token.text) {
         case "var":
           body.push(parseVarDecl());
@@ -1224,7 +1329,8 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
   };
 
   const parseStatement = (): CstStatement => {
-    parseAnnotations();
+    const annotations = parseAnnotations();
+    validateAnnotations(annotations, "statement", peek()?.span);
     const token = peek();
     if (token === undefined) {
       throw new UnsupportedError("expected a statement");
@@ -1285,6 +1391,19 @@ export function parse(tokens: readonly Token[]): CstSourceFile {
     }
     const topAnnotations = parseAnnotations();
     const topIsAbstract = topAnnotations.includes("abstract");
+    const topToken = peek();
+    const topKeyword = topToken?.kind === "identifier" && topToken.text === "static" ? peek(1) : topToken;
+    const topCategory =
+      topToken?.kind === "identifier" && (topToken.text === "class_name" || topToken.text === "extends")
+        ? "header"
+        : topKeyword?.kind === "identifier" && topKeyword.text === "class"
+          ? "class"
+          : topKeyword?.kind === "identifier" && topKeyword.text === "func"
+            ? "func"
+            : topKeyword?.kind === "identifier" && topKeyword.text === "var"
+              ? "var"
+              : "statement";
+    validateAnnotations(topAnnotations, topCategory, topToken?.span);
     if (topIsAbstract && (isIdentifier("class_name") || isIdentifier("extends"))) {
       sourceAbstract = true;
     }
