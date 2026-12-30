@@ -1,0 +1,14 @@
+{
+  "id": "p277_resource_and_plain_objects",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "ClassDB instantiation of Object, RefCounted and GDScript",
+    "Plain object metadata, signals, call dispatch and class identity",
+    "Complete Resource methods for JSON and PackedDataContainer including duplication and path metadata",
+    "JSON indexed data access and Resource change signals"
+  ]
+}

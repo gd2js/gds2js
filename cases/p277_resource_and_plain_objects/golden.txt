@@ -1,0 +1,17 @@
+obj:true|Object|true|false|true|2|true|true
+obj2:3|Object|true
+ref:true|RefCounted|true|true|true|2|RefCounted
+gd:true|GDScript|true|true|true|false|true|true|true|false|false|false|4|0|true
+gd2:true|true|false
+jrid:23|false|0|true|true|true|true
+jset:JN|true|uidx|res://p277_json.tres|false
+jdup:true|JSON|JN|true|true|true|id1|7|2.0
+jdeep:true|JN|7|true
+jindex:[5]|[5]
+jsig:1|true|true
+pmeta:PN|true|true|pid|id2|true|true|0
+pdup:true|PackedDataContainer|PN|true|true|id2|4|1|2|true
+pind:PX|PN
+pdeep:true|PN|4|1
+pset:res://p277_pdc.tres|false
+psig:1|1|true|true

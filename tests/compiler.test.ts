@@ -5179,6 +5179,37 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P277 Resource and plain Object compiler slices", () => {
+  it("compiles ClassDB instantiation for Object, RefCounted and GDScript", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar o = ClassDB.instantiate("Object")\n\to.set_meta("m", 3)\n\tprint(o.get_class(), o.is_class("Object"), o.get_signal_list().size(), o.get_meta("m"))\n\tvar r = ClassDB.instantiate("RefCounted")\n\tprint(r.get_class(), r.is_class("RefCounted"), r.call("get_class"))\n\tvar g = ClassDB.instantiate("GDScript")\n\tprint(g.get_class(), g.is_class("Script"), g.has_source_code(), g.can_instantiate())\n',
+    );
+    expect(source).toContain('if ($className === "Object") return $gdPlainObjectNew("Object");');
+    expect(source).toContain('if ($className === "RefCounted") return $gdPlainObjectNew("RefCounted");');
+    expect(source).toContain('if ($className === "GDScript") return $gdScriptResourceNew(host, "", "");');
+    expect(source).toContain("class $GdPlainObject {");
+    expect(source).toContain("function $gdPlainObjectNew(className: string): Variant {");
+    expect(source).toContain('is_class(_host: Host, className: string): boolean { const $name = String(className); return $name === this.className || $name === "Object"; }');
+    expect(source).toContain("free(_host: Host): void { void this; }");
+    expect(source).toContain('get_signal_list(_host: Host): GdArray { const $make');
+  });
+
+  it("compiles JSON and PackedDataContainer Resource methods", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar j := JSON.new()\n\tj.set_name("JN")\n\tj.set_local_to_scene(true)\n\tj.set_path("res://j.tres")\n\tj.set_id_for_path("p", "id")\n\tj.set_meta("m", 1)\n\tvar d = j.duplicate()\n\tprint(j.get_rid().get_id(), j.get_name(), j.is_built_in(), j.get_local_scene() == null, d.get_name(), d.get_meta("m"))\n\tj.emit_changed()\n\tj.setup_local_to_scene()\n\tj.reset_state()\n\tj.set_indexed("data", [1])\n\tprint(j.get_indexed("data"), j.generate_scene_unique_id())\n\tvar p := PackedDataContainer.new()\n\tp.pack({"a": [1]})\n\tp.set_name("PN")\n\tp.set_local_to_scene(true)\n\tp.set_path("res://p.tres")\n\tvar pd = p.duplicate()\n\tprint(p.get_rid().get_id(), p.get_name(), p.is_built_in(), p.get_local_scene() == null, pd.get_name(), pd.get_meta("m"))\n\tp.emit_changed()\n\tp.setup_local_to_scene()\n\tp.reset_state()\n',
+    );
+    expect(source).toContain('get_path: (_host: Host): string => $resourcePath,');
+    expect(source).toContain('get_name: (_host: Host): string => $resourceName,');
+    expect(source).toContain("get_rid: (_host: Host): Variant => ({ kind: \"json\", printValue: \"<RID#0>\"");
+    expect(source).toContain("$duplicateJson = (copyHost: Host): Variant =>");
+    expect(source).toContain("duplicate_deep: (_host: Host, mode: number = 1): Variant =>");
+    expect(source).toContain('get_indexed: (_host: Host, propertyPath: string): object | number | string | boolean | null => { if (String(propertyPath) === "data") return $wrapper.data; return null; },');
+    expect(source).toContain('get_path(_host: Host): string { return this.resourcePath; }');
+    expect(source).toContain('duplicate(_host: Host, deep: boolean = false): Variant { void deep; const $copy = $gdPackedDataContainerNew();');
+    expect(source).toContain('emit_changed(_host: Host): void { this.emit_signal(_host, "changed"); }');
+  });
+});
+
 describe("P276 GDScript resource compiler slices", () => {
   it("compiles script resource loading and introspection helpers", () => {
     const source = compileGd(
@@ -5278,8 +5309,8 @@ describe("P273 runtime object metadata compiler slices", () => {
     expect(source).toContain('to_string(_host: Host): string { return "():<PackedDataContainer#" + String(this.instanceId) + ">"; }');
     expect(source).toContain('to_string(_host: Host): string { return "<PackedDataContainerRef#" + String(this.instanceId) + ">"; }');
     expect(source).toContain("constructor(data: GdArray | GdDict | null) { this.data = data; this.instanceId = $gdPdcInstanceCounter; $gdPdcInstanceCounter += 1; }");
-    expect(source).toContain("get_path(_host: Host): string { return \"\"; }");
-    expect(source).toContain("is_built_in(_host: Host): boolean { return true; }");
+    expect(source).toContain("get_path(_host: Host): string { return this.resourcePath; }");
+    expect(source).toContain("is_built_in(_host: Host): boolean { return this.resourcePath === \"\" || this.resourcePath.includes(\"::\"); }");
   });
 
   it("compiles JSON and StreamPeerBuffer wrapper metadata and identity methods", () => {

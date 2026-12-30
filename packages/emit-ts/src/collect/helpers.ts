@@ -794,6 +794,7 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.rngHelper = true;
             sets.packedDataContainerHelper = true;
             sets.jsonClassHelper = true;
+            sets.plainObjectHelper = true;
             sets.resourceLoaderLoadHelper = true;
             sets.streamPeerBufferHelper = true;
             sets.containerValues.add("gdBytesToVar");

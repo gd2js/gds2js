@@ -125,6 +125,7 @@ export interface ImportSets {
   resourceLoaderUidHelper: boolean;
   resourceUidHelper: boolean;
   resourceUidPathHelper: boolean;
+  plainObjectHelper: boolean;
   osEnvHelper: boolean;
   isSameHelper: boolean;
   signalType: boolean;
