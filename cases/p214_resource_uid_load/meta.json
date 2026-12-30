@@ -1,0 +1,14 @@
+{
+  "id": "p214_resource_uid_load",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "ResourceLoader.load resolves registered uid:// paths through ResourceUID registry",
+    "ResourceLoader cache queries normalize uid:// paths to local resource paths",
+    "ResourceUID registry add, set, remove, lookup and path conversion helpers",
+    "ResourceLoader text resource loading and query helper regression coverage"
+  ]
+}

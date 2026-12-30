@@ -1,0 +1,9 @@
+before:uid://cvevm0jtgbyfc|false|true|true
+state:true|res://tmp/p4-res/p214_resource_uid_load/other.tres|res://tmp/p4-res/p214_resource_uid_load/other.tres|res://tmp/p4-res/p214_resource_uid_load/other.tres|res://tmp/p4-res/p214_resource_uid_load/other.tres
+load:true|res://tmp/p4-res/p214_resource_uid_load/other.tres|OtherRes
+cache:true|true|true|true
+set:res://tmp/p4-res/p214_resource_uid_load/renamed.tres|res://tmp/p4-res/p214_resource_uid_load/other.tres|res://plain/path.txt
+remove:false|uid://cvevm0jtgbyfc
+create:true|true|true|true
+create-path:true|true|true
+queries:true|["tres", "res", "json"]|true

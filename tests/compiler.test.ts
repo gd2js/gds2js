@@ -3789,7 +3789,7 @@ describe("P198 ResourceLoader load compiler slices", () => {
     expect(source).toContain('$gdResourceLoaderHasCached(host, "res://a.json")');
     expect(source).toContain('$gdResourceLoaderGetCached(host, "res://a.json")');
     expect(source).toContain("const $wrapper = $gdJsonNew();");
-    expect(source).toContain('$gdResourceLoaderCache.set(path, $wrapper)');
+    expect(source).toContain('$gdResourceLoaderCache.set($localPath, $wrapper)');
   });
 
   it.each([
@@ -3872,7 +3872,7 @@ describe("P201 ResourceLoader cache and threaded compiler slices", () => {
     );
     expect(source).toContain("if (cacheMode === 1 && $cached !== undefined) return $cached;");
     expect(source).toContain("if ((cacheMode === 2 || cacheMode === 4) && $cached !== undefined) {");
-    expect(source).toContain("if (cacheMode !== 0 && cacheMode !== 3) $gdResourceLoaderCache.set(path, $wrapper);");
+    expect(source).toContain("if (cacheMode !== 0 && cacheMode !== 3) $gdResourceLoaderCache.set($localPath, $wrapper);");
     expect(source).toContain("let $gdResourceLoaderThreadRequests = new Map<string, { status: number; progress: number; cacheMode: number; typeHint: string }>();");
     expect(source).toContain("function $gdResourceLoaderThreadRequest(host: Host, path: string, typeHint: string, useSubThreads: boolean, cacheMode: number): number {");
     expect(source).toContain("function $gdResourceLoaderThreadStatus(host: Host, path: string, progress: { clear(): void; append(value: Variant): void } | null): number {");
@@ -3938,7 +3938,7 @@ describe("P203 ResourceLoader text resource compiler slices", () => {
     expect(source).toContain("$methods.has_method = (_host: Host, name: string): boolean =>");
     expect(source).toContain("if (!$trimmed.startsWith(\"[gd_resource\") && !$trimmed.startsWith(\"[gd_scene\")) return 43;");
     expect(source).toContain("if ($ext !== \"json\" && $ext !== \"tres\" && $ext !== \"tscn\") return variantNull();");
-    expect(source).toContain("const $wrapper = $gdResourceLoaderTextResource(path, $ext);");
+    expect(source).toContain("const $wrapper = $gdResourceLoaderTextResource($localPath, $ext);");
     expect(source).toContain("const $wrapper = $gdJsonNew();");
   });
 });
@@ -4221,6 +4221,23 @@ describe("P213 text resource literal and recursive ext loading compiler slices",
     expect(source).toContain("$value = $gdResourceLoaderTextValue($rawValue);");
     expect(source).toContain("if ($extType !== \"Script\" && $extPath !== path && host.fs.exists($extPath)) {");
     expect(source).toContain("$extObject.parse(host, $extText, false);");
+  });
+});
+
+describe("P214 ResourceLoader UID path loading compiler slices", () => {
+  it("compiles shared UID registry resolution for load and cache queries", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar r = ResourceLoader.load("uid://cvevm0jtgbyfc")\n\tprint(ResourceLoader.has_cached("uid://cvevm0jtgbyfc"), ResourceLoader.get_cached_ref("uid://cvevm0jtgbyfc"), r)\n',
+    );
+    expect(source).toContain("const $gdResourceUidExact = new Map<number, bigint>();");
+    expect(source).toContain("let $gdResourceUidPaths = new Map<string, string>();");
+    expect(source).toContain("function $gdResourceUidRegistryReset(host: Host): void {");
+    expect(source).toContain("function $gdResourceUidResolve(host: Host, uid: string): string {");
+    expect(source).toContain("function $gdResourceLoaderResolvePath(host: Host, path: string): string {");
+    expect(source).toContain('return path.startsWith("uid://") ? $gdResourceUidResolve(host, path) : path;');
+    expect(source).toContain("const $localPath = $gdResourceLoaderResolvePath(host, path);");
+    expect(source).toContain("$gdResourceLoaderCache.has($gdResourceLoaderResolvePath(host, path))");
+    expect(source).not.toContain("function $gdResourceUidMetadata(host: Host, path: string): string {");
   });
 });
 
