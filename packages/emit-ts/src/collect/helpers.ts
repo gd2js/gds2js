@@ -640,9 +640,14 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           case "ProjectSettings.clear":
           case "ProjectSettings.set_order":
           case "ProjectSettings.get_order":
+          case "ProjectSettings.globalize_path":
+          case "ProjectSettings.get_setting_with_override":
             sets.projectSettingsHelper = true;
             sets.containerTypes.add("Variant");
             sets.containerValues.add("variantNull");
+            break;
+          case "ProjectSettings.get_global_class_list":
+            sets.containerValues.add("GdArray");
             break;
           case "ResourceLoader.exists":
           case "ResourceLoader.get_recognized_extensions_for_type":

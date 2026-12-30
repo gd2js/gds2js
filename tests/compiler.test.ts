@@ -3692,6 +3692,33 @@ describe("P194 ResourceLoader compiler slices", () => {
   });
 });
 
+describe("P195 ProjectSettings path and metadata compiler slices", () => {
+  it("compiles globalize_path, override settings, class list and metadata setters", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tProjectSettings.set_setting("custom/a", 1)\n\tprint(ProjectSettings.globalize_path("user://data.json"), ProjectSettings.get_setting_with_override("custom/a"), ProjectSettings.get_global_class_list())\n\tProjectSettings.set_as_basic("custom/a", true)\n\tProjectSettings.set_as_internal("custom/a", true)\n\tProjectSettings.set_restart_if_changed("custom/a", true)\n\tProjectSettings.add_property_info({"name": "custom/a"})\n',
+    );
+    expect(source).toContain("function $gdProjectSettingsGlobalize(host: Host, path: string): string {");
+    expect(source).toContain('$gdProjectSettingsGlobalize(host, "user://data.json")');
+    expect(source).toContain('$gdProjectSettingsGet(host, "custom/a", variantNull())');
+    expect(source).toContain("new GdArray([], \"Variant\")");
+    expect(source).toContain('void ("custom/a");');
+    expect(source).toContain("void (true);");
+    expect(source).toContain('void (new GdDict(');
+  });
+
+  it.each([
+    ["globalize_path missing path", "print(ProjectSettings.globalize_path())\n"],
+    ["globalize_path non-string", "print(ProjectSettings.globalize_path(1))\n"],
+    ["get_setting_with_override non-string", "print(ProjectSettings.get_setting_with_override(1))\n"],
+    ["get_global_class_list argument", "print(ProjectSettings.get_global_class_list(1))\n"],
+    ["set_as_basic non-bool", 'ProjectSettings.set_as_basic("a", 1)\n'],
+    ["set_as_basic missing flag", 'ProjectSettings.set_as_basic("a")\n'],
+    ["add_property_info non-dict", 'ProjectSettings.add_property_info("a")\n'],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
 describe("P181 RID type annotations compiler slices", () => {
   it("compiles RID typed variables, parameters, returns, is and as checks", () => {
     const source = compileGd(

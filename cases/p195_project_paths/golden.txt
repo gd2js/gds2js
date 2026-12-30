@@ -1,0 +1,8 @@
+absent:false|99
+set:true|12|12
+order:7
+meta:true|12
+clear:false|-1
+classes:28|0|[]
+user:true|true
+other:/abs/path|relative/path|res://foo/bar.txt

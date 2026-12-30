@@ -1329,6 +1329,37 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       if (path === undefined) throw new UnsupportedError("ProjectSettings.localize_path is missing its path", expression.span);
       return `(${emitExpression(path)})`;
     }
+    case "ProjectSettings.globalize_path": {
+      const path = args[0];
+      if (path === undefined) throw new UnsupportedError("ProjectSettings.globalize_path is missing its path", expression.span);
+      return `$gdProjectSettingsGlobalize(host, ${emitExpression(path)})`;
+    }
+    case "ProjectSettings.get_setting_with_override": {
+      const name = args[0];
+      if (name === undefined) {
+        throw new UnsupportedError("ProjectSettings.get_setting_with_override is missing its name", expression.span);
+      }
+      return `$gdProjectSettingsGet(host, ${emitExpression(name)}, variantNull())`;
+    }
+    case "ProjectSettings.get_global_class_list":
+      return 'new GdArray([], "Variant")';
+    case "ProjectSettings.set_as_basic":
+    case "ProjectSettings.set_as_internal":
+    case "ProjectSettings.set_restart_if_changed": {
+      const name = args[0];
+      const flag = args[1];
+      if (name === undefined || flag === undefined) {
+        throw new UnsupportedError(`${expression.callee} is missing its arguments`, expression.span);
+      }
+      return `(() => { void (${emitExpression(name)}); void (${emitExpression(flag)}); })()`;
+    }
+    case "ProjectSettings.add_property_info": {
+      const info = args[0];
+      if (info === undefined) {
+        throw new UnsupportedError("ProjectSettings.add_property_info is missing its dictionary", expression.span);
+      }
+      return `(() => { void (${emitExpression(info)}); })()`;
+    }
     case "ResourceLoader.exists": {
       const path = args[0];
       if (path === undefined) throw new UnsupportedError("ResourceLoader.exists is missing its path", expression.span);

@@ -1173,6 +1173,40 @@ export abstract class BuiltinsLowering extends TypeLowering {
         requireCount(1);
         requireString();
         return { type: "string", container: NO_CONTAINER };
+      case "ProjectSettings.globalize_path":
+        requireCount(1);
+        requireString();
+        return { type: "string", container: NO_CONTAINER };
+      case "ProjectSettings.get_setting_with_override":
+        requireCount(1);
+        requireString();
+        return { type: "variant", container: NO_CONTAINER };
+      case "ProjectSettings.get_global_class_list":
+        requireCount(0);
+        return {
+          type: "array",
+          container: {
+            elementType: "dict",
+            keyType: undefined,
+            valueType: undefined,
+            elementContainer: { elementType: undefined, keyType: "string", valueType: "variant" },
+          },
+        };
+      case "ProjectSettings.set_as_basic":
+      case "ProjectSettings.set_as_internal":
+      case "ProjectSettings.set_restart_if_changed":
+        requireCount(2);
+        requireString();
+        if (args[1]?.type !== "bool") {
+          throw new UnsupportedError(`${namespace}.${method} expects a String and a bool`, span);
+        }
+        return { type: "void", container: NO_CONTAINER };
+      case "ProjectSettings.add_property_info":
+        requireCount(1);
+        if (args[0]?.type !== "dict") {
+          throw new UnsupportedError("ProjectSettings.add_property_info expects one Dictionary argument", span);
+        }
+        return { type: "void", container: NO_CONTAINER };
       case "ResourceLoader.exists":
         if (
           args.length < 1 ||

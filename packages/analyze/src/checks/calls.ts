@@ -1280,8 +1280,31 @@ export function checkCall(
           case "ProjectSettings.clear":
           case "ProjectSettings.get_order":
           case "ProjectSettings.localize_path":
+          case "ProjectSettings.globalize_path":
+          case "ProjectSettings.get_setting_with_override":
             if (expression.args.length !== 1 || expression.args[0]?.type !== "string") {
               throw new UnsupportedError(`${expression.callee} expects one String argument`, expression.span);
+            }
+            break;
+          case "ProjectSettings.get_global_class_list":
+            if (expression.args.length !== 0) {
+              throw new UnsupportedError("ProjectSettings.get_global_class_list takes no arguments", expression.span);
+            }
+            break;
+          case "ProjectSettings.set_as_basic":
+          case "ProjectSettings.set_as_internal":
+          case "ProjectSettings.set_restart_if_changed":
+            if (
+              expression.args.length !== 2 ||
+              expression.args[0]?.type !== "string" ||
+              expression.args[1]?.type !== "bool"
+            ) {
+              throw new UnsupportedError(`${expression.callee} expects a String and a bool`, expression.span);
+            }
+            break;
+          case "ProjectSettings.add_property_info":
+            if (expression.args.length !== 1 || expression.args[0]?.type !== "dict") {
+              throw new UnsupportedError("ProjectSettings.add_property_info expects one Dictionary argument", expression.span);
             }
             break;
           case "ProjectSettings.set_order":

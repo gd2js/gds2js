@@ -1,0 +1,14 @@
+{
+  "id": "p195_project_paths",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "ProjectSettings.globalize_path user:// expansion using host user data dir",
+    "ProjectSettings.get_setting_with_override and get_global_class_list",
+    "ProjectSettings metadata setters and add_property_info acceptance",
+    "ProjectSettings absolute and relative path passthrough"
+  ]
+}
