@@ -1259,6 +1259,11 @@ export function checkCall(
               throw new UnsupportedError("PackedDataContainer.new takes no arguments", expression.span);
             }
             break;
+          case "RandomNumberGenerator.new":
+            if (expression.args.length !== 0) {
+              throw new UnsupportedError("RandomNumberGenerator.new takes no arguments", expression.span);
+            }
+            break;
           case "RegEx.create_from_string":
             if (expression.args.length !== 1 || expression.args[0]?.type !== "string") {
               throw new UnsupportedError("RegEx.create_from_string expects one String argument", expression.span);

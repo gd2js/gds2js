@@ -179,6 +179,7 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
   if (expression.callee === "ConfigFile.new") return "$gdConfigFileNew()";
   if (expression.callee === "RegEx.new") return "$gdRegExNew()";
   if (expression.callee === "PackedDataContainer.new") return "$gdPackedDataContainerNew()";
+  if (expression.callee === "RandomNumberGenerator.new") return "$gdRandomNumberGeneratorNew()";
   if (expression.callee === "RegEx.create_from_string") {
     const pattern = expression.args[0];
     if (pattern === undefined) throw new UnsupportedError("RegEx.create_from_string is missing its pattern", expression.span);
@@ -1862,6 +1863,8 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       return "$gdRegExNew()";
     case "PackedDataContainer.new":
       return "$gdPackedDataContainerNew()";
+    case "RandomNumberGenerator.new":
+      return "$gdRandomNumberGeneratorNew()";
     case "RegEx.create_from_string": {
       const pattern = args[0];
       if (pattern === undefined) throw new UnsupportedError("RegEx.create_from_string is missing its pattern", expression.span);

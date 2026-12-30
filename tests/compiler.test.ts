@@ -5123,6 +5123,27 @@ describe("P257 PackedDataContainer compiler slices", () => {
   });
 });
 
+describe("P258 RandomNumberGenerator compiler slices", () => {
+  it("compiles RandomNumberGenerator construction, seed and state properties, integer random methods and class queries", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar r := RandomNumberGenerator.new()\n\tr.seed = 42\n\tprint(r.seed, r.randi(), r.randi_range(1, 10), r.rand_weighted(PackedFloat32Array([0.0, 1.0])))\n\tr.set_seed(1)\n\tr.set_state(12345)\n\tprint(r.get_seed(), r.get_state(), r.randi(), r.randf(), r.randf_range(0.0, 1.0), r.randfn(0.0, 1.0))\n\tprint(r.get_class(), r.is_class("RefCounted"), r.has_method("randi"), r.has_method("set_seed"))\n\tr.randomize()\n',
+    );
+    expect(source).toContain("class $GdRandomNumberGenerator {");
+    expect(source).toContain("function $gdRandomNumberGeneratorNew(): Variant {");
+    expect(source).toContain("$gdSetProperty(name: string, value: object | number | string | boolean | null | undefined): void");
+    expect(source).toContain("$applySeed(value: number): void");
+    expect(source).toContain("set_seed(_host: Host, value: number): void { this.$applySeed(value); }");
+    expect(source).toContain("randi(_host: Host): number { return this.$nextUint32(); }");
+    expect(source).toContain("randi_range(_host: Host, from: number, to: number): number");
+    expect(source).toContain("rand_weighted(_host: Host, weights: object | number | string | boolean | null | undefined): number");
+    expect(source).toContain("get_class(_host: Host): string { return \"RandomNumberGenerator\"; }");
+  });
+
+  it("rejects RandomNumberGenerator.new with arguments", () => {
+    expect(() => compileGd("var r := RandomNumberGenerator.new(1)\n")).toThrow(UnsupportedError);
+  });
+});
+
 describe("P181 RID type annotations compiler slices", () => {
   it("compiles RID typed variables, parameters, returns, is and as checks", () => {
     const source = compileGd(

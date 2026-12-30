@@ -975,6 +975,11 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.containerValues.add("gdJsonParse");
             sets.containerValues.add("variantNull");
             break;
+          case "RandomNumberGenerator.new":
+            sets.rngHelper = true;
+            sets.containerTypes.add("Variant");
+            sets.containerValues.add("GdPackedFloat32Array");
+            break;
           case "PackedDataContainer.new":
             sets.packedDataContainerHelper = true;
             sets.containerTypes.add("Variant");

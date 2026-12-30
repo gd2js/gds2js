@@ -228,6 +228,7 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
     regexHelper: false,
     resourceSaverHelper: false,
     packedDataContainerHelper: false,
+    rngHelper: false,
     streamPeerBufferHelper: false,
     streamPeerBufferVarHelper: false,
     jsonNativeHelper: false,
@@ -9708,6 +9709,36 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
         "",
       ]
     : [];
+  const rngHelper = sets.rngHelper
+    ? [
+        "class $GdRandomNumberGenerator {",
+        "  seed: number = 0;",
+        "  state: number = 0;",
+        "  pcgState: bigint = 0n;",
+        "  $nextUint32(): number { const $mask = (1n << 64n) - 1n; const $inc = ((1442695040888963407n << 1n) | 1n) & $mask; const $old = this.pcgState; this.pcgState = ($old * 6364136223846793005n + $inc) & $mask; const $xorshifted = Number(((($old >> 18n) ^ $old) >> 27n) & 0xffffffffn); const $rot = Number(($old >> 59n) & 0x1fn); this.state = Number(BigInt.asIntN(64, this.pcgState)); return (($xorshifted >>> $rot) | ($xorshifted << ((-$rot) & 31))) >>> 0; }",
+        "  $applySeed(value: number): void { const $mask = (1n << 64n) - 1n; const $seed = BigInt(Math.trunc(value)) & $mask; this.seed = Number(BigInt.asIntN(64, $seed)); this.pcgState = 0n; this.$nextUint32(); this.pcgState = (this.pcgState + $seed) & $mask; this.$nextUint32(); }",
+        "  $applyState(value: number): void { this.pcgState = BigInt.asUintN(64, BigInt(Math.trunc(value))); this.state = value; }",
+        "  $randfValue(): number { return Math.fround(this.$nextUint32() / 4294967295); }",
+        "  $gdSetProperty(name: string, value: object | number | string | boolean | null | undefined): void { const $meta = value as never as { kind?: string; value?: object | number | string | boolean | null }; const $raw = value !== null && value !== undefined && typeof value === \"object\" && $meta.kind !== undefined && \"value\" in $meta ? $meta.value : value; if (name === \"seed\") { this.$applySeed(Number($raw ?? 0)); return; } if (name === \"state\") { this.$applyState(Number($raw ?? 0)); return; } (this as never as { [key: string]: object | number | string | boolean | null | undefined })[name] = value; }",
+        "  set_seed(_host: Host, value: number): void { this.$applySeed(value); }",
+        "  get_seed(_host: Host): number { return this.seed; }",
+        "  set_state(_host: Host, value: number): void { this.$applyState(value); }",
+        "  get_state(_host: Host): number { return this.state; }",
+        "  randi(_host: Host): number { return this.$nextUint32(); }",
+        "  randf(_host: Host): number { return this.$randfValue(); }",
+        "  randf_range(_host: Host, from: number, to: number): number { return this.$randfValue() * (to - from) + from; }",
+        "  randi_range(_host: Host, from: number, to: number): number { const $a = Math.trunc(from); const $b = Math.trunc(to); if ($a === $b) return $a; const $lower = Math.min($a, $b); const $upper = Math.max($a, $b); const $diff = ($upper - $lower) >>> 0; if ($diff === 0xffffffff) return this.$nextUint32() + $lower; const $bound = $diff + 1; const $threshold = ((-$bound) >>> 0) % $bound; for (;;) { const $value = this.$nextUint32(); if ($value >= $threshold) return ($value % $bound) + $lower; } }",
+        "  randfn(_host: Host, mean: number = 0.0, deviation: number = 1.0): number { let $first = this.$randfValue(); if ($first < 0.00001) $first += 0.00001; return mean + deviation * (Math.cos(2 * Math.PI * this.$randfValue()) * Math.sqrt(-2 * Math.log($first))); }",
+        "  rand_weighted(_host: Host, weights: object | number | string | boolean | null | undefined): number { if (!(weights instanceof GdPackedFloat32Array)) return -1; const $values = weights.values(); let $sum = 0; for (const $weight of $values) $sum += $weight; if ($sum <= 0) return -1; const $target = this.$randfValue() * $sum; let $acc = 0; for (let $i = 0; $i < $values.length; $i += 1) { $acc += $values[$i] ?? 0; if ($target < $acc) return $i; } return $values.length - 1; }",
+        "  randomize(_host: Host): void { const $mixed = Math.floor(Math.random() * 9007199254740991) + Date.now(); this.$applySeed($mixed % 9007199254740991); }",
+        "  get_class(_host: Host): string { return \"RandomNumberGenerator\"; }",
+        "  is_class(_host: Host, className: string): boolean { const $name = String(className); return $name === \"RandomNumberGenerator\" || $name === \"RefCounted\" || $name === \"Object\"; }",
+        "  has_method(_host: Host, name: string): boolean { return [\"set_seed\", \"get_seed\", \"set_state\", \"get_state\", \"randi\", \"randf\", \"randfn\", \"randf_range\", \"randi_range\", \"rand_weighted\", \"randomize\", \"get_class\", \"is_class\", \"has_method\"].includes(String(name)); }",
+        "}",
+        "function $gdRandomNumberGeneratorNew(): Variant { return ({ kind: \"json\", printValue: \"<RandomNumberGenerator#-1>\", jsonValue: \"null\", rawValue: null, $variantType: \"object\", $typeCode: 24, $object: new $GdRandomNumberGenerator() } as never as Variant); }",
+        "",
+      ]
+    : [];
   const packedDataContainerHelper = sets.packedDataContainerHelper
     ? [
         "function $gdPdcRoot(value: object | number | string | boolean | null | undefined): GdArray | GdDict | null { if (value instanceof GdArray || value instanceof GdDict) return value; if (value !== null && value !== undefined && typeof value === \"object\") { const $meta = value as never as { kind?: string; value?: object | number | string | boolean | null }; if ($meta.kind === \"array\" && $meta.value instanceof GdArray) return $meta.value; if ($meta.kind === \"dict\" && $meta.value instanceof GdDict) return $meta.value; } return null; }",
@@ -10963,6 +10994,7 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
     ...padDecimalsHelper,
     ...printRichHelper,
     ...typeConvertHelper,
+    ...rngHelper,
     ...packedDataContainerHelper,
     ...resourceSaverHelper,
     ...regexHelper,

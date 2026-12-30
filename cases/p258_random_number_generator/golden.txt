@@ -1,0 +1,8 @@
+prop:42|2
+r1:492690617|1919685028
+range:8
+weighted:2
+s1:1|1811587497
+s2:1|1811587497
+st:12345|0
+cls:RandomNumberGenerator|true|true|true

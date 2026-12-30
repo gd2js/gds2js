@@ -1,0 +1,14 @@
+{
+  "id": "p258_random_number_generator",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "RandomNumberGenerator seed property and set_seed/get_seed",
+    "RandomNumberGenerator deterministic randi and randi_range",
+    "RandomNumberGenerator state property and rand_weighted",
+    "RandomNumberGenerator class queries and has_method"
+  ]
+}
