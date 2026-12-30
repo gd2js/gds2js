@@ -398,6 +398,14 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           case "bytes_to_var":
             sets.containerValues.add("gdBytesToVar");
             break;
+          case "print_rich":
+            sets.printRichHelper = true;
+            sets.runtimeValues.add("gdPrint");
+            sets.containerValues.add("GdColor");
+            for (const argument of expression.args) {
+              addValueArgumentHelpers(argument, sets);
+            }
+            break;
           case "Color8":
             sets.containerValues.add("GdColor");
             break;

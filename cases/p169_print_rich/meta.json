@@ -1,0 +1,14 @@
+{
+  "id": "p169_print_rich",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "print_rich BBCode styles to ANSI escape conversion",
+    "named, hex and fallback color tags with foreground/background combinations",
+    "unknown BBCode fallback scanning and raw text preservation",
+    "print_rich varargs, multi-line text and zero-argument reset output"
+  ]
+}

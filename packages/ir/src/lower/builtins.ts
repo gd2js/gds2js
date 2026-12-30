@@ -17,6 +17,7 @@ export abstract class BuiltinsLowering extends TypeLowering {
       case "printraw":
       case "prints":
       case "printt":
+      case "print_rich":
       case "print_verbose":
         return { type: "void", container: NO_CONTAINER };
       case "Vector2":

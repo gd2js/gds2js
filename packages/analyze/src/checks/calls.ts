@@ -48,6 +48,7 @@ export function checkCall(
           case "printraw":
           case "prints":
           case "printt":
+          case "print_rich":
           case "print_verbose":
           case "str":
             if (expression.args.some((argument) => argument.type === "void")) {

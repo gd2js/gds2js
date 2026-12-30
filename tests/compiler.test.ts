@@ -3287,6 +3287,23 @@ describe("P125 Variant callables and dictionary boundary compiler slices", () =>
   });
 });
 
+describe("P169 print_rich compiler slices", () => {
+  it("compiles print_rich to the local BBCode ANSI helper", () => {
+    const source = compileGd('print_rich("[b]", 1, [2, 3])\nprint_rich()\n');
+    expect(source).toContain("gdPrint(host, [$gdPrintRich(");
+    expect(source).toContain('gdPrint(host, [$gdPrintRich("")])');
+    expect(source).toContain("function $gdPrintRich(text: string): string {");
+    expect(source).toContain("function $gdPrintRichColor(name: string, mode: number): string {");
+    expect(source).toContain("GdColor.fromString(name, new GdColor())");
+  });
+
+  it.each([
+    ["print_rich void argument", 'print_rich(print("x"))\n'],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
 describe("P168 global utility builtins compiler slices", () => {
   it("compiles Color8, error_string, rand_from_seed and print_verbose", () => {
     const source = compileGd(

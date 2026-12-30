@@ -1,0 +1,26 @@
+[1mbold[22m [3mitalic[23m [4munder[24m [9mstrike[29m [2mcode[22m[0m
+    indent 
+			center 
+						right[0m
+[url=https://example.com]link auto[0m
+[30mfg[39m[40mbg[49m[30;40mboth[39;49m[0m
+[91mfg[39m[101mbg[49m[91;101mboth[39;49m[0m
+[92mfg[39m[102mbg[49m[92;102mboth[39;49m[0m
+[92mfg[39m[102mbg[49m[92;102mboth[39;49m[0m
+[93mfg[39m[103mbg[49m[93;103mboth[39;49m[0m
+[94mfg[39m[104mbg[49m[94;104mboth[39;49m[0m
+[95mfg[39m[105mbg[49m[95;105mboth[39;49m[0m
+[38;5;218mfg[39m[48;5;218mbg[49m[38;5;218;48;5;218mboth[39;49m[0m
+[38;5;98mfg[39m[48;5;98mbg[49m[38;5;98;48;5;98mboth[39;49m[0m
+[96mfg[39m[106mbg[49m[96;106mboth[39;49m[0m
+[97mfg[39m[107mbg[49m[97;107mboth[39;49m[0m
+[38;5;208mfg[39m[48;5;208mbg[49m[38;5;208;48;5;208mboth[39;49m[0m
+[90mfg[39m[100mbg[49m[90;100mboth[39;49m[0m
+[38;2;17;34;51mhex[39m [38;2;128;255;0mrgba[39m [38;2;0;0;0mbad[39m[0m
+[91mouter[94minner[39mtail[39m [1ma[3mb[23mc[22m[0m
+[unknown]keep[/unknown] [lb]br[rb] [esc]x[/esc] [unclosed[0m
+plain12.5true<null>[1, 2]{ "a": 1 }[0m
+line1
+line2	tab[0m
+[0m
+done

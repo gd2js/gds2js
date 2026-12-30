@@ -329,6 +329,10 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       return `gdPrintt(host, [${args.map(emitValueArgument).join(", ")}])`;
     case "print_verbose":
       return `(() => { ${args.map((argument) => `void (${emitExpression(argument)});`).join(" ")} })()`;
+    case "print_rich": {
+      const text = args.length === 0 ? '""' : args.map(emitValueArgument).join(" + ");
+      return `gdPrint(host, [$gdPrintRich(${text})])`;
+    }
     case "Color8":
       return `GdColor.fromRgba8(${args.map((argument) => `Math.trunc(${emitExpression(argument)})`).join(", ")})`;
     case "error_string": {
