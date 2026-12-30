@@ -1,0 +1,22 @@
+open:true|0
+copy:0|hello
+copy-overwrite:0|hello
+copy-flag:0|hello
+make-dir:0|true
+make-dir-again:32
+make-dir-missing-parent:20
+make-dir-rec:0|true
+make-dir-rec-again:0
+rename-file:0|true|false
+rename-missing:1
+rename-dir:0|true|nested
+remove-file:0|false
+remove-empty-dir:0|false
+remove-nonempty-dir:1
+remove-missing:1
+files:["a.txt", "b2.txt", "existing.txt"]
+dirs:["r1", "sub2"]
+restore-dir:0|true
+cleanup-file:0|0|0
+cleanup-files:["a.txt", "existing.txt"]
+cleanup-dirs:["sub"]

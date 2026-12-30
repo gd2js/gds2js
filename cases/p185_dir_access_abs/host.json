@@ -1,0 +1,7 @@
+{
+  "files": {
+    "res://tmp/p4-res/p185_dir_access_abs/a.txt": "hello",
+    "res://tmp/p4-res/p185_dir_access_abs/existing.txt": "old",
+    "res://tmp/p4-res/p185_dir_access_abs/sub/n.txt": "nested"
+  }
+}

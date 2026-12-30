@@ -621,6 +621,13 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           case "DirAccess.get_directories_at":
             sets.containerValues.add("GdPackedStringArray");
             break;
+          case "DirAccess.make_dir_absolute":
+          case "DirAccess.make_dir_recursive_absolute":
+          case "DirAccess.remove_absolute":
+          case "DirAccess.rename_absolute":
+          case "DirAccess.copy_absolute":
+            sets.dirAccessHelper = true;
+            break;
           case "Time.get_unix_time_from_datetime_dict":
           case "Time.get_datetime_dict_from_unix_time":
           case "Time.get_date_dict_from_unix_time":
@@ -1588,6 +1595,9 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
       }
       if (expression.object.type === "dir" && (expression.method === "get_files" || expression.method === "get_directories")) {
         sets.containerValues.add("GdPackedStringArray");
+      }
+      if (expression.object.type === "dir" && expression.method === "copy") {
+        sets.dirAccessHelper = true;
       }
       const castMethods: readonly string[] = [
         "front",

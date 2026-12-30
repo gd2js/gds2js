@@ -101,6 +101,17 @@ export function memberCallHost(
             throw new UnsupportedError("DirAccess.rename expects two String arguments", span);
           }
           return { type: "int", container: NO_CONTAINER };
+        case "copy":
+          if (
+            args.length < 2 ||
+            args.length > 3 ||
+            args[0]?.type !== "string" ||
+            args[1]?.type !== "string" ||
+            (args[2] !== undefined && args[2].type !== "int")
+          ) {
+            throw new UnsupportedError("DirAccess.copy expects two String arguments and an optional int chmod_flags", span);
+          }
+          return { type: "int", container: NO_CONTAINER };
         case "get_files":
         case "get_directories":
           if (args.length !== 0) throw new UnsupportedError(`DirAccess.${method} takes no arguments`, span);

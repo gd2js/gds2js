@@ -632,6 +632,7 @@ export function checkExpression(expression: IrExpression, program: IrProgram): v
                         "make_dir_recursive",
                         "remove",
                         "rename",
+                        "copy",
                         "get_files",
                         "get_directories",
                         "get_current_dir",

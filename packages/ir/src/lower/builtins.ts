@@ -991,6 +991,30 @@ export abstract class BuiltinsLowering extends TypeLowering {
         requireCount(1);
         requireString();
         return { type: "bool", container: NO_CONTAINER };
+      case "DirAccess.make_dir_absolute":
+      case "DirAccess.make_dir_recursive_absolute":
+      case "DirAccess.remove_absolute":
+        requireCount(1);
+        requireString();
+        return { type: "int", container: NO_CONTAINER };
+      case "DirAccess.rename_absolute":
+        requireCount(2);
+        requireString();
+        if (args[1]?.type !== "string") {
+          throw new UnsupportedError("DirAccess.rename_absolute expects two String arguments", span);
+        }
+        return { type: "int", container: NO_CONTAINER };
+      case "DirAccess.copy_absolute":
+        if (
+          args.length < 2 ||
+          args.length > 3 ||
+          args[0]?.type !== "string" ||
+          args[1]?.type !== "string" ||
+          (args[2] !== undefined && args[2].type !== "int")
+        ) {
+          throw new UnsupportedError("DirAccess.copy_absolute expects two String arguments and an optional int chmod_flags", span);
+        }
+        return { type: "int", container: NO_CONTAINER };
       case "DirAccess.open":
         requireCount(1);
         requireString();

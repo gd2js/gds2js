@@ -1515,6 +1515,8 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
         return `host.fs.removeEntry(${object}, ${first})`;
       case "rename":
         return `host.fs.renameEntry(${object}, ${first}, ${second})`;
+      case "copy":
+        return `$gdDirCopy(host, ${first}, ${second})`;
       case "get_files":
         return `new GdPackedStringArray(host.fs.listFiles(${object}))`;
       case "get_directories":

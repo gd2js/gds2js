@@ -1009,12 +1009,35 @@ export function checkCall(
           case "DirAccess.get_files_at":
           case "DirAccess.get_directories_at":
           case "DirAccess.dir_exists_absolute":
+          case "DirAccess.make_dir_absolute":
+          case "DirAccess.make_dir_recursive_absolute":
+          case "DirAccess.remove_absolute":
           case "DirAccess.open":
           case "OS.get_environment":
           case "OS.has_environment":
           case "OS.has_feature":
             if (expression.args.length !== 1 || expression.args[0]?.type !== "string") {
               throw new UnsupportedError(`${expression.callee} expects one String argument`, expression.span);
+            }
+            break;
+          case "DirAccess.rename_absolute":
+            if (
+              expression.args.length !== 2 ||
+              expression.args[0]?.type !== "string" ||
+              expression.args[1]?.type !== "string"
+            ) {
+              throw new UnsupportedError("DirAccess.rename_absolute expects two String arguments", expression.span);
+            }
+            break;
+          case "DirAccess.copy_absolute":
+            if (
+              expression.args.length < 2 ||
+              expression.args.length > 3 ||
+              expression.args[0]?.type !== "string" ||
+              expression.args[1]?.type !== "string" ||
+              (expression.args[2] !== undefined && expression.args[2].type !== "int")
+            ) {
+              throw new UnsupportedError("DirAccess.copy_absolute expects two String arguments and an optional int chmod_flags", expression.span);
             }
             break;
           case "DirAccess.get_open_error":

@@ -1154,6 +1154,33 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       if (path === undefined) throw new UnsupportedError("DirAccess.dir_exists_absolute is missing its path", expression.span);
       return `(host.fs.openDir(${emitExpression(path)}) !== null)`;
     }
+    case "DirAccess.make_dir_absolute": {
+      const path = args[0];
+      if (path === undefined) throw new UnsupportedError("DirAccess.make_dir_absolute is missing its path", expression.span);
+      return `$gdDirMakeDirAbsolute(host, ${emitExpression(path)})`;
+    }
+    case "DirAccess.make_dir_recursive_absolute": {
+      const path = args[0];
+      if (path === undefined) throw new UnsupportedError("DirAccess.make_dir_recursive_absolute is missing its path", expression.span);
+      return `$gdDirMakeDirRecursiveAbsolute(host, ${emitExpression(path)})`;
+    }
+    case "DirAccess.remove_absolute": {
+      const path = args[0];
+      if (path === undefined) throw new UnsupportedError("DirAccess.remove_absolute is missing its path", expression.span);
+      return `$gdDirRemoveAbsolute(host, ${emitExpression(path)})`;
+    }
+    case "DirAccess.rename_absolute": {
+      const from = args[0];
+      const to = args[1];
+      if (from === undefined || to === undefined) throw new UnsupportedError("DirAccess.rename_absolute is missing its paths", expression.span);
+      return `$gdDirRenameAbsolute(host, ${emitExpression(from)}, ${emitExpression(to)})`;
+    }
+    case "DirAccess.copy_absolute": {
+      const from = args[0];
+      const to = args[1];
+      if (from === undefined || to === undefined) throw new UnsupportedError("DirAccess.copy_absolute is missing its paths", expression.span);
+      return `$gdDirCopy(host, ${emitExpression(from)}, ${emitExpression(to)})`;
+    }
     case "DirAccess.open": {
       const path = args[0];
       if (path === undefined) throw new UnsupportedError("DirAccess.open is missing its path", expression.span);

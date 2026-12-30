@@ -1,0 +1,14 @@
+{
+  "id": "p185_dir_access_abs",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "DirAccess.copy and copy_absolute file copying with optional chmod flags",
+    "DirAccess make_dir_absolute and make_dir_recursive_absolute errors and idempotency",
+    "DirAccess rename_absolute and remove_absolute for files and directories",
+    "static directory operations preserve directory listings and cleanup"
+  ]
+}

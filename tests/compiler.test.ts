@@ -3388,6 +3388,38 @@ describe("P184 JSON native conversion compiler slices", () => {
   });
 });
 
+describe("P185 DirAccess absolute helpers compiler slices", () => {
+  it("compiles static DirAccess absolute operations and instance copy", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar base := "res://x/"\n\tvar d = DirAccess.open(base)\n\tprint(DirAccess.make_dir_absolute(base + "a"), DirAccess.make_dir_recursive_absolute(base + "b/c"), DirAccess.rename_absolute(base + "f", base + "g"), DirAccess.remove_absolute(base + "g"), DirAccess.copy_absolute(base + "a", base + "b", 0), d.copy(base + "a", base + "b"))\n',
+    );
+    expect(source).toContain("function $gdDirSplitPath(path: string): { parent: string; name: string } {");
+    expect(source).toContain("function $gdDirMakeDirAbsolute(host: Host, path: string): number {");
+    expect(source).toContain("function $gdDirMakeDirRecursiveAbsolute(host: Host, path: string): number {");
+    expect(source).toContain("function $gdDirRemoveAbsolute(host: Host, path: string): number {");
+    expect(source).toContain("function $gdDirRenameAbsolute(host: Host, from: string, to: string): number {");
+    expect(source).toContain("function $gdDirCopy(host: Host, from: string, to: string): number {");
+    expect(source).toContain("$gdDirMakeDirAbsolute(host,");
+    expect(source).toContain("$gdDirMakeDirRecursiveAbsolute(host,");
+    expect(source).toContain("$gdDirRenameAbsolute(host,");
+    expect(source).toContain("$gdDirRemoveAbsolute(host,");
+    expect(source).toContain("$gdDirCopy(host,");
+  });
+
+  it.each([
+    ["make_dir_absolute missing path", "print(DirAccess.make_dir_absolute())\n"],
+    ["make_dir_recursive_absolute non-string", "print(DirAccess.make_dir_recursive_absolute(1))\n"],
+    ["remove_absolute extra argument", 'print(DirAccess.remove_absolute("a", "b"))\n'],
+    ["rename_absolute missing target", 'print(DirAccess.rename_absolute("a"))\n'],
+    ["rename_absolute non-string target", 'print(DirAccess.rename_absolute("a", 1))\n'],
+    ["copy_absolute bad flag", 'print(DirAccess.copy_absolute("a", "b", true))\n'],
+    ["DirAccess.copy missing target", 'var d = DirAccess.open("res://")\nd.copy("a")\n'],
+    ["DirAccess.copy bad flag", 'var d = DirAccess.open("res://")\nd.copy("a", "b", "x")\n'],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
 describe("P181 RID type annotations compiler slices", () => {
   it("compiles RID typed variables, parameters, returns, is and as checks", () => {
     const source = compileGd(
