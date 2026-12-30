@@ -673,6 +673,9 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.resourceLoaderDependenciesHelper = true;
             sets.containerValues.add("GdPackedStringArray");
             break;
+          case "ResourceLoader.get_resource_uid":
+            sets.resourceLoaderUidHelper = true;
+            break;
           case "ResourceLoader.has_cached":
           case "ResourceLoader.get_cached_ref":
           case "ResourceLoader.load":

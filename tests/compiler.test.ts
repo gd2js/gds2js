@@ -3758,7 +3758,8 @@ describe("P197 ResourceLoader directory and UID compiler slices", () => {
     expect(source).toContain("function $gdResourceLoaderListDirectory(host: Host, directoryPath: string): GdPackedStringArray {");
     expect(source).toContain('$gdResourceLoaderListDirectory(host, "res://d")');
     expect(source).toContain("new GdPackedStringArray($entries)");
-    expect(source).toContain("gdFormatInt(-1)");
+    expect(source).toContain("function $gdResourceLoaderGetResourceUid(host: Host, path: string): number {");
+    expect(source).toContain('$gdResourceLoaderGetResourceUid(host, "res://a.gd")');
     expect(source).toContain("new GdPackedStringArray()");
   });
 
@@ -3989,6 +3990,30 @@ describe("P204 ResourceUID compiler slices", () => {
     ["unknown ResourceUID constant", "print(ResourceUID.UNKNOWN)\n"],
   ])("rejects %s", (_name, source) => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
+describe("P205 ResourceLoader UID metadata compiler slices", () => {
+  it("compiles text resource header and sidecar UID lookup helpers", () => {
+    const source = compileGd('print(ResourceLoader.get_resource_uid("res://a.tres"))\n');
+    expect(source).toContain("const $gdResourceUidExact = new Map<number, bigint>();");
+    expect(source).toContain("function $gdResourceUidDecode(text: string): bigint {");
+    expect(source).toContain("function $gdResourceUidMetadata(host: Host, path: string): string {");
+    expect(source).toContain('if (($ext === "tres" || $ext === "tscn") && host.fs.exists(path)) {');
+    expect(source).toContain('const $needle = "uid=\\"";');
+    expect(source).toContain('const $sidecar = path + ".uid";');
+    expect(source).toContain("function $gdResourceLoaderGetResourceUid(host: Host, path: string): number {");
+    expect(source).toContain("$gdResourceUidExact.set($numberValue, $value);");
+    expect(source).toContain('$gdResourceLoaderGetResourceUid(host, "res://a.tres")');
+    expect(source).not.toContain("function $gdResourceUidEncode(value: bigint): string {");
+  });
+
+  it("reuses metadata lookup for ResourceUID path_to_uid", () => {
+    const source = compileGd('print(ResourceUID.path_to_uid("res://a.tres"))\n');
+    expect(source).toContain("function $gdResourceUidMetadata(host: Host, path: string): string {");
+    expect(source).toContain("const $uid = $gdResourceUidMetadata(host, path);");
+    expect(source).toContain("return $uid === \"\" ? path : $uid;");
+    expect(source).toContain('$gdResourceUidPathToUid(host, "res://a.tres")');
   });
 });
 

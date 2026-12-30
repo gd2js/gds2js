@@ -99,6 +99,7 @@ export interface ImportSets {
   resourceLoaderDependenciesHelper: boolean;
   resourceLoaderLoadHelper: boolean;
   resourceLoaderThreadHelper: boolean;
+  resourceLoaderUidHelper: boolean;
   resourceUidHelper: boolean;
   osEnvHelper: boolean;
   isSameHelper: boolean;

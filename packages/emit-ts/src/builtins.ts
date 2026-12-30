@@ -1407,8 +1407,11 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       if (type === undefined) throw new UnsupportedError("ResourceLoader.get_recognized_extensions_for_type is missing its type", expression.span);
       return `$gdResourceLoaderExtensionsForType(${emitExpression(type)})`;
     }
-    case "ResourceLoader.get_resource_uid":
-      return "-1";
+    case "ResourceLoader.get_resource_uid": {
+      const path = args[0];
+      if (path === undefined) throw new UnsupportedError("ResourceLoader.get_resource_uid is missing its path", expression.span);
+      return `$gdResourceLoaderGetResourceUid(host, ${emitExpression(path)})`;
+    }
     case "ResourceLoader.get_dependencies": {
       const path = args[0];
       if (path === undefined) throw new UnsupportedError("ResourceLoader.get_dependencies is missing its path", expression.span);

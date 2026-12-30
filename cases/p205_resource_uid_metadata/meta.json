@@ -1,0 +1,14 @@
+{
+  "id": "p205_resource_uid_metadata",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "ResourceLoader.get_resource_uid reads tres and tscn header uid metadata",
+    "ResourceLoader.get_resource_uid reads sidecar .uid files for scripts",
+    "ResourceLoader.get_resource_uid decodes base-34 UID identifiers",
+    "ResourceLoader.get_resource_uid returns -1 for missing or unannotated resources"
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "files": {
+    "res://tmp/p4-res/p205_resource_uid_metadata/meta.tres": "[gd_resource type=\"Resource\" format=3 uid=\"uid://b\"]\n\n[resource]\n",
+    "res://tmp/p4-res/p205_resource_uid_metadata/scene.tscn": "[gd_scene format=3 uid=\"uid://ba\"]\n\n[node name=\"Root\" type=\"Node\"]\n",
+    "res://tmp/p4-res/p205_resource_uid_metadata/script.gd": "extends RefCounted\n",
+    "res://tmp/p4-res/p205_resource_uid_metadata/script.gd.uid": "uid://c",
+    "res://tmp/p4-res/p205_resource_uid_metadata/big.tres": "[gd_resource type=\"Resource\" format=3 uid=\"uid://btnvshsgfnrmr\"]\n\n[resource]\n",
+    "res://tmp/p4-res/p205_resource_uid_metadata/plain.tres": "[gd_resource type=\"Resource\" format=3]\n\n[resource]\n",
+    "res://tmp/p4-res/p205_resource_uid_metadata/data.json": "{}"
+  }
+}
