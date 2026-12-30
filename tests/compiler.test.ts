@@ -5181,6 +5181,23 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P281 RefCounted object method compiler slices", () => {
+  it("compiles refcount and free methods for lightweight, Resource and plain objects", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar cf := ConfigFile.new()\n\tprint(cf.has_method("free"), cf.get_reference_count(), cf.reference(), cf.unreference(), cf.init_ref())\n\tvar j := JSON.new()\n\tprint(j.get_reference_count(), j.has_method("reference"))\n\tvar r := Resource.new()\n\tprint(r.get_reference_count(), r.reference(), r.unreference())\n\tvar o = ClassDB.instantiate("Object")\n\tprint(o.has_method("free"), o.has_method("init_ref"))\n\to.free()\n\tvar rr = ClassDB.instantiate("RefCounted")\n\tprint(rr.has_method("init_ref"), rr.get_reference_count(), rr.reference())\n',
+    );
+    expect(source).toContain("referenceCount: number = 1;");
+    expect(source).toContain("init_ref(_host: Host): boolean { this.referenceCount += 1; return true; }");
+    expect(source).toContain("unreference(_host: Host): boolean { this.referenceCount = Math.max(0, this.referenceCount - 1); return this.referenceCount === 0; }");
+    expect(source).toContain("free(_host: Host): void { void this; }");
+    expect(source).toContain("let $referenceCount = 1;");
+    expect(source).toContain("init_ref: (_host: Host): boolean => { $referenceCount += 1; return true; },");
+    expect(source).toContain('$resource["get_reference_count"] = (_host: Host): number => $referenceCount;');
+    expect(source).toContain('if (this.className === "Object" && ["init_ref", "reference", "unreference", "get_reference_count"].includes($methodName)) return false;');
+    expect(source).toContain('"get_method_argument_count", "free", "init_ref", "reference", "unreference", "get_reference_count", "get", "set"');
+  });
+});
+
 describe("P280 script inheritance compiler slices", () => {
   it("compiles base script loading and inherited script introspection", () => {
     const source = compileGd(

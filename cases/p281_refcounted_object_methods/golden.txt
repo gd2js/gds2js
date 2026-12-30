@@ -1,0 +1,13 @@
+cf:true|true|true|true|true|1
+cfops:true|2|false|1|true|2|false|1
+json:true|true|1
+pdc:true|true|1
+rx:true|1
+rm:true|1
+rng:true|1
+spb:true|1
+res:true|true|1|true|2|false|1|true|2|false|1
+dup:true|1
+node:true|false|false|true
+object:true|false|false|false|false
+ref:true|true|true|true|true|1|true|2|false|1|true|2|false|1

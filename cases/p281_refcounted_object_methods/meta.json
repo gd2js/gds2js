@@ -1,0 +1,14 @@
+{
+  "id": "p281_refcounted_object_methods",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "RefCounted reference, unreference, init_ref and reference count methods",
+    "Object free method exposure on lightweight and Resource runtime objects",
+    "Reference count preservation on Resource duplication",
+    "Object versus RefCounted method availability on plain objects and Node"
+  ]
+}
