@@ -634,6 +634,16 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.containerValues.add("variantInt");
             sets.containerValues.add("variantString");
             break;
+          case "ProjectSettings.get_setting":
+          case "ProjectSettings.set_setting":
+          case "ProjectSettings.has_setting":
+          case "ProjectSettings.clear":
+          case "ProjectSettings.set_order":
+          case "ProjectSettings.get_order":
+            sets.projectSettingsHelper = true;
+            sets.containerTypes.add("Variant");
+            sets.containerValues.add("variantNull");
+            break;
           case "FileAccess.get_file_as_bytes":
             sets.runtimeValues.add("gdStringToUtf8Buffer");
             sets.containerValues.add("GdPackedByteArray");

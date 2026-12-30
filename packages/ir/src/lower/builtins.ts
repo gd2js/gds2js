@@ -1133,6 +1133,46 @@ export abstract class BuiltinsLowering extends TypeLowering {
       case "Engine.is_in_physics_frame":
         requireCount(0);
         return { type: "bool", container: NO_CONTAINER };
+      case "ProjectSettings.get_setting":
+        if (
+          args.length < 1 ||
+          args.length > 2 ||
+          args[0]?.type !== "string" ||
+          (args[1] !== undefined && args[1].type === "void")
+        ) {
+          throw new UnsupportedError("ProjectSettings.get_setting expects a String and an optional default value", span);
+        }
+        return { type: "variant", container: NO_CONTAINER };
+      case "ProjectSettings.set_setting":
+        if (
+          args.length !== 2 ||
+          args[0]?.type !== "string" ||
+          args[1] === undefined ||
+          args[1].type === "void"
+        ) {
+          throw new UnsupportedError("ProjectSettings.set_setting expects a String and a value", span);
+        }
+        return { type: "void", container: NO_CONTAINER };
+      case "ProjectSettings.has_setting":
+      case "ProjectSettings.clear":
+      case "ProjectSettings.get_order":
+        requireCount(1);
+        requireString();
+        return {
+          type: method === "has_setting" ? "bool" : method === "get_order" ? "int" : "void",
+          container: NO_CONTAINER,
+        };
+      case "ProjectSettings.set_order":
+        requireCount(2);
+        requireString();
+        if (args[1]?.type !== "int") {
+          throw new UnsupportedError("ProjectSettings.set_order expects a String and an int", span);
+        }
+        return { type: "void", container: NO_CONTAINER };
+      case "ProjectSettings.localize_path":
+        requireCount(1);
+        requireString();
+        return { type: "string", container: NO_CONTAINER };
       case "Time.get_ticks_msec":
       case "Time.get_ticks_usec":
         requireCount(0);

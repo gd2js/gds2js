@@ -1,0 +1,9 @@
+absent:false|99|<null>
+int:true|123
+vals:{ "a": 1, "b": [2, 3] }|[1, "x"]|hello
+overwrite:456
+nullish:false|7
+restored:true|5
+cleared:false|-1
+order:5
+paths:res://foo/bar.txt|user://data.json|/abs/path

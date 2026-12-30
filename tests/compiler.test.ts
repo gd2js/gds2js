@@ -3626,6 +3626,42 @@ describe("P192 Engine info compiler slices", () => {
   });
 });
 
+describe("P193 ProjectSettings compiler slices", () => {
+  it("compiles setting state, order and localize helpers", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tProjectSettings.set_setting("custom/a", 1)\n\tprint(ProjectSettings.has_setting("custom/a"), ProjectSettings.get_setting("custom/a", 7))\n\tProjectSettings.set_order("custom/a", 3)\n\tprint(ProjectSettings.get_order("custom/a"), ProjectSettings.localize_path("res://a.txt"))\n\tProjectSettings.clear("custom/a")\n',
+    );
+    expect(source).toContain("function $gdProjectSettingsGet(host: Host, name: string, fallback: Variant): Variant {");
+    expect(source).toContain("function $gdProjectSettingsSet(host: Host, name: string, value: Variant): void {");
+    expect(source).toContain("function $gdProjectSettingsHas(host: Host, name: string): boolean {");
+    expect(source).toContain("function $gdProjectSettingsClear(host: Host, name: string): void {");
+    expect(source).toContain("function $gdProjectSettingsSetOrder(host: Host, name: string, position: number): void {");
+    expect(source).toContain("function $gdProjectSettingsGetOrder(host: Host, name: string): number {");
+    expect(source).toContain('$gdProjectSettingsSet(host, "custom/a", variantInt(1))');
+    expect(source).toContain('$gdProjectSettingsHas(host, "custom/a")');
+    expect(source).toContain('$gdProjectSettingsGet(host, "custom/a", variantInt(7))');
+    expect(source).toContain('$gdProjectSettingsSetOrder(host, "custom/a", 3)');
+    expect(source).toContain('$gdProjectSettingsGetOrder(host, "custom/a")');
+    expect(source).toContain('("res://a.txt")');
+  });
+
+  it.each([
+    ["get_setting missing name", "print(ProjectSettings.get_setting())\n"],
+    ["get_setting non-string name", "print(ProjectSettings.get_setting(1))\n"],
+    ["get_setting void default", 'print(ProjectSettings.get_setting("a", print("x")))\n'],
+    ["set_setting missing value", 'ProjectSettings.set_setting("a")\n'],
+    ["set_setting non-string name", "ProjectSettings.set_setting(1, 2)\n"],
+    ["set_setting void value", 'ProjectSettings.set_setting("a", print("x"))\n'],
+    ["has_setting non-string", "print(ProjectSettings.has_setting(1))\n"],
+    ["clear missing name", "ProjectSettings.clear()\n"],
+    ["set_order non-int", 'ProjectSettings.set_order("a", "b")\n'],
+    ["get_order non-string", "print(ProjectSettings.get_order(1))\n"],
+    ["localize_path non-string", "print(ProjectSettings.localize_path(1))\n"],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
 describe("P181 RID type annotations compiler slices", () => {
   it("compiles RID typed variables, parameters, returns, is and as checks", () => {
     const source = compileGd(

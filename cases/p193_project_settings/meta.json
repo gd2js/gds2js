@@ -1,0 +1,14 @@
+{
+  "id": "p193_project_settings",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "ProjectSettings get_setting, set_setting, has_setting and clear state",
+    "ProjectSettings null deletion and default fallback values",
+    "ProjectSettings setting order metadata",
+    "ProjectSettings localize_path passthrough for resource and absolute paths"
+  ]
+}

@@ -1287,6 +1287,48 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       return '""';
     case "Engine.is_in_physics_frame":
       return "false";
+    case "ProjectSettings.get_setting": {
+      const name = args[0];
+      if (name === undefined) throw new UnsupportedError("ProjectSettings.get_setting is missing its name", expression.span);
+      const fallback = args[1];
+      return `$gdProjectSettingsGet(host, ${emitExpression(name)}, ${fallback === undefined ? "variantNull()" : emitVariantOperand(fallback)})`;
+    }
+    case "ProjectSettings.set_setting": {
+      const name = args[0];
+      const value = args[1];
+      if (name === undefined || value === undefined) {
+        throw new UnsupportedError("ProjectSettings.set_setting is missing its arguments", expression.span);
+      }
+      return `$gdProjectSettingsSet(host, ${emitExpression(name)}, ${emitVariantOperand(value)})`;
+    }
+    case "ProjectSettings.has_setting": {
+      const name = args[0];
+      if (name === undefined) throw new UnsupportedError("ProjectSettings.has_setting is missing its name", expression.span);
+      return `$gdProjectSettingsHas(host, ${emitExpression(name)})`;
+    }
+    case "ProjectSettings.clear": {
+      const name = args[0];
+      if (name === undefined) throw new UnsupportedError("ProjectSettings.clear is missing its name", expression.span);
+      return `$gdProjectSettingsClear(host, ${emitExpression(name)})`;
+    }
+    case "ProjectSettings.set_order": {
+      const name = args[0];
+      const position = args[1];
+      if (name === undefined || position === undefined) {
+        throw new UnsupportedError("ProjectSettings.set_order is missing its arguments", expression.span);
+      }
+      return `$gdProjectSettingsSetOrder(host, ${emitExpression(name)}, ${emitExpression(position)})`;
+    }
+    case "ProjectSettings.get_order": {
+      const name = args[0];
+      if (name === undefined) throw new UnsupportedError("ProjectSettings.get_order is missing its name", expression.span);
+      return `$gdProjectSettingsGetOrder(host, ${emitExpression(name)})`;
+    }
+    case "ProjectSettings.localize_path": {
+      const path = args[0];
+      if (path === undefined) throw new UnsupportedError("ProjectSettings.localize_path is missing its path", expression.span);
+      return `(${emitExpression(path)})`;
+    }
     case "Time.get_ticks_usec":
       return "host.os.ticksUsec()";
     case "Time.get_unix_time_from_datetime_dict":

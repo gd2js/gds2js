@@ -1253,6 +1253,46 @@ export function checkCall(
               throw new UnsupportedError(`${expression.callee} takes no arguments`, expression.span);
             }
             break;
+          case "ProjectSettings.get_setting":
+            if (
+              expression.args.length < 1 ||
+              expression.args.length > 2 ||
+              expression.args[0]?.type !== "string" ||
+              (expression.args[1] !== undefined && expression.args[1].type === "void")
+            ) {
+              throw new UnsupportedError(
+                "ProjectSettings.get_setting expects a String and an optional default value",
+                expression.span,
+              );
+            }
+            break;
+          case "ProjectSettings.set_setting":
+            if (
+              expression.args.length !== 2 ||
+              expression.args[0]?.type !== "string" ||
+              expression.args[1] === undefined ||
+              expression.args[1].type === "void"
+            ) {
+              throw new UnsupportedError("ProjectSettings.set_setting expects a String and a value", expression.span);
+            }
+            break;
+          case "ProjectSettings.has_setting":
+          case "ProjectSettings.clear":
+          case "ProjectSettings.get_order":
+          case "ProjectSettings.localize_path":
+            if (expression.args.length !== 1 || expression.args[0]?.type !== "string") {
+              throw new UnsupportedError(`${expression.callee} expects one String argument`, expression.span);
+            }
+            break;
+          case "ProjectSettings.set_order":
+            if (
+              expression.args.length !== 2 ||
+              expression.args[0]?.type !== "string" ||
+              expression.args[1]?.type !== "int"
+            ) {
+              throw new UnsupportedError("ProjectSettings.set_order expects a String and an int", expression.span);
+            }
+            break;
           case "OS.get_keycode_string":
           case "OS.is_keycode_unicode":
             if (expression.args.length !== 1 || expression.args[0]?.type !== "int") {
