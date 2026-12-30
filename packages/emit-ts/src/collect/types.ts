@@ -82,6 +82,7 @@ export interface ImportSets {
   jsonClassHelper: boolean;
   configFileHelper: boolean;
   regexHelper: boolean;
+  resourceSaverHelper: boolean;
   streamPeerBufferHelper: boolean;
   streamPeerBufferVarHelper: boolean;
   jsonNativeHelper: boolean;

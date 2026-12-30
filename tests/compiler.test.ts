@@ -4180,7 +4180,7 @@ describe("P211 text resource properties and metadata compiler slices", () => {
     expect(source).toContain("resource_path: path, resource_name: \"\", resource_local_to_scene: false, resource_scene_unique_id: \"\"");
     expect(source).toContain("$methods.remove_meta = (_host: Host, name: string): void => { delete $meta[name]; };");
     expect(source).toContain("$methods.get_meta_list = (_host: Host): GdArray => new GdArray(Object.keys($meta).map");
-    expect(source).toContain('if (!$allowCustom && $key !== "resource_name" && $key !== "resource_local_to_scene" && $key !== "resource_scene_unique_id") continue;');
+    expect(source).toContain('if (!$allowCustom && $key !== "resource_name" && $key !== "resource_local_to_scene" && $key !== "resource_scene_unique_id" && !$key.startsWith("metadata/")) continue;');
     expect(source).toContain("$resource.resource_local_to_scene = false;");
     expect(source).toContain("$resource.resource_scene_unique_id = \"\";");
     expect(source).toContain('"remove_meta", "get_meta_list"');
@@ -5072,6 +5072,32 @@ describe("P255 RegEx compiler slices", () => {
   it.each([
     ["RegEx.new arguments", "var r := RegEx.new(1)\n"],
     ["RegEx.create_from_string arguments", 'var r := RegEx.create_from_string(1)\n'],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
+describe("P256 ResourceSaver compiler slices", () => {
+  it("compiles ResourceSaver save, extension queries, flags and metadata text roundtrip", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar r = ResourceLoader.load("res://a.tres")\n\tr.resource_name = "X"\n\tr.set_meta("tag", "v")\n\tprint(ResourceSaver.save(r, "res://b.tres"))\n\tprint(ResourceSaver.save(r, "res://c.tres", ResourceSaver.FLAG_CHANGE_PATH))\n\tprint(ResourceSaver.get_recognized_extensions(r), ResourceSaver.get_resource_id_for_path("res://x.tres", false))\n\tprint(ResourceSaver.FLAG_NONE, ResourceSaver.FLAG_RELATIVE_PATHS, ResourceSaver.FLAG_BUNDLE_RESOURCES, ResourceSaver.FLAG_CHANGE_PATH, ResourceSaver.FLAG_OMIT_EDITOR_PROPERTIES, ResourceSaver.FLAG_SAVE_BIG_ENDIAN, ResourceSaver.FLAG_COMPRESS, ResourceSaver.FLAG_REPLACE_SUBRESOURCE_PATHS)\n',
+    );
+    expect(source).toContain("function $gdResourceSaverSave(host: Host, resource: Variant, path: string, flags: number): number {");
+    expect(source).toContain("function $gdResourceSaverExtensions(host: Host, resource: Variant): GdPackedStringArray");
+    expect(source).toContain("function $gdResourceSaverResourceId(_path: string): number { return -1; }");
+    expect(source).toContain("$gdResourceSaverSave(host,");
+    expect(source).toContain("$gdResourceSaverExtensions(host,");
+    expect(source).toContain("$gdResourceSaverResourceId(");
+    expect(source).toContain('if ($key.startsWith("metadata/")) { $meta[$key.slice(9)] = $value; continue; }');
+    expect(source).toContain("for (const $key of Object.keys($meta)) delete $meta[$key];");
+  });
+
+  it.each([
+    ["ResourceSaver.save without resource", "ResourceSaver.save()\n"],
+    ["ResourceSaver.save bad path", 'ResourceSaver.save(ResourceLoader.load("res://a.tres"), 1)\n'],
+    ["ResourceSaver.get_recognized_extensions without resource", "ResourceSaver.get_recognized_extensions()\n"],
+    ["ResourceSaver.get_resource_id_for_path bad path", "ResourceSaver.get_resource_id_for_path(1)\n"],
+    ["unknown ResourceSaver constant", "print(ResourceSaver.FLAG_UNKNOWN)\n"],
   ])("rejects %s", (_name, source) => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
   });

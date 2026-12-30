@@ -1,0 +1,15 @@
+save:0
+TEXT_START
+[gd_resource type="Resource" format=3]
+
+[resource]
+resource_name = "MyRes"
+metadata/tag = "meta"
+metadata/nums = [1, 2]
+metadata/enabled = true
+
+TEXT_END
+load:true|Resource|MyRes|meta|[1, 2]|true|true
+ext:["tres", "res"]|0|1|4|8|32
+id:-1
+queries:true|true|true|["tres", "res", "json"]|true

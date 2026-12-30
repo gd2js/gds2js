@@ -1,0 +1,6 @@
+{
+  "files": {
+    "res://tmp/p4-res/p256_resource_saver/seed.txt": "seed",
+    "res://tmp/p4-res/p256_resource_saver/base.tres": "[gd_resource type=\"Resource\" format=3]\n\n[resource]\nresource_name = \"Base\"\n"
+  }
+}

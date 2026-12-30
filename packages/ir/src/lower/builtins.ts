@@ -1751,6 +1751,34 @@ export abstract class BuiltinsLowering extends TypeLowering {
         requireCount(1);
         requireString();
         return { type: "variant", container: NO_CONTAINER };
+      case "ResourceSaver.save":
+        if (
+          args.length < 1 ||
+          args.length > 3 ||
+          args[0] === undefined ||
+          args[0].type === "void" ||
+          (args[1] !== undefined && args[1].type !== "string") ||
+          (args[2] !== undefined && args[2].type !== "int" && args[2].type !== "enum")
+        ) {
+          throw new UnsupportedError("ResourceSaver.save expects a resource and optional String path and int flags", span);
+        }
+        return { type: "int", container: NO_CONTAINER };
+      case "ResourceSaver.get_recognized_extensions":
+        requireCount(1);
+        if (args[0]?.type === "void") {
+          throw new UnsupportedError("ResourceSaver.get_recognized_extensions expects a resource", span);
+        }
+        return { type: "packed", container: packedContainer("string") };
+      case "ResourceSaver.get_resource_id_for_path":
+        if (
+          args.length < 1 ||
+          args.length > 2 ||
+          args[0]?.type !== "string" ||
+          (args[1] !== undefined && args[1].type !== "bool")
+        ) {
+          throw new UnsupportedError("ResourceSaver.get_resource_id_for_path expects a String path and optional bool", span);
+        }
+        return { type: "int", container: NO_CONTAINER };
       default:
         throw new UnsupportedError(`static API '${namespace}.${method}' is outside P14`, span);
     }

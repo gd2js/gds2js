@@ -1,5 +1,5 @@
 import type { IrMathKind, IrPackedKind } from "../types.ts";
-export const HOST_NAMESPACES: readonly string[] = ["FileAccess", "DirAccess", "OS", "Time", "JSON", "ConfigFile", "RegEx", "StreamPeerBuffer", "Node", "PackedScene", "Marshalls", "Engine", "ProjectSettings", "ResourceLoader", "ResourceUID"];
+export const HOST_NAMESPACES: readonly string[] = ["FileAccess", "DirAccess", "OS", "Time", "JSON", "ConfigFile", "RegEx", "StreamPeerBuffer", "Node", "PackedScene", "Marshalls", "Engine", "ProjectSettings", "ResourceLoader", "ResourceSaver", "ResourceUID"];
 export const PACKED_TYPE_NAMES: Readonly<Record<string, IrPackedKind>> = {
   PackedStringArray: "string",
   PackedInt32Array: "int32",
@@ -38,6 +38,16 @@ export const NODE_CONSTANT_VALUES: Readonly<Record<string, number>> = {
   DUPLICATE_GROUPS: 2,
   DUPLICATE_SCRIPTS: 4,
   DUPLICATE_USE_INSTANTIATION: 8,
+};
+export const RESOURCE_SAVER_CONSTANT_VALUES: Readonly<Record<string, number>> = {
+  FLAG_NONE: 0,
+  FLAG_RELATIVE_PATHS: 1,
+  FLAG_BUNDLE_RESOURCES: 2,
+  FLAG_CHANGE_PATH: 4,
+  FLAG_OMIT_EDITOR_PROPERTIES: 8,
+  FLAG_SAVE_BIG_ENDIAN: 16,
+  FLAG_COMPRESS: 32,
+  FLAG_REPLACE_SUBRESOURCE_PATHS: 64,
 };
 export const RESOURCE_LOADER_CONSTANT_VALUES: Readonly<Record<string, number>> = {
   CACHE_MODE_IGNORE: 0,

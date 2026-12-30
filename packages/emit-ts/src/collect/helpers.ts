@@ -975,6 +975,21 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.containerValues.add("gdJsonParse");
             sets.containerValues.add("variantNull");
             break;
+          case "ResourceSaver.save":
+          case "ResourceSaver.get_recognized_extensions":
+          case "ResourceSaver.get_resource_id_for_path":
+            sets.resourceSaverHelper = true;
+            sets.containerTypes.add("Variant");
+            sets.containerValues.add("GdArray");
+            sets.containerValues.add("GdDict");
+            sets.containerValues.add("GdPackedStringArray");
+            sets.containerValues.add("variantNull");
+            sets.containerValues.add("variantInt");
+            sets.containerValues.add("variantFloat");
+            sets.containerValues.add("variantString");
+            sets.containerValues.add("variantBool");
+            sets.containerValues.add("gdVarToStr");
+            break;
           case "RegEx.new":
           case "RegEx.create_from_string":
             sets.regexHelper = true;

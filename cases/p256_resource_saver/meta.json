@@ -1,0 +1,14 @@
+{
+  "id": "p256_resource_saver",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "ResourceSaver.save text .tres serialization",
+    "ResourceSaver recognized extensions and flag constants",
+    "ResourceSaver saved file readback through FileAccess and ResourceLoader",
+    "Resource text parser metadata roundtrip"
+  ]
+}

@@ -1259,6 +1259,39 @@ export function checkCall(
               throw new UnsupportedError("RegEx.create_from_string expects one String argument", expression.span);
             }
             break;
+          case "ResourceSaver.save":
+            if (
+              expression.args.length < 1 ||
+              expression.args.length > 3 ||
+              expression.args[0] === undefined ||
+              expression.args[0].type === "void" ||
+              (expression.args[1] !== undefined && expression.args[1].type !== "string") ||
+              (expression.args[2] !== undefined && expression.args[2].type !== "int" && expression.args[2].type !== "enum")
+            ) {
+              throw new UnsupportedError(
+                "ResourceSaver.save expects a resource and optional String path and int flags",
+                expression.span,
+              );
+            }
+            break;
+          case "ResourceSaver.get_recognized_extensions":
+            if (expression.args.length !== 1 || expression.args[0]?.type === "void") {
+              throw new UnsupportedError("ResourceSaver.get_recognized_extensions expects one resource argument", expression.span);
+            }
+            break;
+          case "ResourceSaver.get_resource_id_for_path":
+            if (
+              expression.args.length < 1 ||
+              expression.args.length > 2 ||
+              expression.args[0]?.type !== "string" ||
+              (expression.args[1] !== undefined && expression.args[1].type !== "bool")
+            ) {
+              throw new UnsupportedError(
+                "ResourceSaver.get_resource_id_for_path expects a String path and optional bool",
+                expression.span,
+              );
+            }
+            break;
           case "StreamPeerBuffer.new":
             if (expression.args.length !== 0) {
               throw new UnsupportedError("StreamPeerBuffer.new takes no arguments", expression.span);
