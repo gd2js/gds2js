@@ -1,0 +1,7 @@
+load:1|.|tree_entered|Child|queue_free|3|[1, 2]|1
+save:0
+text:true|true|true|true|true|true|true|true
+reload:1|.|tree_entered|Child|queue_free|3|[1, 2]|1
+pack:0|1
+ext:["tscn", "scn", "res"]|-1
+queries:true|true|true|["tres", "res", "json"]|true

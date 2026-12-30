@@ -1,0 +1,5 @@
+{
+  "files": {
+    "res://tmp/p4-res/p272_scene_connection_save/scene.tscn": "[gd_scene format=3]\n\n[node name=\"Root\" type=\"Node\"]\n\n[node name=\"Child\" type=\"Node\" parent=\".\"]\n\n[connection signal=\"tree_entered\" from=\".\" to=\"Child\" method=\"queue_free\" flags=3 binds=[1, 2] unbinds=1]\n"
+  }
+}

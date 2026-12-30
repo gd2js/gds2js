@@ -5151,7 +5151,7 @@ describe("P259 PackedScene ResourceSaver compiler slices", () => {
     );
     expect(source).toContain("serialize_text: (host: Host) => string;");
     expect(source).toContain("$methods.serialize_text = (_host: Host): string =>");
-    expect(source).toContain('return $header + $blocks.join("\\n");');
+    expect(source).toContain('return $header + $blocks.join("\\n") + ($connectionBlocks.length === 0 ? "" : "\\n" + $connectionBlocks.join("\\n") + "\\n");');
     expect(source).toContain('if ($className === "PackedScene") {');
     expect(source).toContain("const $serializeText = $object.serialize_text as never as ((host: Host) => string) | undefined;");
     expect(source).toContain("host.fs.storeString($sceneHandle, $serializeText(host));");
@@ -5176,6 +5176,21 @@ describe("P260 PackedScene resource saver compiler slices", () => {
     expect(source).toContain('for (const $entry of $subEntries) $header += "[sub_resource type=\\""');
     expect(source).toContain("if ($record.instancePath !== \"\") { const $info = $resourceInfo($record.instance as never); if ($info !== null) $block += \" instance=\" + ($resourceRefs.get($info.obj) ?? \"\"); }");
     expect(source).toContain('$block += $key + " = " + $rendered + "\\n";');
+  });
+});
+
+describe("P272 scene connection serialization compiler slices", () => {
+  it("compiles PackedScene connection text serialization helpers", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar ps = ResourceLoader.load("res://scene.tscn")\n\tprint(ResourceSaver.save(ps, "res://saved.tscn"))\n\tvar st = ps.get_state()\n\tprint(st.get_connection_count(), st.get_connection_signal(0), st.get_connection_binds(0))\n',
+    );
+    expect(source).toContain("const $connectionBlocks: string[] = [];");
+    expect(source).toContain("for (const $connection of $sceneConnections)");
+    expect(source).toContain('let $line = "[connection signal=\\"" + $escape($connection.signal)');
+    expect(source).toContain('if ($connection.flags !== 0) $line += " flags=" + String(Math.trunc($connection.flags));');
+    expect(source).toContain('$line += " binds=" + gdVarToStr($bindsBox, "Variant");');
+    expect(source).toContain('if ($connection.unbinds !== 0) $line += " unbinds=" + String(Math.trunc($connection.unbinds));');
+    expect(source).toContain("return $header + $blocks.join(\"\\n\") + ($connectionBlocks.length === 0");
   });
 });
 
