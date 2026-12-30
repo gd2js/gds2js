@@ -4480,6 +4480,27 @@ describe("P225 Engine state and StreamPeerBuffer partial data compiler slices", 
   });
 });
 
+describe("P226 text resource extended values compiler slices", () => {
+  it("compiles extended math and packed array literal parsing", () => {
+    const source = compileGd('print(ResourceLoader.load("res://a.tres"))\n');
+    expect(source).toContain("function $gdResourceLoaderTextNumbers(text: string): number[] {");
+    expect(source).toContain('if ($text.startsWith("Vector4(") && $text.endsWith(")"))');
+    expect(source).toContain("new GdVector4($args[0] ?? 0, $args[1] ?? 0, $args[2] ?? 0, $args[3] ?? 0)");
+    expect(source).toContain("new GdVector4i($args[0] ?? 0, $args[1] ?? 0, $args[2] ?? 0, $args[3] ?? 0)");
+    expect(source).toContain("new GdRect2i($args[0] ?? 0, $args[1] ?? 0, $args[2] ?? 0, $args[3] ?? 0)");
+    expect(source).toContain("new GdPlane($args[0] ?? 0, $args[1] ?? 0, $args[2] ?? 0, $args[3] ?? 0)");
+    expect(source).toContain("new GdQuaternion($args[0] ?? 0, $args[1] ?? 0, $args[2] ?? 0, $args[3] ?? 1)");
+    expect(source).toContain('if ($text.startsWith("PackedByteArray(") && $text.endsWith(")"))');
+    expect(source).toContain('if ($text.startsWith("PackedInt32Array(") && $text.endsWith(")"))');
+    expect(source).toContain('if ($text.startsWith("PackedFloat64Array(") && $text.endsWith(")"))');
+    expect(source).toContain("new GdPackedStringArray($items)");
+    expect(source).toContain("new GdPackedVector2Array($items)");
+    expect(source).toContain("new GdPackedVector3Array($items)");
+    expect(source).toContain("new GdPackedVector4Array($items)");
+    expect(source).toContain("new GdPackedColorArray($items)");
+  });
+});
+
 describe("P181 RID type annotations compiler slices", () => {
   it("compiles RID typed variables, parameters, returns, is and as checks", () => {
     const source = compileGd(

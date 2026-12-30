@@ -1,0 +1,14 @@
+{
+  "id": "p226_text_resource_values_ext",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "Text resource parsing for Vector4, Vector4i, Rect2, Rect2i, Plane and Quaternion literals",
+    "Text resource parsing for all packed byte, int, float and string array literals",
+    "Text resource parsing for packed vector and color array literals",
+    "Typed property reads and resource cache queries for extended values"
+  ]
+}
