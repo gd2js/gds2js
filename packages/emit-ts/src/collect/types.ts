@@ -53,6 +53,7 @@ export interface ImportSets {
   variantTruthHelpers: boolean;
   variantInHelpers: boolean;
   readonly variantArithOps: Set<string>;
+  compressionHelpers: boolean;
   variantMatchArrayHelpers: boolean;
   variantMatchDictHelpers: boolean;
   variantMatchEqualsHelper: boolean;

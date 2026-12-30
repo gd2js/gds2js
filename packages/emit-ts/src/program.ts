@@ -64,6 +64,7 @@ export function emitTypeScript(program: IrProgram): string {
     variantOrderHelper: false,
     variantTruthHelpers: false,
     variantInHelpers: false,
+    compressionHelpers: false,
     variantArithOps: new Set<string>(),
     variantMatchArrayHelpers: false,
     variantMatchDictHelpers: false,
@@ -1179,6 +1180,837 @@ export function emitTypeScript(program: IrProgram): string {
       : []),
     ...(sets.variantMatchArrayHelpers || sets.variantMatchDictHelpers || sets.variantMatchEqualsHelper ? [""] : []),
   ];
+  const compressionHelpers = sets.compressionHelpers
+    ? `
+function $gdCrc32(data: readonly number[]): number {
+  let crc = 0xffffffff;
+  for (let i = 0; i < data.length; i += 1) {
+    crc ^= (data[i] ?? 0) & 255;
+    for (let bit = 0; bit < 8; bit += 1) {
+      crc = (crc >>> 1) ^ (0xedb88320 & -(crc & 1));
+    }
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+function $gdAdler32(data: readonly number[]): number {
+  let a = 1;
+  let b = 0;
+  for (let i = 0; i < data.length; i += 1) {
+    a = (a + ((data[i] ?? 0) & 255)) % 65521;
+    b = (b + a) % 65521;
+  }
+  return ((b << 16) | a) >>> 0;
+}
+function $gdReadU16(data: readonly number[], p: number): number {
+  return ((data[p] ?? 0) | ((data[p + 1] ?? 0) << 8)) & 0xffff;
+}
+function $gdFastHash(data: readonly number[], ip: number): number {
+  let h = $gdReadU16(data, ip);
+  h ^= $gdReadU16(data, ip + 1) ^ (h >> 3);
+  return h & 8191;
+}
+function $gdFastlz1Compress(input: readonly number[]): number[] {
+  const length = input.length;
+  const out: number[] = [];
+  for (let i = 0; i < length + Math.floor(length * 6 / 100) + 80; i += 1) out.push(0);
+  let ip = 0;
+  let ipBound = length - 2;
+  const ipLimit = length - 13;
+  let op = 0;
+  const htab: number[] = [];
+  for (let i = 0; i < 8192; i += 1) htab.push(0);
+  let copy = 0;
+  if (length < 4) {
+    if (length) {
+      out[op++] = length - 1;
+      ipBound += 1;
+      while (ip <= ipBound) out[op++] = input[ip++] ?? 0;
+      return out.slice(0, op);
+    }
+    return [];
+  }
+  copy = 2;
+  out[op++] = 31;
+  out[op++] = input[ip++] ?? 0;
+  out[op++] = input[ip++] ?? 0;
+  while (ip < ipLimit) {
+    let len = 3;
+    let anchor = ip;
+    const hval = $gdFastHash(input, ip);
+    let ref = htab[hval] ?? 0;
+    htab[hval] = anchor;
+    let distance = anchor - ref;
+    let matched = true;
+    if (distance === 0 || distance >= 8192) matched = false;
+    else if ((input[ref++] ?? 0) !== (input[ip++] ?? 0)) matched = false;
+    else if ((input[ref++] ?? 0) !== (input[ip++] ?? 0)) matched = false;
+    else if ((input[ref++] ?? 0) !== (input[ip++] ?? 0)) matched = false;
+    if (!matched) {
+      out[op++] = input[anchor++] ?? 0;
+      ip = anchor;
+      copy += 1;
+      if (copy === 32) {
+        copy = 0;
+        out[op++] = 31;
+      }
+      continue;
+    }
+    ip = anchor + len;
+    distance -= 1;
+    if (distance === 0) {
+      const x = input[ip - 1] ?? 0;
+      while (ip < ipBound) {
+        if ((input[ref++] ?? 0) !== x) break;
+        ip += 1;
+      }
+    } else {
+      let brk = false;
+      for (let k = 0; k < 8; k += 1) {
+        const a = input[ref++] ?? 0;
+        const b = input[ip++] ?? 0;
+        if (a !== b) {
+          brk = true;
+          break;
+        }
+      }
+      if (!brk) {
+        while (ip < ipBound) {
+          const a = input[ref++] ?? 0;
+          const b = input[ip++] ?? 0;
+          if (a !== b) break;
+        }
+      }
+    }
+    if (copy) out[op - copy - 1] = copy - 1;
+    else op -= 1;
+    copy = 0;
+    ip -= 3;
+    len = ip - anchor;
+    while (len > 262) {
+      out[op++] = (7 << 5) + (distance >> 8);
+      out[op++] = 253;
+      out[op++] = distance & 255;
+      len -= 262;
+    }
+    if (len < 7) {
+      out[op++] = (len << 5) + (distance >> 8);
+      out[op++] = distance & 255;
+    } else {
+      out[op++] = (7 << 5) + (distance >> 8);
+      out[op++] = len - 7;
+      out[op++] = distance & 255;
+    }
+    const h1 = $gdFastHash(input, ip);
+    htab[h1] = ip++;
+    const h2 = $gdFastHash(input, ip);
+    htab[h2] = ip++;
+    out[op++] = 31;
+  }
+  ipBound += 1;
+  while (ip <= ipBound) {
+    out[op++] = input[ip++] ?? 0;
+    copy += 1;
+    if (copy === 32) {
+      copy = 0;
+      out[op++] = 31;
+    }
+  }
+  if (copy) out[op - copy - 1] = copy - 1;
+  else op -= 1;
+  return out.slice(0, op);
+}
+function $gdFastlz2Compress(input: readonly number[]): number[] {
+  const length = input.length;
+  const out: number[] = [];
+  for (let i = 0; i < length + Math.floor(length * 6 / 100) + 80; i += 1) out.push(0);
+  let ip = 0;
+  let ipBound = length - 2;
+  const ipLimit = length - 13;
+  let op = 0;
+  const htab: number[] = [];
+  for (let i = 0; i < 8192; i += 1) htab.push(0);
+  let copy = 0;
+  if (length < 4) {
+    if (length) {
+      out[op++] = length - 1;
+      ipBound += 1;
+      while (ip <= ipBound) out[op++] = input[ip++] ?? 0;
+      return out.slice(0, op);
+    }
+    return [];
+  }
+  copy = 2;
+  out[op++] = 31;
+  out[op++] = input[ip++] ?? 0;
+  out[op++] = input[ip++] ?? 0;
+  while (ip < ipLimit) {
+    let len = 3;
+    let anchor = ip;
+    let distance = 0;
+    let ref = 0;
+    let matched = true;
+    if (input[ip] === input[ip - 1] && input[ip] === input[ip + 1] && input[ip + 1] === input[ip + 2]) {
+      distance = 1;
+      ip += 3;
+      ref = anchor - 1 + 3;
+    } else {
+      const hval = $gdFastHash(input, ip);
+      ref = htab[hval] ?? 0;
+      htab[hval] = anchor;
+      distance = anchor - ref;
+      if (distance === 0 || distance >= 65535 + 8191 - 1) matched = false;
+      else if ((input[ref++] ?? 0) !== (input[ip++] ?? 0)) matched = false;
+      else if ((input[ref++] ?? 0) !== (input[ip++] ?? 0)) matched = false;
+      else if ((input[ref++] ?? 0) !== (input[ip++] ?? 0)) matched = false;
+      if (matched && distance >= 8191) {
+        if ((input[ip++] ?? 0) !== (input[ref++] ?? 0) || (input[ip++] ?? 0) !== (input[ref++] ?? 0)) matched = false;
+        else len += 2;
+      }
+      if (!matched) {
+        out[op++] = input[anchor++] ?? 0;
+        ip = anchor;
+        copy += 1;
+        if (copy === 32) {
+          copy = 0;
+          out[op++] = 31;
+        }
+        continue;
+      }
+    }
+    ip = anchor + len;
+    distance -= 1;
+    if (distance === 0) {
+      const x = input[ip - 1] ?? 0;
+      while (ip < ipBound) {
+        if ((input[ref++] ?? 0) !== x) break;
+        ip += 1;
+      }
+    } else {
+      let brk = false;
+      for (let k = 0; k < 8; k += 1) {
+        const a = input[ref++] ?? 0;
+        const b = input[ip++] ?? 0;
+        if (a !== b) {
+          brk = true;
+          break;
+        }
+      }
+      if (!brk) {
+        while (ip < ipBound) {
+          const a = input[ref++] ?? 0;
+          const b = input[ip++] ?? 0;
+          if (a !== b) break;
+        }
+      }
+    }
+    if (copy) out[op - copy - 1] = copy - 1;
+    else op -= 1;
+    copy = 0;
+    ip -= 3;
+    len = ip - anchor;
+    if (distance < 8191) {
+      if (len < 7) {
+        out[op++] = (len << 5) + (distance >> 8);
+        out[op++] = distance & 255;
+      } else {
+        out[op++] = (7 << 5) + (distance >> 8);
+        for (len -= 7; len >= 255; len -= 255) out[op++] = 255;
+        out[op++] = len;
+        out[op++] = distance & 255;
+      }
+    } else {
+      if (len < 7) {
+        distance -= 8191;
+        out[op++] = (len << 5) + 31;
+        out[op++] = 255;
+        out[op++] = distance >> 8;
+        out[op++] = distance & 255;
+      } else {
+        distance -= 8191;
+        out[op++] = (7 << 5) + 31;
+        for (len -= 7; len >= 255; len -= 255) out[op++] = 255;
+        out[op++] = len;
+        out[op++] = 255;
+        out[op++] = distance >> 8;
+        out[op++] = distance & 255;
+      }
+    }
+    const h1 = $gdFastHash(input, ip);
+    htab[h1] = ip++;
+    const h2 = $gdFastHash(input, ip);
+    htab[h2] = ip++;
+    out[op++] = 31;
+  }
+  ipBound += 1;
+  while (ip <= ipBound) {
+    out[op++] = input[ip++] ?? 0;
+    copy += 1;
+    if (copy === 32) {
+      copy = 0;
+      out[op++] = 31;
+    }
+  }
+  if (copy) out[op - copy - 1] = copy - 1;
+  else op -= 1;
+  out[0] = (out[0] ?? 0) | (1 << 5);
+  return out.slice(0, op);
+}
+function $gdFastlzDecompressRaw(input: readonly number[], maxout: number): number[] | null {
+  if (input.length === 0) return null;
+  const level = ((input[0] ?? 0) >> 5) + 1;
+  if (level !== 1 && level !== 2) return null;
+  const out: number[] = [];
+  for (let i = 0; i < maxout; i += 1) out.push(0);
+  let op = 0;
+  let ip = 0;
+  const ipLimit = input.length;
+  const ipBound = ipLimit - 2;
+  let ctrl = (input[ip++] ?? 0) & 31;
+  for (;;) {
+    if (ctrl >= 32) {
+      let len = (ctrl >> 5) - 1;
+      let ofs = (ctrl & 31) << 8;
+      let ref = op - ofs - 1;
+      if (level === 2) {
+        let code = 0;
+        if (len === 6) {
+          do {
+            if (ip > ipBound) return null;
+            code = input[ip++] ?? 0;
+            len += code;
+          } while (code === 255);
+        }
+        if (ip >= ipLimit) return null;
+        code = input[ip++] ?? 0;
+        ref -= code;
+        if (code === 255 && ofs === (31 << 8)) {
+          if (ip >= ipBound) return null;
+          if (ip + 1 >= ipLimit) return null;
+          ofs = (input[ip++] ?? 0) << 8;
+          ofs += input[ip++] ?? 0;
+          ref = op - ofs - 8192;
+        }
+      } else {
+        if (len === 6) {
+          if (ip > ipBound) return null;
+          len += input[ip++] ?? 0;
+        }
+        if (ip >= ipLimit) return null;
+        ref -= input[ip++] ?? 0;
+      }
+      len += 3;
+      if (op + len > maxout) return null;
+      if (ref < 0) return null;
+      for (let i = 0; i < len; i += 1) {
+        const value = out[ref + i];
+        if (value === undefined) return null;
+        out[op++] = value;
+      }
+    } else {
+      ctrl += 1;
+      if (op + ctrl > maxout) return null;
+      if (ip + ctrl > ipLimit) return null;
+      for (let i = 0; i < ctrl; i += 1) out[op++] = input[ip++] ?? 0;
+    }
+    if (level === 1 ? ip > ipBound : ip >= ipLimit) break;
+    if (ip >= ipLimit) return null;
+    ctrl = input[ip++] ?? 0;
+  }
+  return out.slice(0, op);
+}
+function $gdFastlzCompress(input: readonly number[]): number[] {
+  if (input.length === 0) return [];
+  let data = input;
+  if (input.length < 16) {
+    const padded: number[] = [];
+    for (let i = 0; i < input.length; i += 1) padded.push(input[i] ?? 0);
+    while (padded.length < 16) padded.push(0);
+    data = padded;
+  }
+  if (data.length < 65536) return $gdFastlz1Compress(data);
+  return $gdFastlz2Compress(data);
+}
+function $gdFastlzDecompress(input: readonly number[], maxout: number): number[] {
+  if (input.length === 0 || maxout <= 0) return [];
+  if (maxout < 16) {
+    const raw = $gdFastlzDecompressRaw(input, 16);
+    if (raw === null) return [];
+    const out = raw.slice(0, maxout);
+    while (out.length < maxout) out.push(0);
+    return out;
+  }
+  const raw = $gdFastlzDecompressRaw(input, maxout);
+  return raw === null ? [] : raw;
+}
+function $gdReverseBits(code: number, len: number): number {
+  let value = 0;
+  for (let i = 0; i < len; i += 1) value = (value << 1) | ((code >> i) & 1);
+  return value;
+}
+function $gdHuffmanBuild(lengths: readonly number[], table: number[]): void {
+  for (let i = 0; i < 16; i += 1) table[i] = 0;
+  for (let i = 0; i < lengths.length; i += 1) {
+    const len = lengths[i] ?? 0;
+    table[len] = (table[len] ?? 0) + 1;
+  }
+  table[0] = 0;
+  const offs: number[] = [];
+  let total = 0;
+  for (let len = 1; len <= 15; len += 1) {
+    offs[len] = total;
+    total += table[len] ?? 0;
+  }
+  while (table.length < 16 + total) table.push(0);
+  for (let sym = 0; sym < lengths.length; sym += 1) {
+    const len = lengths[sym] ?? 0;
+    if (len !== 0) {
+      const slot = offs[len] ?? 0;
+      table[16 + slot] = sym;
+      offs[len] = slot + 1;
+    }
+  }
+}
+function $gdReadBits(data: readonly number[], state: number[], end: number, count: number): number {
+  let pos = state[0] ?? 0;
+  let bitBuf = state[1] ?? 0;
+  let bitCount = state[2] ?? 0;
+  while (bitCount < count) {
+    if (pos >= end) {
+      state[0] = pos;
+      state[1] = bitBuf;
+      state[2] = bitCount;
+      return -1;
+    }
+    bitBuf |= ((data[pos++] ?? 0) & 255) << bitCount;
+    bitCount += 8;
+  }
+  const value = bitBuf & ((1 << count) - 1);
+  bitBuf >>>= count;
+  bitCount -= count;
+  state[0] = pos;
+  state[1] = bitBuf;
+  state[2] = bitCount;
+  return value;
+}
+function $gdHuffmanDecode(data: readonly number[], state: number[], end: number, table: readonly number[]): number {
+  let code = 0;
+  let first = 0;
+  let index = 0;
+  for (let len = 1; len <= 15; len += 1) {
+    const bit = $gdReadBits(data, state, end, 1);
+    if (bit < 0) return -1;
+    code |= bit;
+    const count = table[len] ?? 0;
+    if (code - count < first) {
+      const sym = table[16 + index + (code - first)];
+      return sym === undefined ? -1 : sym;
+    }
+    index += count;
+    first = (first + count) << 1;
+    code <<= 1;
+  }
+  return -1;
+}
+const $gdLengthBase: readonly number[] = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258];
+const $gdLengthExtra: readonly number[] = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0];
+const $gdDistBase: readonly number[] = [1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577];
+const $gdDistExtra: readonly number[] = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13];
+function $gdInflateRaw(data: readonly number[], start: number, end: number): number[] | null {
+  const state: number[] = [start, 0, 0];
+  const fixedLiteralTable: number[] = [];
+  const fixedLengths: number[] = [];
+  for (let i = 0; i <= 143; i += 1) fixedLengths.push(8);
+  for (let i = 144; i <= 255; i += 1) fixedLengths.push(9);
+  for (let i = 256; i <= 279; i += 1) fixedLengths.push(7);
+  for (let i = 280; i <= 287; i += 1) fixedLengths.push(8);
+  $gdHuffmanBuild(fixedLengths, fixedLiteralTable);
+  const fixedDistanceTable: number[] = [];
+  const fixedDistLengths: number[] = [];
+  for (let i = 0; i < 32; i += 1) fixedDistLengths.push(5);
+  $gdHuffmanBuild(fixedDistLengths, fixedDistanceTable);
+  const out: number[] = [];
+  let finalBlock = 0;
+  while (!finalBlock) {
+    finalBlock = $gdReadBits(data, state, end, 1);
+    if (finalBlock < 0) return null;
+    const type = $gdReadBits(data, state, end, 2);
+    if (type < 0) return null;
+    if (type === 0) {
+      state[1] = 0;
+      state[2] = 0;
+      let pos = state[0] ?? 0;
+      if (pos + 4 > end) return null;
+      const len = (data[pos] ?? 0) | ((data[pos + 1] ?? 0) << 8);
+      const nlen = (data[pos + 2] ?? 0) | ((data[pos + 3] ?? 0) << 8);
+      pos += 4;
+      if ((len ^ 0xffff) !== nlen) return null;
+      if (pos + len > end) return null;
+      for (let i = 0; i < len; i += 1) out.push(data[pos++] ?? 0);
+      state[0] = pos;
+      continue;
+    }
+    if (type === 3) return null;
+    let literalTable = fixedLiteralTable;
+    let distanceTable = fixedDistanceTable;
+    if (type === 2) {
+      const hlit = $gdReadBits(data, state, end, 5);
+      const hdist = $gdReadBits(data, state, end, 5);
+      const hclen = $gdReadBits(data, state, end, 4);
+      if (hlit < 0 || hdist < 0 || hclen < 0) return null;
+      const nlit = hlit + 257;
+      const ndist = hdist + 1;
+      const nclen = hclen + 4;
+      const order: readonly number[] = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15];
+      const clen: number[] = [];
+      for (let i = 0; i < 19; i += 1) clen.push(0);
+      for (let i = 0; i < nclen; i += 1) {
+        const value = $gdReadBits(data, state, end, 3);
+        if (value < 0) return null;
+        clen[order[i] ?? 0] = value;
+      }
+      const clenTable: number[] = [];
+      $gdHuffmanBuild(clen, clenTable);
+      const lengths: number[] = [];
+      for (let i = 0; i < nlit + ndist; i += 1) lengths.push(0);
+      let idx = 0;
+      while (idx < nlit + ndist) {
+        const sym = $gdHuffmanDecode(data, state, end, clenTable);
+        if (sym < 0) return null;
+        if (sym < 16) {
+          lengths[idx++] = sym;
+        } else if (sym === 16) {
+          if (idx === 0) return null;
+          const repeat = $gdReadBits(data, state, end, 2);
+          if (repeat < 0) return null;
+          const prev = lengths[idx - 1] ?? 0;
+          for (let i = 0; i < repeat + 3; i += 1) lengths[idx++] = prev;
+        } else if (sym === 17) {
+          const repeat = $gdReadBits(data, state, end, 3);
+          if (repeat < 0) return null;
+          for (let i = 0; i < repeat + 3; i += 1) lengths[idx++] = 0;
+        } else if (sym === 18) {
+          const repeat = $gdReadBits(data, state, end, 7);
+          if (repeat < 0) return null;
+          for (let i = 0; i < repeat + 11; i += 1) lengths[idx++] = 0;
+        } else {
+          return null;
+        }
+        if (idx > nlit + ndist) return null;
+      }
+      literalTable = [];
+      distanceTable = [];
+      $gdHuffmanBuild(lengths.slice(0, nlit), literalTable);
+      $gdHuffmanBuild(lengths.slice(nlit, nlit + ndist), distanceTable);
+    }
+    for (;;) {
+      const sym = $gdHuffmanDecode(data, state, end, literalTable);
+      if (sym < 0) return null;
+      if (sym < 256) {
+        out.push(sym);
+        continue;
+      }
+      if (sym === 256) break;
+      const lengthIndex = sym - 257;
+      if (lengthIndex < 0 || lengthIndex >= 29) return null;
+      const extraLen = $gdLengthExtra[lengthIndex] ?? 0;
+      const extraBits = extraLen === 0 ? 0 : $gdReadBits(data, state, end, extraLen);
+      if (extraBits < 0) return null;
+      const copyLen = ($gdLengthBase[lengthIndex] ?? 0) + extraBits;
+      const distSym = $gdHuffmanDecode(data, state, end, distanceTable);
+      if (distSym < 0 || distSym >= 30) return null;
+      const distExtra = $gdDistExtra[distSym] ?? 0;
+      const distBits = distExtra === 0 ? 0 : $gdReadBits(data, state, end, distExtra);
+      if (distBits < 0) return null;
+      const distance = ($gdDistBase[distSym] ?? 0) + distBits;
+      if (distance > out.length) return null;
+      const copyStart = out.length - distance;
+      for (let i = 0; i < copyLen; i += 1) {
+        const value = out[copyStart + i];
+        if (value === undefined) return null;
+        out.push(value);
+      }
+    }
+  }
+  return out;
+}
+function $gdWriteBits(out: number[], state: number[], value: number, count: number): void {
+  let cur = state[0] ?? 0;
+  let n = state[1] ?? 0;
+  cur |= value << n;
+  n += count;
+  while (n >= 8) {
+    out.push(cur & 255);
+    cur >>>= 8;
+    n -= 8;
+  }
+  state[0] = cur;
+  state[1] = n;
+}
+function $gdWriteCode(out: number[], state: number[], code: number, len: number): void {
+  $gdWriteBits(out, state, $gdReverseBits(code, len), len);
+}
+function $gdDeflateHash(input: readonly number[], pos: number): number {
+  const b0 = input[pos] ?? 0;
+  const b1 = input[pos + 1] ?? 0;
+  const b2 = input[pos + 2] ?? 0;
+  return ((b0 * 251 + b1) * 251 + b2) & 32767;
+}
+function $gdEmitLiteral(out: number[], state: number[], sym: number): void {
+  if (sym <= 143) $gdWriteCode(out, state, 0x30 + sym, 8);
+  else $gdWriteCode(out, state, 0x190 + (sym - 144), 9);
+}
+function $gdDeflateFixed(input: readonly number[]): number[] {
+  const out: number[] = [];
+  const state: number[] = [0, 0];
+  $gdWriteBits(out, state, 1, 1);
+  $gdWriteBits(out, state, 1, 2);
+  const n = input.length;
+  let pos = 0;
+  const head: number[] = [];
+  for (let i = 0; i < 32768; i += 1) head.push(-1);
+  const prev: number[] = [];
+  for (let i = 0; i < n; i += 1) prev.push(-1);
+  while (pos < n) {
+    let bestLen = 0;
+    let bestDist = 0;
+    if (pos + 3 <= n) {
+      const h = $gdDeflateHash(input, pos);
+      let candidate = head[h] ?? -1;
+      let steps = 0;
+      while (candidate >= 0 && pos - candidate <= 32768 && steps < 64) {
+        let len = 0;
+        while (len < 258 && pos + len < n && input[candidate + len] === input[pos + len]) len += 1;
+        if (len > bestLen) {
+          bestLen = len;
+          bestDist = pos - candidate;
+          if (len === 258) break;
+        }
+        candidate = prev[candidate] ?? -1;
+        steps += 1;
+      }
+      prev[pos] = head[h] ?? -1;
+      head[h] = pos;
+    }
+    if (bestLen >= 3) {
+      let lenIdx = 0;
+      for (let i = 0; i < 29; i += 1) {
+        if (bestLen >= ($gdLengthBase[i] ?? 0) && (i === 28 || bestLen < ($gdLengthBase[i + 1] ?? 0))) {
+          lenIdx = i;
+          break;
+        }
+      }
+      const lenSym = 257 + lenIdx;
+      if (lenSym <= 279) $gdWriteCode(out, state, lenSym - 256, 7);
+      else $gdWriteCode(out, state, 0xc0 + (lenSym - 280), 8);
+      const lenExtra = $gdLengthExtra[lenIdx] ?? 0;
+      if (lenExtra > 0) $gdWriteBits(out, state, bestLen - ($gdLengthBase[lenIdx] ?? 0), lenExtra);
+      let distIdx = 0;
+      for (let i = 0; i < 30; i += 1) {
+        if (bestDist >= ($gdDistBase[i] ?? 0) && (i === 29 || bestDist < ($gdDistBase[i + 1] ?? 0))) {
+          distIdx = i;
+          break;
+        }
+      }
+      $gdWriteCode(out, state, distIdx, 5);
+      const distExtra = $gdDistExtra[distIdx] ?? 0;
+      if (distExtra > 0) $gdWriteBits(out, state, bestDist - ($gdDistBase[distIdx] ?? 0), distExtra);
+      for (let i = 1; i < bestLen && pos + i + 2 < n; i += 1) {
+        const p = pos + i;
+        const h = $gdDeflateHash(input, p);
+        prev[p] = head[h] ?? -1;
+        head[h] = p;
+      }
+      pos += bestLen;
+    } else {
+      $gdEmitLiteral(out, state, input[pos] ?? 0);
+      pos += 1;
+    }
+  }
+  $gdWriteCode(out, state, 0, 7);
+  if ((state[1] ?? 0) > 0) out.push((state[0] ?? 0) & 255);
+  return out;
+}
+function $gdDeflateStored(input: readonly number[]): number[] {
+  const out: number[] = [];
+  const n = input.length;
+  if (n === 0) {
+    out.push(1, 0, 0, 255, 255);
+    return out;
+  }
+  let pos = 0;
+  while (pos < n) {
+    const len = Math.min(65535, n - pos);
+    const last = pos + len >= n ? 1 : 0;
+    out.push(last, len & 255, (len >>> 8) & 255, (~len) & 255, ((~len) >>> 8) & 255);
+    for (let i = 0; i < len; i += 1) out.push(input[pos + i] ?? 0);
+    pos += len;
+  }
+  return out;
+}
+function $gdZlibWrap(input: readonly number[], deflate: readonly number[]): number[] {
+  const out = [0x78, 0x9c];
+  for (let i = 0; i < deflate.length; i += 1) out.push(deflate[i] ?? 0);
+  const adler = $gdAdler32(input);
+  out.push((adler >>> 24) & 255, (adler >>> 16) & 255, (adler >>> 8) & 255, adler & 255);
+  return out;
+}
+function $gdGzipWrap(input: readonly number[], deflate: readonly number[]): number[] {
+  const out = [31, 139, 8, 0, 0, 0, 0, 0, 0, 10];
+  for (let i = 0; i < deflate.length; i += 1) out.push(deflate[i] ?? 0);
+  const crc = $gdCrc32(input);
+  const size = input.length >>> 0;
+  out.push(crc & 255, (crc >>> 8) & 255, (crc >>> 16) & 255, (crc >>> 24) & 255);
+  out.push(size & 255, (size >>> 8) & 255, (size >>> 16) & 255, (size >>> 24) & 255);
+  return out;
+}
+function $gdZlibDecompress(input: readonly number[]): number[] {
+  if (input.length < 6) return [];
+  const cmf = input[0] ?? 0;
+  const flg = input[1] ?? 0;
+  if ((cmf & 15) !== 8 || cmf >> 4 > 7) return [];
+  if (((cmf << 8) | flg) % 31 !== 0) return [];
+  if ((flg & 32) !== 0) return [];
+  const raw = $gdInflateRaw(input, 2, input.length - 4);
+  if (raw === null) return [];
+  const trailer = input.length - 4;
+  const expected = ((((input[trailer] ?? 0) << 24) | ((input[trailer + 1] ?? 0) << 16) | ((input[trailer + 2] ?? 0) << 8) | (input[trailer + 3] ?? 0)) >>> 0);
+  if ($gdAdler32(raw) !== expected) return [];
+  return raw;
+}
+function $gdGzipDecompress(input: readonly number[]): number[] {
+  if (input.length < 18) return [];
+  if ((input[0] ?? 0) !== 31 || (input[1] ?? 0) !== 139 || (input[2] ?? 0) !== 8) return [];
+  const flags = input[3] ?? 0;
+  if ((flags & 224) !== 0) return [];
+  let pos = 10;
+  if ((flags & 4) !== 0) {
+    if (pos + 2 > input.length) return [];
+    const xlen = (input[pos] ?? 0) | ((input[pos + 1] ?? 0) << 8);
+    pos += 2 + xlen;
+  }
+  if ((flags & 8) !== 0) {
+    while (pos < input.length && (input[pos] ?? 0) !== 0) pos += 1;
+    pos += 1;
+  }
+  if ((flags & 16) !== 0) {
+    while (pos < input.length && (input[pos] ?? 0) !== 0) pos += 1;
+    pos += 1;
+  }
+  if ((flags & 2) !== 0) pos += 2;
+  if (pos > input.length - 8) return [];
+  const raw = $gdInflateRaw(input, pos, input.length - 8);
+  if (raw === null) return [];
+  const trailer = input.length - 8;
+  const expectedCrc = (((input[trailer] ?? 0) | ((input[trailer + 1] ?? 0) << 8) | ((input[trailer + 2] ?? 0) << 16) | ((input[trailer + 3] ?? 0) << 24)) >>> 0);
+  const expectedSize = (((input[trailer + 4] ?? 0) | ((input[trailer + 5] ?? 0) << 8) | ((input[trailer + 6] ?? 0) << 16) | ((input[trailer + 7] ?? 0) << 24)) >>> 0);
+  if ($gdCrc32(raw) !== expectedCrc || (raw.length >>> 0) !== expectedSize) return [];
+  return raw;
+}
+function $gdZstdCompress(input: readonly number[]): number[] {
+  if (input.length === 0) return [];
+  const out = [0x28, 0xb5, 0x2f, 0xfd, 0xa0];
+  const size = input.length >>> 0;
+  out.push(size & 255, (size >>> 8) & 255, (size >>> 16) & 255, (size >>> 24) & 255);
+  let pos = 0;
+  do {
+    const len = Math.min(131072, input.length - pos);
+    const last = pos + len >= input.length ? 1 : 0;
+    const header = last | (len << 3);
+    out.push(header & 255, (header >>> 8) & 255, (header >>> 16) & 255);
+    for (let i = 0; i < len; i += 1) out.push(input[pos + i] ?? 0);
+    pos += len;
+  } while (pos < input.length);
+  return out;
+}
+function $gdZstdDecompress(input: readonly number[], maxout: number): number[] {
+  if (input.length < 5) return [];
+  if ((input[0] ?? 0) !== 0x28 || (input[1] ?? 0) !== 0xb5 || (input[2] ?? 0) !== 0x2f || (input[3] ?? 0) !== 0xfd) return [];
+  let pos = 4;
+  const desc = input[pos++] ?? 0;
+  const fcsFlag = (desc >> 6) & 3;
+  const single = (desc >> 5) & 1;
+  const checksum = (desc >> 2) & 1;
+  const dictFlag = desc & 3;
+  if (single === 0) {
+    if (pos >= input.length) return [];
+    pos += 1;
+  }
+  const dictSize = dictFlag === 0 ? 0 : dictFlag === 1 ? 1 : dictFlag === 2 ? 2 : 4;
+  if (pos + dictSize > input.length) return [];
+  pos += dictSize;
+  const fcsSize = fcsFlag === 0 ? (single === 1 ? 1 : 0) : fcsFlag === 1 ? 2 : fcsFlag === 2 ? 4 : 8;
+  if (pos + fcsSize > input.length) return [];
+  let fcs = 0;
+  if (fcsSize === 1) fcs = input[pos] ?? 0;
+  else if (fcsSize === 2) fcs = ((input[pos] ?? 0) | ((input[pos + 1] ?? 0) << 8)) + 256;
+  else if (fcsSize >= 4) {
+    fcs = (((input[pos] ?? 0) | ((input[pos + 1] ?? 0) << 8) | ((input[pos + 2] ?? 0) << 16) | ((input[pos + 3] ?? 0) << 24)) >>> 0);
+  }
+  pos += fcsSize;
+  const out: number[] = [];
+  let last = 0;
+  while (!last) {
+    if (pos + 3 > input.length) return [];
+    const header = (input[pos] ?? 0) | ((input[pos + 1] ?? 0) << 8) | ((input[pos + 2] ?? 0) << 16);
+    pos += 3;
+    last = header & 1;
+    const blockType = (header >> 1) & 3;
+    const blockSize = header >>> 3;
+    if (blockType === 0) {
+      if (pos + blockSize > input.length) return [];
+      for (let i = 0; i < blockSize; i += 1) out.push(input[pos++] ?? 0);
+    } else if (blockType === 1) {
+      if (pos >= input.length) return [];
+      const value = input[pos++] ?? 0;
+      for (let i = 0; i < blockSize; i += 1) out.push(value);
+    } else {
+      return [];
+    }
+    if (out.length > maxout) return [];
+  }
+  if (checksum !== 0) {
+    if (pos + 4 > input.length) return [];
+    pos += 4;
+  }
+  if (fcsSize > 0 && out.length !== fcs) return [];
+  return out;
+}
+function $gdCompressBytes(input: readonly number[], mode: number): number[] {
+  if (input.length === 0) return [];
+  if (mode === 0) return $gdFastlzCompress(input);
+  if (mode === 1) {
+    const fixed = $gdDeflateFixed(input);
+    const stored = $gdDeflateStored(input);
+    return $gdZlibWrap(input, fixed.length <= stored.length ? fixed : stored);
+  }
+  if (mode === 2) return $gdZstdCompress(input);
+  if (mode === 3) {
+    const fixed = $gdDeflateFixed(input);
+    const stored = $gdDeflateStored(input);
+    return $gdGzipWrap(input, fixed.length <= stored.length ? fixed : stored);
+  }
+  return [];
+}
+function $gdDecompressBytes(input: readonly number[], bufferSize: number, mode: number): number[] {
+  if (bufferSize <= 0 || input.length === 0) return [];
+  let out: number[] = [];
+  if (mode === 0) out = $gdFastlzDecompress(input, bufferSize);
+  else if (mode === 1) out = $gdZlibDecompress(input);
+  else if (mode === 2) out = $gdZstdDecompress(input, bufferSize);
+  else if (mode === 3) out = $gdGzipDecompress(input);
+  else return [];
+  if (out.length > bufferSize) return [];
+  return out;
+}
+function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: number, mode: number): number[] {
+  if (input.length === 0) return [];
+  if (mode !== 1 && mode !== 3) return [];
+  const out = mode === 1 ? $gdZlibDecompress(input) : $gdGzipDecompress(input);
+  if (maxOutputSize >= 0 && out.length > maxOutputSize) return [];
+  return out;
+}
+`.trim().split("\n")
+    : [];
   const variantArithOps = sets.variantArithOps;
   const variantArithNeedNumber =
     variantArithOps.has("sub") || variantArithOps.has("mul") || variantArithOps.has("div") || variantArithOps.has("pow");
@@ -2914,6 +3746,7 @@ export function emitTypeScript(program: IrProgram): string {
     ...isSameHelper,
     ...variantIterHelpers,
     ...variantMatchHelpers,
+    ...compressionHelpers,
     ...variantArithHelpers,
     ...variantInHelpers,
     ...variantTruthHelpers,

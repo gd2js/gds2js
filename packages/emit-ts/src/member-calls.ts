@@ -335,6 +335,19 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
     if (method === "get_string_from_multibyte_char" && expression.object.container.packedKind === "byte") {
       return `(() => { const $b = ${object}; let $end = $b.size(); for (let $i = 0; $i < $b.size(); $i += 1) { if (Number($b.get($i)) === 0) { $end = $i; break; } } return $b.slice(0, $end).getStringFromUtf8(); })()`;
     }
+    if (method === "compress") {
+      const mode = args[0] ?? "0";
+      return `(() => { const $b = ${object}; return new GdPackedByteArray($gdCompressBytes($b.values(), ${mode})); })()`;
+    }
+    if (method === "decompress" || method === "decompress_dynamic") {
+      const size = args[0];
+      if (size === undefined) {
+        throw new UnsupportedError(`PackedByteArray.${method} is missing its size argument`, expression.span);
+      }
+      const mode = args[1] ?? "0";
+      const helper = method === "decompress" ? "$gdDecompressBytes" : "$gdDecompressDynamicBytes";
+      return `(() => { const $b = ${object}; return new GdPackedByteArray(${helper}($b.values(), ${size}, ${mode})); })()`;
+    }
     if (method === "encode_var") {
       const offset = args[0];
       const valueExpression = expression.args[1];

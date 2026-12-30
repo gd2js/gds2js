@@ -1360,6 +1360,14 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
       if (expression.object.type === "packed" && expression.type === "packed") {
         addTypeHelpers(expression.type, expression.container, sets);
       }
+      if (
+        expression.object.type === "packed" &&
+        expression.object.container.packedKind === "byte" &&
+        (expression.method === "compress" || expression.method === "decompress" || expression.method === "decompress_dynamic")
+      ) {
+        sets.compressionHelpers = true;
+        sets.containerValues.add("GdPackedByteArray");
+      }
       if (expression.object.type === "math") {
         addTypeHelpers(expression.type, expression.container, sets);
         if (expression.method === "get_support" && expression.object.container.mathKind === "rect2") {

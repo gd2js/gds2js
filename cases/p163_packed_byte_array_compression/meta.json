@@ -1,0 +1,13 @@
+{
+  "id": "p163_packed_byte_array_compression",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "PackedByteArray.compress and decompress for FastLZ, zlib, zstd and gzip modes",
+    "PackedByteArray.decompress_dynamic for zlib and gzip",
+    "FastLZ small-input padding and level-2 large-input roundtrip matching Godot 4.6.3",
+    "embedded Godot zlib and gzip streams decode identically"
+  ]
+}

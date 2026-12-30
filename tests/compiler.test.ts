@@ -3286,6 +3286,40 @@ describe("P125 Variant callables and dictionary boundary compiler slices", () =>
   });
 });
 
+describe("P163 PackedByteArray compression compiler slices", () => {
+  it("compiles compress, decompress and decompress_dynamic with runtime compression helpers", () => {
+    const source = compileGd(
+      'var src := "hello hello hello hello".to_utf8_buffer()\nvar c0 := src.compress(0)\nvar c1 := src.compress(1)\nvar c2 := src.compress(2)\nvar c3 := src.compress(3)\nprint(c0, c0.decompress(src.size(), 0), c1.decompress_dynamic(1024, 1), c2.decompress(src.size(), 2), c3.decompress_dynamic(-1, 3))\n',
+    );
+    expect(source).toContain("$gdCompressBytes(");
+    expect(source).toContain("$gdDecompressBytes(");
+    expect(source).toContain("$gdDecompressDynamicBytes(");
+    expect(source).toContain("new GdPackedByteArray(");
+    expect(source).toContain("function $gdFastlzCompress(");
+    expect(source).toContain("function $gdInflateRaw(");
+    expect(source).toContain("function $gdZstdCompress(");
+  });
+
+  it("defaults compression modes to zero", () => {
+    const source = compileGd(
+      'var src := "abc".to_utf8_buffer()\nprint(src.compress(), src.compress(0).decompress(3))\n',
+    );
+    expect(source).toContain('$gdCompressBytes($b.values(), 0)');
+    expect(source).toContain('$gdDecompressBytes($b.values(), 3, 0)');
+  });
+
+  it.each([
+    ["compress non-byte packed", "var a := PackedInt32Array([1])\nprint(a.compress())\n"],
+    ["compress wrong mode type", 'var a := PackedByteArray([1])\nprint(a.compress("x"))\n'],
+    ["compress too many args", "var a := PackedByteArray([1])\nprint(a.compress(0, 1))\n"],
+    ["decompress missing size", "var a := PackedByteArray([1])\nprint(a.decompress())\n"],
+    ["decompress wrong mode type", "var a := PackedByteArray([1])\nprint(a.decompress(10, 1.5))\n"],
+    ["decompress_dynamic non-byte", "var a := PackedFloat32Array([1.0])\nprint(a.decompress_dynamic(10))\n"],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
 describe("P162 Variant collection callbacks and typing compiler slices", () => {
   it("compiles dynamic Array callbacks, searches and typing introspection", () => {
     const source = compileGd(

@@ -575,6 +575,9 @@ export function checkExpression(expression: IrExpression, program: IrProgram): v
                       "decode_var",
                       "decode_var_size",
                       "has_encoded_var",
+                      "compress",
+                      "decompress",
+                      "decompress_dynamic",
                     ]
                   : [
                       "append",

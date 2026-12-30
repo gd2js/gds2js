@@ -279,6 +279,28 @@ export function memberCallPacked(
           }
           return { type: "int", container: NO_CONTAINER };
         }
+        case "compress":
+          if (kind !== "byte") {
+            throw new UnsupportedError("compress is only on PackedByteArray", span);
+          }
+          if (args.length > 1 || (args[0] !== undefined && args[0].type !== "int")) {
+            throw new UnsupportedError("PackedByteArray.compress expects an optional int mode", span);
+          }
+          return { type: "packed", container: packedContainer("byte") };
+        case "decompress":
+        case "decompress_dynamic":
+          if (kind !== "byte") {
+            throw new UnsupportedError(`${method} is only on PackedByteArray`, span);
+          }
+          if (
+            args.length < 1 ||
+            args.length > 2 ||
+            args[0]?.type !== "int" ||
+            (args[1] !== undefined && args[1].type !== "int")
+          ) {
+            throw new UnsupportedError(`PackedByteArray.${method} expects an int size and an optional int mode`, span);
+          }
+          return { type: "packed", container: packedContainer("byte") };
         case "decode_var":
         case "decode_var_size":
         case "has_encoded_var": {
