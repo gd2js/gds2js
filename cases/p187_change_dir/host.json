@@ -1,0 +1,8 @@
+{
+  "files": {
+    "res://tmp/p4-res/p187_change_dir/root.txt": "r",
+    "res://tmp/p4-res/p187_change_dir/sub/s.txt": "s",
+    "res://tmp/p4-res/p187_change_dir/sub/deep/d.txt": "d",
+    "res://tmp/p4-res/p187_change_dir/other/o.txt": "o"
+  }
+}

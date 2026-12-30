@@ -1596,25 +1596,33 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
       if (expression.object.type === "dir" && (expression.method === "get_files" || expression.method === "get_directories")) {
         sets.containerValues.add("GdPackedStringArray");
       }
-      if (expression.object.type === "dir" && expression.method === "copy") {
-        sets.dirAccessHelper = true;
-      }
-      if (
-        expression.object.type === "dir" &&
-        [
-          "list_dir_begin",
-          "get_next",
-          "current_is_dir",
-          "list_dir_end",
-          "get_files",
-          "get_directories",
-          "get_include_hidden",
-          "set_include_hidden",
-          "get_include_navigational",
-          "set_include_navigational",
-        ].includes(expression.method)
-      ) {
-        sets.dirIterationHelper = true;
+      if (expression.object.type === "dir") {
+        if (expression.method === "copy") {
+          sets.dirAccessHelper = true;
+        } else if (
+          [
+            "list_dir_begin",
+            "get_next",
+            "current_is_dir",
+            "list_dir_end",
+            "get_files",
+            "get_directories",
+            "get_include_hidden",
+            "set_include_hidden",
+            "get_include_navigational",
+            "set_include_navigational",
+          ].includes(expression.method)
+        ) {
+          sets.dirIterationHelper = true;
+          sets.dirHandleHelper = true;
+        } else {
+          sets.dirHandleHelper = true;
+        }
+        if (expression.method === "change_dir") {
+          sets.dirChangeHelper = true;
+          sets.dirHandleHelper = true;
+        }
+        if (sets.dirHandleHelper) sets.runtimeTypes.add("GdDirHandle");
       }
       const castMethods: readonly string[] = [
         "front",

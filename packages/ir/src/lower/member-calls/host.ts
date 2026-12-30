@@ -141,6 +141,11 @@ export function memberCallHost(
         case "list_dir_end":
           if (args.length !== 0) throw new UnsupportedError("DirAccess.list_dir_end takes no arguments", span);
           return { type: "void", container: NO_CONTAINER };
+        case "change_dir":
+          if (args.length !== 1 || args[0]?.type !== "string") {
+            throw new UnsupportedError("DirAccess.change_dir expects one String argument", span);
+          }
+          return { type: "int", container: NO_CONTAINER };
         default:
           throw new UnsupportedError(`DirAccess method '${method}' is outside P14`, span);
       }

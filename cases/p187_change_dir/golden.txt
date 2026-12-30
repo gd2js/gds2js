@@ -1,0 +1,26 @@
+open:true|res://tmp/p4-res/p187_change_dir|res://tmp/p4-res/p187_change_dir|["root.txt"]|["other", "sub"]
+cd-sub:0|res://tmp/p4-res/p187_change_dir/sub|["s.txt"]|["deep"]|true|true
+cd-deep:0|res://tmp/p4-res/p187_change_dir/sub/deep|["d.txt"]
+cd-dotdot:0|res://tmp/p4-res/p187_change_dir/sub|["s.txt"]
+cd-dot:0|res://tmp/p4-res/p187_change_dir/sub
+cd-other:0|res://tmp/p4-res/p187_change_dir/other|["o.txt"]
+cd-abs:0|res://tmp/p4-res/p187_change_dir|["root.txt"]|["other", "sub"]
+cd-missing:31|res://tmp/p4-res/p187_change_dir|["root.txt"]
+cd-file:31|res://tmp/p4-res/p187_change_dir|["root.txt"]
+cd-empty:0|res://tmp/p4-res/p187_change_dir
+hidden-set:true|true
+cd-other2:0|res://tmp/p4-res/p187_change_dir/other|true|["o.txt"]
+cd-back:0|res://tmp/p4-res/p187_change_dir|true|[".", "..", "other", "sub"]
+cd-trailing:0|res://tmp/p4-res/p187_change_dir/sub|["s.txt"]
+make-rel:0|true|[".", "..", "deep", "newrel"]
+remove-rel:0|false
+cd-back2:0|res://tmp/p4-res/p187_change_dir
+iter-begin:0
+iter:.|true
+iter:..|true
+iter:other|true
+iter:root.txt|false
+iter:sub|true
+iter-files:["root.txt"]|dirs:[".", "..", "other", "sub"]
+other-open:true|res://tmp/p4-res/p187_change_dir/other|["o.txt"]|[]
+missing-open:true|31

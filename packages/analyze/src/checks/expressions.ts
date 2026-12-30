@@ -644,6 +644,7 @@ export function checkExpression(expression: IrExpression, program: IrProgram): v
                         "set_include_hidden",
                         "get_include_navigational",
                         "set_include_navigational",
+                        "change_dir",
                       ]
                     : [];
       if (!allowed.includes(expression.method)) {

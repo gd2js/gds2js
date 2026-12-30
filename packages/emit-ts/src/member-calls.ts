@@ -1502,27 +1502,30 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
     }
   }
   if (expression.object.type === "dir") {
+    const resolved = `$gdDirResolve(host, ${object})`;
     switch (method) {
       case "dir_exists":
-        return `host.fs.dirExists(${object}, ${first})`;
+        return `host.fs.dirExists(${resolved}, ${first})`;
       case "file_exists":
-        return `host.fs.dirFileExists(${object}, ${first})`;
+        return `host.fs.dirFileExists(${resolved}, ${first})`;
       case "make_dir":
-        return `host.fs.makeDir(${object}, ${first})`;
+        return `host.fs.makeDir(${resolved}, ${first})`;
       case "make_dir_recursive":
-        return `host.fs.makeDirRecursive(${object}, ${first})`;
+        return `host.fs.makeDirRecursive(${resolved}, ${first})`;
       case "remove":
-        return `host.fs.removeEntry(${object}, ${first})`;
+        return `host.fs.removeEntry(${resolved}, ${first})`;
       case "rename":
-        return `host.fs.renameEntry(${object}, ${first}, ${second})`;
+        return `host.fs.renameEntry(${resolved}, ${first}, ${second})`;
       case "copy":
         return `$gdDirCopy(host, ${first}, ${second})`;
+      case "change_dir":
+        return `$gdDirChangeDir(host, ${object}, ${first})`;
       case "get_files":
         return `new GdPackedStringArray($gdDirFiles(host, ${object}))`;
       case "get_directories":
         return `new GdPackedStringArray($gdDirDirectories(host, ${object}))`;
       case "get_current_dir":
-        return `host.fs.getCurrentDir(${object}, ${args[0] ?? "true"})`;
+        return `host.fs.getCurrentDir(${resolved}, ${args[0] ?? "true"})`;
       case "current_is_dir":
         return `$gdDirCurrentIsDir(host, ${object})`;
       case "list_dir_begin":

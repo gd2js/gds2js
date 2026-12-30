@@ -1,0 +1,14 @@
+{
+  "id": "p187_change_dir",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "DirAccess.change_dir relative, absolute and parent path resolution",
+    "DirAccess.change_dir invalid target error codes and current directory preservation",
+    "relative directory operations and listings after changing directory",
+    "directory iteration and include flags preserved across change_dir"
+  ]
+}

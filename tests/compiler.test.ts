@@ -757,17 +757,17 @@ describe("P14 host api slices", () => {
     expect(source).toContain("GdDirHandle");
     expect(source).toContain("host.fs.openDir(\"res://dir\")");
     expect(source).toContain("host.fs.getDirOpenError()");
-    expect(source).toContain("host.fs.getCurrentDir(d, true)");
-    expect(source).toContain("host.fs.getCurrentDir(d, false)");
+    expect(source).toContain("host.fs.getCurrentDir($gdDirResolve(host, d), true)");
+    expect(source).toContain("host.fs.getCurrentDir($gdDirResolve(host, d), false)");
     expect(source).toContain("$gdDirCurrentIsDir(host, d)");
     expect(source).toContain("new GdPackedStringArray($gdDirFiles(host, d))");
     expect(source).toContain("new GdPackedStringArray($gdDirDirectories(host, d))");
-    expect(source).toContain("host.fs.dirExists(d, \"a\")");
-    expect(source).toContain("host.fs.dirFileExists(d, \"a.txt\")");
-    expect(source).toContain("host.fs.makeDir(d, \"x\")");
-    expect(source).toContain("host.fs.makeDirRecursive(d, \"y/z\")");
-    expect(source).toContain("host.fs.renameEntry(d, \"a\", \"b\")");
-    expect(source).toContain("host.fs.removeEntry(d, \"a\")");
+    expect(source).toContain("host.fs.dirExists($gdDirResolve(host, d), \"a\")");
+    expect(source).toContain("host.fs.dirFileExists($gdDirResolve(host, d), \"a.txt\")");
+    expect(source).toContain("host.fs.makeDir($gdDirResolve(host, d), \"x\")");
+    expect(source).toContain("host.fs.makeDirRecursive($gdDirResolve(host, d), \"y/z\")");
+    expect(source).toContain("host.fs.renameEntry($gdDirResolve(host, d), \"a\", \"b\")");
+    expect(source).toContain("host.fs.removeEntry($gdDirResolve(host, d), \"a\")");
   });
 
   it("compiles OS info and feature queries", () => {
@@ -3447,6 +3447,27 @@ describe("P186 DirAccess iteration compiler slices", () => {
     ["get_include_hidden argument", 'var d = DirAccess.open("res://")\nd.get_include_hidden(1)\n'],
     ["set_include_hidden missing bool", 'var d = DirAccess.open("res://")\nd.set_include_hidden()\n'],
     ["set_include_navigational non-bool", 'var d = DirAccess.open("res://")\nd.set_include_navigational(1)\n'],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
+describe("P187 DirAccess change_dir compiler slices", () => {
+  it("compiles change_dir with resolved handles and path normalization helpers", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar d = DirAccess.open("res://")\n\tprint(d.change_dir("sub"), d.get_current_dir(), d.get_files())\n',
+    );
+    expect(source).toContain("function $gdDirResolve(host: Host, handle: GdDirHandle | null): GdDirHandle | null {");
+    expect(source).toContain("function $gdDirNormalizePath(path: string): string {");
+    expect(source).toContain("function $gdDirChangeDir(host: Host, handle: GdDirHandle | null, toDir: string): number {");
+    expect(source).toContain('$gdDirChangeDir(host, d, "sub")');
+    expect(source).toContain("$gdDirResolve(host, d)");
+  });
+
+  it.each([
+    ["change_dir missing path", 'var d = DirAccess.open("res://")\nd.change_dir()\n'],
+    ["change_dir non-string", 'var d = DirAccess.open("res://")\nd.change_dir(1)\n'],
+    ["change_dir extra argument", 'var d = DirAccess.open("res://")\nd.change_dir("a", "b")\n'],
   ])("rejects %s", (_name, source) => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
   });

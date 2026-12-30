@@ -84,6 +84,8 @@ export interface ImportSets {
   jsonStringifyHelper: boolean;
   dirAccessHelper: boolean;
   dirIterationHelper: boolean;
+  dirHandleHelper: boolean;
+  dirChangeHelper: boolean;
   isSameHelper: boolean;
   signalType: boolean;
   readonly customMathKinds: Set<string>;
