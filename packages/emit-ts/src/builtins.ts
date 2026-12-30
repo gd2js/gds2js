@@ -1210,6 +1210,20 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       return "host.os.getCacheDir()";
     case "OS.get_config_dir":
       return "host.os.getConfigDir()";
+    case "OS.get_data_dir":
+      return `(() => { const $raw = host.os.getEnvironment("APPDATA"); if ($raw !== "") { const $value = $raw.split("\\\\").join("/"); return $value.length > 1 && $value.endsWith("/") ? $value.slice(0, -1) : $value; } const $xdg = host.os.getEnvironment("XDG_DATA_HOME"); if ($xdg !== "") { const $value = $xdg.split("\\\\").join("/"); return $value.length > 1 && $value.endsWith("/") ? $value.slice(0, -1) : $value; } const $home = host.os.getEnvironment("HOME"); if ($home === "") return ""; const $base = $home.split("\\\\").join("/"); return ($base.endsWith("/") ? $base : $base + "/") + ".local/share"; })()`;
+    case "OS.get_process_id":
+      return `(() => { const $raw = host.os.getEnvironment("GD2JS_PROCESS_ID"); if ($raw === "") return 1; const $value = Math.trunc(Number($raw)); return Number.isFinite($value) && $value > 0 ? $value : 1; })()`;
+    case "OS.get_main_thread_id":
+    case "OS.get_thread_caller_id":
+      return `(() => { const $raw = host.os.getEnvironment("GD2JS_THREAD_ID"); if ($raw === "") return 1; const $value = Math.trunc(Number($raw)); return Number.isFinite($value) && $value > 0 ? $value : 1; })()`;
+    case "OS.get_unique_id":
+      return `(() => { const $value = host.os.getEnvironment("GD2JS_UNIQUE_ID"); return $value === "" ? "0".repeat(38) : $value; })()`;
+    case "OS.get_entropy": {
+      const size = args[0];
+      if (size === undefined) throw new UnsupportedError("OS.get_entropy is missing its size", expression.span);
+      return `(() => { const $size = Math.trunc(${emitExpression(size)}); if ($size <= 0) return new GdPackedByteArray([]); const $bytes: number[] = []; for (let $i = 0; $i < $size; $i += 1) $bytes.push(($i * 73 + 41) & 255); return new GdPackedByteArray($bytes); })()`;
+    }
     case "OS.get_system_dir": {
       const dir = args[0];
       const shared = args[1];

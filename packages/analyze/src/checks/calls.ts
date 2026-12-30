@@ -1065,6 +1065,11 @@ export function checkCall(
           case "OS.get_user_data_dir":
           case "OS.get_cache_dir":
           case "OS.get_config_dir":
+          case "OS.get_data_dir":
+          case "OS.get_process_id":
+          case "OS.get_main_thread_id":
+          case "OS.get_thread_caller_id":
+          case "OS.get_unique_id":
           case "Time.get_ticks_usec":
           case "Time.get_time_zone_from_system":
             if (expression.args.length !== 0) {
@@ -1463,6 +1468,11 @@ export function checkCall(
                 (expression.args[1].type !== "packed" || expression.args[1].container.packedKind !== "string"))
             ) {
               throw new UnsupportedError("OS.set_restart_on_exit expects a bool and an optional PackedStringArray", expression.span);
+            }
+            break;
+          case "OS.get_entropy":
+            if (expression.args.length !== 1 || expression.args[0]?.type !== "int") {
+              throw new UnsupportedError("OS.get_entropy expects one int size argument", expression.span);
             }
             break;
           default:

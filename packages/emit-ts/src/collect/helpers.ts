@@ -612,6 +612,9 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           case "OS.get_cmdline_user_args":
             sets.containerValues.add("GdPackedStringArray");
             break;
+          case "OS.get_entropy":
+            sets.containerValues.add("GdPackedByteArray");
+            break;
           case "OS.get_environment":
           case "OS.has_environment":
           case "OS.set_environment":

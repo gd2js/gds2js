@@ -1052,14 +1052,25 @@ export abstract class BuiltinsLowering extends TypeLowering {
       case "OS.get_user_data_dir":
       case "OS.get_cache_dir":
       case "OS.get_config_dir":
+      case "OS.get_data_dir":
+      case "OS.get_unique_id":
         requireCount(0);
         return { type: "string", container: NO_CONTAINER };
       case "OS.is_debug_build":
         requireCount(0);
         return { type: "bool", container: NO_CONTAINER };
       case "OS.get_processor_count":
+      case "OS.get_process_id":
+      case "OS.get_main_thread_id":
+      case "OS.get_thread_caller_id":
         requireCount(0);
         return { type: "int", container: NO_CONTAINER };
+      case "OS.get_entropy":
+        requireCount(1);
+        if (args[0]?.type !== "int") {
+          throw new UnsupportedError("OS.get_entropy expects one int size argument", span);
+        }
+        return { type: "packed", container: packedContainer("byte") };
       case "OS.get_system_dir":
         if (args.length < 1 || args.length > 2 || args[0]?.type !== "int") {
           throw new UnsupportedError("OS.get_system_dir expects an int dir and an optional bool", span);

@@ -1,0 +1,5 @@
+data:C:/Users/17835/AppData/Roaming
+pid:2|true
+thread:2|true|2|true|true
+entropy:29|8|29|32
+unique:4|38|true

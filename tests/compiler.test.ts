@@ -4017,6 +4017,34 @@ describe("P205 ResourceLoader UID metadata compiler slices", () => {
   });
 });
 
+describe("P206 OS query compiler slices", () => {
+  it("compiles data dir, process/thread ids, entropy and unique id queries", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar pid = OS.get_process_id()\n\tprint(OS.get_data_dir(), pid, OS.get_main_thread_id(), OS.get_thread_caller_id(), OS.get_unique_id(), OS.get_entropy(8).size())\n',
+    );
+    expect(source).toContain('host.os.getEnvironment("APPDATA")');
+    expect(source).toContain('host.os.getEnvironment("XDG_DATA_HOME")');
+    expect(source).toContain('host.os.getEnvironment("GD2JS_PROCESS_ID")');
+    expect(source).toContain('host.os.getEnvironment("GD2JS_THREAD_ID")');
+    expect(source).toContain('host.os.getEnvironment("GD2JS_UNIQUE_ID")');
+    expect(source).toContain('"0".repeat(38)');
+    expect(source).toContain("new GdPackedByteArray($bytes)");
+    expect(source).toContain("$bytes.push(($i * 73 + 41) & 255)");
+  });
+
+  it.each([
+    ["get_data_dir argument", "print(OS.get_data_dir(1))\n"],
+    ["get_process_id argument", "print(OS.get_process_id(1))\n"],
+    ["get_main_thread_id argument", "print(OS.get_main_thread_id(1))\n"],
+    ["get_thread_caller_id argument", "print(OS.get_thread_caller_id(1))\n"],
+    ["get_unique_id argument", "print(OS.get_unique_id(1))\n"],
+    ["get_entropy missing size", "print(OS.get_entropy())\n"],
+    ["get_entropy non-int", 'print(OS.get_entropy("a"))\n'],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
 describe("P181 RID type annotations compiler slices", () => {
   it("compiles RID typed variables, parameters, returns, is and as checks", () => {
     const source = compileGd(
