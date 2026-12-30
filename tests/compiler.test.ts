@@ -5047,7 +5047,7 @@ describe("P254 Node lifecycle and editable instance compiler slices", () => {
     expect(source).toContain("is_editable_instance(_host: Host, node: $GdSceneNode | null): boolean");
     expect(source).toContain("get_process_delta_time(_host: Host): Variant { return variantFloat(0.0); }");
     expect(source).toContain("get_physics_process_delta_time(_host: Host): Variant { return variantFloat(0.0); }");
-    expect(source).toContain('"free", "queue_free", "notification", "is_part_of_edited_scene", "set_editable_instance", "is_editable_instance", "get_process_delta_time", "get_physics_process_delta_time", "has_method"');
+    expect(source).toContain('"free", "queue_free", "notification", "is_part_of_edited_scene", "set_editable_instance", "is_editable_instance", "get_process_delta_time", "get_physics_process_delta_time", "to_string", "get_instance_id", "is_queued_for_deletion", "cancel_free", "property_can_revert", "property_get_revert", "has_connections", "get_incoming_connections", "can_process", "get_window", "get_last_exclusive_window", "get_tree", "get_viewport", "get_multiplayer", "create_tween", "set_multiplayer_authority", "get_multiplayer_authority", "is_multiplayer_authority", "rpc_config", "get_node_rpc_config", "rpc", "rpc_id", "atr", "atr_n", "propagate_notification", "queue_accessibility_update", "get_accessibility_element", "update_configuration_warnings", "has_method"');
   });
 });
 
@@ -5176,6 +5176,25 @@ describe("P260 PackedScene resource saver compiler slices", () => {
     expect(source).toContain('for (const $entry of $subEntries) $header += "[sub_resource type=\\""');
     expect(source).toContain("if ($record.instancePath !== \"\") { const $info = $resourceInfo($record.instance as never); if ($info !== null) $block += \" instance=\" + ($resourceRefs.get($info.obj) ?? \"\"); }");
     expect(source).toContain('$block += $key + " = " + $rendered + "\\n";');
+  });
+});
+
+describe("P267 Node extended methods and properties compiler slices", () => {
+  it("compiles node instance identity, multiplayer, rpc and property sync helpers", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar n := Node.new()\n\tprint(n.to_string(), n.get_instance_id(), n.property_can_revert("name"), n.property_get_revert("name"))\n\tn.queue_free()\n\tn.cancel_free()\n\tprint(n.is_queued_for_deletion())\n\tn.set_multiplayer_authority(7, true)\n\tprint(n.get_multiplayer_authority(), n.get_window(), n.create_tween())\n\tn.rpc_config("ping", {"mode": 1})\n\tprint(n.get_node_rpc_config(), n.has_connections("ready"), n.get_incoming_connections())\n\tClassDB.class_set_property(n, "process_mode", 4)\n\tprint(ClassDB.class_get_property(n, "process_mode"), n.get_process_mode())\n\tprint(ClassDB.class_call_static("Resource", "generate_scene_unique_id"))\n',
+    );
+    expect(source).toContain("let $gdNodeInstanceCounter = 1;");
+    expect(source).toContain("this.instanceId = $gdNodeInstanceCounter; $gdNodeInstanceCounter += 1;");
+    expect(source).toContain("to_string(_host: Host): string { return this.name === \"\" ? \"<Node#\" + String(this.instanceId) + \">\"");
+    expect(source).toContain("get_instance_id(_host: Host): number { return this.instanceId; }");
+    expect(source).toContain("is_queued_for_deletion(_host: Host): boolean { return this.queuedForDeletion; }");
+    expect(source).toContain("set_multiplayer_authority(_host: Host, id: number, recursive: boolean = true): void");
+    expect(source).toContain("get_node_rpc_config(_host: Host): GdDict");
+    expect(source).toContain("propagate_notification(_host: Host, what: number): void");
+    expect(source).toContain("get_accessibility_element(_host: Host): Variant");
+    expect(source).toContain('if (name === "process_mode") this.processMode = Math.trunc(Number($raw ?? 0));');
+    expect(source).toContain('if (className === "Resource" && methodName === "generate_scene_unique_id")');
   });
 });
 
