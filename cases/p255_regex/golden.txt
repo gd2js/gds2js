@@ -1,0 +1,11 @@
+compile:0|true|(?<word>[A-Za-z]+)-([0-9]+)|2|["word"]
+search:true|abc-12|3|9|abc|12|abc|2|{ "word": 1 }|xx abc-12 yy
+bounds:3|9||["abc-12", "abc", "12"]
+nomatch:true
+all:3
+item:a|1|0|3
+item:b|22|4|8
+item:c|333|9|14
+sub1:X b-22|X X
+static:true|[0-9]+|12
+cleared:false|(?<word>[A-Za-z]+)-([0-9]+)

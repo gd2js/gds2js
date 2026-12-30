@@ -1249,6 +1249,16 @@ export function checkCall(
               throw new UnsupportedError("ConfigFile.new takes no arguments", expression.span);
             }
             break;
+          case "RegEx.new":
+            if (expression.args.length !== 0) {
+              throw new UnsupportedError("RegEx.new takes no arguments", expression.span);
+            }
+            break;
+          case "RegEx.create_from_string":
+            if (expression.args.length !== 1 || expression.args[0]?.type !== "string") {
+              throw new UnsupportedError("RegEx.create_from_string expects one String argument", expression.span);
+            }
+            break;
           case "StreamPeerBuffer.new":
             if (expression.args.length !== 0) {
               throw new UnsupportedError("StreamPeerBuffer.new takes no arguments", expression.span);

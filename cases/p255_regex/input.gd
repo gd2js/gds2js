@@ -1,0 +1,20 @@
+func run() -> void:
+	var r := RegEx.new()
+	var err := r.compile("(?<word>[A-Za-z]+)-([0-9]+)")
+	print("compile:", err, "|", r.is_valid(), "|", r.get_pattern(), "|", r.get_group_count(), "|", r.get_names())
+	var m = r.search("xx abc-12 yy")
+	print("search:", m != null, "|", m.get_string(), "|", m.get_start(), "|", m.get_end(), "|", m.get_string(1), "|", m.get_string(2), "|", m.get_string("word"), "|", m.get_group_count(), "|", m.get_names(), "|", m.get_subject())
+	print("bounds:", m.get_start(1), "|", m.get_end(2), "|", m.get_string(5), "|", m.get_strings())
+	var bad = r.search("no digits")
+	print("nomatch:", bad == null)
+	var matches = r.search_all("a-1 b-22 c-333")
+	print("all:", matches.size())
+	for item in matches:
+		print("item:", item.get_string(1), "|", item.get_string(2), "|", item.get_start(), "|", item.get_end())
+	print("sub1:", r.sub("a-1 b-22", "X", false), "|", r.sub("a-1 b-22", "X", true))
+	var r2 := RegEx.create_from_string("[0-9]+")
+	print("static:", r2 != null, "|", r2.get_pattern(), "|", r2.search("ab12cd").get_string())
+	r.clear()
+	print("cleared:", r.is_valid(), "|", r.get_pattern())
+
+run()

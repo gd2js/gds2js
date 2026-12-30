@@ -177,6 +177,12 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
   const args = expression.args;
   if (expression.callee === "JSON.new") return "$gdJsonNew()";
   if (expression.callee === "ConfigFile.new") return "$gdConfigFileNew()";
+  if (expression.callee === "RegEx.new") return "$gdRegExNew()";
+  if (expression.callee === "RegEx.create_from_string") {
+    const pattern = expression.args[0];
+    if (pattern === undefined) throw new UnsupportedError("RegEx.create_from_string is missing its pattern", expression.span);
+    return `$gdRegExCreateFromString(${emitExpression(pattern)})`;
+  }
   if (expression.callee === "StreamPeerBuffer.new") return "$gdStreamPeerBufferNew()";
   if (expression.callee === "Node.new") {
     return '(() => { const $node = new $GdSceneNode("Node", "Node", ""); $node.name = "Node"; return ({ kind: "json", printValue: "<Node#-1>", jsonValue: "null", rawValue: null, $variantType: "object", $typeCode: 24, $object: $node } as never as Variant); })()';
@@ -1851,6 +1857,13 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       return "$gdJsonNew()";
     case "ConfigFile.new":
       return "$gdConfigFileNew()";
+    case "RegEx.new":
+      return "$gdRegExNew()";
+    case "RegEx.create_from_string": {
+      const pattern = args[0];
+      if (pattern === undefined) throw new UnsupportedError("RegEx.create_from_string is missing its pattern", expression.span);
+      return `$gdRegExCreateFromString(${emitExpression(pattern)})`;
+    }
     case "StreamPeerBuffer.new":
       return "$gdStreamPeerBufferNew()";
     case "Node.new":

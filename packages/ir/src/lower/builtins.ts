@@ -1747,6 +1747,10 @@ export abstract class BuiltinsLowering extends TypeLowering {
         requireCount(1);
         requireString();
         return { type: "variant", container: NO_CONTAINER };
+      case "RegEx.create_from_string":
+        requireCount(1);
+        requireString();
+        return { type: "variant", container: NO_CONTAINER };
       default:
         throw new UnsupportedError(`static API '${namespace}.${method}' is outside P14`, span);
     }

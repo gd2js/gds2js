@@ -1,0 +1,14 @@
+{
+  "id": "p255_regex",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "RegEx construction, compile, validity, pattern, group count and names",
+    "RegEx search and RegExMatch group, range, subject and string queries",
+    "RegEx search_all iteration with match bounds",
+    "RegEx sub replacement and RegEx.create_from_string static construction"
+  ]
+}

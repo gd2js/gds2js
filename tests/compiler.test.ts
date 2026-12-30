@@ -5051,6 +5051,32 @@ describe("P254 Node lifecycle and editable instance compiler slices", () => {
   });
 });
 
+describe("P255 RegEx compiler slices", () => {
+  it("compiles RegEx construction, compilation, matching queries, search_all and substitution", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar r := RegEx.new()\n\tvar err := r.compile("(?<word>[a-z]+)-([0-9]+)")\n\tvar m = r.search("abc-12")\n\tprint(err, r.is_valid(), r.get_pattern(), r.get_group_count(), r.get_names(), m.get_string("word"), m.get_strings(), m.get_names(), m.get_start(2), m.get_end(1))\n\tprint(r.search_all("a-1 b-22").size(), r.sub("a-1 b-22", "X", true))\n\tvar r2 := RegEx.create_from_string("[0-9]+")\n\tr2.clear()\n\tprint(r2.is_valid(), r2.search("x12").get_string())\n',
+    );
+    expect(source).toContain("class $GdRegExMatch {");
+    expect(source).toContain("class $GdRegEx {");
+    expect(source).toContain("function $gdRegExNew(): Variant {");
+    expect(source).toContain("function $gdRegExCreateFromString(pattern: string): Variant");
+    expect(source).toContain("compile(_host: Host, pattern: string): number");
+    expect(source).toContain("search(_host: Host, subject: string, offset: number = 0, end: number = -1): Variant");
+    expect(source).toContain("search_all(_host: Host, subject: string, offset: number = 0, end: number = -1): GdArray");
+    expect(source).toContain("get_names(_host: Host): GdPackedStringArray");
+    expect(source).toContain("get_names(_host: Host): GdDict");
+    expect(source).toContain("get_string(_host: Host, name: object | number | string | boolean | null | undefined = 0): string");
+    expect(source).toContain("clear(_host: Host): void { this.valid = false; this.captureCount = 0; this.names = []; this.nameIndices.clear(); }");
+  });
+
+  it.each([
+    ["RegEx.new arguments", "var r := RegEx.new(1)\n"],
+    ["RegEx.create_from_string arguments", 'var r := RegEx.create_from_string(1)\n'],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
 describe("P181 RID type annotations compiler slices", () => {
   it("compiles RID typed variables, parameters, returns, is and as checks", () => {
     const source = compileGd(
