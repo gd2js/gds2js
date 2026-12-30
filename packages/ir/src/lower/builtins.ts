@@ -1327,6 +1327,7 @@ export abstract class BuiltinsLowering extends TypeLowering {
       case "Node.new":
       case "PackedScene.new":
       case "Resource.new":
+      case "RegExMatch.new":
         requireCount(0);
         return { type: "variant", container: NO_CONTAINER };
       case "Engine.get_version_info":
@@ -1481,6 +1482,13 @@ export abstract class BuiltinsLowering extends TypeLowering {
         requireCount(1);
         requireString();
         return { type: "variant", container: NO_CONTAINER };
+      case "ProjectSettings.save":
+        requireCount(0);
+        return { type: "int", container: NO_CONTAINER };
+      case "ProjectSettings.save_custom":
+        requireCount(1);
+        requireString();
+        return { type: "int", container: NO_CONTAINER };
       case "ProjectSettings.get_changed_settings":
         requireCount(0);
         return { type: "packed", container: packedContainer("string") };

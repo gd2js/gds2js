@@ -1,0 +1,14 @@
+{
+  "id": "p271_regexmatch_and_project_save",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "RegExMatch.new constructor and class identity queries",
+    "RegExMatch string conversion, instance id, lifecycle and notification methods",
+    "ClassDB.instantiate RegExMatch support",
+    "ProjectSettings.save_custom project setting serialization and helper roundtrip"
+  ]
+}

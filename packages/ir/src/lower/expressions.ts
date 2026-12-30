@@ -1287,6 +1287,10 @@ export abstract class ExpressionLowering extends MemberCallsLowering {
             if (args.length !== 0) throw new UnsupportedError("RegEx.new takes no arguments", expression.span);
             return { kind: "call", callee: "RegEx.new", args, builtin: true, type: "variant", container: NO_CONTAINER, span: expression.span };
           }
+          if (namespace === "RegExMatch" && expression.method === "new") {
+            if (args.length !== 0) throw new UnsupportedError("RegExMatch.new takes no arguments", expression.span);
+            return { kind: "call", callee: "RegExMatch.new", args, builtin: true, type: "variant", container: NO_CONTAINER, span: expression.span };
+          }
           if (namespace === "PackedDataContainer" && expression.method === "new") {
             if (args.length !== 0) throw new UnsupportedError("PackedDataContainer.new takes no arguments", expression.span);
             return { kind: "call", callee: "PackedDataContainer.new", args, builtin: true, type: "variant", container: NO_CONTAINER, span: expression.span };

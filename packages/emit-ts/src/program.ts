@@ -294,6 +294,7 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
     osMemoryHelper: false,
     osKeycodeHelper: false,
     projectSettingsHelper: false,
+    projectSettingsSaveHelper: false,
     classDbHelper: false,
     classDbStaticHelper: false,
     projectSettingsGlobalizeHelper: false,
@@ -8279,6 +8280,37 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
         "",
       ]
     : [];
+  const projectSettingsSaveHelper = sets.projectSettingsSaveHelper
+    ? [
+        `function $gdProjectSettingsSaveCustom(host: Host, path: string): number {`,
+        `  $gdProjectSettingsReset(host);`,
+        `  if (path === "") return 31;`,
+        `  const $sections = new Map<string, string[]>();`,
+        `  for (const [$name, $value] of $gdProjectSettingsValues) {`,
+        `    const $slash = $name.indexOf("/");`,
+        `    const $section = $slash > 0 ? $name.slice(0, $slash) : "";`,
+        `    const $key = $slash > 0 ? $name.slice($slash + 1) : $name;`,
+        `    let $rendered = "null";`,
+        `    const $meta = $value as never as { kind?: string; value?: object | number | string | boolean | null };`,
+        `    if ($meta.kind === "int" || $meta.kind === "float") $rendered = String($meta.value);`,
+        `    else if ($meta.kind === "bool") $rendered = $meta.value ? "true" : "false";`,
+        `    else if ($meta.kind === "string") $rendered = "\\\"" + String($meta.value).split("\\\\").join("\\\\\\\\").split("\\\"").join("\\\\\\\"") + "\\\"";`,
+        `    else if ($meta.value !== undefined && $meta.value !== null) $rendered = String($meta.value);`,
+        `    let $lines = $sections.get($section);`,
+        `    if ($lines === undefined) { $lines = []; $sections.set($section, $lines); }`,
+        `    $lines.push($key + "=" + $rendered);`,
+        `  }`,
+        `  let $text = "; gd2js project settings\\n";`,
+        `  for (const [$section, $lines] of $sections) { $text += "\\n[" + $section + "]\\n" + $lines.join("\\n") + "\\n"; }`,
+        `  const $handle = host.fs.open(path, "write");`,
+        `  if ($handle === null) return 7;`,
+        `  host.fs.storeString($handle, $text);`,
+        `  host.fs.close($handle);`,
+        `  return 0;`,
+        `}`,
+        ``,
+      ]
+    : [];
   const projectSettingsPathHelper =
     sets.projectSettingsGlobalizeHelper || sets.projectSettingsLocalizeHelper
       ? [
@@ -10420,6 +10452,7 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
     : [];
   const regexHelper = sets.regexHelper
     ? [
+        "let $gdRegExInstanceCounter = 1;",
         "class $GdRegExMatch {",
         "  subject: string;",
         "  groups: string[];",
@@ -10427,10 +10460,11 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
         "  ends: number[];",
         "  names: string[];",
         "  nameIndices: Map<string, number>;",
-        "  constructor(subject: string, groups: string[], starts: number[], ends: number[], names: string[], nameIndices: Map<string, number>) { this.subject = subject; this.groups = groups; this.starts = starts; this.ends = ends; this.names = names; this.nameIndices = nameIndices; }",
+        "  instanceId: number;",
+        "  constructor(subject: string, groups: string[], starts: number[], ends: number[], names: string[], nameIndices: Map<string, number>) { this.subject = subject; this.groups = groups; this.starts = starts; this.ends = ends; this.names = names; this.nameIndices = nameIndices; this.instanceId = $gdRegExInstanceCounter; $gdRegExInstanceCounter += 1; }",
         "  $resolve(name: object | number | string | boolean | null | undefined = 0): number { if (typeof name === \"number\") return Math.trunc(name); if (typeof name === \"string\") { const $index = this.nameIndices.get(name); return $index === undefined ? -1 : $index; } return 0; }",
         "  get_subject(_host: Host): string { return this.subject; }",
-        "  get_group_count(_host: Host): number { return this.groups.length - 1; }",
+        "  get_group_count(_host: Host): number { return Math.max(0, this.groups.length - 1); }",
         "  get_names(_host: Host): GdDict { const $entries: [string, Variant][] = []; for (const $name of this.names) { const $index = this.nameIndices.get($name); if ($index !== undefined) $entries.push([$name, variantInt($index)]); } return new GdDict($entries, \"Variant\"); }",
         "  get_string(_host: Host, name: object | number | string | boolean | null | undefined = 0): string { const $index = this.$resolve(name); if ($index < 0 || $index >= this.groups.length) return \"\"; return this.groups[$index] ?? \"\"; }",
         "  get_start(_host: Host, name: object | number | string | boolean | null | undefined = 0): number { const $index = this.$resolve(name); if ($index < 0 || $index >= this.starts.length) return -1; return this.starts[$index] ?? -1; }",
@@ -10438,7 +10472,12 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
         "  get_strings(_host: Host): GdArray { return new GdArray(this.groups.slice(), \"String\"); }",
         "  get_class(_host: Host): string { return \"RegExMatch\"; }",
         "  is_class(_host: Host, className: string): boolean { const $name = String(className); return $name === \"RegExMatch\" || $name === \"RefCounted\" || $name === \"Object\"; }",
-        "  has_method(_host: Host, name: string): boolean { return [\"get_subject\", \"get_group_count\", \"get_names\", \"get_string\", \"get_start\", \"get_end\", \"get_strings\", \"get_class\", \"is_class\", \"has_method\"].includes(String(name)); }",
+        "  to_string(_host: Host): string { return \"<RegExMatch#\" + String(this.instanceId) + \">\"; }",
+        "  get_instance_id(_host: Host): number { return this.instanceId; }",
+        "  cancel_free(_host: Host): void { void this; }",
+        "  is_queued_for_deletion(_host: Host): boolean { return false; }",
+        "  notification(_host: Host, what: number, reversed: boolean = false): void { void what; void reversed; }",
+        "  has_method(_host: Host, name: string): boolean { return [\"get_subject\", \"get_group_count\", \"get_names\", \"get_string\", \"get_start\", \"get_end\", \"get_strings\", \"get_class\", \"is_class\", \"to_string\", \"get_instance_id\", \"cancel_free\", \"is_queued_for_deletion\", \"notification\", \"has_method\"].includes(String(name)); }",
         "}",
         "class $GdRegEx {",
         "  pattern: string = \"\";",
@@ -11645,6 +11684,7 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
     ...osMemoryHelper,
     ...osKeycodeHelper,
     ...projectSettingsHelper,
+    ...projectSettingsSaveHelper,
     ...classDbStaticHelper,
     ...classDbHelper,
     ...projectSettingsPathHelper,

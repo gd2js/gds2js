@@ -1445,6 +1445,7 @@ export function checkCall(
           case "Node.new":
           case "PackedScene.new":
           case "Resource.new":
+          case "RegExMatch.new":
             if (expression.args.length !== 0) {
               throw new UnsupportedError(`${expression.callee} takes no arguments`, expression.span);
             }
@@ -1554,8 +1555,14 @@ export function checkCall(
             break;
           case "ProjectSettings.get_global_class_list":
           case "ProjectSettings.get_changed_settings":
+          case "ProjectSettings.save":
             if (expression.args.length !== 0) {
               throw new UnsupportedError(`${expression.callee} takes no arguments`, expression.span);
+            }
+            break;
+          case "ProjectSettings.save_custom":
+            if (expression.args.length !== 1 || expression.args[0]?.type !== "string") {
+              throw new UnsupportedError("ProjectSettings.save_custom expects one String path", expression.span);
             }
             break;
           case "ProjectSettings.check_changed_settings_in_group":

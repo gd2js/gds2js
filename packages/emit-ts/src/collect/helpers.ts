@@ -720,6 +720,12 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.engineStateHelper = true;
             sets.containerValues.add("GdPackedStringArray");
             break;
+          case "ProjectSettings.save":
+          case "ProjectSettings.save_custom":
+            sets.projectSettingsHelper = true;
+            sets.projectSettingsSaveHelper = true;
+            sets.containerTypes.add("Variant");
+            break;
           case "ProjectSettings.get_setting":
           case "ProjectSettings.set_setting":
           case "ProjectSettings.has_setting":
@@ -1223,6 +1229,7 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             break;
           case "RegEx.new":
           case "RegEx.create_from_string":
+          case "RegExMatch.new":
             sets.regexHelper = true;
             if (expression.callee === "RegEx.create_from_string") sets.regexCreateHelper = true;
             sets.containerTypes.add("Variant");

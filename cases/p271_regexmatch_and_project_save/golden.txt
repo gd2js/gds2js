@@ -1,0 +1,9 @@
+match:true|24|RegExMatch|true|0|0|0
+match2:true|true|true|true|true
+match3:false
+classMatch:true|RegExMatch|0|true
+save:0|true|true
+text:false|true|true|false
+ps:true|42
+ps2:2
+ps3:false|fallback

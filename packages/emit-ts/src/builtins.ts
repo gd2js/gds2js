@@ -178,6 +178,7 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
   if (expression.callee === "JSON.new") return "$gdJsonNew()";
   if (expression.callee === "ConfigFile.new") return "$gdConfigFileNew()";
   if (expression.callee === "RegEx.new") return "$gdRegExNew()";
+  if (expression.callee === "RegExMatch.new") return '(() => { const $match = new $GdRegExMatch("", [], [], [], [], new Map()); return ({ kind: "json", printValue: "<RegExMatch#-1>", jsonValue: "null", rawValue: null, $variantType: "object", $typeCode: 24, $object: $match } as never as Variant); })()';
   if (expression.callee === "PackedDataContainer.new") return "$gdPackedDataContainerNew()";
   if (expression.callee === "RandomNumberGenerator.new") return "$gdRandomNumberGeneratorNew()";
   if (expression.callee === "RegEx.create_from_string") {
@@ -1642,6 +1643,13 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       }
       return `$gdProjectSettingsGet(host, ${emitExpression(name)}, variantNull())`;
     }
+    case "ProjectSettings.save":
+      return '$gdProjectSettingsSaveCustom(host, "res://project.godot")';
+    case "ProjectSettings.save_custom": {
+      const path = args[0];
+      if (path === undefined) throw new UnsupportedError("ProjectSettings.save_custom is missing its path", expression.span);
+      return `$gdProjectSettingsSaveCustom(host, ${emitExpression(path)})`;
+    }
     case "ProjectSettings.get_changed_settings":
       return "(() => { $gdProjectSettingsReset(host); return new GdPackedStringArray([...$gdProjectSettingsChanged].sort()); })()";
     case "ProjectSettings.check_changed_settings_in_group": {
@@ -1690,7 +1698,7 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
     }
     case "ClassDB.instantiate": {
       const className = emitExpression(args[0]!);
-      return `(() => { const $className: string = ${className}; if ($className === "Node") { const $node = new $GdSceneNode("", "Node", ""); return ({ kind: "json", printValue: "<Node#-1>", jsonValue: "null", rawValue: null, $variantType: "object", $typeCode: 24, $object: $node } as never as Variant); } if ($className === "Resource") return $gdResourceLoaderTextResource("", "tres", "Resource"); if ($className === "PackedScene") return $gdResourceLoaderTextResource("", "tscn", "PackedScene"); if ($className === "ConfigFile") return $gdConfigFileNew(); if ($className === "RegEx") return $gdRegExNew(); if ($className === "RandomNumberGenerator") return $gdRandomNumberGeneratorNew(); if ($className === "PackedDataContainer") return $gdPackedDataContainerNew(); if ($className === "JSON") return $gdJsonNew(); if ($className === "StreamPeerBuffer") return $gdStreamPeerBufferNew(); return variantNull(); })()`;
+      return `(() => { const $className: string = ${className}; if ($className === "Node") { const $node = new $GdSceneNode("", "Node", ""); return ({ kind: "json", printValue: "<Node#-1>", jsonValue: "null", rawValue: null, $variantType: "object", $typeCode: 24, $object: $node } as never as Variant); } if ($className === "Resource") return $gdResourceLoaderTextResource("", "tres", "Resource"); if ($className === "PackedScene") return $gdResourceLoaderTextResource("", "tscn", "PackedScene"); if ($className === "ConfigFile") return $gdConfigFileNew(); if ($className === "RegExMatch") { const $match = new $GdRegExMatch("", [], [], [], [], new Map()); return ({ kind: "json", printValue: "<RegExMatch#-1>", jsonValue: "null", rawValue: null, $variantType: "object", $typeCode: 24, $object: $match } as never as Variant); } if ($className === "RegEx") return $gdRegExNew(); if ($className === "RandomNumberGenerator") return $gdRandomNumberGeneratorNew(); if ($className === "PackedDataContainer") return $gdPackedDataContainerNew(); if ($className === "JSON") return $gdJsonNew(); if ($className === "StreamPeerBuffer") return $gdStreamPeerBufferNew(); return variantNull(); })()`;
     }
     case "ClassDB.class_get_property":
       return `$variantMemberRead(${emitVariantOperand(args[0]!)}, ${emitExpression(args[1]!)})`;

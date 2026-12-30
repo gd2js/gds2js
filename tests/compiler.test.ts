@@ -5179,6 +5179,32 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P271 RegExMatch and ProjectSettings save compiler slices", () => {
+  it("compiles RegExMatch.new and ProjectSettings save helpers", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar m := RegExMatch.new()\n\tprint(m.get_class(), m.get_group_count(), m.to_string(), m.get_instance_id(), m.has_method("notification"))\n\tvar c = ClassDB.instantiate("RegExMatch")\n\tprint(c.get_class())\n\tProjectSettings.set_setting("gd2js/p271/value", 42)\n\tprint(ProjectSettings.save_custom("res://tmp/project.godot"))\n\tprint(ProjectSettings.save())\n',
+    );
+    expect(source).toContain('new $GdRegExMatch("", [], [], [], [], new Map())');
+    expect(source).toContain("let $gdRegExInstanceCounter = 1;");
+    expect(source).toContain("to_string(_host: Host): string { return \"<RegExMatch#\" + String(this.instanceId) + \">\"; }");
+    expect(source).toContain("get_instance_id(_host: Host): number { return this.instanceId; }");
+    expect(source).toContain('if ($className === "RegExMatch") { const $match = new $GdRegExMatch');
+    expect(source).toContain("function $gdProjectSettingsSaveCustom(host: Host, path: string): number {");
+    expect(source).toContain('$gdProjectSettingsSaveCustom(host, "res://tmp/project.godot")');
+    expect(source).toContain('$gdProjectSettingsSaveCustom(host, "res://project.godot")');
+    expect(source).toContain('$meta.kind === "int"');
+  });
+
+  it.each([
+    ["RegExMatch.new argument", "var m = RegExMatch.new(1)\n"],
+    ["save_custom missing path", "print(ProjectSettings.save_custom())\n"],
+    ["save_custom non-string path", "print(ProjectSettings.save_custom(1))\n"],
+    ["save with arguments", "print(ProjectSettings.save(1))\n"],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
 describe("P270 Object call and deferred compiler slices", () => {
   it("compiles Node and Resource call, callv and deferred helpers", () => {
     const source = compileGd(
