@@ -1044,8 +1044,10 @@ export function checkCall(
             if (
               expression.args.length !== 1 ||
               expression.args[0]?.type !== "dict" ||
-              expression.args[0].container.keyType !== "string" ||
-              expression.args[0].container.valueType !== "int"
+              !(
+                (expression.args[0].container.keyType === "string" && expression.args[0].container.valueType === "int") ||
+                (expression.args[0].container.keyType === "variant" && expression.args[0].container.valueType === "variant")
+              )
             ) {
               throw new UnsupportedError("Time.get_unix_time_from_datetime_dict expects a Dictionary[String, int]", expression.span);
             }
@@ -1087,6 +1089,38 @@ export function checkCall(
               expression.args.some((argument) => argument.type !== "bool")
             ) {
               throw new UnsupportedError("Time.get_datetime_string_from_system takes up to two bool arguments", expression.span);
+            }
+            break;
+          case "Time.get_datetime_dict_from_datetime_string":
+            if (
+              expression.args.length !== 2 ||
+              expression.args[0]?.type !== "string" ||
+              expression.args[1]?.type !== "bool"
+            ) {
+              throw new UnsupportedError("Time.get_datetime_dict_from_datetime_string expects a String and a bool", expression.span);
+            }
+            break;
+          case "Time.get_datetime_string_from_datetime_dict":
+            if (
+              expression.args.length !== 2 ||
+              expression.args[0]?.type !== "dict" ||
+              !(
+                (expression.args[0].container.keyType === "string" && expression.args[0].container.valueType === "int") ||
+                (expression.args[0].container.keyType === "variant" && expression.args[0].container.valueType === "variant")
+              ) ||
+              expression.args[1]?.type !== "bool"
+            ) {
+              throw new UnsupportedError("Time.get_datetime_string_from_datetime_dict expects a Dictionary[String, int] and a bool", expression.span);
+            }
+            break;
+          case "Time.get_unix_time_from_datetime_string":
+            if (expression.args.length !== 1 || expression.args[0]?.type !== "string") {
+              throw new UnsupportedError("Time.get_unix_time_from_datetime_string expects one String argument", expression.span);
+            }
+            break;
+          case "Time.get_offset_string_from_offset_minutes":
+            if (expression.args.length !== 1 || expression.args[0]?.type !== "int") {
+              throw new UnsupportedError("Time.get_offset_string_from_offset_minutes expects one int argument", expression.span);
             }
             break;
           case "JSON.stringify":

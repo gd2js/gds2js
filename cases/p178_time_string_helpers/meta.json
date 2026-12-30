@@ -1,0 +1,14 @@
+{
+  "id": "p178_time_string_helpers",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "Time datetime string to dictionary parsing including weekday",
+    "Time dictionary to ISO datetime string formatting",
+    "Time unix timestamp parsing from ISO strings",
+    "Time offset minutes formatting and untyped dictionary support"
+  ]
+}

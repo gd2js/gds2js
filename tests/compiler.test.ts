@@ -3287,6 +3287,36 @@ describe("P125 Variant callables and dictionary boundary compiler slices", () =>
   });
 });
 
+describe("P178 Time string parsing helpers compiler slices", () => {
+  it("compiles ISO datetime string/dict conversion and offset formatting", () => {
+    const source = compileGd(
+      'var d: Dictionary[String, int] = {"year": 2024, "month": 2, "day": 29}\nprint(Time.get_datetime_dict_from_datetime_string("2024-02-29T12:34:56", true))\nprint(Time.get_datetime_string_from_datetime_dict(d, false))\nprint(Time.get_unix_time_from_datetime_string("2024-02-29T12:34:56"))\nprint(Time.get_offset_string_from_offset_minutes(-480))\nprint(Time.get_datetime_string_from_datetime_dict({}, true))\n',
+    );
+    expect(source).toContain('$gdTimeDatetimeDictFromString("2024-02-29T12:34:56", true)');
+    expect(source).toContain("$gdTimeDatetimeStringFromDict(d, false)");
+    expect(source).toContain('$gdTimeUnixFromString("2024-02-29T12:34:56")');
+    expect(source).toContain("$gdTimeOffsetString((-480))");
+    expect(source).toContain("function $gdTimeParseIso(datetime: string)");
+    expect(source).toContain("function $gdTimeDatetimeDictFromString(datetime: string, weekday: boolean): GdDict {");
+    expect(source).toContain("function $gdTimeDatetimeStringFromDict(datetime: GdDict, useSpace: boolean): string {");
+    expect(source).toContain("function $gdTimeOffsetString(minutes: number): string {");
+    expect(source).toContain("function $gdStringToInt(text: string): number {");
+  });
+
+  it.each([
+    ["datetime dict missing weekday", 'print(Time.get_datetime_dict_from_datetime_string("x"))\n'],
+    ["datetime dict non-bool weekday", 'print(Time.get_datetime_dict_from_datetime_string("x", 1))\n'],
+    ["datetime dict non-string", "print(Time.get_datetime_dict_from_datetime_string(1, true))\n"],
+    ["datetime string missing flag", 'var d: Dictionary[String, int] = {"year": 2024}\nprint(Time.get_datetime_string_from_datetime_dict(d))\n'],
+    ["datetime string wrong dict", 'var d: Dictionary[String, String] = {"year": "2024"}\nprint(Time.get_datetime_string_from_datetime_dict(d, true))\n'],
+    ["datetime string non-bool flag", 'var d: Dictionary[String, int] = {"year": 2024}\nprint(Time.get_datetime_string_from_datetime_dict(d, 1))\n'],
+    ["unix datetime string non-string", "print(Time.get_unix_time_from_datetime_string(1))\n"],
+    ["offset minutes non-int", "print(Time.get_offset_string_from_offset_minutes(1.5))\n"],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
 describe("P177 annotation policy compiler slices", () => {
   it("accepts supported Godot annotations in matching declaration contexts", () => {
     const source = compileGd(

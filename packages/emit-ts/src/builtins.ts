@@ -1226,6 +1226,32 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
     }
     case "Time.get_time_zone_from_system":
       return "gdTimeZoneFromSystem(host)";
+    case "Time.get_datetime_dict_from_datetime_string": {
+      const datetime = args[0];
+      const weekday = args[1];
+      if (datetime === undefined || weekday === undefined) {
+        throw new UnsupportedError("Time.get_datetime_dict_from_datetime_string expects a String and a bool", expression.span);
+      }
+      return `$gdTimeDatetimeDictFromString(${emitExpression(datetime)}, ${emitExpression(weekday)})`;
+    }
+    case "Time.get_datetime_string_from_datetime_dict": {
+      const datetime = args[0];
+      const useSpace = args[1];
+      if (datetime === undefined || useSpace === undefined) {
+        throw new UnsupportedError("Time.get_datetime_string_from_datetime_dict expects a Dictionary and a bool", expression.span);
+      }
+      return `$gdTimeDatetimeStringFromDict(${emitExpression(datetime)}, ${emitExpression(useSpace)})`;
+    }
+    case "Time.get_unix_time_from_datetime_string": {
+      const datetime = args[0];
+      if (datetime === undefined) throw new UnsupportedError("Time.get_unix_time_from_datetime_string is missing its datetime", expression.span);
+      return `$gdTimeUnixFromString(${emitExpression(datetime)})`;
+    }
+    case "Time.get_offset_string_from_offset_minutes": {
+      const minutes = args[0];
+      if (minutes === undefined) throw new UnsupportedError("Time.get_offset_string_from_offset_minutes is missing its minutes", expression.span);
+      return `$gdTimeOffsetString(${emitExpression(minutes)})`;
+    }
     case "OS.get_environment": {
       const key = args[0];
       if (key === undefined) throw new UnsupportedError("OS.get_environment is missing its key", expression.span);

@@ -652,6 +652,14 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             }
             break;
           }
+          case "Time.get_datetime_dict_from_datetime_string":
+          case "Time.get_datetime_string_from_datetime_dict":
+          case "Time.get_unix_time_from_datetime_string":
+          case "Time.get_offset_string_from_offset_minutes":
+            sets.timeStringHelpers = true;
+            sets.stringToIntHelper = true;
+            sets.containerValues.add("GdDict");
+            break;
           case "JSON.stringify":
             sets.containerValues.add("gdJsonStringify");
             break;

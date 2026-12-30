@@ -1036,8 +1036,10 @@ export abstract class BuiltinsLowering extends TypeLowering {
         requireCount(1);
         if (
           args[0]?.type !== "dict" ||
-          args[0].container.keyType !== "string" ||
-          args[0].container.valueType !== "int"
+          !(
+            (args[0].container.keyType === "string" && args[0].container.valueType === "int") ||
+            (args[0].container.keyType === "variant" && args[0].container.valueType === "variant")
+          )
         ) {
           throw new UnsupportedError("Time.get_unix_time_from_datetime_dict expects a Dictionary[String, int]", span);
         }
@@ -1089,6 +1091,38 @@ export abstract class BuiltinsLowering extends TypeLowering {
         }
         optionalBool(0);
         optionalBool(1);
+        return { type: "string", container: NO_CONTAINER };
+      case "Time.get_datetime_dict_from_datetime_string":
+        requireCount(2);
+        requireString();
+        if (args[1]?.type !== "bool") {
+          throw new UnsupportedError("Time.get_datetime_dict_from_datetime_string expects a String and a bool", span);
+        }
+        return intDict;
+      case "Time.get_datetime_string_from_datetime_dict":
+        requireCount(2);
+        if (
+          args[0]?.type !== "dict" ||
+          !(
+            (args[0].container.keyType === "string" && args[0].container.valueType === "int") ||
+            (args[0].container.keyType === "variant" && args[0].container.valueType === "variant")
+          )
+        ) {
+          throw new UnsupportedError("Time.get_datetime_string_from_datetime_dict expects a Dictionary[String, int]", span);
+        }
+        if (args[1]?.type !== "bool") {
+          throw new UnsupportedError("Time.get_datetime_string_from_datetime_dict expects a bool use_space", span);
+        }
+        return { type: "string", container: NO_CONTAINER };
+      case "Time.get_unix_time_from_datetime_string":
+        requireCount(1);
+        requireString();
+        return { type: "int", container: NO_CONTAINER };
+      case "Time.get_offset_string_from_offset_minutes":
+        requireCount(1);
+        if (args[0]?.type !== "int") {
+          throw new UnsupportedError("Time.get_offset_string_from_offset_minutes expects one int argument", span);
+        }
         return { type: "string", container: NO_CONTAINER };
       case "Time.get_time_zone_from_system":
         requireCount(0);
