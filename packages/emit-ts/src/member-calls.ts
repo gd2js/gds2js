@@ -1537,6 +1537,17 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
         return `$gdFileIsBigEndian(host, ${object})`;
       case "set_big_endian":
         return `$gdFileSetBigEndian(host, ${object}, ${first})`;
+      case "get_var":
+        return `$gdFileReadVar(host, ${object}, ${first === "" ? "false" : first})`;
+      case "store_var": {
+        const value = expression.args[0];
+        if (value === undefined) throw new UnsupportedError("FileAccess.store_var is missing its value", expression.span);
+        return `$gdFileStoreVar(host, ${object}, ${emitVariantOperand(value)}, ${second === "" ? "false" : second})`;
+      }
+      case "get_pascal_string":
+        return `$gdFileReadPascalString(host, ${object})`;
+      case "store_pascal_string":
+        return `$gdFileStorePascalString(host, ${object}, ${first})`;
     }
   }
   if (expression.object.type === "dir") {

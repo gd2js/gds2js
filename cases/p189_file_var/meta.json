@@ -1,0 +1,14 @@
+{
+  "id": "p189_file_var",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "FileAccess store_var and get_var binary variant encoding with length prefix",
+    "FileAccess store_var and get_var big endian length prefix handling",
+    "FileAccess store_pascal_string and get_pascal_string UTF-8 payloads",
+    "binary helper regression coverage for integer, float and buffer methods"
+  ]
+}

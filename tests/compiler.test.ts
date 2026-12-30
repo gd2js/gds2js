@@ -71,7 +71,7 @@ describe("unsupported inputs", () => {
     ["unknown host namespace", 'print(Node.get_name())\n'],
     ["unknown FileAccess constant", 'var f = FileAccess.open("x", FileAccess.APPEND)\n'],
     ["wrong FileAccess.open arity", 'var f = FileAccess.open("x")\n'],
-    ["unsupported FileAccess method", 'var f = FileAccess.open("x", FileAccess.READ)\nf.store_var(1)\n'],
+    ["unsupported FileAccess method", 'var f = FileAccess.open("x", FileAccess.READ)\nf.store_unknown(1)\n'],
     ["wrong OS.get_name arity", 'print(OS.get_name("x"))\n'],
     ["engine base class", 'class_name Bad\nextends Node\nvar x: int = 1\n'],
     ["preload", 'var x = preload("res://x.gd")\n'],
@@ -3506,6 +3506,38 @@ describe("P188 FileAccess binary compiler slices", () => {
     ["store_buffer non-byte-array", 'var f = FileAccess.open("res://x", FileAccess.WRITE)\nf.store_buffer(PackedInt32Array([1]))\n'],
     ["is_big_endian argument", 'var f = FileAccess.open("res://x", FileAccess.READ)\nprint(f.is_big_endian(true))\n'],
     ["set_big_endian non-bool", 'var f = FileAccess.open("res://x", FileAccess.READ)\nf.set_big_endian(1)\n'],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
+describe("P189 FileAccess var and pascal compiler slices", () => {
+  it("compiles store_var, get_var and pascal string helpers", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar f = FileAccess.open("res://x", FileAccess.READ_WRITE)\n\tprint(f.store_var({"a": 1}, true), f.get_var(true), f.store_pascal_string("hi"), f.get_pascal_string())\n',
+    );
+    expect(source).toContain("function $gdFileStoreVar(host: Host, handle: GdFileHandle | null, value: Variant, fullObjects: boolean): boolean {");
+    expect(source).toContain("function $gdFileReadVar(host: Host, handle: GdFileHandle | null, allowObjects: boolean): Variant {");
+    expect(source).toContain("function $gdFileStorePascalString(host: Host, handle: GdFileHandle | null, text: string): boolean {");
+    expect(source).toContain("function $gdFileReadPascalString(host: Host, handle: GdFileHandle | null): string {");
+    expect(source).toContain("$gdFileStoreVar(host, f,");
+    expect(source).toContain("$gdFileReadVar(host, f, true)");
+    expect(source).toContain('$gdFileStorePascalString(host, f, "hi")');
+    expect(source).toContain("$gdFileReadPascalString(host, f)");
+    expect(source).toContain("gdVarToBytes(value, \"Variant\")");
+    expect(source).toContain("gdBytesToVar(new GdPackedByteArray($raw.bytes))");
+    expect(source).toContain("gdStringToUtf8Buffer(text)");
+  });
+
+  it.each([
+    ["get_var non-bool flag", 'var f = FileAccess.open("res://x", FileAccess.READ)\nprint(f.get_var(1))\n'],
+    ["get_var extra argument", 'var f = FileAccess.open("res://x", FileAccess.READ)\nprint(f.get_var(false, true))\n'],
+    ["store_var missing value", 'var f = FileAccess.open("res://x", FileAccess.WRITE)\nf.store_var()\n'],
+    ["store_var void value", 'var f = FileAccess.open("res://x", FileAccess.WRITE)\nf.store_var(print("x"))\n'],
+    ["store_var non-bool flag", 'var f = FileAccess.open("res://x", FileAccess.WRITE)\nf.store_var(1, 1)\n'],
+    ["get_pascal_string argument", 'var f = FileAccess.open("res://x", FileAccess.READ)\nprint(f.get_pascal_string(1))\n'],
+    ["store_pascal_string missing value", 'var f = FileAccess.open("res://x", FileAccess.WRITE)\nf.store_pascal_string()\n'],
+    ["store_pascal_string non-string", 'var f = FileAccess.open("res://x", FileAccess.WRITE)\nf.store_pascal_string(1)\n'],
   ])("rejects %s", (_name, source) => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
   });

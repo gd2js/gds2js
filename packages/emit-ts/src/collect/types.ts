@@ -87,6 +87,8 @@ export interface ImportSets {
   dirHandleHelper: boolean;
   dirChangeHelper: boolean;
   fileBinaryHelper: boolean;
+  fileVarHelper: boolean;
+  filePascalHelper: boolean;
   isSameHelper: boolean;
   signalType: boolean;
   readonly customMathKinds: Set<string>;

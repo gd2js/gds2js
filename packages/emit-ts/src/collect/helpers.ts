@@ -1622,6 +1622,25 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
         sets.runtimeTypes.add("GdFileHandle");
         sets.containerValues.add("GdPackedByteArray");
       }
+      if (expression.object.type === "file" && (expression.method === "get_var" || expression.method === "store_var")) {
+        sets.fileVarHelper = true;
+        sets.fileBinaryHelper = true;
+        sets.runtimeTypes.add("GdFileHandle");
+        sets.containerTypes.add("Variant");
+        sets.containerValues.add("GdPackedByteArray");
+        sets.containerValues.add("gdVarToBytes");
+        sets.containerValues.add("gdBytesToVar");
+      }
+      if (
+        expression.object.type === "file" &&
+        (expression.method === "get_pascal_string" || expression.method === "store_pascal_string")
+      ) {
+        sets.filePascalHelper = true;
+        sets.fileBinaryHelper = true;
+        sets.runtimeTypes.add("GdFileHandle");
+        sets.containerValues.add("GdPackedByteArray");
+        sets.runtimeValues.add("gdStringToUtf8Buffer");
+      }
       if (expression.object.type === "dir" && (expression.method === "get_files" || expression.method === "get_directories")) {
         sets.containerValues.add("GdPackedStringArray");
       }

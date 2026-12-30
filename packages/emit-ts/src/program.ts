@@ -100,6 +100,8 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
     dirHandleHelper: false,
     dirChangeHelper: false,
     fileBinaryHelper: false,
+    fileVarHelper: false,
+    filePascalHelper: false,
     isSameHelper: false,
     signalType: false,
     customMathKinds: new Set<string>(),
@@ -7581,6 +7583,58 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
         "",
       ]
     : [];
+  const fileVarHelper = sets.fileVarHelper
+    ? [
+        "function $gdFileStoreVar(host: Host, handle: GdFileHandle | null, value: Variant, fullObjects: boolean): boolean {",
+        "  void fullObjects;",
+        "  if (handle === null) return false;",
+        "  const $payload = gdVarToBytes(value, \"Variant\");",
+        "  const $big = $gdFileIsBigEndian(host, handle);",
+        "  const $size = $payload.length;",
+        "  const $bytes: number[] = [];",
+        "  for (let $i = 3; $i >= 0; $i -= 1) {",
+        "    const $byte = $big ? (($size >>> ($i * 8)) & 0xff) : (($size >>> ((3 - $i) * 8)) & 0xff);",
+        "    $bytes.push($byte);",
+        "  }",
+        "  for (const $byte of $payload) $bytes.push($byte);",
+        "  return $gdFileWriteBytes(host, handle, $bytes);",
+        "}",
+        "function $gdFileReadVar(host: Host, handle: GdFileHandle | null, allowObjects: boolean): Variant {",
+        "  void allowObjects;",
+        "  if (handle === null) return gdBytesToVar(new GdPackedByteArray([]));",
+        "  const $big = $gdFileIsBigEndian(host, handle);",
+        "  const $length = $gdFileReadInt(host, handle, 4, $big);",
+        "  const $raw = $gdFileReadBytes(host, handle, $length);",
+        "  return gdBytesToVar(new GdPackedByteArray($raw.bytes));",
+        "}",
+        "",
+      ]
+    : [];
+  const filePascalHelper = sets.filePascalHelper
+    ? [
+        "function $gdFileStorePascalString(host: Host, handle: GdFileHandle | null, text: string): boolean {",
+        "  if (handle === null) return false;",
+        "  const $payload = gdStringToUtf8Buffer(text);",
+        "  const $big = $gdFileIsBigEndian(host, handle);",
+        "  const $size = $payload.length;",
+        "  const $bytes: number[] = [];",
+        "  for (let $i = 3; $i >= 0; $i -= 1) {",
+        "    const $byte = $big ? (($size >>> ($i * 8)) & 0xff) : (($size >>> ((3 - $i) * 8)) & 0xff);",
+        "    $bytes.push($byte);",
+        "  }",
+        "  for (const $byte of $payload) $bytes.push($byte);",
+        "  return $gdFileWriteBytes(host, handle, $bytes);",
+        "}",
+        "function $gdFileReadPascalString(host: Host, handle: GdFileHandle | null): string {",
+        "  if (handle === null) return \"\";",
+        "  const $big = $gdFileIsBigEndian(host, handle);",
+        "  const $length = $gdFileReadInt(host, handle, 4, $big);",
+        "  const $raw = $gdFileReadBytes(host, handle, $length);",
+        "  return new GdPackedByteArray($raw.bytes).getStringFromUtf8();",
+        "}",
+        "",
+      ]
+    : [];
   const jsonClassHelper = sets.jsonClassHelper
     ? [
         "function $gdJsonTokenName(type: string): string {",
@@ -8387,6 +8441,8 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
     ...dirHandleHelper,
     ...dirChangeHelper,
     ...fileBinaryHelper,
+    ...fileVarHelper,
+    ...filePascalHelper,
     ...base64EncodeHelper,
     ...base64DecodeHelper,
     ...timeStringHelpers,

@@ -128,6 +128,30 @@ export function memberCallHost(
             throw new UnsupportedError("FileAccess.set_big_endian expects one bool argument", span);
           }
           return { type: "void", container: NO_CONTAINER };
+        case "get_var":
+          if (args.length > 1 || (args[0] !== undefined && args[0].type !== "bool")) {
+            throw new UnsupportedError("FileAccess.get_var expects an optional bool allow_objects", span);
+          }
+          return { type: "variant", container: NO_CONTAINER };
+        case "store_var":
+          if (
+            args.length < 1 ||
+            args.length > 2 ||
+            args[0] === undefined ||
+            args[0].type === "void" ||
+            (args[1] !== undefined && args[1].type !== "bool")
+          ) {
+            throw new UnsupportedError("FileAccess.store_var expects a value and an optional bool full_objects", span);
+          }
+          return { type: "bool", container: NO_CONTAINER };
+        case "get_pascal_string":
+          if (args.length !== 0) throw new UnsupportedError("FileAccess.get_pascal_string takes no arguments", span);
+          return { type: "string", container: NO_CONTAINER };
+        case "store_pascal_string":
+          if (args.length !== 1 || args[0]?.type !== "string") {
+            throw new UnsupportedError("FileAccess.store_pascal_string expects one String argument", span);
+          }
+          return { type: "bool", container: NO_CONTAINER };
         default:
           throw new UnsupportedError(`FileAccess method '${method}' is outside P4/P14`, span);
       }

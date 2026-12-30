@@ -643,6 +643,10 @@ export function checkExpression(expression: IrExpression, program: IrProgram): v
                       "store_buffer",
                       "is_big_endian",
                       "set_big_endian",
+                      "get_var",
+                      "store_var",
+                      "get_pascal_string",
+                      "store_pascal_string",
                     ]
                   : expression.object.type === "dir"
                     ? [
