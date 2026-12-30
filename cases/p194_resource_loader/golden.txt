@@ -1,0 +1,12 @@
+exists:true|true|false|true|true|false
+script:true|false|false
+json:true|false|false
+tres:true|true|false
+cached:false|false
+ext-all:["ogv", "gdshaderinc", "gdshader", "tscn", "tres", "po", "mo", "anim", "atlastex", "curvetex", "dpitex", "fontdata", "lmbake", "material", "mesh", "meshlib", "meshtex", "mp3str", "multimesh", "occ", "oggvorbisstr", "phymat", "repl", "res", "sample", "scn", "shape", "stylebox", "tex", "theme", "translation", "image", "crt", "key", "pub", "json", "gdextension", "gd", "gdc", "ctex", "ctexarray", "ccube", "ccubearray", "ctex3d", "dds", "ktx", "ktx2"]
+ext-script:["tres", "res", "gd", "gdc"]
+ext-json:["tres", "res", "json"]
+ext-scene:["tscn", "res", "scn"]
+ext-tex:["tres", "atlastex", "curvetex", "dpitex", "meshtex", "res", "tex", "dds", "ktx", "ktx2"]
+ext-shader:["gdshader", "tres", "res"]
+ext-other:["tres"]

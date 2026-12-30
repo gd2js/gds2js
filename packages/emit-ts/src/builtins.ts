@@ -1329,6 +1329,19 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       if (path === undefined) throw new UnsupportedError("ProjectSettings.localize_path is missing its path", expression.span);
       return `(${emitExpression(path)})`;
     }
+    case "ResourceLoader.exists": {
+      const path = args[0];
+      if (path === undefined) throw new UnsupportedError("ResourceLoader.exists is missing its path", expression.span);
+      const hint = args[1];
+      return `$gdResourceLoaderExists(host, ${emitExpression(path)}, ${hint === undefined ? '""' : emitExpression(hint)})`;
+    }
+    case "ResourceLoader.has_cached":
+      return "false";
+    case "ResourceLoader.get_recognized_extensions_for_type": {
+      const type = args[0];
+      if (type === undefined) throw new UnsupportedError("ResourceLoader.get_recognized_extensions_for_type is missing its type", expression.span);
+      return `$gdResourceLoaderExtensionsForType(${emitExpression(type)})`;
+    }
     case "Time.get_ticks_usec":
       return "host.os.ticksUsec()";
     case "Time.get_unix_time_from_datetime_dict":

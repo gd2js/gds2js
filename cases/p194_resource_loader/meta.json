@@ -1,0 +1,14 @@
+{
+  "id": "p194_resource_loader",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "ResourceLoader.exists checks host files by recognized extension",
+    "ResourceLoader.exists type hints for Script, JSON, Resource and TextFile",
+    "ResourceLoader.get_recognized_extensions_for_type common resource types",
+    "ResourceLoader.has_cached false for uncached resources"
+  ]
+}

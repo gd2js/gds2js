@@ -1173,6 +1173,24 @@ export abstract class BuiltinsLowering extends TypeLowering {
         requireCount(1);
         requireString();
         return { type: "string", container: NO_CONTAINER };
+      case "ResourceLoader.exists":
+        if (
+          args.length < 1 ||
+          args.length > 2 ||
+          args[0]?.type !== "string" ||
+          (args[1] !== undefined && args[1].type !== "string")
+        ) {
+          throw new UnsupportedError("ResourceLoader.exists expects a String path and an optional String type hint", span);
+        }
+        return { type: "bool", container: NO_CONTAINER };
+      case "ResourceLoader.has_cached":
+        requireCount(1);
+        requireString();
+        return { type: "bool", container: NO_CONTAINER };
+      case "ResourceLoader.get_recognized_extensions_for_type":
+        requireCount(1);
+        requireString();
+        return { type: "packed", container: packedContainer("string") };
       case "Time.get_ticks_msec":
       case "Time.get_ticks_usec":
         requireCount(0);

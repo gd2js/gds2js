@@ -1,0 +1,9 @@
+{
+  "files": {
+    "res://tmp/p4-res/p194_resource_loader/script.gd": "extends RefCounted\n",
+    "res://tmp/p4-res/p194_resource_loader/data.json": "{}",
+    "res://tmp/p4-res/p194_resource_loader/note.txt": "x",
+    "res://tmp/p4-res/p194_resource_loader/shader.gdshader": "shader_type canvas_item;\n",
+    "res://tmp/p4-res/p194_resource_loader/resource.tres": "x"
+  }
+}

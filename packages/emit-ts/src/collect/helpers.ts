@@ -644,6 +644,11 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.containerTypes.add("Variant");
             sets.containerValues.add("variantNull");
             break;
+          case "ResourceLoader.exists":
+          case "ResourceLoader.get_recognized_extensions_for_type":
+            sets.resourceLoaderHelper = true;
+            sets.containerValues.add("GdPackedStringArray");
+            break;
           case "FileAccess.get_file_as_bytes":
             sets.runtimeValues.add("gdStringToUtf8Buffer");
             sets.containerValues.add("GdPackedByteArray");

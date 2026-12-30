@@ -1293,6 +1293,25 @@ export function checkCall(
               throw new UnsupportedError("ProjectSettings.set_order expects a String and an int", expression.span);
             }
             break;
+          case "ResourceLoader.exists":
+            if (
+              expression.args.length < 1 ||
+              expression.args.length > 2 ||
+              expression.args[0]?.type !== "string" ||
+              (expression.args[1] !== undefined && expression.args[1].type !== "string")
+            ) {
+              throw new UnsupportedError(
+                "ResourceLoader.exists expects a String path and an optional String type hint",
+                expression.span,
+              );
+            }
+            break;
+          case "ResourceLoader.has_cached":
+          case "ResourceLoader.get_recognized_extensions_for_type":
+            if (expression.args.length !== 1 || expression.args[0]?.type !== "string") {
+              throw new UnsupportedError(`${expression.callee} expects one String argument`, expression.span);
+            }
+            break;
           case "OS.get_keycode_string":
           case "OS.is_keycode_unicode":
             if (expression.args.length !== 1 || expression.args[0]?.type !== "int") {

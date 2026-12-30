@@ -3662,6 +3662,36 @@ describe("P193 ProjectSettings compiler slices", () => {
   });
 });
 
+describe("P194 ResourceLoader compiler slices", () => {
+  it("compiles existence, cache and extension query helpers", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tprint(ResourceLoader.exists("res://a.gd"), ResourceLoader.exists("res://a.json", "JSON"), ResourceLoader.has_cached("res://a.tres"), ResourceLoader.get_recognized_extensions_for_type("Script"))\n',
+    );
+    expect(source).toContain("const $gdResourceLoaderAllExtensions: readonly string[] = [");
+    expect(source).toContain("const $gdResourceLoaderTypeExtensions: Readonly<Record<string, readonly string[]>> = {");
+    expect(source).toContain("function $gdResourceLoaderExtensions(type: string): readonly string[] {");
+    expect(source).toContain("function $gdResourceLoaderPathExtension(path: string): string {");
+    expect(source).toContain("function $gdResourceLoaderExists(host: Host, path: string, hint: string): boolean {");
+    expect(source).toContain("function $gdResourceLoaderExtensionsForType(type: string): GdPackedStringArray {");
+    expect(source).toContain('$gdResourceLoaderExists(host, "res://a.gd", "")');
+    expect(source).toContain('$gdResourceLoaderExists(host, "res://a.json", "JSON")');
+    expect(source).toContain('$gdResourceLoaderExtensionsForType("Script")');
+    expect(source).toContain("gdFormatBool(false)");
+  });
+
+  it.each([
+    ["exists missing path", "print(ResourceLoader.exists())\n"],
+    ["exists non-string path", "print(ResourceLoader.exists(1))\n"],
+    ["exists non-string hint", 'print(ResourceLoader.exists("res://a", 1))\n'],
+    ["has_cached missing path", "print(ResourceLoader.has_cached())\n"],
+    ["has_cached non-string", "print(ResourceLoader.has_cached(1))\n"],
+    ["recognized extensions missing type", "print(ResourceLoader.get_recognized_extensions_for_type())\n"],
+    ["recognized extensions non-string", "print(ResourceLoader.get_recognized_extensions_for_type(1))\n"],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
 describe("P181 RID type annotations compiler slices", () => {
   it("compiles RID typed variables, parameters, returns, is and as checks", () => {
     const source = compileGd(
