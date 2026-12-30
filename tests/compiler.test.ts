@@ -4635,7 +4635,7 @@ describe("P232 PackedScene compiler slices", () => {
   it("compiles tscn node parsing and scene instancing helpers", () => {
     const source = compileGd('func run() -> void:\n\tvar r = ResourceLoader.load("res://a.tscn")\n\tr.label = "x"\n\tprint(r)\n');
     expect(source).toContain("class $GdSceneNode {");
-    expect(source).toContain("let $sceneNodes: { name: string; type: string; parent: string; props: [string, Variant][] }[] = [];");
+    expect(source).toContain("let $sceneNodes: { name: string; type: string; parent: string; groups: string[]; props: [string, Variant][] }[] = [];");
     expect(source).toContain('if ($line.startsWith("[node")) {');
     expect(source).toContain("$methods.can_instantiate = (_host: Host): boolean => {");
     expect(source).toContain("$methods.get_state = (_host: Host): Variant => {");
@@ -4662,6 +4662,24 @@ describe("P233 PackedScene pack and Node queries compiler slices", () => {
     expect(source).toContain("is_inside_tree(_host: Host): boolean { return false; }");
     expect(source).toContain("remove_child(_host: Host, node: $GdSceneNode | null): void");
     expect(source).toContain("add_child(_host: Host, node: $GdSceneNode | null");
+  });
+});
+
+describe("P234 SceneState and node groups compiler slices", () => {
+  it("compiles scene state metadata, connections and node groups", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar ps = ResourceLoader.load("res://a.tscn")\n\tvar st = ps.get_state()\n\tprint(st.get_path(), st.get_base_scene_state(), st.get_node_index(0), st.get_node_owner_path(0), st.get_node_groups(0))\n\tprint(st.is_node_instance_placeholder(0), st.get_node_instance_placeholder(0), st.get_node_instance(0))\n\tprint(st.get_connection_count(), st.get_connection_source(0), st.get_connection_signal(0), st.get_connection_target(0), st.get_connection_method(0), st.get_connection_flags(0), st.get_connection_binds(0), st.get_connection_unbinds(0))\n\tvar root = ps.instantiate()\n\troot.add_to_group("b", true)\n\troot.remove_from_group("a")\n\tprint(root.is_in_group("a"), root.is_in_group("b"), root.get_groups())\n',
+    );
+    expect(source).toContain('if ($line.startsWith("[connection")) {');
+    expect(source).toContain('const $groupsStart = $line.indexOf("groups=[");');
+    expect(source).toContain("$sceneConnections.push({ signal: $signal, from: $from, to: $to, method: $method, flags: $flags, binds: $binds, unbinds: $unbinds });");
+    expect(source).toContain("get_path: (_h: Host): string => $resourcePath,");
+    expect(source).toContain("get_connection_source: (_h: Host, index: number): string => $sceneConnections[index]?.from ?? \"\",");
+    expect(source).toContain("get_connection_binds: (_h: Host, index: number): Variant => $sceneConnections[index]?.binds ?? variantNull(),");
+    expect(source).toContain("get_node_groups: (_h: Host, index: number): GdPackedStringArray => new GdPackedStringArray($sceneNodes[index]?.groups ?? []),");
+    expect(source).toContain("is_in_group(_host: Host, group: string): boolean { return this.groups.includes(String(group)); }");
+    expect(source).toContain("$node.groups = $record.groups.slice();");
+    expect(source).toContain("groups: $current.groups.slice(), props: $props");
   });
 });
 

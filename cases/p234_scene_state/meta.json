@@ -1,0 +1,14 @@
+{
+  "id": "p234_scene_state",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "SceneState path, base scene state, owner path and group queries",
+    "SceneState connection count, endpoints, flags, binds and unbinds parsing",
+    "Node group membership and mutation helpers",
+    "Scene state group preservation across PackedScene pack"
+  ]
+}

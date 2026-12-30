@@ -1,0 +1,6 @@
+{
+  "files": {
+    "res://tmp/p4-res/p234_scene_state/holder.gd": "extends Node\nsignal changed_data(value: int)\n@export var value: int = 0\n\nfunc on_changed(value: int) -> void:\n\tvalue = value\n",
+    "res://tmp/p4-res/p234_scene_state/scene.tscn": "[gd_scene load_steps=3 format=3]\n\n[ext_resource type=\"Script\" path=\"res://tmp/p4-res/p234_scene_state/holder.gd\" id=\"1_script\"]\n\n[node name=\"Root\" type=\"Node\" groups=[\"root_group\", \"common\"]]\nscript = ExtResource(\"1_script\")\nvalue = 7\n\n[node name=\"Child\" type=\"Node\" parent=\".\" groups=[\"child_group\"]]\nscript = ExtResource(\"1_script\")\nvalue = 3\n\n[node name=\"Grand\" type=\"Node\" parent=\"Child\"]\n\n[connection signal=\"changed_data\" from=\".\" to=\"Child\" method=\"on_changed\" flags=3 binds=[1, 2] unbinds=1]\n"
+  }
+}

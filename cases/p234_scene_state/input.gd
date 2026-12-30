@@ -1,0 +1,25 @@
+func run() -> void:
+	var base := "res://tmp/p4-res/p234_scene_state/"
+	var p := base + "scene.tscn"
+	var ps = ResourceLoader.load(p)
+	var state = ps.get_state()
+	print("meta:", state.get_path() == p, "|", state.get_base_scene_state() == null)
+	print("indexes:", state.get_node_index(0), "|", state.get_node_index(1), "|", state.get_node_index(2))
+	print("owners:", "[", state.get_node_owner_path(0), "]", "|", "[", state.get_node_owner_path(1), "]", "|", "[", state.get_node_owner_path(2), "]")
+	print("groups:", state.get_node_groups(0), "|", state.get_node_groups(1), "|", state.get_node_groups(2))
+	print("placeholder:", state.is_node_instance_placeholder(0), "|", "[", state.get_node_instance_placeholder(0), "]", "|", state.get_node_instance(0) == null)
+	print("conn:", state.get_connection_count(), "|", state.get_connection_source(0), "|", state.get_connection_signal(0), "|", state.get_connection_target(0), "|", state.get_connection_method(0), "|", state.get_connection_flags(0), "|", state.get_connection_binds(0), "|", state.get_connection_unbinds(0))
+	var root = ps.instantiate()
+	var child = root.get_node("Child")
+	print("nodegroups:", root.is_in_group("root_group"), "|", root.is_in_group("common"), "|", child.is_in_group("child_group"), "|", child.is_in_group("common"), "|", root.get_groups().size(), "|", root.get_groups().has("common"))
+	root.add_to_group("runtime_group", true)
+	child.remove_from_group("child_group")
+	print("group-mut:", root.is_in_group("runtime_group"), "|", child.is_in_group("child_group"), "|", root.get_groups().size())
+	var err = ps.pack(root)
+	var state2 = ps.get_state()
+	print("pack:", err, "|", state2.get_node_groups(0), "|", state2.get_node_groups(1), "|", state2.get_connection_count())
+	root.free()
+	var list := ResourceLoader.list_directory(base)
+	print("queries:", ResourceLoader.exists(p), "|", ResourceLoader.has_cached(p), "|", ResourceLoader.get_cached_ref(p) == ps, "|", ResourceLoader.get_recognized_extensions_for_type("JSON"), "|", list.has("scene.tscn"))
+
+run()

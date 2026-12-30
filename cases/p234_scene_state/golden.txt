@@ -1,0 +1,10 @@
+meta:true|true
+indexes:-1|-1|-1
+owners:[]|[.]|[.]
+groups:["root_group", "common"]|["child_group"]|[]
+placeholder:false|[]|true
+conn:1|.|changed_data|Child|on_changed|3|[1, 2]|1
+nodegroups:true|true|true|false|2|true
+group-mut:true|false|3
+pack:0|["root_group", "common", "runtime_group"]|[]|1
+queries:true|true|true|["tres", "res", "json"]|true
