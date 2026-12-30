@@ -997,12 +997,30 @@ export function checkCall(
             }
             break;
           case "FileAccess.get_size":
+          case "FileAccess.get_modified_time":
+          case "FileAccess.get_access_time":
+          case "FileAccess.get_unix_permissions":
+          case "FileAccess.get_extended_attributes_list":
           case "FileAccess.get_md5":
           case "FileAccess.get_sha256":
           case "FileAccess.get_file_as_string":
           case "FileAccess.get_file_as_bytes":
             if (expression.args.length !== 1 || expression.args[0]?.type !== "string") {
               throw new UnsupportedError(`${expression.callee} expects one String argument`, expression.span);
+            }
+            break;
+          case "FileAccess.get_open_error":
+            if (expression.args.length !== 0) {
+              throw new UnsupportedError("FileAccess.get_open_error takes no arguments", expression.span);
+            }
+            break;
+          case "FileAccess.set_unix_permissions":
+            if (
+              expression.args.length !== 2 ||
+              expression.args[0]?.type !== "string" ||
+              expression.args[1]?.type !== "int"
+            ) {
+              throw new UnsupportedError("FileAccess.set_unix_permissions expects a String path and an int mode", expression.span);
             }
             break;
           case "OS.set_environment":

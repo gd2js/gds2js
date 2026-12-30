@@ -969,9 +969,26 @@ export abstract class BuiltinsLowering extends TypeLowering {
         requireString();
         return { type: "bool", container: NO_CONTAINER };
       case "FileAccess.get_size":
+      case "FileAccess.get_modified_time":
+      case "FileAccess.get_access_time":
+      case "FileAccess.get_unix_permissions":
         requireCount(1);
         requireString();
         return { type: "int", container: NO_CONTAINER };
+      case "FileAccess.get_open_error":
+        requireCount(0);
+        return { type: "int", container: NO_CONTAINER };
+      case "FileAccess.set_unix_permissions":
+        requireCount(2);
+        requireString();
+        if (args[1]?.type !== "int") {
+          throw new UnsupportedError("FileAccess.set_unix_permissions expects a String path and an int mode", span);
+        }
+        return { type: "int", container: NO_CONTAINER };
+      case "FileAccess.get_extended_attributes_list":
+        requireCount(1);
+        requireString();
+        return { type: "packed", container: packedContainer("string") };
       case "FileAccess.get_file_as_string":
       case "FileAccess.get_md5":
       case "FileAccess.get_sha256":

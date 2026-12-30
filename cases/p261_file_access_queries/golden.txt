@@ -1,0 +1,9 @@
+error0:0
+open1:0|true
+open2:7|true
+open3:0|true
+size:5|true|false
+times:true|true
+perm:0|0
+attrs:[]
+text:hello

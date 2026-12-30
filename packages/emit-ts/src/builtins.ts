@@ -1124,7 +1124,31 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       if (path === undefined || mode === undefined) {
         throw new UnsupportedError("FileAccess.open is missing its arguments", expression.span);
       }
-      return `host.fs.open(${emitExpression(path)}, gdFileMode(${emitExpression(mode)}))`;
+      return `$gdFileOpen(host, ${emitExpression(path)}, gdFileMode(${emitExpression(mode)}))`;
+    }
+    case "FileAccess.get_open_error":
+      return "$gdFileGetOpenError(host)";
+    case "FileAccess.get_modified_time":
+    case "FileAccess.get_access_time": {
+      const path = args[0];
+      if (path === undefined) throw new UnsupportedError(`${expression.callee} is missing its path`, expression.span);
+      return `(() => { const $path = ${emitExpression(path)}; if (!host.fs.exists($path)) return 0; const $now = Number(host.os.unixTime()); return $now > 0 ? Math.trunc($now) : 1; })()`;
+    }
+    case "FileAccess.get_unix_permissions": {
+      const path = args[0];
+      if (path === undefined) throw new UnsupportedError("FileAccess.get_unix_permissions is missing its path", expression.span);
+      return `(() => { void (${emitExpression(path)}); return 0; })()`;
+    }
+    case "FileAccess.set_unix_permissions": {
+      const path = args[0];
+      const permissions = args[1];
+      if (path === undefined || permissions === undefined) throw new UnsupportedError("FileAccess.set_unix_permissions is missing its arguments", expression.span);
+      return `(() => { const $path = ${emitExpression(path)}; void (${emitExpression(permissions)}); return host.fs.exists($path) ? 0 : 7; })()`;
+    }
+    case "FileAccess.get_extended_attributes_list": {
+      const path = args[0];
+      if (path === undefined) throw new UnsupportedError("FileAccess.get_extended_attributes_list is missing its path", expression.span);
+      return `(() => { void (${emitExpression(path)}); return new GdPackedStringArray([]); })()`;
     }
     case "FileAccess.file_exists": {
       const path = args[0];

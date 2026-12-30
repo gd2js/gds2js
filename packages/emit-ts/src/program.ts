@@ -237,6 +237,8 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
     dirIterationHelper: false,
     dirHandleHelper: false,
     dirChangeHelper: false,
+    fileOpenHelper: false,
+    fileGetOpenErrorHelper: false,
     fileAttrHelper: false,
     fileBinaryHelper: false,
     fileStaticBytesHelper: false,
@@ -7670,6 +7672,25 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
         "",
       ]
     : [];
+  const fileOpenHelper = sets.fileGetOpenErrorHelper
+    ? [
+        "let $gdFileOpenErrorHost: Host | null = null;",
+        "let $gdFileOpenError = 0;",
+        "function $gdFileOpenErrorReset(host: Host): void { if ($gdFileOpenErrorHost !== host) { $gdFileOpenErrorHost = host; $gdFileOpenError = 0; } }",
+        ...(sets.fileOpenHelper
+          ? [
+              "function $gdFileOpen(host: Host, path: string, mode: \"read\" | \"write\" | \"read_write\"): number | null { $gdFileOpenErrorReset(host); const $handle = host.fs.open(path, mode); if ($handle === null) { $gdFileOpenError = mode === \"read\" && !host.fs.exists(path) ? 7 : 12; } else { $gdFileOpenError = 0; } return $handle; }",
+            ]
+          : []),
+        "function $gdFileGetOpenError(host: Host): number { $gdFileOpenErrorReset(host); return $gdFileOpenError; }",
+        "",
+      ]
+    : sets.fileOpenHelper
+      ? [
+          "function $gdFileOpen(host: Host, path: string, mode: \"read\" | \"write\" | \"read_write\"): number | null { return host.fs.open(path, mode); }",
+          "",
+        ]
+      : [];
   const fileAttrHelper = sets.fileAttrHelper
     ? [
         "let $gdFileAttrHost: Host | null = null;",
@@ -11058,6 +11079,7 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
     ...dirIterationHelper,
     ...dirHandleHelper,
     ...dirChangeHelper,
+    ...fileOpenHelper,
     ...fileAttrHelper,
     ...fileBinaryHelper,
     ...fileStaticBytesHelper,

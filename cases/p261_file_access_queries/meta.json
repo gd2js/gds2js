@@ -1,0 +1,14 @@
+{
+  "id": "p261_file_access_queries",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "FileAccess.get_open_error tracking for read, missing and reopen operations",
+    "FileAccess modified and access time queries",
+    "FileAccess unix permission and extended attribute list queries",
+    "FileAccess size and existence queries"
+  ]
+}

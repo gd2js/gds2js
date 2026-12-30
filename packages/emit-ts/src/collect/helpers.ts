@@ -606,6 +606,13 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             break;
           case "FileAccess.open":
             sets.runtimeValues.add("gdFileMode");
+            sets.fileOpenHelper = true;
+            break;
+          case "FileAccess.get_open_error":
+            sets.fileGetOpenErrorHelper = true;
+            break;
+          case "FileAccess.get_extended_attributes_list":
+            sets.containerValues.add("GdPackedStringArray");
             break;
           case "OS.get_connected_midi_inputs":
           case "OS.get_granted_permissions":

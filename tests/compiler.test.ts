@@ -5179,6 +5179,33 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P261 FileAccess query compiler slices", () => {
+  it("compiles tracked open errors, time, permission and extended attribute queries", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar f = FileAccess.open("res://x.txt", FileAccess.READ)\n\tprint(f != null, FileAccess.get_open_error(), FileAccess.get_size("res://x.txt"), FileAccess.get_modified_time("res://x.txt"), FileAccess.get_access_time("res://x.txt"), FileAccess.get_unix_permissions("res://x.txt"), FileAccess.set_unix_permissions("res://x.txt", 420), FileAccess.get_extended_attributes_list("res://x.txt"))\n',
+    );
+    expect(source).toContain("let $gdFileOpenErrorHost: Host | null = null;");
+    expect(source).toContain("function $gdFileOpen(host: Host, path: string, mode: \"read\" | \"write\" | \"read_write\"): number | null");
+    expect(source).toContain("function $gdFileGetOpenError(host: Host): number");
+    expect(source).toContain("$gdFileOpen(host, \"res://x.txt\", gdFileMode(1))");
+    expect(source).toContain("$gdFileGetOpenError(host)");
+    expect(source).toContain("host.os.unixTime()");
+    expect(source).toContain("new GdPackedStringArray([])");
+    expect(source).toContain("host.fs.exists($path) ? 0 : 7");
+  });
+
+  it.each([
+    ["get_open_error argument", "print(FileAccess.get_open_error(1))\n"],
+    ["get_modified_time non-string", "print(FileAccess.get_modified_time(1))\n"],
+    ["get_access_time non-string", "print(FileAccess.get_access_time(1))\n"],
+    ["get_unix_permissions non-string", "print(FileAccess.get_unix_permissions(1))\n"],
+    ["set_unix_permissions bad mode", 'print(FileAccess.set_unix_permissions("res://x", "bad"))\n'],
+    ["get_extended_attributes_list non-string", "print(FileAccess.get_extended_attributes_list(1))\n"],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
 describe("P181 RID type annotations compiler slices", () => {
   it("compiles RID typed variables, parameters, returns, is and as checks", () => {
     const source = compileGd(
