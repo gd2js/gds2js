@@ -177,6 +177,8 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
   const args = expression.args;
   if (expression.callee === "JSON.new") return "$gdJsonNew()";
   if (expression.callee === "ConfigFile.new") return "$gdConfigFileNew()";
+  if (expression.callee === "Translation.new") return "$gdTranslationApi.newTranslation()";
+  if (expression.callee === "TranslationDomain.new") return "$gdTranslationApi.newDomain()";
   if (expression.callee === "RegEx.new") return "$gdRegExNew()";
   if (expression.callee === "RegExMatch.new") return '(() => { const $match = new $GdRegExMatch("", [], [], [], [], new Map()); return ({ kind: "json", printValue: "<RegExMatch#-1>", jsonValue: "null", rawValue: null, $variantType: "object", $typeCode: 24, $object: $match } as never as Variant); })()';
   if (expression.callee === "PackedDataContainer.new") return "$gdPackedDataContainerNew()";
@@ -1692,6 +1694,82 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       }
       return `(() => { void (${emitExpression(info)}); })()`;
     }
+    case "TranslationServer.set_locale": {
+      const locale = args[0];
+      if (locale === undefined) throw new UnsupportedError("TranslationServer.set_locale is missing its locale", expression.span);
+      return `(() => { $gdTranslationApi.setLocale(host, ${emitExpression(locale)}); })()`;
+    }
+    case "TranslationServer.get_locale":
+      return "$gdTranslationApi.getLocale(host)";
+    case "TranslationServer.get_tool_locale":
+      return "$gdTranslationApi.getToolLocale(host)";
+    case "TranslationServer.add_translation": {
+      const translation = args[0];
+      if (translation === undefined) throw new UnsupportedError("TranslationServer.add_translation is missing its translation", expression.span);
+      return `(() => { $gdTranslationApi.addTranslation(host, ${emitVariantOperand(translation)}); })()`;
+    }
+    case "TranslationServer.remove_translation": {
+      const translation = args[0];
+      if (translation === undefined) throw new UnsupportedError("TranslationServer.remove_translation is missing its translation", expression.span);
+      return `(() => { $gdTranslationApi.removeTranslation(host, ${emitVariantOperand(translation)}); })()`;
+    }
+    case "TranslationServer.has_translation": {
+      const translation = args[0];
+      if (translation === undefined) throw new UnsupportedError("TranslationServer.has_translation is missing its translation", expression.span);
+      return `$gdTranslationApi.hasTranslation(host, ${emitVariantOperand(translation)})`;
+    }
+    case "TranslationServer.get_translations":
+      return "$gdTranslationApi.getTranslations(host)";
+    case "TranslationServer.find_translations": {
+      const locale = args[0];
+      if (locale === undefined) throw new UnsupportedError("TranslationServer.find_translations is missing its locale", expression.span);
+      const exact = args[1] === undefined ? "false" : emitExpression(args[1]);
+      return `$gdTranslationApi.findTranslations(host, ${emitExpression(locale)}, ${exact})`;
+    }
+    case "TranslationServer.has_translation_for_locale": {
+      const locale = args[0];
+      if (locale === undefined) throw new UnsupportedError("TranslationServer.has_translation_for_locale is missing its locale", expression.span);
+      const exact = args[1] === undefined ? "false" : emitExpression(args[1]);
+      return `$gdTranslationApi.hasTranslationForLocale(host, ${emitExpression(locale)}, ${exact})`;
+    }
+    case "TranslationServer.get_translation_object": {
+      const locale = args[0];
+      if (locale === undefined) throw new UnsupportedError("TranslationServer.get_translation_object is missing its locale", expression.span);
+      return `$gdTranslationApi.getTranslationObject(host, ${emitExpression(locale)})`;
+    }
+    case "TranslationServer.translate": {
+      const message = args[0];
+      if (message === undefined) throw new UnsupportedError("TranslationServer.translate is missing its message", expression.span);
+      const context = args[1] === undefined ? '""' : emitExpression(args[1]);
+      return `$gdTranslationApi.translate(host, ${emitExpression(message)}, ${context})`;
+    }
+    case "TranslationServer.translate_plural": {
+      const message = args[0];
+      const plural = args[1];
+      const n = args[2];
+      if (message === undefined || plural === undefined || n === undefined) throw new UnsupportedError("TranslationServer.translate_plural is missing its arguments", expression.span);
+      const context = args[3] === undefined ? '""' : emitExpression(args[3]);
+      return `$gdTranslationApi.translatePlural(host, ${emitExpression(message)}, ${emitExpression(plural)}, ${emitExpression(n)}, ${context})`;
+    }
+    case "TranslationServer.get_loaded_locales":
+      return "$gdTranslationApi.getLoadedLocales(host)";
+    case "TranslationServer.has_domain": {
+      const domain = args[0];
+      if (domain === undefined) throw new UnsupportedError("TranslationServer.has_domain is missing its domain", expression.span);
+      return `$gdTranslationApi.hasDomain(host, ${emitExpression(domain)})`;
+    }
+    case "TranslationServer.get_or_add_domain": {
+      const domain = args[0];
+      if (domain === undefined) throw new UnsupportedError("TranslationServer.get_or_add_domain is missing its domain", expression.span);
+      return `$gdTranslationApi.getOrAddDomain(host, ${emitExpression(domain)})`;
+    }
+    case "TranslationServer.remove_domain": {
+      const domain = args[0];
+      if (domain === undefined) throw new UnsupportedError("TranslationServer.remove_domain is missing its domain", expression.span);
+      return `(() => { $gdTranslationApi.removeDomain(host, ${emitExpression(domain)}); })()`;
+    }
+    case "TranslationServer.clear":
+      return "(() => { $gdTranslationApi.clear(host); })()";
     case "ClassDB.class_call_static": {
       const aside = args.slice(2).map(emitVariantOperand);
       return `$gdClassCallStatic(host, ${emitExpression(args[0]!)}, ${emitExpression(args[1]!)}, new GdArray([${aside.join(", ")}], "Variant"))`;

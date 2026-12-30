@@ -1,0 +1,15 @@
+{
+  "id": "p283_translation_api",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "Translation resources with locale, context messages, plural messages and duplication",
+    "TranslationServer locale handling, locale fallback and translation registry queries",
+    "TranslationDomain translation lookup, locale override and enabled toggling",
+    "Object, Node, Resource and lightweight object tr and tr_n translation routing",
+    "TranslationDomain lazy creation, cleanup and translation server clear semantics"
+  ]
+}

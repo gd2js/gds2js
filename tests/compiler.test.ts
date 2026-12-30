@@ -5181,6 +5181,25 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P283 translation API compiler slices", () => {
+  it("compiles translation resources, server calls and translation-aware object methods", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar t = Translation.new()\n\tt.add_message("a", "b")\n\tTranslationServer.set_locale("fr")\n\tTranslationServer.add_translation(t)\n\tvar n = Node.new()\n\tprint(n.tr("a"), n.tr_n("a", "b", 2))\n\tvar d = TranslationDomain.new()\n\tprint(TranslationServer.get_or_add_domain("x"), d)\n',
+    );
+    expect(source).toContain("const $gdTranslationApi = {");
+    expect(source).toContain("class $GdTranslation {");
+    expect(source).toContain("class $GdTranslationDomain {");
+    expect(source).toContain("messageForObject: $translateMessage,");
+    expect(source).toContain("pluralForObject: $translatePlural,");
+    expect(source).toContain("getToolLocale: $getToolLocale,");
+    expect(source).toContain("$gdTranslationApi.newTranslation()");
+    expect(source).toContain("$gdTranslationApi.newDomain()");
+    expect(source).toContain('$gdTranslationApi.setLocale(host, "fr")');
+    expect(source).toContain("$gdTranslationApi.messageForObject(_host, this.translationDomain, this.messageTranslation, String(message), String(context))");
+    expect(source).toContain("$gdTranslationApi.pluralForObject");
+  });
+});
+
 describe("P282 GDScript metadata compiler slices", () => {
   it("compiles script signature, default value and RPC metadata parsing", () => {
     const source = compileGd(

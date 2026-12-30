@@ -1198,6 +1198,31 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.containerValues.add("gdJsonParse");
             sets.containerValues.add("variantNull");
             break;
+          case "Translation.new":
+          case "TranslationDomain.new":
+          case "TranslationServer.set_locale":
+          case "TranslationServer.get_locale":
+          case "TranslationServer.get_tool_locale":
+          case "TranslationServer.add_translation":
+          case "TranslationServer.remove_translation":
+          case "TranslationServer.has_translation":
+          case "TranslationServer.get_translations":
+          case "TranslationServer.find_translations":
+          case "TranslationServer.has_translation_for_locale":
+          case "TranslationServer.get_translation_object":
+          case "TranslationServer.translate":
+          case "TranslationServer.translate_plural":
+          case "TranslationServer.get_loaded_locales":
+          case "TranslationServer.has_domain":
+          case "TranslationServer.get_or_add_domain":
+          case "TranslationServer.remove_domain":
+          case "TranslationServer.clear":
+            sets.translationHelper = true;
+            sets.containerTypes.add("Variant");
+            sets.containerValues.add("GdArray");
+            sets.containerValues.add("GdPackedStringArray");
+            sets.containerValues.add("variantNull");
+            break;
           case "RandomNumberGenerator.new":
             sets.rngHelper = true;
             sets.containerTypes.add("Variant");

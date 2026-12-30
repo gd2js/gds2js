@@ -1390,6 +1390,73 @@ export function checkCall(
               throw new UnsupportedError("StreamPeerBuffer.new takes no arguments", expression.span);
             }
             break;
+          case "Translation.new":
+          case "TranslationDomain.new":
+            if (expression.args.length !== 0) {
+              throw new UnsupportedError(`${expression.callee} takes no arguments`, expression.span);
+            }
+            break;
+          case "TranslationServer.set_locale":
+          case "TranslationServer.has_domain":
+          case "TranslationServer.get_or_add_domain":
+          case "TranslationServer.remove_domain":
+          case "TranslationServer.get_translation_object":
+            if (expression.args.length !== 1 || expression.args[0]?.type !== "string") {
+              throw new UnsupportedError(`${expression.callee} expects one String argument`, expression.span);
+            }
+            break;
+          case "TranslationServer.get_locale":
+          case "TranslationServer.get_tool_locale":
+          case "TranslationServer.get_translations":
+          case "TranslationServer.get_loaded_locales":
+          case "TranslationServer.clear":
+            if (expression.args.length !== 0) {
+              throw new UnsupportedError(`${expression.callee} takes no arguments`, expression.span);
+            }
+            break;
+          case "TranslationServer.add_translation":
+          case "TranslationServer.remove_translation":
+          case "TranslationServer.has_translation":
+            if (expression.args.length !== 1 || expression.args[0] === undefined || expression.args[0].type === "void") {
+              throw new UnsupportedError(`${expression.callee} expects one translation argument`, expression.span);
+            }
+            break;
+          case "TranslationServer.find_translations":
+          case "TranslationServer.has_translation_for_locale":
+            if (
+              expression.args.length < 1 ||
+              expression.args.length > 2 ||
+              expression.args[0]?.type !== "string" ||
+              (expression.args[1] !== undefined && expression.args[1].type !== "bool")
+            ) {
+              throw new UnsupportedError(`${expression.callee} expects a String locale and an optional bool`, expression.span);
+            }
+            break;
+          case "TranslationServer.translate":
+            if (
+              expression.args.length < 1 ||
+              expression.args.length > 2 ||
+              expression.args[0]?.type !== "string" ||
+              (expression.args[1] !== undefined && expression.args[1].type !== "string")
+            ) {
+              throw new UnsupportedError("TranslationServer.translate expects a String message and an optional String context", expression.span);
+            }
+            break;
+          case "TranslationServer.translate_plural":
+            if (
+              expression.args.length < 3 ||
+              expression.args.length > 4 ||
+              expression.args[0]?.type !== "string" ||
+              expression.args[1]?.type !== "string" ||
+              expression.args[2]?.type !== "int" ||
+              (expression.args[3] !== undefined && expression.args[3].type !== "string")
+            ) {
+              throw new UnsupportedError(
+                "TranslationServer.translate_plural expects two Strings, an int and an optional String",
+                expression.span,
+              );
+            }
+            break;
           case "JSON.from_native":
           case "JSON.to_native":
             if (

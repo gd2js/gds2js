@@ -2009,6 +2009,77 @@ export abstract class BuiltinsLowering extends TypeLowering {
           throw new UnsupportedError("ResourceSaver.get_recognized_extensions expects a resource", span);
         }
         return { type: "packed", container: packedContainer("string") };
+      case "TranslationServer.set_locale":
+        requireCount(1);
+        requireString();
+        return { type: "void", container: NO_CONTAINER };
+      case "TranslationServer.get_locale":
+      case "TranslationServer.get_tool_locale":
+        requireCount(0);
+        return { type: "string", container: NO_CONTAINER };
+      case "TranslationServer.add_translation":
+      case "TranslationServer.remove_translation":
+        requireCount(1);
+        if (args[0]?.type === "void") throw new UnsupportedError(`${namespace}.${method} expects a translation argument`, span);
+        return { type: "void", container: NO_CONTAINER };
+      case "TranslationServer.has_translation":
+        requireCount(1);
+        if (args[0]?.type === "void") throw new UnsupportedError(`${namespace}.${method} expects a translation argument`, span);
+        return { type: "bool", container: NO_CONTAINER };
+      case "TranslationServer.get_translations":
+        requireCount(0);
+        return { type: "array", container: { elementType: "variant", keyType: undefined, valueType: undefined } };
+      case "TranslationServer.find_translations":
+        if (args.length < 1 || args.length > 2 || args[0]?.type !== "string") {
+          throw new UnsupportedError(`${namespace}.${method} expects a String locale and an optional bool`, span);
+        }
+        optionalBool(1);
+        return { type: "array", container: { elementType: "variant", keyType: undefined, valueType: undefined } };
+      case "TranslationServer.has_translation_for_locale":
+        if (args.length < 1 || args.length > 2 || args[0]?.type !== "string") {
+          throw new UnsupportedError(`${namespace}.${method} expects a String locale and an optional bool`, span);
+        }
+        optionalBool(1);
+        return { type: "bool", container: NO_CONTAINER };
+      case "TranslationServer.get_translation_object":
+        requireCount(1);
+        requireString();
+        return { type: "variant", container: NO_CONTAINER };
+      case "TranslationServer.translate":
+        if (args.length < 1 || args.length > 2 || args[0]?.type !== "string" || (args[1] !== undefined && args[1].type !== "string")) {
+          throw new UnsupportedError(`${namespace}.${method} expects a String message and an optional String context`, span);
+        }
+        return { type: "string", container: NO_CONTAINER };
+      case "TranslationServer.translate_plural":
+        if (
+          args.length < 3 ||
+          args.length > 4 ||
+          args[0]?.type !== "string" ||
+          args[1]?.type !== "string" ||
+          args[2]?.type !== "int" ||
+          (args[3] !== undefined && args[3].type !== "string")
+        ) {
+          throw new UnsupportedError(`${namespace}.${method} expects two Strings, an int and an optional String`, span);
+        }
+        return { type: "string", container: NO_CONTAINER };
+      case "TranslationServer.get_loaded_locales":
+        requireCount(0);
+        return { type: "packed", container: packedContainer("string") };
+      case "TranslationServer.has_domain":
+        requireCount(1);
+        requireString();
+        return { type: "bool", container: NO_CONTAINER };
+      case "TranslationServer.get_or_add_domain":
+        requireCount(1);
+        requireString();
+        return { type: "variant", container: NO_CONTAINER };
+      case "TranslationServer.remove_domain":
+        requireCount(1);
+        requireString();
+        return { type: "void", container: NO_CONTAINER };
+      case "TranslationServer.clear":
+        requireCount(0);
+        return { type: "void", container: NO_CONTAINER };
       case "ResourceSaver.get_resource_id_for_path":
         if (
           args.length < 1 ||
