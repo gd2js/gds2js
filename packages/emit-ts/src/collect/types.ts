@@ -42,6 +42,8 @@ export interface ImportSets {
   variantTypeCodeHelper: boolean;
   typedScriptHelper: boolean;
   godotObjectFormatHelper: boolean;
+  godotObjectIdHelper: boolean;
+  scriptSelfHelper: boolean;
   variantDeepEqualsHelper: boolean;
   dictDeepCopyHelper: boolean;
   variantAsStringNameHelper: boolean;

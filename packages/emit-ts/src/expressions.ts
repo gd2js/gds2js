@@ -231,6 +231,7 @@ export function emitExpression(expression: IrExpression): string {
           ? []
           : [`  ((${lambdaName}) as never as { $gdName?: string }).$gdName = ${JSON.stringify(expression.name)};`]),
         `  ((${lambdaName}) as never as { $gdArity?: number }).$gdArity = ${String(fixed.length)};`,
+        `  ((${lambdaName}) as never as { $gdObject?: object }).$gdObject = ${lambdaName};`,
         `  return ${lambdaName};`,
         "})()",
       ].join("\n");
@@ -249,25 +250,32 @@ export function emitExpression(expression: IrExpression): string {
       }
       const paramText = paramList.join(", ");
       const callArgs = callArgList.join(", ");
-      const baseRef =
-        expression.receiver === undefined
-          ? (() => {
-              const target =
-                expression.className === undefined ? expression.name : `${expression.className}.${expression.name}`;
-              return `((${paramText}) => ${target}(${callArgs}))`;
-            })()
-          : (() => {
-              const receiver = emitExpression(expression.receiver);
-              const receiverType = emitType(expression.receiver.type, expression.receiver.container);
-              return `(($receiver: ${receiverType}) => ((${paramText}) => $receiver.${expression.name}(${callArgs})))(${receiver})`;
-            })();
+      if (expression.receiver === undefined) {
+        const target =
+          expression.className === undefined ? expression.name : `${expression.className}.${expression.name}`;
+        return [
+          "(() => {",
+          `  const $fn = ((${paramText}) => ${target}(${callArgs}));`,
+          "  const $meta = $fn as never as { $gdName?: string; $gdArity?: number; $gdStandard?: boolean; $gdObject?: object | null };",
+          `  $meta.$gdName = ${JSON.stringify(expression.name)};`,
+          `  $meta.$gdArity = ${String(fixed.length)};`,
+          "  $meta.$gdStandard = true;",
+          "  $meta.$gdObject = $scriptSelf;",
+          "  return $fn;",
+          "})()",
+        ].join("\n");
+      }
+      const receiver = emitExpression(expression.receiver);
+      const receiverType = emitType(expression.receiver.type, expression.receiver.container);
       return [
         "(() => {",
-        `  const $fn = ${baseRef};`,
-        `  const $meta = $fn as never as { $gdName?: string; $gdArity?: number; $gdStandard?: boolean };`,
+        `  const $recv = (${receiver} as never as ${receiverType});`,
+        `  const $fn = ((${paramText}) => $recv.${expression.name}(${callArgs}));`,
+        "  const $meta = $fn as never as { $gdName?: string; $gdArity?: number; $gdStandard?: boolean; $gdObject?: object | null };",
         `  $meta.$gdName = ${JSON.stringify(expression.name)};`,
         `  $meta.$gdArity = ${String(fixed.length)};`,
         "  $meta.$gdStandard = true;",
+        "  $meta.$gdObject = $recv;",
         "  return $fn;",
         "})()",
       ].join("\n");

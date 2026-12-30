@@ -61,6 +61,12 @@ export function memberCallSignal(
         case "get_name":
           if (args.length !== 0) throw new UnsupportedError("signal get_name takes no arguments", span);
           return { type: "stringName", container: NO_CONTAINER };
+        case "get_object":
+          if (args.length !== 0) throw new UnsupportedError("signal get_object takes no arguments", span);
+          return { type: "variant", container: NO_CONTAINER };
+        case "get_object_id":
+          if (args.length !== 0) throw new UnsupportedError("signal get_object_id takes no arguments", span);
+          return { type: "int", container: NO_CONTAINER };
         case "is_null":
           if (args.length !== 0) throw new UnsupportedError("signal is_null takes no arguments", span);
           return { type: "bool", container: NO_CONTAINER };

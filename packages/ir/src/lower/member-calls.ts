@@ -99,6 +99,8 @@ export abstract class MemberCallsLowering extends BuiltinsLowering {
           method === "get_bound_arguments" ||
           method === "get_bound_arguments_count" ||
           method === "get_unbound_arguments_count" ||
+          method === "get_object" ||
+          method === "get_object_id" ||
           method === "is_null" ||
           method === "is_valid" ||
           method === "is_custom" ||
@@ -111,10 +113,12 @@ export abstract class MemberCallsLowering extends BuiltinsLowering {
             method === "get_argument_count" ||
             method === "get_bound_arguments_count" ||
             method === "get_unbound_arguments_count" ||
+            method === "get_object_id" ||
             method === "hash"
           ) {
             return { type: "int", container: NO_CONTAINER };
           }
+          if (method === "get_object") return { type: "variant", container: NO_CONTAINER };
           if (method === "get_bound_arguments") {
             return {
               type: "array",
@@ -266,10 +270,15 @@ export abstract class MemberCallsLowering extends BuiltinsLowering {
         method === "get_argument_count" ||
         method === "get_bound_arguments_count" ||
         method === "get_unbound_arguments_count" ||
+        method === "get_object_id" ||
         method === "hash"
       ) {
         if (args.length !== 0) throw new UnsupportedError(`Callable.${method} takes no arguments`, span);
         return { type: "int", container: NO_CONTAINER };
+      }
+      if (method === "get_object") {
+        if (args.length !== 0) throw new UnsupportedError("Callable.get_object takes no arguments", span);
+        return { type: "variant", container: NO_CONTAINER };
       }
       if (method === "is_null" || method === "is_valid" || method === "is_custom" || method === "is_standard") {
         if (args.length !== 0) throw new UnsupportedError(`Callable.${method} takes no arguments`, span);

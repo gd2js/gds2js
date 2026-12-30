@@ -1,0 +1,13 @@
+{
+  "id": "p158_object_ids",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "Callable.get_object and get_object_id metadata for instance, bound, lambda and script callables",
+    "Signal.get_object and get_object_id ownership for class and program signals",
+    "Variant dynamic Callable and Signal object metadata methods",
+    "Null Callable and Signal object query behavior"
+  ]
+}

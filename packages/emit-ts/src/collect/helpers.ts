@@ -1203,6 +1203,20 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
       if (expression.object.type === "callable" && expression.method === "hash") {
         sets.callableHashHelper = true;
       }
+      if (
+        (expression.object.type === "callable" || expression.object.type === "signal") &&
+        expression.method === "get_object"
+      ) {
+        sets.godotObjectFormatHelper = true;
+        sets.containerTypes.add("Variant");
+        sets.containerValues.add("variantNull");
+      }
+      if (
+        (expression.object.type === "callable" || expression.object.type === "signal") &&
+        expression.method === "get_object_id"
+      ) {
+        sets.godotObjectIdHelper = true;
+      }
       if (expression.object.type === "nodePath") {
         sets.nodePathHelpers = true;
       }
@@ -1391,6 +1405,8 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
     case "callableRef":
       if (expression.receiver !== undefined) {
         collectExpressionHelpers(expression.receiver, sets);
+      } else {
+        sets.scriptSelfHelper = true;
       }
       for (const param of expression.params) {
         addTypeHelpers(param.type, param.container, sets);

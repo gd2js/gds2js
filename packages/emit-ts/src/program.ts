@@ -54,6 +54,8 @@ export function emitTypeScript(program: IrProgram): string {
     variantTypeCodeHelper: false,
     typedScriptHelper: false,
     godotObjectFormatHelper: false,
+    godotObjectIdHelper: false,
+    scriptSelfHelper: false,
     variantDeepEqualsHelper: false,
     dictDeepCopyHelper: false,
     variantAsStringNameHelper: false,
@@ -122,7 +124,11 @@ export function emitTypeScript(program: IrProgram): string {
     sets.containerValues.add("variantNull");
   }
   if (sets.packedDictKeyHelper) sets.containerTypes.add("Variant");
-  if (sets.variantMemberCallHelper) sets.callableHashHelper = true;
+  if (sets.variantMemberCallHelper) {
+    sets.callableHashHelper = true;
+    sets.godotObjectFormatHelper = true;
+    sets.godotObjectIdHelper = true;
+  }
   const variantMemberBox = sets.variantMemberReadHelper || sets.variantMemberCallHelper || sets.variantIndexReadHelper;
   const variantMemberUnwrap =
     sets.variantMemberWriteHelper || sets.variantMemberCallHelper || sets.variantIndexReadHelper || sets.variantIndexWriteHelper;
@@ -283,9 +289,11 @@ export function emitTypeScript(program: IrProgram): string {
     ? [
         "class $GdSignal {",
         "  readonly $name: string;",
+        "  readonly $owner: object | null;",
         "  $listeners: Array<{ callback: (...args: never[]) => void; flags: number }> = [];",
-        "  constructor($name = \"\") {",
+        "  constructor($name = \"\", $owner: object | null = null) {",
         "    this.$name = $name;",
+        "    this.$owner = $owner;",
         "  }",
         "  connect(callable: (...args: never[]) => void, flags = 0): void {",
         "    if (!this.is_connected(callable)) this.$listeners.push({ callback: callable, flags });",
@@ -1794,12 +1802,14 @@ export function emitTypeScript(program: IrProgram): string {
         "    return $variantBoxRaw($result);",
         "  };",
         "  if (receiver.kind === \"json\") {",
-        "    const $meta = receiver as never as { $variantType?: string; $object?: object; $transform2d?: object; $mathValue?: object };",
+        "    const $meta = receiver as never as { $variantType?: string; $object?: object; $transform2d?: object; $mathValue?: object; $signal?: object };",
         "    if ($meta.$variantType === \"callable\" && ($meta as never as { $callable?: object }).$callable !== undefined) {",
-        "      const $fn = ($meta as never as { $callable: { $gdName?: string; $gdArity?: number; $gdStandard?: boolean; $gdBoundArgs?: (object | number | string | boolean | null)[]; $gdUnbound?: number } }).$callable;",
+        "      const $fn = ($meta as never as { $callable: { $gdName?: string; $gdArity?: number; $gdStandard?: boolean; $gdBoundArgs?: (object | number | string | boolean | null)[]; $gdUnbound?: number; $gdObject?: object | null } }).$callable;",
         "      const $wrapCallable = ($bound: object): Variant => ({ kind: \"json\", printValue: \"<anonymous lambda>(lambda)\", jsonValue: \"null\", rawValue: null, $variantType: \"callable\", $typeCode: 25, $callable: $bound } as never as Variant);",
         "      if (name === \"get_method\") return ({ kind: \"string\", value: $fn.$gdName ?? \"<anonymous lambda>\", $stringKind: \"stringName\" } as never as Variant);",
         "      if (name === \"get_argument_count\") return variantInt($fn.$gdArity ?? 0);",
+        "      if (name === \"get_object\") { const $obj = $fn.$gdObject; return $obj === undefined || $obj === null ? variantNull() : ({ kind: \"json\", printValue: $formatGodotObject($obj), jsonValue: \"null\", rawValue: null, $variantType: \"object\", $typeCode: 24, $object: $obj } as never as Variant); }",
+        "      if (name === \"get_object_id\") return variantInt($godotObjectId($fn.$gdObject));",
         "      if (name === \"get_bound_arguments_count\") return variantInt(($fn.$gdBoundArgs ?? []).length);",
         "      if (name === \"get_unbound_arguments_count\") return variantInt($fn.$gdUnbound ?? 0);",
         "      if (name === \"get_bound_arguments\") return ({ kind: \"array\", value: new GdArray(($fn.$gdBoundArgs ?? []) as never, \"Variant\") } as never as Variant);",
@@ -1812,26 +1822,36 @@ export function emitTypeScript(program: IrProgram): string {
         "        const $values = (($rawArgs[0] as never as GdArray).values() as never[]);",
         "        const $call = $fn as never as (...args: never[]) => object | number | string | boolean | null | undefined;",
         "        const $bound = ((...$args: never[]) => $call(...$args, ...$values)) as never;",
-        "        const $meta2 = $bound as never as { $gdName?: string; $gdStandard?: boolean; $gdArity?: number; $gdBoundArgs?: (object | number | string | boolean | null)[]; $gdUnbound?: number };",
+        "        const $meta2 = $bound as never as { $gdName?: string; $gdStandard?: boolean; $gdArity?: number; $gdBoundArgs?: (object | number | string | boolean | null)[]; $gdUnbound?: number; $gdObject?: object | null };",
         "        if ($fn.$gdName !== undefined) $meta2.$gdName = $fn.$gdName;",
         "        if ($fn.$gdStandard === true) $meta2.$gdStandard = true;",
         "        $meta2.$gdArity = Math.max(0, ($fn.$gdArity ?? 0) - $values.length);",
         "        $meta2.$gdBoundArgs = [...($fn.$gdBoundArgs ?? []), ...($values as never as (object | number | string | boolean | null)[])];",
         "        if ($fn.$gdUnbound !== undefined) $meta2.$gdUnbound = $fn.$gdUnbound;",
+        "        if ($fn.$gdObject !== undefined) $meta2.$gdObject = $fn.$gdObject;",
         "        return $wrapCallable($bound);",
         "      }",
         "      if (name === \"unbind\") {",
         "        const $n = Math.max(0, Number($rawArgs[0] ?? 0));",
         "        const $call = $fn as never as (...args: never[]) => object | number | string | boolean | null | undefined;",
         "        const $bound = ((...$args: never[]) => $n > 0 ? $call(...$args.slice(0, Math.max(0, $args.length - $n))) : $call(...$args)) as never;",
-        "        const $meta2 = $bound as never as { $gdName?: string; $gdStandard?: boolean; $gdArity?: number; $gdBoundArgs?: (object | number | string | boolean | null)[]; $gdUnbound?: number };",
+        "        const $meta2 = $bound as never as { $gdName?: string; $gdStandard?: boolean; $gdArity?: number; $gdBoundArgs?: (object | number | string | boolean | null)[]; $gdUnbound?: number; $gdObject?: object | null };",
         "        if ($fn.$gdName !== undefined) $meta2.$gdName = $fn.$gdName;",
         "        if ($fn.$gdStandard === true) $meta2.$gdStandard = true;",
         "        $meta2.$gdArity = ($fn.$gdArity ?? 0) + $n;",
         "        $meta2.$gdBoundArgs = [...($fn.$gdBoundArgs ?? [])];",
         "        $meta2.$gdUnbound = ($fn.$gdUnbound ?? 0) + $n;",
+        "        if ($fn.$gdObject !== undefined) $meta2.$gdObject = $fn.$gdObject;",
         "        return $wrapCallable($bound);",
         "      }",
+        "    }",
+        "    if ($meta.$variantType === \"signal\" && $meta.$signal !== undefined) {",
+        "      const $sig = $meta.$signal as never as { $name?: string; $owner?: object | null; $listeners?: readonly { callback: (...args: never[]) => void; flags: number }[] };",
+        "      if (name === \"get_object\") { const $obj = $sig.$owner; return $obj === undefined || $obj === null ? variantNull() : ({ kind: \"json\", printValue: $formatGodotObject($obj), jsonValue: \"null\", rawValue: null, $variantType: \"object\", $typeCode: 24, $object: $obj } as never as Variant); }",
+        "      if (name === \"get_object_id\") return variantInt($godotObjectId($sig.$owner));",
+        "      if (name === \"get_name\") return ({ kind: \"string\", value: $sig.$name ?? \"\", $stringKind: \"stringName\" } as never as Variant);",
+        "      if (name === \"is_null\") return variantBool(false);",
+        "      if (name === \"has_connections\") return variantBool(($sig.$listeners ?? []).length > 0);",
         "    }",
         "    if ($meta.$variantType === \"object\" && $meta.$object !== undefined) {",
         "      const $methods = $meta.$object as never as { [key: string]: (host: Host, ...a: never[]) => object | number | string | boolean | null | undefined };",
@@ -2480,6 +2500,23 @@ export function emitTypeScript(program: IrProgram): string {
     objectKeyDictPrintSpecs.some((spec) => spec.keyKind === "signal" || spec.formatKind === "signal") ||
     typedValueDictPrintSpecs.includes("signal") ||
     typedArrayPrintSpecs.some((spec) => spec.kind === "signal");
+  const godotObjectIdHelpers = sets.godotObjectIdHelper
+    ? [
+        "const $godotObjectIdMap = new Map<object, number>();",
+        "let $godotObjectIdNext = 1;",
+        "function $godotObjectId(value: object | null | undefined): number {",
+        "  if (value === null || value === undefined) return 0;",
+        "  let $id = $godotObjectIdMap.get(value);",
+        "  if ($id === undefined) {",
+        "    $id = $godotObjectIdNext;",
+        "    $godotObjectIdNext += 1;",
+        "    $godotObjectIdMap.set(value, $id);",
+        "  }",
+        "  return $id;",
+        "}",
+        "",
+      ]
+    : [];
   const godotObjectFormatHelpers =
     sets.godotObjectFormatHelper ||
     classKeyNames.length > 0 ||
@@ -2643,8 +2680,11 @@ export function emitTypeScript(program: IrProgram): string {
         "",
       ]
     : [];
+  const programSignalOwner = program.signals.length > 0 || sets.scriptSelfHelper
+    ? ["const $scriptSelf: object = {};", ""]
+    : [];
   const programSignals = program.signals.map(
-    (signal) => `const ${signal.name}: $GdSignal = new $GdSignal(${JSON.stringify(signal.name)});`,
+    (signal) => `const ${signal.name}: $GdSignal = new $GdSignal(${JSON.stringify(signal.name)}, $scriptSelf);`,
   );
   const scriptVarDeclarations = (program.scriptVars ?? []).map(
     (variable) => `let ${variable.name}: ${emitType(variable.type, variable.container)};`,
@@ -2678,6 +2718,7 @@ export function emitTypeScript(program: IrProgram): string {
     ...aabbHelper,
     ...transform3dHelper,
     ...projectionHelper,
+    ...programSignalOwner,
     ...programSignals,
     ...(programSignals.length > 0 ? [""] : []),
     ...nodePathHelpers,
@@ -2713,6 +2754,7 @@ export function emitTypeScript(program: IrProgram): string {
     ...variantIndexReadHelper,
     ...variantIndexWriteHelper,
     ...callableHashHelper,
+    ...godotObjectIdHelpers,
     ...variantLenHelper,
     ...dictGetVariantHelper,
     ...variantArrayHelpers,

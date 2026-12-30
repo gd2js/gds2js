@@ -1877,7 +1877,7 @@ describe("P57 signal compiler slices", () => {
       'class Emitter:\n\tsignal fired(value: int)\n\tfunc run() -> void:\n\t\tfired.emit(7)\nvar e := Emitter.new()\nvar cb := func(v: int) -> void:\n\tprint(v)\ne.fired.connect(cb)\nprint(e.fired.is_connected(cb))\ne.run()\ne.fired.disconnect(cb)\n',
     );
     expect(source).toContain("class $GdSignal");
-    expect(source).toContain('fired: $GdSignal = new $GdSignal("fired")');
+    expect(source).toContain('fired: $GdSignal = new $GdSignal("fired", this)');
     expect(source).toContain(".emit((7 as never))");
     expect(source).toContain(".connect(cb as never)");
     expect(source).toContain(".is_connected(cb as never)");
@@ -1917,7 +1917,7 @@ describe("P59 program-level signals compiler slices", () => {
     const source = compileGd(
       'signal changed(value: int)\nfunc fire(v: int) -> void:\n\tchanged.emit(v)\nvar cb := func(v: int) -> void:\n\tprint(v)\nchanged.connect(cb)\nfire(5)\nprint(changed.is_connected(cb))\n',
     );
-    expect(source).toContain('const changed: $GdSignal = new $GdSignal("changed");');
+    expect(source).toContain('const changed: $GdSignal = new $GdSignal("changed", $scriptSelf);');
     expect(source).toContain("changed.emit((v as never))");
     expect(source).toContain("changed.connect(cb as never)");
   });
@@ -2378,7 +2378,7 @@ describe("P88 callable references compiler slices", () => {
       'func double(x: int) -> int:\n\treturn x * 2\nclass C:\n\tstatic func sd(x: int) -> int:\n\t\treturn x * 2\n\tfunc triple(x: int) -> int:\n\t\treturn x * 3\n\tfunc self_ref(x: int) -> int:\n\t\tvar f := self.triple\n\t\treturn f.call(x)\n\tfunc bare_ref(x: int) -> int:\n\t\tvar f := triple\n\t\treturn f.call(x)\nvar a: Array[int] = [1, 2]\nprint(a.map(double))\nvar c := C.new()\nprint(a.map(c.triple), c.self_ref(2), c.bare_ref(3), C.sd(4))\n',
     );
     expect(source).toContain("=> double(host");
-    expect(source).toContain("$receiver.triple(host");
+    expect(source).toContain("$recv.triple(host");
     expect(source).toContain("C.sd(host");
   });
 });
@@ -3281,6 +3281,27 @@ describe("P125 Variant callables and dictionary boundary compiler slices", () =>
 
   it.each([
     ["Variant callv with non-array", "var cb: Variant = func() -> int: return 1\ncb.callv(1)\n"],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
+describe("P158 Callable and Signal object metadata compiler slices", () => {
+  it("compiles get_object and get_object_id for callables, signals and Variant receivers", () => {
+    const source = compileGd(
+      'class O:\n\tsignal changed(v: int)\n\tfunc f(x: int) -> int:\n\t\treturn x + 1\nsignal top_sig\nfunc top(x: int) -> int:\n\treturn x\nfunc run() -> void:\n\tvar o := O.new()\n\tvar m := o.f\n\tprint(m.get_object() == o, typeof(m.get_object()), m.get_object_id(), m.bind(1).get_object() == o)\n\tvar lam := func(x: int) -> int: return x\n\tprint(lam.get_object() != null, lam.get_object_id() != 0)\n\tprint(top.get_object() != null, top.get_object_id() != 0)\n\tvar s: Signal = o.changed\n\tprint(s.get_object() == o, s.get_object_id() != 0, top_sig.get_object() != null, top_sig.get_object_id() != 0)\n\tvar v: Variant = m\n\tprint(v.get_object() == o, v.get_object_id() == m.get_object_id())\n\tvar sv: Variant = s\n\tprint(sv.get_object() == o, sv.get_object_id() == s.get_object_id())\n\tvar nc: Callable\n\tvar ns: Signal\n\tprint(nc.get_object() == null, nc.get_object_id() == 0, ns.get_object() == null, ns.get_object_id() == 0)\n',
+    );
+    expect(source).toContain("$godotObjectId(");
+    expect(source).toContain("$formatGodotObject(");
+    expect(source).toContain("$gdObject");
+    expect(source).toContain("$owner");
+  });
+
+  it.each([
+    ["Callable.get_object with args", "var c := func() -> void: pass\nprint(c.get_object(1))\n"],
+    ["Callable.get_object_id with args", "var c := func() -> void: pass\nprint(c.get_object_id(1))\n"],
+    ["Signal.get_object with args", "signal s\nprint(s.get_object(1))\n"],
+    ["Signal.get_object_id with args", "signal s\nprint(s.get_object_id(1))\n"],
   ])("rejects %s", (_name, source) => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
   });
