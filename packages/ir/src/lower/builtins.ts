@@ -1140,6 +1140,51 @@ export abstract class BuiltinsLowering extends TypeLowering {
           type: "dict",
           container: { elementType: undefined, keyType: "string", valueType: "variant" },
         };
+      case "Marshalls.utf8_to_base64":
+      case "Marshalls.base64_to_utf8":
+      case "Marshalls.base64_to_raw":
+        requireCount(1);
+        requireString();
+        return `${namespace}.${method}` === "Marshalls.base64_to_raw"
+          ? { type: "packed", container: packedContainer("byte") }
+          : { type: "string", container: NO_CONTAINER };
+      case "Marshalls.raw_to_base64":
+        requireCount(1);
+        if (args[0]?.type !== "packed" || args[0]?.container.packedKind !== "byte") {
+          throw new UnsupportedError("Marshalls.raw_to_base64 expects one PackedByteArray", span);
+        }
+        return { type: "string", container: NO_CONTAINER };
+      case "Marshalls.variant_to_base64": {
+        if (args.length < 1 || args.length > 2 || args[0] === undefined || args[0].type === "void") {
+          throw new UnsupportedError("Marshalls.variant_to_base64 expects a value and an optional bool", span);
+        }
+        const argument = args[0];
+        const supported =
+          argument.type === "int" ||
+          argument.type === "float" ||
+          argument.type === "string" ||
+          argument.type === "bool" ||
+          argument.type === "null" ||
+          argument.type === "math" ||
+          argument.type === "packed" ||
+          argument.type === "array" ||
+          argument.type === "dict" ||
+          argument.type === "variant";
+        if (!supported || (args[1] !== undefined && args[1].type !== "bool")) {
+          throw new UnsupportedError("Marshalls.variant_to_base64 expects a serializable value and an optional bool", span);
+        }
+        return { type: "string", container: NO_CONTAINER };
+      }
+      case "Marshalls.base64_to_variant":
+        if (
+          args.length < 1 ||
+          args.length > 2 ||
+          args[0]?.type !== "string" ||
+          (args[1] !== undefined && args[1].type !== "bool")
+        ) {
+          throw new UnsupportedError("Marshalls.base64_to_variant expects a String and an optional bool", span);
+        }
+        return { type: "variant", container: NO_CONTAINER };
       case "JSON.stringify": {
         if (args.length < 1 || args.length > 4) {
           throw new UnsupportedError("JSON.stringify expects one to four arguments", span);

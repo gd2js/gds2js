@@ -77,6 +77,8 @@ export interface ImportSets {
   ridFromInt64Helper: boolean;
   deferredCallHelper: boolean;
   timeStringHelpers: boolean;
+  base64EncodeHelper: boolean;
+  base64DecodeHelper: boolean;
   isSameHelper: boolean;
   signalType: boolean;
   readonly customMathKinds: Set<string>;

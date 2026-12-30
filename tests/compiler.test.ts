@@ -3313,6 +3313,37 @@ describe("P179 static FileAccess and DirAccess helpers compiler slices", () => {
   });
 });
 
+describe("P180 Marshalls base64 helpers compiler slices", () => {
+  it("compiles Marshalls raw, UTF-8 and Variant base64 helpers", () => {
+    const source = compileGd(
+      'var p := PackedByteArray([1, 2, 3])\nvar raw := Marshalls.raw_to_base64(p)\nprint(Marshalls.base64_to_raw(raw), Marshalls.utf8_to_base64("hé"), Marshalls.base64_to_utf8(raw))\nvar enc := Marshalls.variant_to_base64([1, "x"], true)\nprint(Marshalls.base64_to_variant(enc, true), Marshalls.base64_to_variant(enc))\n',
+    );
+    expect(source).toContain("$gdBase64EncodeBytes((p).values())");
+    expect(source).toContain("new GdPackedByteArray($gdBase64DecodeBytes(raw))");
+    expect(source).toContain('$gdBase64EncodeBytes(gdStringToUtf8Buffer("hé"))');
+    expect(source).toContain("new GdPackedByteArray($bytes).getStringFromUtf8()");
+    expect(source).toContain('$gdBase64EncodeBytes(gdVarToBytes(');
+    expect(source).toContain("gdBytesToVar(new GdPackedByteArray($gdBase64DecodeBytes(enc)))");
+    expect(source).toContain("function $gdBase64EncodeBytes(bytes: readonly number[]): string {");
+    expect(source).toContain("function $gdBase64DecodeBytes(text: string): number[] {");
+  });
+
+  it.each([
+    ["raw_to_base64 missing arg", "print(Marshalls.raw_to_base64())\n"],
+    ["raw_to_base64 non-byte packed", "print(Marshalls.raw_to_base64(PackedInt32Array([1])))\n"],
+    ["raw_to_base64 array", "print(Marshalls.raw_to_base64([1]))\n"],
+    ["base64_to_raw non-string", "print(Marshalls.base64_to_raw(1))\n"],
+    ["base64_to_utf8 missing arg", "print(Marshalls.base64_to_utf8())\n"],
+    ["utf8_to_base64 non-string", "print(Marshalls.utf8_to_base64(1))\n"],
+    ["variant_to_base64 void", 'print(Marshalls.variant_to_base64(print("x")))\n'],
+    ["variant_to_base64 non-bool flag", "print(Marshalls.variant_to_base64(1, 1))\n"],
+    ["base64_to_variant non-string", "print(Marshalls.base64_to_variant(1))\n"],
+    ["base64_to_variant non-bool flag", 'print(Marshalls.base64_to_variant("AA==", 1))\n'],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
 describe("P178 Time string parsing helpers compiler slices", () => {
   it("compiles ISO datetime string/dict conversion and offset formatting", () => {
     const source = compileGd(

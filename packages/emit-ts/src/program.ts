@@ -90,6 +90,8 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
     ridFromInt64Helper: false,
     deferredCallHelper: false,
     timeStringHelpers: false,
+    base64EncodeHelper: false,
+    base64DecodeHelper: false,
     isSameHelper: false,
     signalType: false,
     customMathKinds: new Set<string>(),
@@ -6465,6 +6467,51 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
         "",
       ]
     : [];
+  const base64EncodeHelper = sets.base64EncodeHelper
+    ? [
+        "function $gdBase64EncodeBytes(bytes: readonly number[]): string {",
+        "  const $alphabet = \"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/\";",
+        "  let $out = \"\";",
+        "  for (let $i = 0; $i < bytes.length; $i += 3) {",
+        "    const $b0 = bytes[$i] ?? 0;",
+        "    const $has1 = $i + 1 < bytes.length;",
+        "    const $b1 = bytes[$i + 1] ?? 0;",
+        "    const $has2 = $i + 2 < bytes.length;",
+        "    const $b2 = bytes[$i + 2] ?? 0;",
+        "    $out += $alphabet.charAt($b0 >> 2);",
+        "    $out += $alphabet.charAt((($b0 & 3) << 4) | ($b1 >> 4));",
+        "    $out += $has1 ? $alphabet.charAt((($b1 & 15) << 2) | ($b2 >> 6)) : \"=\";",
+        "    $out += $has2 ? $alphabet.charAt($b2 & 63) : \"=\";",
+        "  }",
+        "  return $out;",
+        "}",
+        "",
+      ]
+    : [];
+  const base64DecodeHelper = sets.base64DecodeHelper
+    ? [
+        "function $gdBase64DecodeBytes(text: string): number[] {",
+        "  const $alphabet = \"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/\";",
+        "  const $out: number[] = [];",
+        "  let $buffer = 0;",
+        "  let $bits = 0;",
+        "  for (let $i = 0; $i < text.length; $i += 1) {",
+        "    const $ch = text.charAt($i);",
+        "    if ($ch === \"=\") break;",
+        "    const $value = $alphabet.indexOf($ch);",
+        "    if ($value < 0) return [];",
+        "    $buffer = ($buffer << 6) | $value;",
+        "    $bits += 6;",
+        "    if ($bits >= 8) {",
+        "      $bits -= 8;",
+        "      $out.push(($buffer >> $bits) & 255);",
+        "    }",
+        "  }",
+        "  return $out;",
+        "}",
+        "",
+      ]
+    : [];
   const timeStringHelpers = sets.timeStringHelpers
     ? [
         "function $gdTimeSplitInts(value: string, delimiter: string): number[] {",
@@ -6895,6 +6942,8 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
     ...padDecimalsHelper,
     ...printRichHelper,
     ...typeConvertHelper,
+    ...base64EncodeHelper,
+    ...base64DecodeHelper,
     ...timeStringHelpers,
     ...deferredCallHelper,
     ...weakRefHelper,

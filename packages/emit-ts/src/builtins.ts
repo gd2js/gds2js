@@ -1286,6 +1286,36 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       return "host.os.ticksMsec()";
     case "Time.get_unix_time_from_system":
       return "host.os.unixTime()";
+    case "Marshalls.utf8_to_base64": {
+      const text = args[0];
+      if (text === undefined) throw new UnsupportedError("Marshalls.utf8_to_base64 is missing its text", expression.span);
+      return `$gdBase64EncodeBytes(gdStringToUtf8Buffer(${emitExpression(text)}))`;
+    }
+    case "Marshalls.base64_to_utf8": {
+      const text = args[0];
+      if (text === undefined) throw new UnsupportedError("Marshalls.base64_to_utf8 is missing its text", expression.span);
+      return `(() => { const $bytes = $gdBase64DecodeBytes(${emitExpression(text)}); return $bytes.length === 0 ? "" : new GdPackedByteArray($bytes).getStringFromUtf8(); })()`;
+    }
+    case "Marshalls.raw_to_base64": {
+      const bytes = args[0];
+      if (bytes === undefined) throw new UnsupportedError("Marshalls.raw_to_base64 is missing its bytes", expression.span);
+      return `$gdBase64EncodeBytes((${emitExpression(bytes)}).values())`;
+    }
+    case "Marshalls.base64_to_raw": {
+      const text = args[0];
+      if (text === undefined) throw new UnsupportedError("Marshalls.base64_to_raw is missing its text", expression.span);
+      return `new GdPackedByteArray($gdBase64DecodeBytes(${emitExpression(text)}))`;
+    }
+    case "Marshalls.variant_to_base64": {
+      const value = args[0];
+      if (value === undefined) throw new UnsupportedError("Marshalls.variant_to_base64 is missing its value", expression.span);
+      return `$gdBase64EncodeBytes(gdVarToBytes(${emitExpression(value)}, ${JSON.stringify(varToStrKind(value, expression.span))}))`;
+    }
+    case "Marshalls.base64_to_variant": {
+      const text = args[0];
+      if (text === undefined) throw new UnsupportedError("Marshalls.base64_to_variant is missing its text", expression.span);
+      return `gdBytesToVar(new GdPackedByteArray($gdBase64DecodeBytes(${emitExpression(text)})))`;
+    }
     case "JSON.stringify": {
       const values = args.map(emitExpression);
       while (values.length < 4) {

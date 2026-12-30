@@ -1127,6 +1127,48 @@ export function checkCall(
               throw new UnsupportedError("Time.get_offset_string_from_offset_minutes expects one int argument", expression.span);
             }
             break;
+          case "Marshalls.utf8_to_base64":
+          case "Marshalls.base64_to_utf8":
+          case "Marshalls.base64_to_raw":
+            if (expression.args.length !== 1 || expression.args[0]?.type !== "string") {
+              throw new UnsupportedError(`${expression.callee} expects one String argument`, expression.span);
+            }
+            break;
+          case "Marshalls.raw_to_base64":
+            if (
+              expression.args.length !== 1 ||
+              expression.args[0]?.type !== "packed" ||
+              expression.args[0]?.container.packedKind !== "byte"
+            ) {
+              throw new UnsupportedError("Marshalls.raw_to_base64 expects one PackedByteArray argument", expression.span);
+            }
+            break;
+          case "Marshalls.variant_to_base64": {
+            const argument = expression.args[0];
+            const supported =
+              argument !== undefined &&
+              argument.type !== "void" &&
+              ["int", "float", "string", "bool", "null", "math", "packed", "array", "dict", "variant"].includes(argument.type);
+            if (
+              expression.args.length < 1 ||
+              expression.args.length > 2 ||
+              !supported ||
+              (expression.args[1] !== undefined && expression.args[1].type !== "bool")
+            ) {
+              throw new UnsupportedError("Marshalls.variant_to_base64 expects a serializable value and an optional bool", expression.span);
+            }
+            break;
+          }
+          case "Marshalls.base64_to_variant":
+            if (
+              expression.args.length < 1 ||
+              expression.args.length > 2 ||
+              expression.args[0]?.type !== "string" ||
+              (expression.args[1] !== undefined && expression.args[1].type !== "bool")
+            ) {
+              throw new UnsupportedError("Marshalls.base64_to_variant expects a String and an optional bool", expression.span);
+            }
+            break;
           case "JSON.stringify":
             if (
               expression.args.length < 1 ||

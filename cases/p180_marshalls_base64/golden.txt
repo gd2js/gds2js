@@ -1,0 +1,15 @@
+u:=>|dec=
+u:a=>YQ==|dec=a
+u:ab=>YWI=|dec=ab
+u:abc=>YWJj|dec=abc
+u:hello world=>aGVsbG8gd29ybGQ=|dec=hello world
+u:héllo=>aMOpbGxv|dec=héllo
+r:[0]=>AA==|dec=[0]
+r:[1, 2, 3]=>AQID|dec=[1, 2, 3]
+r:[255, 254, 253, 252]=>//79/A==|dec=[255, 254, 253, 252]
+r:[0, 1, 2, 3, 4, 5, 6, 7, 8, 9]=>AAECAwQFBgcICQ==|dec=[0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+v1:AgAAACoAAAA=|42|2
+v2:HAAAAAMAAAACAAAAAQAAAAQAAAABAAAAeAAAAAEAAAABAAAA|[1, "x", true]
+v3:GwAAAAIAAAAEAAAAAQAAAGEAAAACAAAAAQAAAAQAAAABAAAAYgAAAAMAAAAAACBA|{ "a": 1, "b": 2.5 }
+v2f:HAAAAAMAAAACAAAAAQAAAAQAAAABAAAAeAAAAAEAAAABAAAA|[1, "x", true]
+vnull:AAAAAA==|0

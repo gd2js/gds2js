@@ -1,0 +1,14 @@
+{
+  "id": "p180_marshalls_base64",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "Marshalls UTF-8 string base64 encode and decode",
+    "Marshalls raw PackedByteArray base64 encode and decode",
+    "Marshalls variant_to_base64 and base64_to_variant with optional flags",
+    "local pure base64 runtime helpers"
+  ]
+}

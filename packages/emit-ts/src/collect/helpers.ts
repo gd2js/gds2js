@@ -665,6 +665,30 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.stringToIntHelper = true;
             sets.containerValues.add("GdDict");
             break;
+          case "Marshalls.utf8_to_base64":
+            sets.base64EncodeHelper = true;
+            sets.runtimeValues.add("gdStringToUtf8Buffer");
+            break;
+          case "Marshalls.base64_to_utf8":
+            sets.base64DecodeHelper = true;
+            sets.containerValues.add("GdPackedByteArray");
+            break;
+          case "Marshalls.raw_to_base64":
+            sets.base64EncodeHelper = true;
+            break;
+          case "Marshalls.base64_to_raw":
+            sets.base64DecodeHelper = true;
+            sets.containerValues.add("GdPackedByteArray");
+            break;
+          case "Marshalls.variant_to_base64":
+            sets.base64EncodeHelper = true;
+            sets.containerValues.add("gdVarToBytes");
+            break;
+          case "Marshalls.base64_to_variant":
+            sets.base64DecodeHelper = true;
+            sets.containerValues.add("GdPackedByteArray");
+            sets.containerValues.add("gdBytesToVar");
+            break;
           case "JSON.stringify":
             sets.containerValues.add("gdJsonStringify");
             break;
