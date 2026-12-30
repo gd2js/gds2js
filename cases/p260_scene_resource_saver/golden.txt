@@ -1,0 +1,6 @@
+save:0
+text:true|true|true|true|true|true|true|true
+state:true|PackedScene|4|Root|Instance|true|true|true
+inst:Root|1|7|hello|ItemRes|true|2|Instance|1|SubChild|true|true|from main|true
+ext:["tscn", "scn", "res"]|-1
+queries:true|true|true|["tres", "res", "json"]|true

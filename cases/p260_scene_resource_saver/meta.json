@@ -1,0 +1,14 @@
+{
+  "id": "p260_scene_resource_saver",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "ResourceSaver .tscn save with external script and PackedScene resources",
+    "PackedScene save with sub_resource Resource properties",
+    "Scene node property references rendered as ExtResource and SubResource",
+    "Saved scene reload with script, subresource, external subscene and groups"
+  ]
+}

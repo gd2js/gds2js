@@ -5151,12 +5151,31 @@ describe("P259 PackedScene ResourceSaver compiler slices", () => {
     );
     expect(source).toContain("serialize_text: (host: Host) => string;");
     expect(source).toContain("$methods.serialize_text = (_host: Host): string =>");
-    expect(source).toContain('return "[gd_scene format=3]\\n\\n" + $blocks.join("\\n");');
+    expect(source).toContain('return $header + $blocks.join("\\n");');
     expect(source).toContain('if ($className === "PackedScene") {');
     expect(source).toContain("const $serializeText = $object.serialize_text as never as ((host: Host) => string) | undefined;");
     expect(source).toContain("host.fs.storeString($sceneHandle, $serializeText(host));");
     expect(source).toContain('set_editor_description(_host: Host, text: string): void { this.$gdSetProperty("editor_description", String(text)); }');
     expect(source).toMatch(/import \{[^}]*gdVarToStr[^}]*\} from "@gd2js\/containers";/);
+  });
+});
+
+describe("P260 PackedScene resource saver compiler slices", () => {
+  it("compiles external resource and subresource scene serialization helpers", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar ps = ResourceLoader.load("res://main.tscn")\n\tprint(ResourceSaver.save(ps, "res://saved.tscn"))\n\tvar loaded = ResourceLoader.load("res://saved.tscn")\n\tprint(loaded.instantiate())\n',
+    );
+    expect(source).toContain("const $extEntries: { key: string; type: string; path: string; id: string }[] = [];");
+    expect(source).toContain("const $subEntries: { id: string; type: string; body: string }[] = [];");
+    expect(source).toContain("const $resourceInfo = (value: object | number | string | boolean | null | undefined): { obj: object; cls: string; path: string } | null =>");
+    expect(source).toContain("const $registerResource = ($info: { obj: object; cls: string; path: string }): string =>");
+    expect(source).toContain("if ($info.path.includes(\"::\"))");
+    expect(source).toContain('const $token = "SubResource(\\"" + $id + "\\")";');
+    expect(source).toContain('const $token = "ExtResource(\\"" + $extId + "\\")";');
+    expect(source).toContain('for (const $entry of $extEntries) $header += "[ext_resource type=\\""');
+    expect(source).toContain('for (const $entry of $subEntries) $header += "[sub_resource type=\\""');
+    expect(source).toContain("if ($record.instancePath !== \"\") { const $info = $resourceInfo($record.instance as never); if ($info !== null) $block += \" instance=\" + ($resourceRefs.get($info.obj) ?? \"\"); }");
+    expect(source).toContain('$block += $key + " = " + $rendered + "\\n";');
   });
 });
 

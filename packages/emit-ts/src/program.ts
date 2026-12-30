@@ -511,7 +511,12 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
     sets.containerValues.add("variantNull");
     sets.deferredCallHelper = true;
   }
-  if (sets.resourceLoaderLoadHelper) sets.containerValues.add("gdVarToStr");
+  if (sets.resourceLoaderLoadHelper) {
+    sets.containerValues.add("gdVarToStr");
+    for (const $name of ["variantNull", "variantInt", "variantFloat", "variantString", "variantBool"]) {
+      sets.containerValues.add($name);
+    }
+  }
   const runtimeImport = `import { ${importClause(sets.runtimeValues, sets.runtimeTypes)} } from "@gd2js/runtime";`;
   const containerClause = importClause(sets.containerValues, sets.containerTypes);
   const containerImport = containerClause === "" ? [] : [`import { ${containerClause} } from "@gd2js/containers";`];
@@ -9315,7 +9320,35 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
         "    }",
         "    return 0;",
         "  };",
-        "  $methods.serialize_text = (_host: Host): string => { const $escape = (text: string): string => String(text).split(\"\\\\\").join(\"\\\\\\\\\").split(\"\\\"\").join(\"\\\\\\\"\"); const $blocks: string[] = []; for (const $record of $sceneNodes) { let $block = \"[node name=\\\"\" + $escape($record.name) + \"\\\"\"; if ($record.type !== \"\") $block += \" type=\\\"\" + $escape($record.type) + \"\\\"\"; if ($record.parent !== \"\") $block += \" parent=\\\"\" + $escape($record.parent) + \"\\\"\"; if ($record.groups.length > 0) $block += \" groups=[\" + $record.groups.map((group) => \"\\\"\" + $escape(group) + \"\\\"\").join(\", \") + \"]\"; $block += \"]\\n\"; for (const [$key, $value] of $record.props) $block += $key + \" = \" + gdVarToStr($value, \"Variant\") + \"\\n\"; $blocks.push($block); } return \"[gd_scene format=3]\\n\\n\" + $blocks.join(\"\\n\"); };",
+        "  $methods.serialize_text = (_host: Host): string => {",
+        "    const $escape = (text: string): string => String(text).split(\"\\\\\").join(\"\\\\\\\\\").split(\"\\\"\").join(\"\\\\\\\"\");",
+        "    const $box = (value: object | number | string | boolean | null | undefined): Variant => { if (value === null || value === undefined) return variantNull(); if (typeof value === \"number\") return Number.isInteger(value) ? variantInt(value) : variantFloat(value); if (typeof value === \"string\") return variantString(value); if (typeof value === \"boolean\") return variantBool(value); const $meta = value as never as { kind?: string }; if ($meta.kind !== undefined) return value as never as Variant; return variantNull(); };",
+        "    const $extEntries: { key: string; type: string; path: string; id: string }[] = [];",
+        "    const $extIds = new Map<string, string>();",
+        "    const $subEntries: { id: string; type: string; body: string }[] = [];",
+        "    const $resourceRefs = new Map<object, string>();",
+        "    const $resourceInfo = (value: object | number | string | boolean | null | undefined): { obj: object; cls: string; path: string } | null => { if (value === null || value === undefined || typeof value !== \"object\") return null; const $meta = value as never as { $variantType?: string; $object?: object | null }; if ($meta.$variantType !== \"object\" || $meta.$object === undefined || $meta.$object === null) return null; const $obj = $meta.$object as never as { [key: string]: object | number | string | boolean | null | undefined }; const $getClass = $obj.get_class as never as ((host: Host) => string) | undefined; const $getPath = $obj.get_path as never as ((host: Host) => string) | undefined; if (typeof $getClass !== \"function\") return null; const $rawClass = String($getClass(_host)); if ($rawClass === \"Node\" || $rawClass === \"PackedDataContainer\" || $rawClass === \"ConfigFile\" || $rawClass === \"RegEx\" || $rawClass === \"RandomNumberGenerator\") return null; const $path = typeof $getPath === \"function\" ? String($getPath(_host)) : \"\"; const $cls = $rawClass === \"GDScript\" ? \"Script\" : $rawClass; return { obj: $meta.$object, cls: $cls, path: $path }; };",
+        "    const $registerResource = ($info: { obj: object; cls: string; path: string }): string => { const $existing = $resourceRefs.get($info.obj); if ($existing !== undefined) return $existing; if ($info.path.includes(\"::\")) { const $id = \"sub_\" + String($subEntries.length + 1); let $body = \"\"; const $obj = $info.obj as never as { [key: string]: object | number | string | boolean | null | undefined }; const $rawName = $obj.resource_name; if ($rawName !== undefined && $rawName !== null) { const $nameBox = $box($rawName); const $nameMeta = $nameBox as never as { kind?: string; value?: object | number | string | boolean | null }; if ($nameMeta.kind === \"string\" && $nameMeta.value !== undefined && $nameMeta.value !== null) { const $nameText = String($nameMeta.value); if ($nameText !== \"\") $body += \"resource_name = \" + gdVarToStr(variantString($nameText), \"Variant\") + \"\\n\"; } } const $getMetaList = $obj.get_meta_list as never as ((host: Host) => GdArray) | undefined; const $getMeta = $obj.get_meta as never as ((host: Host, name: string, fallback?: object | number | string | boolean | null) => object | number | string | boolean | null | undefined) | undefined; if (typeof $getMetaList === \"function\" && typeof $getMeta === \"function\") { const $list = $getMetaList(_host); for (const $item of $list.values()) { const $keyBox = $box($item as never); const $keyMeta = $keyBox as never as { value?: object | number | string | boolean | null }; const $keyText = $keyMeta.value === undefined || $keyMeta.value === null ? \"\" : String($keyMeta.value); if ($keyText === \"\") continue; const $metaValue = $getMeta(_host, $keyText, null); $body += \"metadata/\" + $keyText + \" = \" + gdVarToStr($box($metaValue), \"Variant\") + \"\\n\"; } } $subEntries.push({ id: $id, type: $info.cls, body: $body }); const $token = \"SubResource(\\\"\" + $id + \"\\\")\"; $resourceRefs.set($info.obj, $token); return $token; } const $extKey = $info.cls + \"|\" + $info.path; let $extId = $extIds.get($extKey); if ($extId === undefined) { $extId = \"ext_\" + String($extEntries.length + 1); $extIds.set($extKey, $extId); $extEntries.push({ key: $extKey, type: $info.cls, path: $info.path, id: $extId }); } const $token = \"ExtResource(\\\"\" + $extId + \"\\\")\"; $resourceRefs.set($info.obj, $token); return $token; };",
+        "    for (const $record of $sceneNodes) { for (const $entry of $record.props) { const $info = $resourceInfo($entry[1] as never); if ($info !== null) $registerResource($info); } if ($record.instancePath !== \"\") { const $info = $resourceInfo($record.instance as never); if ($info !== null) $registerResource($info); } }",
+        "    let $header = \"[gd_scene\";",
+        "    if ($extEntries.length + $subEntries.length > 0) $header += \" load_steps=\" + String($extEntries.length + $subEntries.length + 1);",
+        "    $header += \" format=3]\\n\\n\";",
+        "    for (const $entry of $extEntries) $header += \"[ext_resource type=\\\"\" + $escape($entry.type) + \"\\\" path=\\\"\" + $escape($entry.path) + \"\\\" id=\\\"\" + $entry.id + \"\\\"]\\n\";",
+        "    if ($extEntries.length > 0) $header += \"\\n\";",
+        "    for (const $entry of $subEntries) $header += \"[sub_resource type=\\\"\" + $escape($entry.type) + \"\\\" id=\\\"\" + $entry.id + \"\\\"]\\n\" + $entry.body + \"\\n\";",
+        "    const $blocks: string[] = [];",
+        "    for (const $record of $sceneNodes) {",
+        "      let $block = \"[node name=\\\"\" + $escape($record.name) + \"\\\"\";",
+        "      if ($record.type !== \"\") $block += \" type=\\\"\" + $escape($record.type) + \"\\\"\";",
+        "      if ($record.parent !== \"\") $block += \" parent=\\\"\" + $escape($record.parent) + \"\\\"\";",
+        "      if ($record.instancePath !== \"\") { const $info = $resourceInfo($record.instance as never); if ($info !== null) $block += \" instance=\" + ($resourceRefs.get($info.obj) ?? \"\"); }",
+        "      if ($record.groups.length > 0) $block += \" groups=[\" + $record.groups.map((group) => \"\\\"\" + $escape(group) + \"\\\"\").join(\", \") + \"]\";",
+        "      $block += \"]\\n\";",
+        "      for (const [$key, $value] of $record.props) { const $info = $resourceInfo($value as never); const $rendered = $info !== null ? ($resourceRefs.get($info.obj) ?? \"null\") : gdVarToStr($box($value as never), \"Variant\"); $block += $key + \" = \" + $rendered + \"\\n\"; }",
+        "      $blocks.push($block);",
+        "    }",
+        "    return $header + $blocks.join(\"\\n\");",
+        "  };",
         "  $methods.can_instantiate = (_host: Host): boolean => {",
         "    for (const $record of $sceneNodes) if ($record.parent === \"\") return true;",
         "    return false;",
