@@ -1,0 +1,14 @@
+{
+  "id": "p252_node_signal_blocking",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "Node set_block_signals and is_blocking_signals state",
+    "Node emit_signal suppression while signals are blocked",
+    "Node notify_property_list_changed signal emission",
+    "Node signal blocking has_method reporting"
+  ]
+}
