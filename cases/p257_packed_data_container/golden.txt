@@ -1,0 +1,5 @@
+cls:PackedDataContainer|true|3
+vals:1|2|str|4
+b:24|PackedDataContainerRef|3|x|2|24|true
+arrlike:3|10|y|1|20
+method:true|true|true|true

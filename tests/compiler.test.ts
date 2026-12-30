@@ -5103,6 +5103,26 @@ describe("P256 ResourceSaver compiler slices", () => {
   });
 });
 
+describe("P257 PackedDataContainer compiler slices", () => {
+  it("compiles PackedDataContainer construction, packing, indexing and nested references", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar pdc := PackedDataContainer.new()\n\tpdc.pack({"a": 1, "b": [2, {"k": true}]})\n\tvar b = pdc["b"]\n\tprint(pdc.get_class(), pdc.is_class("Resource"), pdc.size(), pdc["a"], b.size(), b[0], b[1]["k"], b.get_class(), pdc.has_method("pack"))\n',
+    );
+    expect(source).toContain("class $GdPackedDataContainer {");
+    expect(source).toContain("class $GdPackedDataContainerRef {");
+    expect(source).toContain("function $gdPackedDataContainerNew(): Variant {");
+    expect(source).toContain("function $gdPdcItem(value: object | number | string | boolean | null | undefined): Variant");
+    expect(source).toContain("function $gdPdcIndex(data: GdArray | GdDict | null, index: object | number | string | boolean | null | undefined): Variant");
+    expect(source).toContain("$gdIndexGet(index: object | number | string | boolean | null | undefined): Variant");
+    expect(source).toContain("if ($meta.$object !== undefined && $meta.$object !== null && typeof $meta.$object.$gdIndexGet === \"function\") return $meta.$object.$gdIndexGet($rawIndex);");
+    expect(source).toContain("pack(_host: Host, value: object | number | string | boolean | null | undefined): void");
+  });
+
+  it("rejects PackedDataContainer.new with arguments", () => {
+    expect(() => compileGd("var pdc := PackedDataContainer.new(1)\n")).toThrow(UnsupportedError);
+  });
+});
+
 describe("P181 RID type annotations compiler slices", () => {
   it("compiles RID typed variables, parameters, returns, is and as checks", () => {
     const source = compileGd(

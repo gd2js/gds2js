@@ -1,0 +1,14 @@
+{
+  "id": "p257_packed_data_container",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "PackedDataContainer construction, pack, size and class queries",
+    "PackedDataContainer string key indexing and value boxing",
+    "PackedDataContainerRef nested array and dictionary indexing",
+    "PackedDataContainer has_method reporting"
+  ]
+}

@@ -227,6 +227,7 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
     configFileHelper: false,
     regexHelper: false,
     resourceSaverHelper: false,
+    packedDataContainerHelper: false,
     streamPeerBufferHelper: false,
     streamPeerBufferVarHelper: false,
     jsonNativeHelper: false,
@@ -5607,6 +5608,7 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
         "  if (receiver.kind === \"array\") { const $array = receiver.value; const $i = Number($rawIndex); return $variantBoxRaw($array.get($i) as never); }",
         "  if (receiver.kind === \"dict\") { const $dict = receiver.value; return $variantBoxRaw($dict.get($rawIndex as never) as never); }",
         "  if (receiver.kind === \"string\") { const $text = receiver.value; return variantString($text.charAt(Number($rawIndex))); }",
+        "  if (receiver.kind === \"json\") { const $meta = receiver as never as { $object?: { $gdIndexGet?: (index: object | number | string | boolean | null | undefined) => Variant } | null }; if ($meta.$object !== undefined && $meta.$object !== null && typeof $meta.$object.$gdIndexGet === \"function\") return $meta.$object.$gdIndexGet($rawIndex); }",
         "  throw new Error(\"Invalid Variant index read\");",
         "}",
         "",
@@ -9706,6 +9708,34 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
         "",
       ]
     : [];
+  const packedDataContainerHelper = sets.packedDataContainerHelper
+    ? [
+        "function $gdPdcRoot(value: object | number | string | boolean | null | undefined): GdArray | GdDict | null { if (value instanceof GdArray || value instanceof GdDict) return value; if (value !== null && value !== undefined && typeof value === \"object\") { const $meta = value as never as { kind?: string; value?: object | number | string | boolean | null }; if ($meta.kind === \"array\" && $meta.value instanceof GdArray) return $meta.value; if ($meta.kind === \"dict\" && $meta.value instanceof GdDict) return $meta.value; } return null; }",
+        "function $gdPdcSize(data: GdArray | GdDict | null): number { if (data === null) return 0; return data.size(); }",
+        "function $gdPdcItem(value: object | number | string | boolean | null | undefined): Variant { const $root = $gdPdcRoot(value); if ($root !== null) { const $ref = new $GdPackedDataContainerRef($root); return ({ kind: \"json\", printValue: \"<PackedDataContainerRef#-1>\", jsonValue: \"null\", rawValue: null, $variantType: \"object\", $typeCode: 24, $object: $ref } as never as Variant); } if (value === null || value === undefined) return variantNull(); if (typeof value === \"number\") return Number.isInteger(value) ? variantInt(value) : variantFloat(value); if (typeof value === \"string\") return variantString(value); if (typeof value === \"boolean\") return variantBool(value); const $meta = value as never as { kind?: string }; if ($meta.kind !== undefined) return value as never as Variant; return variantNull(); }",
+        "function $gdPdcIndex(data: GdArray | GdDict | null, index: object | number | string | boolean | null | undefined): Variant { if (data === null) return variantNull(); if (data instanceof GdDict) { const $key = String(index); if (!data.has($key)) return variantNull(); return $gdPdcItem(data.get($key) as never); } const $i = Math.trunc(Number(index)); const $normalized = $i < 0 ? data.size() + $i : $i; if ($normalized < 0 || $normalized >= data.size()) return variantNull(); return $gdPdcItem(data.get($normalized) as never); }",
+        "class $GdPackedDataContainerRef {",
+        "  data: GdArray | GdDict | null;",
+        "  constructor(data: GdArray | GdDict | null) { this.data = data; }",
+        "  $gdIndexGet(index: object | number | string | boolean | null | undefined): Variant { return $gdPdcIndex(this.data, index); }",
+        "  size(_host: Host): number { return $gdPdcSize(this.data); }",
+        "  get_class(_host: Host): string { return \"PackedDataContainerRef\"; }",
+        "  is_class(_host: Host, className: string): boolean { const $name = String(className); return $name === \"PackedDataContainerRef\" || $name === \"RefCounted\" || $name === \"Object\"; }",
+        "  has_method(_host: Host, name: string): boolean { return [\"size\", \"get_class\", \"is_class\", \"has_method\"].includes(String(name)); }",
+        "}",
+        "class $GdPackedDataContainer {",
+        "  data: GdArray | GdDict | null = null;",
+        "  $gdIndexGet(index: object | number | string | boolean | null | undefined): Variant { return $gdPdcIndex(this.data, index); }",
+        "  pack(_host: Host, value: object | number | string | boolean | null | undefined): void { const $root = $gdPdcRoot(value); if ($root !== null) this.data = $root; }",
+        "  size(_host: Host): number { return $gdPdcSize(this.data); }",
+        "  get_class(_host: Host): string { return \"PackedDataContainer\"; }",
+        "  is_class(_host: Host, className: string): boolean { const $name = String(className); return $name === \"PackedDataContainer\" || $name === \"Resource\" || $name === \"RefCounted\" || $name === \"Object\"; }",
+        "  has_method(_host: Host, name: string): boolean { return [\"pack\", \"size\", \"get_class\", \"is_class\", \"has_method\"].includes(String(name)); }",
+        "}",
+        "function $gdPackedDataContainerNew(): Variant { return ({ kind: \"json\", printValue: \"<PackedDataContainer#-1>\", jsonValue: \"null\", rawValue: null, $variantType: \"object\", $typeCode: 24, $object: new $GdPackedDataContainer() } as never as Variant); }",
+        "",
+      ]
+    : [];
   const resourceSaverHelper = sets.resourceSaverHelper
     ? [
         "function $gdResourceSaverRaw(value: object | number | string | boolean | null | undefined): object | number | string | boolean | null | undefined { if (value !== null && value !== undefined && typeof value === \"object\") { const $meta = value as never as { kind?: string; value?: object | number | string | boolean | null }; if (($meta.kind === \"string\" || $meta.kind === \"int\" || $meta.kind === \"float\" || $meta.kind === \"bool\") && \"value\" in $meta) return $meta.value ?? null; } return value; }",
@@ -10933,6 +10963,7 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
     ...padDecimalsHelper,
     ...printRichHelper,
     ...typeConvertHelper,
+    ...packedDataContainerHelper,
     ...resourceSaverHelper,
     ...regexHelper,
     ...configFileHelper,
