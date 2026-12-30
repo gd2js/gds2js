@@ -1,0 +1,15 @@
+{
+  "id": "p282_script_signatures",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "GDScript method metadata with argument types, default values, static flags and return types",
+    "GDScript signal metadata with typed arguments and object class names",
+    "Property metadata with export hints, storage usage and inferred default types",
+    "Complex constant and property default value parsing for arrays, dictionaries and vectors",
+    "RPC annotation configuration parsing and inherited RPC config merging"
+  ]
+}

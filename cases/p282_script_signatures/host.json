@@ -1,0 +1,6 @@
+{
+  "files": {
+    "res://tmp/p4-res/p282_script_signatures/base.gd": "extends Node\n@rpc(\"any_peer\", \"call_local\")\nfunc base_rpc() -> void:\n\tpass\n@export var base_value: int = 1\n",
+    "res://tmp/p4-res/p282_script_signatures/sample.gd": "extends \"res://tmp/p4-res/p282_script_signatures/base.gd\"\nsignal ping(value: int, target: Node)\nsignal nosig()\nconst NAMES: Array = [1, 2]\nconst TEXT: String = \"hi\"\nconst MAP: Dictionary = {\"a\": 1}\nconst V: Vector2 = Vector2(1, 2)\n@export var arr: Array = [1, 2]\n@export var vec: Vector2 = Vector2(1, 2)\n@export var dict: Dictionary = {\"k\": 3}\n@export var plain = 5\n@export_storage var stored: int = 4\n@export_range(0, 10) var ranged: int = 3\nvar typed_plain: String = \"pb\"\nvar untyped_plain = 7\n@rpc\nfunc r0() -> void:\n\tpass\n@rpc(\"any_peer\", \"call_local\")\nfunc synced(a: int) -> void:\n\tpass\n@rpc(\"authority\", \"call_remote\", \"reliable\", 2)\nfunc sync2() -> int:\n\treturn 1\nfunc add(a: int, b: int = 2) -> int:\n\treturn a + b\nfunc strfn(s: String = \"d\") -> String:\n\treturn s\nfunc nodefn(n: Node) -> Node:\n\treturn n\nstatic func util(x: float) -> float:\n\treturn x\n"
+  }
+}

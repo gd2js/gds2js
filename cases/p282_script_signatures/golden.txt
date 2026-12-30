@@ -1,0 +1,28 @@
+cache:true|true|true|true|true
+methodCount:8
+m:r0||[]|1|0::6
+m:synced|a:2:|[]|1|0::6
+m:sync2||[]|1|2::0
+m:add|a:2:,b:2:|[2]|1|2::0
+m:strfn|s:4:|["d"]|1|4::0
+m:nodefn|n:24:Node|[]|1|24:Node:0
+m:util|x:3:|[]|33|3::0
+m:base_rpc||[]|1|0::6
+signalCount:2
+s:ping|value:2:,target:24:Node|0|1
+s:nosig||0|1
+p:sample.gd|0||0|res://tmp/p4-res/p282_script_signatures/sample.gd|128
+p:arr|28||0||4102
+p:vec|5||0||4102
+p:dict|27||0||4102
+p:plain|2||0||4102
+p:stored|2||0||4098
+p:ranged|2||1|0.0,10.0|4102
+p:typed_plain|4||0||4096
+p:untyped_plain|0||0||135168
+p:base.gd|0||0|res://tmp/p4-res/p282_script_signatures/base.gd|128
+p:base_value|2||0||4102
+defaults:[1, 2]|(1.0, 2.0)|{ "k": 3 }|5|4|3|true|true|1
+constants:4|[1, 2]|hi|{ "a": 1 }|(1.0, 2.0)|false
+rpc:4|base_rpc=1,true,-,- r0=2,-,-,- synced=1,true,-,- sync2=2,false,2,2
+baseRpc:1|base_rpc=1,true,-,-

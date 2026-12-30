@@ -5181,6 +5181,25 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P282 GDScript metadata compiler slices", () => {
+  it("compiles script signature, default value and RPC metadata parsing", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar s = ResourceLoader.load("res://sample.gd")\n\tprint(s.get_script_method_list().size(), s.get_script_signal_list().size())\n\tprint(s.get_script_property_list().size(), s.get_property_default_value("value"), s.get_rpc_config())\n',
+    );
+    expect(source).toContain("function $gdScriptSplitTop(text: string): string[] {");
+    expect(source).toContain("function $gdScriptValueType(value: Variant): number {");
+    expect(source).toContain('const $returnTypeText = $tail.startsWith("->") ? $tail.slice(2).trim().replace(/:$/, "") : "";');
+    expect(source).toContain("$state.rpc.set($name, $pendingRpc);");
+    expect(source).toContain('if ($annotationName === "@export_range" && $parenAt >= 0 && $annotation.endsWith(")"))');
+    expect(source).toContain('["hint_string", variantString($prop.hintString)]');
+    expect(source).toContain('["usage", variantInt($prop.usage)]');
+    expect(source).toContain('["type", variantInt($method.returnType)]');
+    expect(source).toContain("const $ownRpcConfig = $target.get_rpc_config as never as ((host: Host) => GdDict) | undefined;");
+    expect(source).toContain('["rpc_mode", variantInt($tokens[0] === "any_peer" ? 1 : 2)]');
+    expect(source).toContain('if ($baseConfig instanceof GdDict) for (const $key of $baseConfig.keys()) $entries.push([String($key), $baseConfig.get($key) as never as Variant]);');
+  });
+});
+
 describe("P281 RefCounted object method compiler slices", () => {
   it("compiles refcount and free methods for lightweight, Resource and plain objects", () => {
     const source = compileGd(
