@@ -158,7 +158,7 @@ describe("unsupported inputs", () => {
     ["FileAccess.get_csv_line non-String", 'var f = FileAccess.open("res://x", FileAccess.READ)\nprint(f.get_csv_line(1))\n'],
     ["FileAccess.store_csv_line non-packed", 'var f = FileAccess.open("res://x", FileAccess.READ)\nvar a: Array[String] = ["a"]\nf.store_csv_line(a)\n'],
     ["FileAccess.store_csv_line wrong packed kind", 'var f = FileAccess.open("res://x", FileAccess.READ)\nf.store_csv_line(PackedInt32Array([1]))\n'],
-    ["unknown FileAccess method", 'var f = FileAccess.open("res://x", FileAccess.READ)\nf.get_buffer(1)\n'],
+    ["unknown FileAccess method", 'var f = FileAccess.open("res://x", FileAccess.READ)\nf.get_unknown(1)\n'],
     ["DirAccess.open non-String", "print(DirAccess.open(1))\n"],
     ["DirAccess.get_open_error with arg", "print(DirAccess.get_open_error(1))\n"],
     ["unknown DirAccess method", 'var d = DirAccess.open("res://x")\nd.unknown_method()\n'],
@@ -3468,6 +3468,44 @@ describe("P187 DirAccess change_dir compiler slices", () => {
     ["change_dir missing path", 'var d = DirAccess.open("res://")\nd.change_dir()\n'],
     ["change_dir non-string", 'var d = DirAccess.open("res://")\nd.change_dir(1)\n'],
     ["change_dir extra argument", 'var d = DirAccess.open("res://")\nd.change_dir("a", "b")\n'],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
+describe("P188 FileAccess binary compiler slices", () => {
+  it("compiles binary integer, float, buffer and endian helpers", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar f = FileAccess.open("res://x", FileAccess.READ)\n\tprint(f.get_8(), f.get_16(), f.get_32(), f.get_64(), f.get_half(), f.get_float(), f.get_double(), f.get_real(), f.get_buffer(3), f.is_big_endian())\n\tf.set_big_endian(true)\n\tprint(f.store_8(1), f.store_16(2), f.store_32(3), f.store_64(4), f.store_half(1.5), f.store_float(2.0), f.store_double(2.0), f.store_real(2.0), f.store_buffer(PackedByteArray([1])))\n',
+    );
+    expect(source).toContain("function $gdFileIsBigEndian(host: Host, handle: GdFileHandle | null): boolean {");
+    expect(source).toContain("function $gdFileSetBigEndian(host: Host, handle: GdFileHandle | null, big: boolean): void {");
+    expect(source).toContain("function $gdFileReadBytes(host: Host, handle: GdFileHandle | null, count: number): { bytes: number[]; short: boolean } {");
+    expect(source).toContain("function $gdFileWriteBytes(host: Host, handle: GdFileHandle | null, bytes: readonly number[]): boolean {");
+    expect(source).toContain("function $gdFileReadInt(host: Host, handle: GdFileHandle | null, size: number, big: boolean): number {");
+    expect(source).toContain("function $gdFileRead64(host: Host, handle: GdFileHandle | null, big: boolean): number {");
+    expect(source).toContain("function $gdFileReadFloat(host: Host, handle: GdFileHandle | null, size: number, big: boolean, kind: string): number {");
+    expect(source).toContain("function $gdFileWriteInt(host: Host, handle: GdFileHandle | null, value: number, size: number, big: boolean): boolean {");
+    expect(source).toContain("function $gdFileWriteFloat(host: Host, handle: GdFileHandle | null, value: number, size: number, big: boolean, kind: string): boolean {");
+    expect(source).toContain("function $gdFileReadBuffer(host: Host, handle: GdFileHandle | null, length: number): GdPackedByteArray {");
+    expect(source).toContain("$gdFileReadInt(host, f, 1,");
+    expect(source).toContain("$gdFileReadBuffer(host, f, 3)");
+    expect(source).toContain("$gdFileWriteInt(host, f, 4, 8,");
+    expect(source).toContain("$gdFileWriteFloat(host, f, 1.5, 2,");
+    expect(source).toContain("$gdFileWriteBytes(host, f,");
+    expect(source).toContain("$gdFileSetBigEndian(host, f, true)");
+  });
+
+  it.each([
+    ["get_8 argument", 'var f = FileAccess.open("res://x", FileAccess.READ)\nprint(f.get_8(1))\n'],
+    ["get_buffer missing length", 'var f = FileAccess.open("res://x", FileAccess.READ)\nprint(f.get_buffer())\n'],
+    ["get_buffer non-int", 'var f = FileAccess.open("res://x", FileAccess.READ)\nprint(f.get_buffer("a"))\n'],
+    ["store_8 missing value", 'var f = FileAccess.open("res://x", FileAccess.WRITE)\nf.store_8()\n'],
+    ["store_16 non-int", 'var f = FileAccess.open("res://x", FileAccess.WRITE)\nf.store_16("a")\n'],
+    ["store_float non-numeric", 'var f = FileAccess.open("res://x", FileAccess.WRITE)\nf.store_float("a")\n'],
+    ["store_buffer non-byte-array", 'var f = FileAccess.open("res://x", FileAccess.WRITE)\nf.store_buffer(PackedInt32Array([1]))\n'],
+    ["is_big_endian argument", 'var f = FileAccess.open("res://x", FileAccess.READ)\nprint(f.is_big_endian(true))\n'],
+    ["set_big_endian non-bool", 'var f = FileAccess.open("res://x", FileAccess.READ)\nf.set_big_endian(1)\n'],
   ])("rejects %s", (_name, source) => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
   });

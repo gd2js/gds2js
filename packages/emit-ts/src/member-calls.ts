@@ -1499,6 +1499,44 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
         return `new GdPackedStringArray(host.fs.readCsvLine(${object}, ${args[0] ?? '","'}))`;
       case "store_csv_line":
         return `host.fs.storeCsvLine(${object}, ${first}.values(), ${args[1] ?? '","'})`;
+      case "get_8":
+        return `$gdFileReadInt(host, ${object}, 1, $gdFileIsBigEndian(host, ${object}))`;
+      case "get_16":
+        return `$gdFileReadInt(host, ${object}, 2, $gdFileIsBigEndian(host, ${object}))`;
+      case "get_32":
+        return `$gdFileReadInt(host, ${object}, 4, $gdFileIsBigEndian(host, ${object}))`;
+      case "get_64":
+        return `$gdFileRead64(host, ${object}, $gdFileIsBigEndian(host, ${object}))`;
+      case "get_half":
+        return `$gdFileReadFloat(host, ${object}, 2, $gdFileIsBigEndian(host, ${object}), "half")`;
+      case "get_float":
+      case "get_real":
+        return `$gdFileReadFloat(host, ${object}, 4, $gdFileIsBigEndian(host, ${object}), "float")`;
+      case "get_double":
+        return `$gdFileReadFloat(host, ${object}, 8, $gdFileIsBigEndian(host, ${object}), "double")`;
+      case "get_buffer":
+        return `$gdFileReadBuffer(host, ${object}, ${first})`;
+      case "store_8":
+        return `$gdFileWriteInt(host, ${object}, ${first}, 1, $gdFileIsBigEndian(host, ${object}))`;
+      case "store_16":
+        return `$gdFileWriteInt(host, ${object}, ${first}, 2, $gdFileIsBigEndian(host, ${object}))`;
+      case "store_32":
+        return `$gdFileWriteInt(host, ${object}, ${first}, 4, $gdFileIsBigEndian(host, ${object}))`;
+      case "store_64":
+        return `$gdFileWriteInt(host, ${object}, ${first}, 8, $gdFileIsBigEndian(host, ${object}))`;
+      case "store_half":
+        return `$gdFileWriteFloat(host, ${object}, ${first}, 2, $gdFileIsBigEndian(host, ${object}), "half")`;
+      case "store_float":
+      case "store_real":
+        return `$gdFileWriteFloat(host, ${object}, ${first}, 4, $gdFileIsBigEndian(host, ${object}), "float")`;
+      case "store_double":
+        return `$gdFileWriteFloat(host, ${object}, ${first}, 8, $gdFileIsBigEndian(host, ${object}), "double")`;
+      case "store_buffer":
+        return `$gdFileWriteBytes(host, ${object}, ${first}.values())`;
+      case "is_big_endian":
+        return `$gdFileIsBigEndian(host, ${object})`;
+      case "set_big_endian":
+        return `$gdFileSetBigEndian(host, ${object}, ${first})`;
     }
   }
   if (expression.object.type === "dir") {

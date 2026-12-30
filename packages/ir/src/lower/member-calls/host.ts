@@ -75,6 +75,59 @@ export function memberCallHost(
           }
           return { type: "bool", container: NO_CONTAINER };
         }
+        case "get_8":
+        case "get_16":
+        case "get_32":
+        case "get_64":
+          if (args.length !== 0) throw new UnsupportedError(`FileAccess.${method} takes no arguments`, span);
+          return { type: "int", container: NO_CONTAINER };
+        case "get_half":
+        case "get_float":
+        case "get_double":
+        case "get_real":
+          if (args.length !== 0) throw new UnsupportedError(`FileAccess.${method} takes no arguments`, span);
+          return { type: "float", container: NO_CONTAINER };
+        case "get_buffer":
+          if (args.length !== 1 || args[0]?.type !== "int") {
+            throw new UnsupportedError("FileAccess.get_buffer expects one int length", span);
+          }
+          return { type: "packed", container: packedContainer("byte") };
+        case "store_8":
+        case "store_16":
+        case "store_32":
+        case "store_64":
+          if (args.length !== 1 || args[0]?.type !== "int") {
+            throw new UnsupportedError(`FileAccess.${method} expects one int value`, span);
+          }
+          return { type: "bool", container: NO_CONTAINER };
+        case "store_half":
+        case "store_float":
+        case "store_double":
+        case "store_real":
+          if (
+            args.length !== 1 ||
+            (args[0]?.type !== "float" && args[0]?.type !== "int" && args[0]?.type !== "enum")
+          ) {
+            throw new UnsupportedError(`FileAccess.${method} expects one numeric value`, span);
+          }
+          return { type: "bool", container: NO_CONTAINER };
+        case "store_buffer":
+          if (
+            args.length !== 1 ||
+            args[0]?.type !== "packed" ||
+            args[0]?.container.packedKind !== "byte"
+          ) {
+            throw new UnsupportedError("FileAccess.store_buffer expects one PackedByteArray", span);
+          }
+          return { type: "bool", container: NO_CONTAINER };
+        case "is_big_endian":
+          if (args.length !== 0) throw new UnsupportedError("FileAccess.is_big_endian takes no arguments", span);
+          return { type: "bool", container: NO_CONTAINER };
+        case "set_big_endian":
+          if (args.length !== 1 || args[0]?.type !== "bool") {
+            throw new UnsupportedError("FileAccess.set_big_endian expects one bool argument", span);
+          }
+          return { type: "void", container: NO_CONTAINER };
         default:
           throw new UnsupportedError(`FileAccess method '${method}' is outside P4/P14`, span);
       }

@@ -1593,6 +1593,35 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
       if (expression.object.type === "file" && expression.method === "get_csv_line") {
         sets.containerValues.add("GdPackedStringArray");
       }
+      if (
+        expression.object.type === "file" &&
+        [
+          "get_8",
+          "get_16",
+          "get_32",
+          "get_64",
+          "get_half",
+          "get_float",
+          "get_double",
+          "get_real",
+          "get_buffer",
+          "store_8",
+          "store_16",
+          "store_32",
+          "store_64",
+          "store_half",
+          "store_float",
+          "store_double",
+          "store_real",
+          "store_buffer",
+          "is_big_endian",
+          "set_big_endian",
+        ].includes(expression.method)
+      ) {
+        sets.fileBinaryHelper = true;
+        sets.runtimeTypes.add("GdFileHandle");
+        sets.containerValues.add("GdPackedByteArray");
+      }
       if (expression.object.type === "dir" && (expression.method === "get_files" || expression.method === "get_directories")) {
         sets.containerValues.add("GdPackedStringArray");
       }

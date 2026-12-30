@@ -1,0 +1,41 @@
+open-w:true|big:false|pos:0|len:0|err:0
+w8:true|pos:1
+w16:true|pos:3
+w32:true|pos:7
+w64:true|pos:15
+wbuf:true|pos:18
+wfloat:true|pos:22
+wdouble:true|pos:30
+whalf:true|pos:32
+wreal:true|pos:36
+len-w:36|err:0
+write-big:true
+write-little:false
+open-r:true|big:false|len:36|pos:0|eof:false|err:0
+r8:65|pos:1
+r16:4660|pos:3
+r32:305419896|pos:7
+r64:283686952306183|pos:15
+rbuf:[66, 67, 68]|pos:18
+rfloat:2.0|pos:22
+rdouble:2.0|pos:30
+rhalf:1.5|pos:32
+rreal:2.0|pos:36|eof:false|err:0
+r8-eof:0|pos:36|eof:true|err:18
+rbuf-eof:[]|pos:36|eof:true|err:18
+static-bytes:[65, 52, 18, 120, 86, 52, 18, 7, 6, 5, 4, 3, 2, 1, 0, 66, 67, 68, 0, 0, 0, 64, 0, 0, 0, 0, 0, 0, 0, 64, 0, 62, 0, 0, 0, 64]
+big-set:true|w16:true|w32:true|w64:true|wfloat:true|wdouble:true|len:26
+big-r:true|16:4660|32:305419896|64:283686952306183|f:2.0|d:2.0|pos:26|len:26
+small-len:5
+buf2:[10, 20]|pos:2|eof:false|err:0
+buf2b:[30, 52]|pos:4|eof:false|err:0
+buf0:[]|pos:4|eof:false|err:0
+bufbig:[18]|pos:5|eof:true|err:18
+bufbig2:[]|pos:5|eof:true|err:18
+r16-partial:513|pos:2|len:2|eof:false|err:0
+r32-1byte:2|pos:2|eof:true|err:18
+after-seek:false|err:18
+after-read:1|pos:1|eof:false|err:0
+empty-w:true|len:0|buf0:[]
+empty-r8:0|pos:0|eof:true|err:18
+empty-r16:0|pos:0|eof:true|err:18

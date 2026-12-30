@@ -1,0 +1,14 @@
+{
+  "id": "p188_file_binary",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "FileAccess integer binary get and store methods with big endian toggle",
+    "FileAccess half, float, double and real binary encoding and decoding",
+    "FileAccess get_buffer and store_buffer partial and EOF semantics",
+    "binary file position, length, eof and error state transitions"
+  ]
+}
