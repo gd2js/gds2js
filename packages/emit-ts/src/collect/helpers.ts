@@ -655,6 +655,22 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.containerValues.add("variantInt");
             sets.containerValues.add("variantString");
             break;
+          case "Engine.get_author_info":
+          case "Engine.get_copyright_info":
+          case "Engine.get_donor_info":
+          case "Engine.get_license_info":
+          case "Engine.get_license_text":
+            sets.engineMetadataHelper = true;
+            sets.containerTypes.add("Variant");
+            sets.containerValues.add("GdDict");
+            sets.containerValues.add("GdArray");
+            sets.containerValues.add("gdJsonParse");
+            sets.containerValues.add("variantNull");
+            sets.containerValues.add("variantInt");
+            sets.containerValues.add("variantFloat");
+            sets.containerValues.add("variantString");
+            sets.containerValues.add("variantBool");
+            break;
           case "Engine.get_physics_ticks_per_second":
           case "Engine.set_physics_ticks_per_second":
           case "Engine.get_max_physics_steps_per_frame":

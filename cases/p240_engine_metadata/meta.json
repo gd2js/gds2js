@@ -1,0 +1,15 @@
+{
+  "id": "p240_engine_metadata",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "Engine.get_author_info metadata dictionary",
+    "Engine.get_donor_info metadata dictionary",
+    "Engine.get_copyright_info nested metadata array",
+    "Engine.get_license_info license text dictionary",
+    "Engine.get_license_text full license text"
+  ]
+}

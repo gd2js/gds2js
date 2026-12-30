@@ -1,0 +1,30 @@
+authors:27|4|true|true|true
+authors1:28|1|Juan Linietsky (reduz)|356|Aaron Franke (aaronfranke)|风青山 (Rindbee)
+donors:27|8|true|1|3|4|12|7|19|42|226
+donors1:Scorewarrior <https://scwr.gg/godot>|JetBrains <https://www.jetbrains.com/lp/rider-godot/>|And 117 anonymous donors
+copyright:28|99|27|Godot Engine|1|*|2|Expat
+copyright1:Godot Engine logo|Bullet Continuous Collision Detection and Physics Library|3|core/math/convex_hull.cpp|Zstandard
+licenses:27|19|true|true|true|false|1023|10255|16432
+license-expat:false|807|true
+license-text:1149|true|true
+Copyright (c) 2014-present Godot Engine contributors (see AUTHORS.md).
+Copyright (c) 2007-2014 Juan Linietsky, Ariel Manzur.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+

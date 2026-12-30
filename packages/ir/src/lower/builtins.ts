@@ -1265,11 +1265,33 @@ export abstract class BuiltinsLowering extends TypeLowering {
         requireCount(0);
         return { type: "variant", container: NO_CONTAINER };
       case "Engine.get_version_info":
+      case "Engine.get_author_info":
+      case "Engine.get_donor_info":
         requireCount(0);
         return {
           type: "dict",
           container: { elementType: undefined, keyType: "string", valueType: "variant" },
         };
+      case "Engine.get_copyright_info":
+        requireCount(0);
+        return {
+          type: "array",
+          container: {
+            elementType: "dict",
+            keyType: undefined,
+            valueType: undefined,
+            elementContainer: { elementType: undefined, keyType: "string", valueType: "variant" },
+          },
+        };
+      case "Engine.get_license_info":
+        requireCount(0);
+        return {
+          type: "dict",
+          container: { elementType: undefined, keyType: "string", valueType: "string" },
+        };
+      case "Engine.get_license_text":
+        requireCount(0);
+        return { type: "string", container: NO_CONTAINER };
       case "Engine.get_write_movie_path":
         requireCount(0);
         return { type: "string", container: NO_CONTAINER };

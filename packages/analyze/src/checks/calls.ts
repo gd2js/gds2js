@@ -1308,6 +1308,11 @@ export function checkCall(
             }
             break;
           case "Engine.get_version_info":
+          case "Engine.get_author_info":
+          case "Engine.get_copyright_info":
+          case "Engine.get_donor_info":
+          case "Engine.get_license_info":
+          case "Engine.get_license_text":
           case "Engine.get_write_movie_path":
           case "Engine.is_in_physics_frame":
           case "Engine.get_physics_ticks_per_second":
