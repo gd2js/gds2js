@@ -1,0 +1,14 @@
+{
+  "id": "p232_packed_scene",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "PackedScene tscn node block parsing with properties and references",
+    "PackedScene can_instantiate, get_state and SceneState node queries",
+    "PackedScene instantiate minimal Node tree with parent, child and path lookup",
+    "Node property reads, writes, scripts and resource cache queries"
+  ]
+}

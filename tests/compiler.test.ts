@@ -4631,6 +4631,22 @@ describe("P231 DirAccess queries and FileAccess attributes compiler slices", () 
   });
 });
 
+describe("P232 PackedScene compiler slices", () => {
+  it("compiles tscn node parsing and scene instancing helpers", () => {
+    const source = compileGd('func run() -> void:\n\tvar r = ResourceLoader.load("res://a.tscn")\n\tr.label = "x"\n\tprint(r)\n');
+    expect(source).toContain("class $GdSceneNode {");
+    expect(source).toContain("let $sceneNodes: { name: string; type: string; parent: string; props: [string, Variant][] }[] = [];");
+    expect(source).toContain('if ($line.startsWith("[node")) {');
+    expect(source).toContain("$methods.can_instantiate = (_host: Host): boolean => {");
+    expect(source).toContain("$methods.get_state = (_host: Host): Variant => {");
+    expect(source).toContain("$methods.instantiate = (_host: Host, editState: number = 0): Variant => {");
+    expect(source).toContain("new $GdSceneNode($record.name, $record.type, $record.parent)");
+    expect(source).toContain("$node.$gdSetProperty($key, $value as never);");
+    expect(source).toContain('return $root === null ? variantNull() : ({ kind: "json", printValue: "<Node#-1>"');
+    expect(source).toContain("const $setter = ($target as never as { $gdSetProperty?:");
+  });
+});
+
 describe("P181 RID type annotations compiler slices", () => {
   it("compiles RID typed variables, parameters, returns, is and as checks", () => {
     const source = compileGd(

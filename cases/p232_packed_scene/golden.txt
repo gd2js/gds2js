@@ -1,0 +1,10 @@
+scene:true|PackedScene|true|true
+state:true|3|Root|Node||.|./Child
+props:4|script|value|label|item|7|hello
+props1:3|value|3|./Child/Grand
+inst:true|Node|Root|1|7|hello|ItemRes|true
+child:Node|Child|true|3|child|true
+grand:Node|Grand|true|0|false
+children:true|1|true|true
+mut:changed|11|true|true
+queries:true|true|true|["tres", "res", "json"]|true

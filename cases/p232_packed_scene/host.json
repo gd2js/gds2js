@@ -1,0 +1,6 @@
+{
+  "files": {
+    "res://tmp/p4-res/p232_packed_scene/holder.gd": "extends Node\n@export var value: int = 0\n@export var label: String = \"\"\n@export var item: Resource\n",
+    "res://tmp/p4-res/p232_packed_scene/scene.tscn": "[gd_scene load_steps=4 format=3]\n\n[ext_resource type=\"Script\" path=\"res://tmp/p4-res/p232_packed_scene/holder.gd\" id=\"1_script\"]\n\n[sub_resource type=\"Resource\" id=\"Resource_item\"]\nresource_name = \"ItemRes\"\n\n[node name=\"Root\" type=\"Node\"]\nscript = ExtResource(\"1_script\")\nvalue = 7\nlabel = \"hello\"\nitem = SubResource(\"Resource_item\")\n\n[node name=\"Child\" type=\"Node\" parent=\".\"]\nscript = ExtResource(\"1_script\")\nvalue = 3\nlabel = \"child\"\n\n[node name=\"Grand\" type=\"Node\" parent=\"Child\"]\n"
+  }
+}
