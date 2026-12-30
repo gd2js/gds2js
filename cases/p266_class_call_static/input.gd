@@ -1,0 +1,45 @@
+func run() -> void:
+	var base := "res://tmp/p4-res/p266_class_call_static/"
+	var path := base + "data.txt"
+	print("json:", ClassDB.class_call_static("JSON", "stringify", {"b": 2, "a": 1}))
+	print("json2:", ClassDB.class_call_static("JSON", "stringify", [1, true, "x"], "", true))
+	var parsed: Variant = ClassDB.class_call_static("JSON", "parse_string", "{\"n\": null, \"f\": 1.5}")
+	print("parse:", parsed)
+	var native: Variant = ClassDB.class_call_static("JSON", "from_native", {"a": 1, "b": [true, "x"]})
+	print("native:", native, "|", ClassDB.class_call_static("JSON", "to_native", native))
+	var re: Variant = ClassDB.class_call_static("RegEx", "create_from_string", "a(b)")
+	print("regex:", re.is_valid(), "|", re.get_group_count(), "|", re.search("xxab") != null)
+	print("file:", ClassDB.class_call_static("FileAccess", "file_exists", path), "|", ClassDB.class_call_static("FileAccess", "file_exists", base + "missing.txt"), "|", ClassDB.class_call_static("FileAccess", "get_size", path))
+	print("text:", ClassDB.class_call_static("FileAccess", "get_file_as_string", path), "|", ClassDB.class_call_static("FileAccess", "get_file_as_bytes", path))
+	print("hash:", ClassDB.class_call_static("FileAccess", "get_md5", path), "|", ClassDB.class_call_static("FileAccess", "get_sha256", path))
+	print("time:", ClassDB.class_call_static("FileAccess", "get_modified_time", path) > 0, "|", ClassDB.class_call_static("FileAccess", "get_access_time", path) > 0)
+	print("perm:", ClassDB.class_call_static("FileAccess", "get_unix_permissions", path), "|", ClassDB.class_call_static("FileAccess", "set_unix_permissions", path, 420) >= 0)
+	print("attrs:", ClassDB.class_call_static("FileAccess", "get_hidden_attribute", path), "|", ClassDB.class_call_static("FileAccess", "set_hidden_attribute", path, true), "|", ClassDB.class_call_static("FileAccess", "get_hidden_attribute", path), "|", ClassDB.class_call_static("FileAccess", "set_hidden_attribute", path, false), "|", ClassDB.class_call_static("FileAccess", "get_hidden_attribute", path))
+	print("ro:", ClassDB.class_call_static("FileAccess", "get_read_only_attribute", path), "|", ClassDB.class_call_static("FileAccess", "set_read_only_attribute", path, true), "|", ClassDB.class_call_static("FileAccess", "get_read_only_attribute", path), "|", ClassDB.class_call_static("FileAccess", "set_read_only_attribute", path, false), "|", ClassDB.class_call_static("FileAccess", "get_read_only_attribute", path))
+	print("ext:", ClassDB.class_call_static("FileAccess", "get_extended_attributes_list", path))
+	print("extset:", ClassDB.class_call_static("FileAccess", "set_extended_attribute", path, "user.tag", PackedByteArray([1, 2, 3])), "|", ClassDB.class_call_static("FileAccess", "set_extended_attribute_string", path, "user.note", "hello"))
+	print("extget:", ClassDB.class_call_static("FileAccess", "get_extended_attribute", path, "user.tag"), "|", ClassDB.class_call_static("FileAccess", "get_extended_attribute_string", path, "user.note"), "|", ClassDB.class_call_static("FileAccess", "get_extended_attributes_list", path))
+	print("extrm:", ClassDB.class_call_static("FileAccess", "remove_extended_attribute", path, "user.tag"), "|", ClassDB.class_call_static("FileAccess", "get_extended_attribute", path, "user.tag"), "|", ClassDB.class_call_static("FileAccess", "get_extended_attributes_list", path))
+	print("fopen:", ClassDB.class_call_static("FileAccess", "get_open_error"))
+	print("dir:", ClassDB.class_call_static("DirAccess", "dir_exists_absolute", base), "|", ClassDB.class_call_static("DirAccess", "dir_exists_absolute", base + "missing"), "|", ClassDB.class_call_static("DirAccess", "get_files_at", base), "|", ClassDB.class_call_static("DirAccess", "get_directories_at", base))
+	print("dopen:", ClassDB.class_call_static("DirAccess", "get_open_error"))
+	print("drive:", ClassDB.class_call_static("DirAccess", "get_drive_count") > 0, "|", ClassDB.class_call_static("DirAccess", "get_drive_name", 0) != "", "|", ClassDB.class_call_static("DirAccess", "get_drive_name", -1) == "")
+	var newdir := base + "newdir"
+	var nested := base + "nested/a"
+	print("mkdir:", ClassDB.class_call_static("DirAccess", "make_dir_absolute", newdir), "|", ClassDB.class_call_static("DirAccess", "dir_exists_absolute", newdir), "|", ClassDB.class_call_static("DirAccess", "remove_absolute", newdir))
+	print("recursive:", ClassDB.class_call_static("DirAccess", "make_dir_recursive_absolute", nested), "|", ClassDB.class_call_static("DirAccess", "dir_exists_absolute", nested))
+	var copyto := base + "copy.txt"
+	print("copy:", ClassDB.class_call_static("DirAccess", "copy_absolute", path, copyto), "|", ClassDB.class_call_static("FileAccess", "get_file_as_string", copyto))
+	var renameto := base + "renamed.txt"
+	print("rename:", ClassDB.class_call_static("DirAccess", "rename_absolute", copyto, renameto), "|", ClassDB.class_call_static("FileAccess", "file_exists", copyto), "|", ClassDB.class_call_static("FileAccess", "file_exists", renameto))
+	ClassDB.class_call_static("DirAccess", "remove_absolute", renameto)
+	ClassDB.class_call_static("DirAccess", "remove_absolute", base + "nested/a")
+	ClassDB.class_call_static("DirAccess", "remove_absolute", base + "nested")
+	ClassDB.class_call_static("FileAccess", "remove_extended_attribute", path, "user.note")
+	var sp = ClassDB.instantiate("StreamPeerBuffer")
+	print("spb:", sp != null, "|", sp.get_class(), "|", sp.get_size())
+	var j = ClassDB.instantiate("JSON")
+	ClassDB.class_set_property(j, "data", [1, 2])
+	print("jsprop:", ClassDB.class_get_property(j, "data"), "|", j.get_data())
+
+run()

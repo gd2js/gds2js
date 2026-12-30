@@ -1683,9 +1683,13 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       }
       return `(() => { void (${emitExpression(info)}); })()`;
     }
+    case "ClassDB.class_call_static": {
+      const aside = args.slice(2).map(emitVariantOperand);
+      return `$gdClassCallStatic(host, ${emitExpression(args[0]!)}, ${emitExpression(args[1]!)}, new GdArray([${aside.join(", ")}], "Variant"))`;
+    }
     case "ClassDB.instantiate": {
       const className = emitExpression(args[0]!);
-      return `(() => { const $className: string = ${className}; if ($className === "Node") { const $node = new $GdSceneNode("", "Node", ""); return ({ kind: "json", printValue: "<Node#-1>", jsonValue: "null", rawValue: null, $variantType: "object", $typeCode: 24, $object: $node } as never as Variant); } if ($className === "ConfigFile") return $gdConfigFileNew(); if ($className === "RegEx") return $gdRegExNew(); if ($className === "RandomNumberGenerator") return $gdRandomNumberGeneratorNew(); if ($className === "PackedDataContainer") return $gdPackedDataContainerNew(); if ($className === "JSON") return $gdJsonNew(); return variantNull(); })()`;
+      return `(() => { const $className: string = ${className}; if ($className === "Node") { const $node = new $GdSceneNode("", "Node", ""); return ({ kind: "json", printValue: "<Node#-1>", jsonValue: "null", rawValue: null, $variantType: "object", $typeCode: 24, $object: $node } as never as Variant); } if ($className === "ConfigFile") return $gdConfigFileNew(); if ($className === "RegEx") return $gdRegExNew(); if ($className === "RandomNumberGenerator") return $gdRandomNumberGeneratorNew(); if ($className === "PackedDataContainer") return $gdPackedDataContainerNew(); if ($className === "JSON") return $gdJsonNew(); if ($className === "StreamPeerBuffer") return $gdStreamPeerBufferNew(); return variantNull(); })()`;
     }
     case "ClassDB.class_get_property":
       return `$variantMemberRead(${emitVariantOperand(args[0]!)}, ${emitExpression(args[1]!)})`;

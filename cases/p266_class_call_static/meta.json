@@ -1,0 +1,14 @@
+{
+  "id": "p266_class_call_static",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "ClassDB.class_call_static JSON stringify, parse_string, from_native and to_native dispatch",
+    "ClassDB.class_call_static RegEx create_from_string dispatch",
+    "ClassDB.class_call_static FileAccess static metadata, hash, attribute and extended attribute methods",
+    "ClassDB.class_call_static DirAccess static directory creation, copy, rename and query methods"
+  ]
+}

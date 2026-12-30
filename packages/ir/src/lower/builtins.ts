@@ -1540,6 +1540,16 @@ export abstract class BuiltinsLowering extends TypeLowering {
         requireCount(1);
         requireString();
         return { type: "variant", container: NO_CONTAINER };
+      case "ClassDB.class_call_static":
+        if (
+          args.length < 2 ||
+          (args[0]?.type !== "string" && args[0]?.type !== "stringName") ||
+          (args[1]?.type !== "string" && args[1]?.type !== "stringName") ||
+          args.slice(2).some((argument) => argument.type === "void")
+        ) {
+          throw new UnsupportedError("ClassDB.class_call_static expects a class and method name plus optional arguments", span);
+        }
+        return { type: "variant", container: NO_CONTAINER };
       case "ClassDB.class_get_property":
         if (
           args.length !== 2 ||

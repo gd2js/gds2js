@@ -5179,6 +5179,34 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P266 ClassDB class_call_static compiler slices", () => {
+  it("compiles static method dispatch for JSON, FileAccess, DirAccess and RegEx", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tprint(ClassDB.class_call_static("JSON", "stringify", {"a": 1}))\n\tprint(ClassDB.class_call_static("JSON", "parse_string", "{\\"a\\":1}"))\n\tprint(ClassDB.class_call_static("FileAccess", "file_exists", "res://x"))\n\tprint(ClassDB.class_call_static("DirAccess", "dir_exists_absolute", "res://"))\n\tvar re = ClassDB.class_call_static("RegEx", "create_from_string", "a+")\n\tprint(re != null)\n\tvar sp = ClassDB.instantiate("StreamPeerBuffer")\n\tprint(sp != null)\n',
+    );
+    expect(source).toContain("function $gdClassCallStatic(host: Host, className: string, methodName: string, args: GdArray): Variant");
+    expect(source).toContain('$gdClassCallStatic(host, "JSON", "stringify", new GdArray([');
+    expect(source).toContain("return variantString($gdJsonStringifyCompat($value, $indent, $sortKeys, $fullPrecision));");
+    expect(source).toContain('if (methodName === "parse_string") return gdJsonParse($stringArg(0));');
+    expect(source).toContain('if (methodName === "create_from_string") return $gdRegExCreateFromString($stringArg(0));');
+    expect(source).toContain('if (methodName === "file_exists") return variantBool(host.fs.exists($stringArg(0)));');
+    expect(source).toContain('if (methodName === "get_md5") return variantString(gdFileMd5Text(host, $stringArg(0)));');
+    expect(source).toContain('if (methodName === "make_dir_absolute") return variantInt($gdDirMakeDirAbsolute(host, $stringArg(0)));');
+    expect(source).toContain('if (methodName === "get_drive_count") return variantInt(1);');
+    expect(source).toContain('if ($className === "StreamPeerBuffer") return $gdStreamPeerBufferNew();');
+    expect(source).toContain("get_class: (_host: Host): string => 'StreamPeerBuffer',");
+  });
+
+  it.each([
+    ["class_call_static missing method", 'print(ClassDB.class_call_static("JSON"))\n'],
+    ["class_call_static non-string class", 'print(ClassDB.class_call_static(1, "stringify"))\n'],
+    ["class_call_static non-string method", 'print(ClassDB.class_call_static("JSON", 1))\n'],
+    ["class_call_static null class", 'print(ClassDB.class_call_static(null, "stringify"))\n'],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
 describe("P265 ClassDB instantiate and property compiler slices", () => {
   it("compiles ClassDB.instantiate and object property helpers", () => {
     const source = compileGd(

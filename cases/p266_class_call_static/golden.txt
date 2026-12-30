@@ -1,0 +1,26 @@
+json:{"a":1,"b":2}
+json2:[1,true,"x"]
+parse:{ "n": <null>, "f": 1.5 }
+native:{ "type": "Dictionary", "args": ["s:a", "i:1", "s:b", [true, "s:x"]] }|{ "a": 1, "b": [true, "x"] }
+regex:true|1|true
+file:true|false|5
+text:hello|[104, 101, 108, 108, 111]
+hash:5d41402abc4b2a76b9719d911017c592|2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824
+time:true|true
+perm:0|true
+attrs:false|0|true|0|false
+ro:false|0|true|0|false
+ext:[]
+extset:0|0
+extget:[1, 2, 3]|hello|["user.note", "user.tag"]
+extrm:0|[]|["user.note"]
+fopen:0
+dir:true|false|["data.txt"]|[]
+dopen:0
+drive:true|true|true
+mkdir:0|true|0
+recursive:0|true
+copy:0|hello
+rename:0|false|true
+spb:true|StreamPeerBuffer|0
+jsprop:[1, 2]|[1, 2]

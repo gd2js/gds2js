@@ -1620,6 +1620,19 @@ export function checkCall(
               throw new UnsupportedError("ClassDB.instantiate expects one String argument", expression.span);
             }
             break;
+          case "ClassDB.class_call_static":
+            if (
+              expression.args.length < 2 ||
+              (expression.args[0]?.type !== "string" && expression.args[0]?.type !== "stringName") ||
+              (expression.args[1]?.type !== "string" && expression.args[1]?.type !== "stringName") ||
+              expression.args.slice(2).some((argument) => argument.type === "void")
+            ) {
+              throw new UnsupportedError(
+                "ClassDB.class_call_static expects a class and method name plus optional arguments",
+                expression.span,
+              );
+            }
+            break;
           case "ClassDB.class_get_property":
             if (
               expression.args.length !== 2 ||
