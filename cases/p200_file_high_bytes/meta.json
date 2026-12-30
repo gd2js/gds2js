@@ -1,0 +1,14 @@
+{
+  "id": "p200_file_high_bytes",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "FileAccess high-bit binary integer, float, half and buffer writes",
+    "binary shadow state keeps length, position, EOF and error aligned with logical bytes",
+    "static get_file_as_bytes and get_size reflect high-bit binary writes",
+    "READ_WRITE overwrite, seek_end, var and pascal UTF-8 high-byte roundtrips"
+  ]
+}

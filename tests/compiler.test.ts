@@ -3830,6 +3830,40 @@ describe("P199 ProjectSettings path roundtrip compiler slices", () => {
   });
 });
 
+describe("P200 FileAccess high-byte shadow state compiler slices", () => {
+  it("compiles shadow byte state for binary operations and static reads", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar f = FileAccess.open("res://a", FileAccess.WRITE)\n\tprint(f.store_8(255), f.get_length(), f.get_position(), FileAccess.get_file_as_bytes("res://a"))\n',
+    );
+    expect(source).toContain("let $gdFileHandleData = new Map<number, { path: string; bytes: number[] }>();");
+    expect(source).toContain("let $gdFileBytesByPath = new Map<string, number[]>();");
+    expect(source).toContain("function $gdFileProbeBytes(host: Host, path: string): number[] {");
+    expect(source).toContain("function $gdFileEnsure(host: Host, handle: GdFileHandle | null): { path: string; bytes: number[] } | null {");
+    expect(source).toContain("return gdStringToUtf8Buffer($text).slice();");
+    expect(source).toContain("void host.fs.readAll(handle);");
+    expect(source).toContain('host.fs.storeString(handle, " ".repeat($newLength));');
+    expect(source).toContain("$gdFileBytesByPath.set($state.path, $state.bytes);");
+    expect(source).toContain("function $gdFileStaticBytes(host: Host, path: string): GdPackedByteArray {");
+    expect(source).toContain('$gdFileStaticBytes(host, "res://a")');
+    expect(source).not.toContain("String.fromCharCode");
+  });
+
+  it("emits only binary shadow helpers when static bytes are unused", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar f = FileAccess.open("res://a", FileAccess.WRITE)\n\tprint(f.store_8(255))\n',
+    );
+    expect(source).toContain("function $gdFileEnsure(host: Host, handle: GdFileHandle | null): { path: string; bytes: number[] } | null {");
+    expect(source).not.toContain("function $gdFileStaticBytes(host: Host, path: string): GdPackedByteArray {");
+  });
+
+  it("keeps the static-only fallback helper without shadow state", () => {
+    const source = compileGd('print(FileAccess.get_file_as_bytes("res://a"))\n');
+    expect(source).toContain("function $gdFileStaticBytes(host: Host, path: string): GdPackedByteArray {");
+    expect(source).toContain("return new GdPackedByteArray(gdStringToUtf8Buffer($text));");
+    expect(source).not.toContain("let $gdFileHandleData");
+  });
+});
+
 describe("P181 RID type annotations compiler slices", () => {
   it("compiles RID typed variables, parameters, returns, is and as checks", () => {
     const source = compileGd(

@@ -686,6 +686,7 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           case "FileAccess.get_file_as_bytes":
             sets.runtimeValues.add("gdStringToUtf8Buffer");
             sets.containerValues.add("GdPackedByteArray");
+            sets.fileStaticBytesHelper = true;
             break;
           case "FileAccess.get_md5":
             sets.runtimeValues.add("gdFileMd5Text");
@@ -1697,6 +1698,7 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
         sets.fileBinaryHelper = true;
         sets.runtimeTypes.add("GdFileHandle");
         sets.containerValues.add("GdPackedByteArray");
+        sets.runtimeValues.add("gdStringToUtf8Buffer");
       }
       if (expression.object.type === "file" && (expression.method === "get_var" || expression.method === "store_var")) {
         sets.fileVarHelper = true;
@@ -1706,6 +1708,7 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
         sets.containerValues.add("GdPackedByteArray");
         sets.containerValues.add("gdVarToBytes");
         sets.containerValues.add("gdBytesToVar");
+        sets.runtimeValues.add("gdStringToUtf8Buffer");
       }
       if (
         expression.object.type === "file" &&

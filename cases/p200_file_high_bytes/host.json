@@ -1,0 +1,6 @@
+{
+  "files": {
+    "res://tmp/p4-res/p200_file_high_bytes/seed.txt": "seed",
+    "res://tmp/p4-res/p200_file_high_bytes/utf.txt": "h\u00e9"
+  }
+}

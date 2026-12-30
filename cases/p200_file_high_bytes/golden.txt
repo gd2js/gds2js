@@ -1,0 +1,33 @@
+missing-static:[]
+utf-static-pre:[104, 195, 169]
+utf-read:3|104|43459|pos:3|eof:false|err:0
+open-w:true|len:0|pos:0
+w8-hi:true|true|true|pos:3|len:3
+w16-hi:true|pos:5|len:5
+w32-hi:true|pos:9|len:9
+w64-hi:true|pos:17|len:17
+wbuf-hi:true|pos:23|len:23
+wfloat-hi:true|true|true|pos:37|len:37
+static-hi:[255, 128, 0, 205, 171, 239, 205, 171, 137, 222, 188, 154, 120, 86, 52, 18, 0, 0, 127, 128, 255, 200, 1, 0, 0, 32, 192, 0, 0, 0, 0, 0, 0, 10, 192, 0, 190]
+size-hi:37
+open-r:37|0|false|0
+r8-hi:255|128|0|pos:3
+r16-hi:43981|pos:5
+r32-hi:2309737967|pos:9
+r64-hi:5124095576030430|pos:17
+rbuf-hi:[0, 127, 128, 255, 200, 1]|pos:23
+rfloat-hi:-2.5|-3.25|-1.5|pos:37|len:37|eof:false|err:0
+seek-hi:0|false|0|255
+rw-write:true|true|pos:5|len:37
+rw-read:255|128|250|65244|pos:5|len:37
+static-overwrite:[255, 128, 250, 220, 254, 239, 205, 171, 137, 222, 188, 154, 120, 86, 52, 18, 0, 0, 127, 128, 255, 200, 1, 0, 0, 32, 192, 0, 0, 0, 0, 0, 0, 10, 192, 0, 190]
+seek-end:36|190|eof:false|err:0
+be-write:true|true|true|len:14|pos:14
+be-bytes:[254, 220, 128, 255, 127, 1, 0, 18, 52, 86, 120, 154, 188, 222]
+be-read:65244|2164227841|5124095576030430|pos:14|len:14|eof:false|err:0
+vw:true|16|true|36|true|46|len:46
+v-bytes:[12, 0, 0, 0, 29, 0, 0, 0, 4, 0, 0, 0, 0, 127, 128, 255, 16, 0, 0, 0, 4, 0, 0, 0, 6, 0, 0, 0, 104, 195, 169, 108, 108, 111, 0, 0, 6, 0, 0, 0, 104, 195, 169, 108, 108, 111]
+v-read:true|[0, 127, 128, 255]|true|true|pos:46|len:46|eof:false|err:0
+short-open:1|0|false|0
+short-16:200|pos:1|eof:true|err:18
+short-after:0|pos:1|eof:true|err:18

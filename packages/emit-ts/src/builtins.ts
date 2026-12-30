@@ -1130,7 +1130,7 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
     case "FileAccess.get_file_as_bytes": {
       const path = args[0];
       if (path === undefined) throw new UnsupportedError("FileAccess.get_file_as_bytes is missing its path", expression.span);
-      return `(() => { const $handle = host.fs.open(${emitExpression(path)}, "read"); if ($handle === null) return new GdPackedByteArray(); const $text = host.fs.readAll($handle); host.fs.close($handle); return new GdPackedByteArray(gdStringToUtf8Buffer($text)); })()`;
+      return `$gdFileStaticBytes(host, ${emitExpression(path)})`;
     }
     case "FileAccess.get_md5":
     case "FileAccess.get_sha256": {
