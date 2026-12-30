@@ -1,0 +1,14 @@
+{
+  "id": "p219_resource_property_list",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "Resource.get_property_list built-in class and property metadata entries",
+    "Resource custom script properties and script section entries",
+    "Resource metadata entries reflected in property list",
+    "Resource property_can_revert and property_get_revert defaults"
+  ]
+}

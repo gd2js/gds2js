@@ -4202,7 +4202,7 @@ describe("P212 text resource reference compiler slices", () => {
     expect(source).toContain('$gdResourceLoaderTextResource(path + "::" + $subId, "tres", $subType === "" ? "Resource" : $subType)');
     expect(source).toContain('if ($rawValue.startsWith("ExtResource(") && $rawValue.endsWith(")")) {');
     expect(source).toContain('if ($rawValue.startsWith("SubResource(") && $rawValue.endsWith(")")) {');
-    expect(source).toContain('if ($key === "script") $script = $value;');
+    expect(source).toContain('if ($key === "script") { $script = $value;');
   });
 });
 
@@ -4315,6 +4315,24 @@ describe("P218 Resource path ids compiler slices", () => {
     expect(source).toContain("$methods.setup_local_to_scene = (_host: Host): void => {};");
     expect(source).toContain("$methods.set_path_cache = (_host: Host, nextPath: string): void =>");
     expect(source).toContain('"generate_scene_unique_id", "get_id_for_path", "set_id_for_path", "get_local_scene"');
+  });
+});
+
+describe("P219 Resource property list compiler slices", () => {
+  it("compiles property list metadata and revert helpers", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar r = ResourceLoader.load("res://a.tres")\n\tr.set_meta("m", 5)\n\tprint(r.get_property_list(), r.property_can_revert("value"), r.property_get_revert("value"))\n',
+    );
+    expect(source).toContain("function $gdResourceLoaderValueType(value: object | number | string | boolean | null | undefined): number {");
+    expect(source).toContain("function $gdResourceLoaderPropEntry(name: string, className: string, typeCode: number, hint: number, hintString: string, usage: number): Variant {");
+    expect(source).toContain("$methods.get_property_list = (_host: Host): GdArray => {");
+    expect(source).toContain('$gdResourceLoaderPropEntry("RefCounted", "", 0, 0, "RefCounted", 128)');
+    expect(source).toContain('$gdResourceLoaderPropEntry("resource_local_to_scene", "", 1, 0, "", 6)');
+    expect(source).toContain('$gdResourceLoaderPropEntry("script", "Script", 24, 17, "Script", 1048582)');
+    expect(source).toContain('$gdResourceLoaderPropEntry("metadata/" + $key, "", $gdResourceLoaderValueType($meta[$key]), 0, "", 6)');
+    expect(source).toContain("$methods.property_can_revert = (_host: Host, name: string): boolean => { void name; return false; };");
+    expect(source).toContain("$methods.property_get_revert = (_host: Host, name: string): Variant => { void name; return variantNull(); };");
+    expect(source).toContain("$scriptPath = $scriptMeta.$object !== undefined && typeof $scriptMeta.$object.resource_path === \"string\"");
   });
 });
 

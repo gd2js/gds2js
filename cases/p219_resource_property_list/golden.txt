@@ -1,0 +1,8 @@
+count:12|28
+class:0|128|0|RefCounted||0|128|0|Resource|
+builtins:1|6|0|||4|4|0|||4|6|0|||4|0|0||
+script:24|1048582|17|Script|Script|0|128|0|res://tmp/p4-res/p219_resource_property_list/holder.gd|
+custom:2|4102|0|||4|4102|0||
+meta:2|6|0||
+revert:false|false|false|<null>
+queries:true|true|true|["tres", "res", "json"]|true

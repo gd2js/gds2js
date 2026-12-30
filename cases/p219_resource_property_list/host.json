@@ -1,0 +1,6 @@
+{
+  "files": {
+    "res://tmp/p4-res/p219_resource_property_list/holder.gd": "extends Resource\n@export var value: int = 0\n@export var label: String = \"\"\n",
+    "res://tmp/p4-res/p219_resource_property_list/main.tres": "[gd_resource type=\"Resource\" script_class=\"Holder\" load_steps=2 format=3]\n\n[ext_resource type=\"Script\" path=\"res://tmp/p4-res/p219_resource_property_list/holder.gd\" id=\"1_script\"]\n\n[resource]\nscript = ExtResource(\"1_script\")\nvalue = 7\nlabel = \"hi\"\n"
+  }
+}
