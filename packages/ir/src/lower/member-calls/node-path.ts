@@ -35,6 +35,9 @@ export function memberCallNodePath(
         case "is_empty":
           if (args.length !== 0) throw new UnsupportedError(`NodePath.${method} takes no arguments`, span);
           return { type: "bool", container: NO_CONTAINER };
+        case "hash":
+          if (args.length !== 0) throw new UnsupportedError("NodePath.hash takes no arguments", span);
+          return { type: "int", container: NO_CONTAINER };
         case "slice":
           if (args.length < 1 || args.length > 2 || !args.every((argument) => argument.type === "int")) {
             throw new UnsupportedError("NodePath.slice expects one or two int arguments", span);

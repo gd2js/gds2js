@@ -1223,6 +1223,7 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
       }
       if (expression.object.type === "nodePath") {
         sets.nodePathHelpers = true;
+        if (expression.method === "hash") sets.nodePathHashHelper = true;
       }
       if (expression.object.type === "string" || expression.object.type === "stringName") {
         const helpers: Record<string, string> = {

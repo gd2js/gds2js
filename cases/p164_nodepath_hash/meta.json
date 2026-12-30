@@ -1,0 +1,13 @@
+{
+  "id": "p164_nodepath_hash",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "NodePath.hash matching Godot StringName pair hashing and absolute complement",
+    "NodePath empty and slash-only is_empty semantics",
+    "Variant dynamic NodePath and StringName hash dispatch",
+    "NodePath accessors and slices roundtrip with hashes"
+  ]
+}

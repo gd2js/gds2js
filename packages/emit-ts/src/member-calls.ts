@@ -455,6 +455,8 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
         return args.length >= 2 ? `$npSlice(${object}, ${first}, ${second})` : `$npSlice(${object}, ${first}, 2147483647)`;
       case "get_as_property_path":
         return `$npPropertyPath(${object})`;
+      case "hash":
+        return `$gdNodePathHash(${object})`;
       default:
         throw new UnsupportedError(`cannot emit NodePath method '${method}'`, expression.span);
     }

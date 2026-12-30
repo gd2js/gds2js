@@ -4,6 +4,7 @@ export interface ImportSets {
   readonly containerValues: Set<string>;
   readonly containerTypes: Set<string>;
   nodePathHelpers: boolean;
+  nodePathHashHelper: boolean;
   stringFormatHelpers: boolean;
   variantAsIntHelper: boolean;
   variantAsFloatHelper: boolean;

@@ -16,6 +16,7 @@ export function emitTypeScript(program: IrProgram): string {
     containerValues: new Set<string>(),
     containerTypes: new Set<string>(),
     nodePathHelpers: false,
+    nodePathHashHelper: false,
     stringFormatHelpers: false,
     variantAsIntHelper: false,
     variantAsFloatHelper: false,
@@ -129,6 +130,7 @@ export function emitTypeScript(program: IrProgram): string {
     sets.callableHashHelper = true;
     sets.godotObjectFormatHelper = true;
     sets.godotObjectIdHelper = true;
+    sets.nodePathHashHelper = true;
   }
   const variantMemberBox = sets.variantMemberReadHelper || sets.variantMemberCallHelper || sets.variantIndexReadHelper;
   const variantMemberUnwrap =
@@ -2948,7 +2950,7 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
         "    if (name === \"to_snake_case\") return variantString(gdStringToSnakeCase($text));",
         "    if (name === \"to_kebab_case\") return variantString(gdStringToKebabCase($text));",
         "    if (name === \"capitalize\") return variantString(gdStringCapitalize($text));",
-        "    if (name === \"hash\") return variantInt(gdStringHash($text));",
+        "    if (name === \"hash\") { const $stringKind = (receiver as never as { $stringKind?: string }).$stringKind; return variantInt($stringKind === \"nodePath\" ? $gdNodePathHash($text) : gdStringHash($text)); }",
         "    if (name === \"hex_to_int\") return variantInt(gdStringHexToInt($text));",
         "    if (name === \"bin_to_int\") return variantInt(gdStringBinToInt($text));",
         "    if (name === \"is_valid_hex_number\") return variantBool(gdStringIsValidHexNumber($text, Boolean($rawArgs[0] ?? false)));",
@@ -3644,6 +3646,40 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
         "",
       ]
     : [];
+  const nodePathHashHelpers = sets.nodePathHashHelper
+    ? [
+        "function $gdNodePathStringHash(text: string): number {",
+        "  let hash = 5381 >>> 0;",
+        "  for (const char of text) {",
+        "    const code = char.codePointAt(0) ?? 0;",
+        "    hash = (Math.imul(hash, 33) + code) >>> 0;",
+        "  }",
+        "  return hash;",
+        "}",
+        "function $gdNodePathHash(path: string): number {",
+        "  if (path === \"\") return 0;",
+        "  const absolute = path.startsWith(\"/\");",
+        "  const colon = path.indexOf(\":\");",
+        "  const namePart = colon < 0 ? path : path.slice(0, colon);",
+        "  const subPart = colon < 0 ? \"\" : path.slice(colon + 1);",
+        "  const names = namePart.split(\"/\").filter((item) => item !== \"\");",
+        "  const subnames = subPart === \"\" ? [] : subPart.split(\":\").filter((item) => item !== \"\");",
+        "  if (names.length === 0 && subnames.length === 0 && !absolute) return 0;",
+        "  const h1 = $gdNodePathStringHash(names.join(\"/\"));",
+        "  const h2 = $gdNodePathStringHash(subnames.join(\":\"));",
+        "  let value = (BigInt(h1) << 32n) | BigInt(h2);",
+        "  value = BigInt.asUintN(64, (~value) + (value << 18n));",
+        "  value ^= value >> 31n;",
+        "  value = BigInt.asUintN(64, value * 21n);",
+        "  value ^= value >> 11n;",
+        "  value = BigInt.asUintN(64, value + (value << 6n));",
+        "  value ^= value >> 22n;",
+        "  const hash = Number(value & 0xffffffffn) >>> 0;",
+        "  return absolute ? hash : (~hash) >>> 0;",
+        "}",
+        "",
+      ]
+    : [];
   const nodePathHelpers = sets.nodePathHelpers
     ? [
         "function $npParse(path: string): { names: string[]; subnames: string[]; absolute: boolean } {",
@@ -3670,7 +3706,7 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
         "function $npIsAbsolute(path: string): boolean { return path.startsWith(\"/\"); }",
         "function $npIsEmpty(path: string): boolean {",
         "  const parsed = $npParse(path);",
-        "  return parsed.names.length === 0 && parsed.subnames.length === 0;",
+        "  return parsed.names.length === 0 && parsed.subnames.length === 0 && !parsed.absolute;",
         "}",
         "function $npSlice(path: string, begin: number, end: number): string {",
         "  const parsed = $npParse(path);",
@@ -3739,6 +3775,7 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
     ...programSignalOwner,
     ...programSignals,
     ...(programSignals.length > 0 ? [""] : []),
+    ...nodePathHashHelpers,
     ...nodePathHelpers,
     ...stringFormatHelpers,
     ...variantPackedBoxHelper,

@@ -3286,6 +3286,27 @@ describe("P125 Variant callables and dictionary boundary compiler slices", () =>
   });
 });
 
+describe("P164 NodePath hash compiler slices", () => {
+  it("compiles NodePath.hash and dynamic NodePath Variant hash dispatch", () => {
+    const source = compileGd(
+      'var lit := ^"a/b:c"\nvar np := NodePath("/root/Node2D:position:x")\nvar v: Variant = ^"a/b:c"\nvar s: Variant = "a/b:c"\nprint(lit.hash(), np.hash(), lit.is_empty(), NodePath("/").is_empty(), v.hash(), s.hash())\n',
+    );
+    expect(source).toContain("$gdNodePathHash(");
+    expect(source).toContain("$gdNodePathStringHash(");
+    expect(source).toContain("BigInt.asUintN(64");
+    expect(source).toContain('$stringKind === "nodePath"');
+    expect(source).toContain("!parsed.absolute");
+    expect(source).toContain("gdStringHash(");
+  });
+
+  it.each([
+    ["NodePath.hash with argument", 'print(^"a".hash(1))\n'],
+    ["NodePath.hash non-int context", 'var p: NodePath = ^"a"\nvar s: String = p.hash()\n'],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
 describe("P163 PackedByteArray compression compiler slices", () => {
   it("compiles compress, decompress and decompress_dynamic with runtime compression helpers", () => {
     const source = compileGd(
