@@ -1,0 +1,10 @@
+scene:PackedScene|true|4
+nodes:Main|Instance|true|./Holder/Instance|./Holder|.|true
+stateinst:true|PackedScene|true|1|editor_description|from main
+inst:Main|1|2|Instance|Node|true|1
+instance:true|true|from main|true|true
+subchild:SubChild|true|true|true|false|true
+sibling:true|false|Holder/Instance/SubChild|../..
+pack:0|4|Instance|Node|true|true|true
+repack:1|Instance|1|true|true|from main|true|true|false
+queries:true|true|true|["tres", "res", "json"]|true|true

@@ -4635,12 +4635,12 @@ describe("P232 PackedScene compiler slices", () => {
   it("compiles tscn node parsing and scene instancing helpers", () => {
     const source = compileGd('func run() -> void:\n\tvar r = ResourceLoader.load("res://a.tscn")\n\tr.label = "x"\n\tprint(r)\n');
     expect(source).toContain("class $GdSceneNode {");
-    expect(source).toContain("let $sceneNodes: { name: string; type: string; parent: string; groups: string[]; props: [string, Variant][] }[] = [];");
+    expect(source).toContain("let $sceneNodes: { name: string; type: string; parent: string; groups: string[]; props: [string, Variant][]; instance: Variant; instancePath: string }[] = [];");
     expect(source).toContain('if ($line.startsWith("[node")) {');
     expect(source).toContain("$methods.can_instantiate = (_host: Host): boolean => {");
     expect(source).toContain("$methods.get_state = (_host: Host): Variant => {");
     expect(source).toContain("$methods.instantiate = (_host: Host, editState: number = 0): Variant => {");
-    expect(source).toContain("new $GdSceneNode($record.name, $record.type, $record.parent)");
+    expect(source).toContain('new $GdSceneNode($record.name, $record.type === "" ? "Node" : $record.type, $record.parent)');
     expect(source).toContain("$node.$gdSetProperty($key, $value as never);");
     expect(source).toContain('return $root === null ? variantNull() : ({ kind: "json", printValue: "<Node#-1>"');
     expect(source).toContain("const $setter = ($target as never as { $gdSetProperty?:");
@@ -4678,7 +4678,7 @@ describe("P234 SceneState and node groups compiler slices", () => {
     expect(source).toContain("get_connection_binds: (_h: Host, index: number): Variant => $sceneConnections[index]?.binds ?? variantNull(),");
     expect(source).toContain("get_node_groups: (_h: Host, index: number): GdPackedStringArray => new GdPackedStringArray($sceneNodes[index]?.groups ?? []),");
     expect(source).toContain("is_in_group(_host: Host, group: string): boolean { return this.groups.includes(String(group)); }");
-    expect(source).toContain("$node.groups = $record.groups.slice();");
+    expect(source).toContain("$plain.groups = $record.groups.slice();");
     expect(source).toContain("groups: $current.groups.slice(), props: $props");
   });
 });
@@ -4759,6 +4759,26 @@ describe("P238 Node printing and metadata compiler slices", () => {
     expect(source).toContain("for (const $metaKey of Object.keys($source.meta))");
     expect(source).toMatch(/import \{[^}]*gdPrint[^}]*\} from "@gd2js\/runtime";/);
     expect(source).toContain('"print_tree", "print_tree_pretty", "duplicate"');
+  });
+});
+
+describe("P239 PackedScene external subscene compiler slices", () => {
+  it("compiles external instance state tracking, subscene merging and repacking", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar ps = ResourceLoader.load("res://main.tscn")\n\tvar state = ps.get_state()\n\tprint(state.get_node_count(), state.get_node_instance(0), state.get_node_type(0))\n\tvar root = ps.instantiate()\n\tprint(root.get_name())\n',
+    );
+    expect(source).toContain("let $sceneNodes: { name: string; type: string; parent: string; groups: string[]; props: [string, Variant][]; instance: Variant; instancePath: string }[] = [];");
+    expect(source).toContain('const $instanceMarker = "instance=ExtResource(\\"";');
+    expect(source).toContain('type: $nodeInstancePath !== "" ? $nodeType : ($nodeType === "" ? "Node" : $nodeType)');
+    expect(source).toContain("get_node_instance: (_h: Host, index: number): Variant => $sceneNodes[index]?.instance ?? variantNull(),");
+    expect(source).toContain("const $collectInstance = ($node: $GdSceneNode, $basePath: string): void => {");
+    expect(source).toContain("$node.instancePath = $record.instancePath;");
+    expect(source).toContain("$node.instanceScene = $record.instance as never as object;");
+    expect(source).toContain("if ($root !== null) { for (const $node of $linkNodes) { if ($node !== $root) $node.owner = $root; } }");
+    expect(source).toContain("const $instanceScene = $current.instanceScene === undefined ? variantNull() : $current.instanceScene as never as Variant;");
+    expect(source).toContain("instance: $instanceScene, instancePath: $current.instancePath");
+    expect(source).toContain('if (name === "editor_description") this.editorDescription =');
+    expect(source).toContain('if (name === "scene_file_path") this.sceneFilePath =');
   });
 });
 

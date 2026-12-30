@@ -1,0 +1,6 @@
+{
+  "files": {
+    "res://tmp/p4-res/p239_packed_scene_subscene/sub.tscn": "[gd_scene format=3]\n\n[node name=\"SubRoot\" type=\"Node\" groups=[\"sub_root_group\"]]\n\n[node name=\"SubChild\" type=\"Node\" parent=\".\" groups=[\"sub_child_group\"]]\n",
+    "res://tmp/p4-res/p239_packed_scene_subscene/main.tscn": "[gd_scene load_steps=2 format=3]\n\n[ext_resource type=\"PackedScene\" path=\"res://tmp/p4-res/p239_packed_scene_subscene/sub.tscn\" id=\"1_sub\"]\n\n[node name=\"Main\" type=\"Node\"]\n\n[node name=\"Holder\" type=\"Node\" parent=\".\"]\n\n[node name=\"Instance\" parent=\"Holder\" groups=[\"instance_group\"] instance=ExtResource(\"1_sub\")]\neditor_description = \"from main\"\n\n[node name=\"Sibling\" type=\"Node\" parent=\"Holder\"]\n"
+  }
+}

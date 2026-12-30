@@ -1,0 +1,14 @@
+{
+  "id": "p239_packed_scene_subscene",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "PackedScene external subscene ExtResource parsing and state node instance lookup",
+    "External subscene instantiation with property and group overrides",
+    "Subscene root scene_file_path and internal node owner semantics",
+    "PackedScene packing and reinstantiation of external subscene instances"
+  ]
+}
