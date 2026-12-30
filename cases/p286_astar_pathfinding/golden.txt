@@ -1,0 +1,54 @@
+a2cls:AStar2D|true|true|true|true|false
+a2init:0|0|[]|true
+a2points:3|true|false|(2.0, 0.0)|2.0
+a2pos:(0.0, 1.0)|1.5|3
+a2conn:true|true|true|false|true
+a2lists:[1]|[0, 2]|[]
+a2path:[0, 1]|[(0.0, 1.0), (2.0, 0.0)]|[0, 1, 2]|[(0.0, 1.0), (2.0, 0.0), (2.0, 2.0)]
+a2disc:false|false
+a2oneway:false|false|false|0|0
+a2disable:true|false|[]|[0]
+a2enable:[0, 1]
+a2remove:false|2|1
+a2cap:true
+a2filter:true|true
+a2filter2:false
+a2clear:0|0
+a2weightpath:[0, 2, 1]|[(0.0, 0.0), (5.0, 0.0), (10.0, 0.0)]
+a2closest:2|5|1
+a2closestdis:2|5
+a2segment:(3.0, 0.0)|(10.0, 8.0)
+a2segment2:(10.0, 4.0)
+a3cls:AStar3D|true|true
+a3path:[0, 1, 2]|[(0.0, 0.0, 0.0), (3.0, 0.0, 0.0)]|(0.0, 0.0, 5.0)
+a3closest:3|2
+a3segment:(0.0, 0.0, 2.0)
+gcls:AStarGrid2D|true|true|true
+gdefaults:[P: (0, 0), S: (0, 0)]|(0, 0)|(1.0, 1.0)|(0.0, 0.0)|0|0|0|0|false|false
+gdirty:true|true|true|false|true
+gupdated:false|[P: (0, 0), S: (4, 3)]|(4, 3)
+gdirty2:true
+gpos:(5.0, 6.0)|(25.0, 26.0)|(35.0, 46.0)
+gstates:true|false|3.5|2.0|1.0
+gdata:4
+gditem:(0, 0)|(5.0, 6.0)|false|1.0
+gditem:(1, 0)|(15.0, 6.0)|false|1.0
+gditem:(0, 1)|(5.0, 26.0)|false|1.0
+gditem:(1, 1)|(15.0, 26.0)|true|1.0
+gprops:[P: (0, 0), S: (4, 3)]|(4, 3)|(10.0, 20.0)|(5.0, 6.0)|0|0|0|0|false|false
+gclear:[P: (0, 0), S: (0, 0)]|false|0
+pdefault:[(0, 0), (1, 1)]|[(0.0, 0.0), (1.0, 1.0)]|[(0, 0)]
+pnever:[(0, 0), (0, 1), (1, 1)]
+pwalk:[(0, 0), (1, 1)]
+pnoobs:[(0, 0), (0, 1), (1, 1)]|[(0.0, 0.0), (0.0, 1.0), (1.0, 1.0)]
+palways:[(0, 0), (1, 1)]
+qpath:[(0, 0), (0, 1), (1, 1)]|1|10.0
+rsolid:[]|[(0, 0), (1, 0)]
+rstart:[]|[]
+iso:(6.0, 7.0)|(11.0, 2.0)|(11.0, 12.0)|1
+heurs:1|2
+jump:true|true
+jump2:false
+sz:[P: (0, 0), S: (3, 2)]|(3, 2)|true|false
+enums:0|1|2|3|0|1|2|3|0|1|2
+classdb:AStar2D|AStar3D|AStarGrid2D|true

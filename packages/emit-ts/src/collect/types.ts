@@ -119,6 +119,7 @@ export interface ImportSets {
   sceneNodeHelper: boolean;
   node2DHelper: boolean;
   auxClassHelper: boolean;
+  astarHelper: boolean;
   sceneMethodListHelper: boolean;
   resourceLoaderHelper: boolean;
   resourceLoaderDependenciesHelper: boolean;

@@ -5181,6 +5181,34 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P286 AStar pathfinding compiler slices", () => {
+  it("compiles AStar2D, AStar3D and AStarGrid2D construction, properties, constants and paths", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar a = AStar2D.new()\n\ta.add_point(0, Vector2(0, 0))\n\ta.add_point(1, Vector2(1, 0))\n\ta.connect_points(0, 1)\n\tprint(a.get_id_path(0, 1), a.get_closest_point(Vector2(0, 1)))\n\tvar b = AStar3D.new()\n\tb.add_point(0, Vector3(0, 0, 0))\n\tprint(b.get_point_path(0, 0))\n\tvar g = AStarGrid2D.new()\n\tg.region = Rect2i(0, 0, 3, 3)\n\tg.cell_size = Vector2(2, 2)\n\tg.update()\n\tg.set_diagonal_mode(AStarGrid2D.DIAGONAL_MODE_NEVER)\n\tg.set_cell_shape(AStarGrid2D.CELL_SHAPE_ISOMETRIC_RIGHT)\n\tg.default_compute_heuristic = AStarGrid2D.HEURISTIC_MANHATTAN\n\tprint(g.get_region(), g.get_id_path(Vector2i(0, 0), Vector2i(2, 2)), g.get_point_data_in_region(Rect2i(0, 0, 1, 1)))\n\tprint(ClassDB.instantiate("AStarGrid2D").get_class())\n',
+    );
+    expect(source).toContain("class $GdAStarBase {");
+    expect(source).toContain("class $GdAStarGraph extends $GdAStarBase {");
+    expect(source).toContain("class $GdAStar2D extends $GdAStarGraph {");
+    expect(source).toContain("class $GdAStar3D extends $GdAStarGraph {");
+    expect(source).toContain("class $GdAStarGrid2D extends $GdAStarBase {");
+    expect(source).toContain("function $gdAStarClassNew(className: string): Variant {");
+    expect(source).toContain('$gdAStarClassNew("AStar2D")');
+    expect(source).toContain('$gdAStarClassNew("AStar3D")');
+    expect(source).toContain('$gdAStarClassNew("AStarGrid2D")');
+    expect(source).toContain("get_point_data_in_region(_host: Host, region: object): GdArray {");
+    expect(source).toContain("$heuristic(mode: number, ax: number, ay: number, bx: number, by: number): number {");
+    expect(source).toContain('$variantMemberWrite(g, "region"');
+    expect(source).toContain('$variantMemberCall(host, g, "set_diagonal_mode", 1)');
+    expect(source).toContain('$variantMemberCall(host, g, "set_cell_shape", 1)');
+    expect(source).toContain("const $astarClass = $gdAStarClassNew($className);");
+  });
+
+  it("rejects AStar constructors with arguments", () => {
+    expect(() => compileGd('var a = AStar2D.new(1)\n')).toThrow(UnsupportedError);
+    expect(() => compileGd('var g = AStarGrid2D.new(1)\n')).toThrow(UnsupportedError);
+  });
+});
+
 describe("P285 auxiliary runtime class compiler slices", () => {
   it("compiles XMLParser, ResourcePreloader, WeakRef, Mutex and Semaphore runtime classes", () => {
     const source = compileGd(

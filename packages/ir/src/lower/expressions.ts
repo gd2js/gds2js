@@ -1,5 +1,5 @@
 import { GLOBAL_BUILTINS, GLOBAL_CONSTANTS, GLOBAL_INT_CONSTANTS } from "../constants/builtins.ts";
-import { FILE_MODE_VALUES, HOST_NAMESPACES, MATH_TYPE_NAMES, NODE_CONSTANT_VALUES, OS_SYSTEM_DIR_VALUES, PACKED_TYPE_NAMES, RESOURCE_CONSTANT_VALUES, RESOURCE_LOADER_CONSTANT_VALUES, RESOURCE_SAVER_CONSTANT_VALUES, RESOURCE_UID_CONSTANT_VALUES, VECTOR_AXIS_VALUES, VECTOR_CONSTANT_VALUES } from "../constants/runtime.ts";
+import { ASTAR_GRID_CONSTANT_VALUES, FILE_MODE_VALUES, HOST_NAMESPACES, MATH_TYPE_NAMES, NODE_CONSTANT_VALUES, OS_SYSTEM_DIR_VALUES, PACKED_TYPE_NAMES, RESOURCE_CONSTANT_VALUES, RESOURCE_LOADER_CONSTANT_VALUES, RESOURCE_SAVER_CONSTANT_VALUES, RESOURCE_UID_CONSTANT_VALUES, VECTOR_AXIS_VALUES, VECTOR_CONSTANT_VALUES } from "../constants/runtime.ts";
 import { mathContainer, mathFields } from "../helpers/math.ts";
 import { packedMathKind } from "../helpers/packed.ts";
 import { hasValueReturn, isNumeric, sameType } from "../helpers/type-utils.ts";
@@ -1303,7 +1303,7 @@ export abstract class ExpressionLowering extends MemberCallsLowering {
             if (args.length !== 0) throw new UnsupportedError("StreamPeerBuffer.new takes no arguments", expression.span);
             return { kind: "call", callee: "StreamPeerBuffer.new", args, builtin: true, type: "variant", container: NO_CONTAINER, span: expression.span };
           }
-          if ((namespace === "Node" || namespace === "Node2D" || namespace === "PackedScene" || namespace === "Resource" || namespace === "Translation" || namespace === "TranslationDomain" || namespace === "WeakRef" || namespace === "XMLParser" || namespace === "ResourcePreloader" || namespace === "Mutex" || namespace === "Semaphore") && expression.method === "new") {
+          if ((namespace === "Node" || namespace === "Node2D" || namespace === "PackedScene" || namespace === "Resource" || namespace === "Translation" || namespace === "TranslationDomain" || namespace === "WeakRef" || namespace === "XMLParser" || namespace === "ResourcePreloader" || namespace === "Mutex" || namespace === "Semaphore" || namespace === "AStar2D" || namespace === "AStar3D" || namespace === "AStarGrid2D") && expression.method === "new") {
             if (args.length !== 0) throw new UnsupportedError(`${namespace}.new takes no arguments`, expression.span);
             return { kind: "call", callee: `${namespace}.new`, args, builtin: true, type: "variant", container: NO_CONTAINER, span: expression.span };
           }
@@ -1772,6 +1772,13 @@ export abstract class ExpressionLowering extends MemberCallsLowering {
             const value = NODE_CONSTANT_VALUES[expression.member];
             if (value === undefined) {
               throw new UnsupportedError(`Node.${expression.member} is not a supported constant`, expression.span);
+            }
+            return { kind: "intLiteral", value, type: "int", container: NO_CONTAINER, span: expression.span };
+          }
+          if (expression.object.name === "AStarGrid2D") {
+            const value = ASTAR_GRID_CONSTANT_VALUES[expression.member];
+            if (value === undefined) {
+              throw new UnsupportedError(`AStarGrid2D.${expression.member} is not a supported constant`, expression.span);
             }
             return { kind: "intLiteral", value, type: "int", container: NO_CONTAINER, span: expression.span };
           }

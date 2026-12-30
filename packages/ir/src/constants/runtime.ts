@@ -1,5 +1,5 @@
 import type { IrMathKind, IrPackedKind } from "../types.ts";
-export const HOST_NAMESPACES: readonly string[] = ["FileAccess", "DirAccess", "OS", "Time", "JSON", "ConfigFile", "RegEx", "RegExMatch", "PackedDataContainer", "RandomNumberGenerator", "StreamPeerBuffer", "Node", "Node2D", "PackedScene", "Resource", "Marshalls", "Engine", "ProjectSettings", "ClassDB", "ResourceLoader", "ResourceSaver", "ResourceUID", "Translation", "TranslationDomain", "TranslationServer", "WeakRef", "XMLParser", "ResourcePreloader", "Mutex", "Semaphore"];
+export const HOST_NAMESPACES: readonly string[] = ["FileAccess", "DirAccess", "OS", "Time", "JSON", "ConfigFile", "RegEx", "RegExMatch", "PackedDataContainer", "RandomNumberGenerator", "StreamPeerBuffer", "Node", "Node2D", "PackedScene", "Resource", "Marshalls", "Engine", "ProjectSettings", "ClassDB", "ResourceLoader", "ResourceSaver", "ResourceUID", "Translation", "TranslationDomain", "TranslationServer", "WeakRef", "XMLParser", "ResourcePreloader", "Mutex", "Semaphore", "AStar2D", "AStar3D", "AStarGrid2D"];
 export const PACKED_TYPE_NAMES: Readonly<Record<string, IrPackedKind>> = {
   PackedStringArray: "string",
   PackedInt32Array: "int32",
@@ -32,6 +32,22 @@ export const MATH_TYPE_NAMES: Readonly<Record<string, IrMathKind>> = {
 };
 export const FILE_MODE_VALUES: Readonly<Record<string, number>> = { READ: 1, WRITE: 2, READ_WRITE: 3 };
 export const RESOURCE_UID_CONSTANT_VALUES: Readonly<Record<string, number>> = { INVALID_ID: -1 };
+export const ASTAR_GRID_CONSTANT_VALUES: Readonly<Record<string, number>> = {
+  HEURISTIC_EUCLIDEAN: 0,
+  HEURISTIC_MANHATTAN: 1,
+  HEURISTIC_OCTILE: 2,
+  HEURISTIC_CHEBYSHEV: 3,
+  HEURISTIC_MAX: 4,
+  DIAGONAL_MODE_ALWAYS: 0,
+  DIAGONAL_MODE_NEVER: 1,
+  DIAGONAL_MODE_AT_LEAST_ONE_WALKABLE: 2,
+  DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES: 3,
+  DIAGONAL_MODE_MAX: 4,
+  CELL_SHAPE_SQUARE: 0,
+  CELL_SHAPE_ISOMETRIC_RIGHT: 1,
+  CELL_SHAPE_ISOMETRIC_DOWN: 2,
+  CELL_SHAPE_MAX: 3,
+};
 export const RESOURCE_CONSTANT_VALUES: Readonly<Record<string, number>> = { DEEP_DUPLICATE_NONE: 0, DEEP_DUPLICATE_INTERNAL: 1, DEEP_DUPLICATE_ALL: 2 };
 export const NODE_CONSTANT_VALUES: Readonly<Record<string, number>> = {
   DUPLICATE_SIGNALS: 1,

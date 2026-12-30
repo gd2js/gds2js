@@ -1516,6 +1516,9 @@ export function checkCall(
           case "ResourcePreloader.new":
           case "Mutex.new":
           case "Semaphore.new":
+          case "AStar2D.new":
+          case "AStar3D.new":
+          case "AStarGrid2D.new":
           case "PackedScene.new":
           case "Resource.new":
           case "RegExMatch.new":

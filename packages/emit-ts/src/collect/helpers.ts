@@ -791,6 +791,7 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.sceneNodeHelper = true;
             sets.node2DHelper = true;
             sets.auxClassHelper = true;
+            sets.astarHelper = true;
             sets.configFileHelper = true;
             sets.regexHelper = true;
             sets.rngHelper = true;
@@ -1050,6 +1051,11 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           case "Mutex.new":
           case "Semaphore.new":
             sets.auxClassHelper = true;
+            break;
+          case "AStar2D.new":
+          case "AStar3D.new":
+          case "AStarGrid2D.new":
+            sets.astarHelper = true;
             break;
           case "Node2D.new":
             sets.sceneNodeHelper = true;

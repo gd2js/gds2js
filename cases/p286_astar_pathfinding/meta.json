@@ -1,0 +1,15 @@
+{
+  "id": "p286_astar_pathfinding",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "AStar2D point storage, connections, path queries, weights, closest queries and partial paths",
+    "AStar3D point pathfinding and segment projection",
+    "AStarGrid2D regions, cell positions, solid regions, weights, point data and partial paths",
+    "AStarGrid2D diagonal modes, heuristics, cell shapes and property accessors",
+    "ClassDB instantiation and constructor calls for AStar2D, AStar3D and AStarGrid2D"
+  ]
+}

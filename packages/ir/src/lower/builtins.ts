@@ -1331,6 +1331,9 @@ export abstract class BuiltinsLowering extends TypeLowering {
       case "ResourcePreloader.new":
       case "Mutex.new":
       case "Semaphore.new":
+      case "AStar2D.new":
+      case "AStar3D.new":
+      case "AStarGrid2D.new":
       case "PackedScene.new":
       case "Resource.new":
       case "RegExMatch.new":
