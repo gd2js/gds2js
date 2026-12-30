@@ -5181,6 +5181,23 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P280 script inheritance compiler slices", () => {
+  it("compiles base script loading and inherited script introspection", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar sc = ResourceLoader.load("res://child.gd")\n\tvar base = sc.get_base_script()\n\tprint(sc.get_instance_base_type(), base.get_global_name(), sc.get_script_signal_list().size(), sc.get_script_property_list().size())\n\tprint(sc.get_script_method_list().size(), sc.get_property_default_value("value"), sc.has_script_signal("base_sig"))\n',
+    );
+    expect(source).toContain("const $gdScriptLoadingPaths = new Set<string>();");
+    expect(source).toContain("baseScript: null as object | number | string | boolean | null,");
+    expect(source).toContain("const $baseWrapper = $gdResourceLoaderLoad(host, $basePath, \"Script\", 1);");
+    expect(source).toContain("$state.baseScript = $baseWrapper as never as object;");
+    expect(source).toContain("const $baseObject = (): { [key: string]: object | number | string | boolean | null | undefined } | null =>");
+    expect(source).toContain("const $ownScriptSignalList = $target.get_script_signal_list as never as ((host: Host) => GdArray) | undefined;");
+    expect(source).toContain("const $ownScriptMethodList = $target.get_script_method_list as never as ((host: Host) => GdArray) | undefined;");
+    expect(source).toContain("const $ownScriptPropertyList = $target.get_script_property_list as never as ((host: Host) => GdArray) | undefined;");
+    expect(source).toContain("$gdScriptLoadingPaths.delete(path);");
+  });
+});
+
 describe("P279 scene script integration compiler slices", () => {
   it("compiles real GDScript external resources and Node script signals", () => {
     const source = compileGd(
@@ -5251,11 +5268,11 @@ describe("P276 GDScript resource compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar s = ResourceLoader.load("res://sample.gd")\n\tprint(s.get_class(), s.is_class("Script"), s.get_source_code(), s.get_instance_base_type(), s.get_global_name())\n\tprint(s.has_script_signal("ping"), s.get_script_signal_list().size(), s.get_script_property_list().size(), s.get_script_method_list().size())\n\tprint(s.get_script_constant_map()["LIMIT"], s.get_property_default_value("label"), s.is_tool(), s.is_abstract(), s.can_instantiate())\n\ts.reload()\n\ts.set_source_code("extends RefCounted\\n")\n',
     );
-    expect(source).toContain("function $gdScriptResourceNew(_host: Host, path: string, source: string): Variant {");
+    expect(source).toContain("function $gdScriptResourceNew(host: Host, path: string, source: string): Variant {");
     expect(source).toContain('if ($ext === "gd") {');
     expect(source).toContain("const $wrapper = $gdScriptResourceNew(host, $localPath, $text);");
     expect(source).toContain('$target.get_source_code = (_h: Host): string => $state.source;');
-    expect(source).toContain('$target.has_script_signal = (_h: Host, name: string): boolean => $state.signals.some(($entry) => $entry.name === String(name));');
+    expect(source).toContain('$target.has_script_signal = (_h: Host, name: string): boolean => { const $signalName = String(name);');
     expect(source).toContain('$target.get_script_property_list = (_h: Host): GdArray =>');
     expect(source).toContain('$target.get_script_constant_map = (_h: Host): GdDict =>');
     expect(source).toContain('$target.has_method = (_h: Host, name: string): boolean => $scriptMethodNames.includes(String(name))');

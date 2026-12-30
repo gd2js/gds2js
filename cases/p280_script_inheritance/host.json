@@ -1,0 +1,6 @@
+{
+  "files": {
+    "res://tmp/p4-res/p280_script_inheritance/base.gd": "@tool\nclass_name BaseScript\nextends Node\nsignal base_sig()\nconst BASE_CONST: int = 7\n@export var base_value: int = 3\nvar plain_base: String = \"pb\"\nfunc base_method() -> void:\n\tpass\n",
+    "res://tmp/p4-res/p280_script_inheritance/child.gd": "extends \"res://tmp/p4-res/p280_script_inheritance/base.gd\"\nsignal child_sig()\nconst CHILD_CONST: int = 9\n@export var child_value: String = \"c\"\nfunc child_method() -> void:\n\tpass\n"
+  }
+}

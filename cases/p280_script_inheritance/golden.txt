@@ -1,0 +1,8 @@
+child:true|GDScript|true|Node|true|false|true
+baseeq:true|true|true
+base:GDScript|BaseScript|Node|true|true|true|true
+signals:child_sig,base_sig|base_sig|true|true|false
+props:child.gd,child_value,base.gd,base_value,plain_base|base.gd,base_value,plain_base|c|3|true
+methods:child_method,base_method|base_method
+consts:1|9|false|7
+cache:true|true|true|0

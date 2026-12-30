@@ -1,0 +1,14 @@
+{
+  "id": "p280_script_inheritance",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "GDScript base scripts loaded from extends resource paths",
+    "Base script caching and identity shared with direct ResourceLoader loads",
+    "Inherited script signals, property lists, methods and default values",
+    "Inherited instance base type while preserving child script metadata"
+  ]
+}
