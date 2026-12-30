@@ -1,0 +1,14 @@
+{
+  "id": "p275_runtime_object_signals",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "Translation and script methods on lightweight runtime objects",
+    "Signal connection, emission, blocking and user signal management on lightweight runtime objects",
+    "Resource-derived signal lists for JSON and PackedDataContainer",
+    "ClassDB.class_call_static dispatch for ResourceUID static methods"
+  ]
+}

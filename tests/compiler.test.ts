@@ -5179,6 +5179,36 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P275 runtime object signal and static dispatch compiler slices", () => {
+  it("compiles signal, translation and script methods for lightweight runtime objects", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar cf := ConfigFile.new()\n\tvar hits: Array = []\n\tvar cb := func() -> void: hits.append(1)\n\tcf.connect("script_changed", cb)\n\tcf.add_user_signal("custom")\n\tcf.emit_signal("custom")\n\tcf.disconnect("script_changed", cb)\n\tcf.remove_user_signal("custom")\n\tcf.set_translation_domain("dom")\n\tcf.set_message_translation(false)\n\tprint(cf.tr("hello"), cf.tr_n("one", "many", 2), cf.can_translate_messages(), cf.get_translation_domain(), cf.get_script(), cf.get_signal_list().size())\n\tvar j := JSON.new()\n\tj.set_script(null)\n\tprint(j.has_signal("changed"), j.has_connections("script_changed"), j.is_blocking_signals())\n\tvar spb := StreamPeerBuffer.new()\n\tprint(spb.notify_property_list_changed(), spb.has_user_signal("x"))\n\tvar pdc := PackedDataContainer.new()\n\tprint(pdc.has_signal("changed"), pdc.get_incoming_connections())\n',
+    );
+    expect(source).toContain('signals: Map<string, $GdSignal> = new Map();');
+    expect(source).toContain('connect(_host: Host, signalName: string, callable: object | number | string | boolean | null | undefined, flags: number = 0): number');
+    expect(source).toContain('get_signal_list(_host: Host): GdArray');
+    expect(source).toContain('notify_property_list_changed(_host: Host): void { this.emit_signal(_host, "property_list_changed"); }');
+    expect(source).toContain('this.baseSignals = ["changed", "setup_local_to_scene_requested", "script_changed", "property_list_changed"];');
+    expect(source).toContain('has_signal: (_host: Host, signalName: string): boolean =>');
+    expect(source).toContain('get_signal_connection_list: (_host: Host, signalName: string): GdArray =>');
+    expect(source).toContain('add_user_signal: (_host: Host, signalName: string, args: object | number | string | boolean | null | undefined = undefined): void =>');
+    expect(source).toContain('tr_n(_host: Host, message: string, pluralMessage: string, n: number, context: string = ""): string');
+    expect(source).toContain('"get_script", "set_script", "get_translation_domain", "set_translation_domain", "set_message_translation", "can_translate_messages"');
+  });
+
+  it("compiles ClassDB.class_call_static dispatch for ResourceUID static methods", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tResourceUID.add_id(ResourceUID.text_to_id("uid://btnvshsgfnrmr"), "res://a.tres")\n\tprint(ClassDB.class_call_static("ResourceUID", "uid_to_path", "uid://btnvshsgfnrmr"))\n\tprint(ClassDB.class_call_static("ResourceUID", "path_to_uid", "res://a.tres"))\n\tprint(ClassDB.class_call_static("ResourceUID", "ensure_path", "uid://btnvshsgfnrmr"))\n',
+    );
+    expect(source).toContain('if (className === "ResourceUID") {');
+    expect(source).toContain('if (methodName === "uid_to_path") return variantString($gdResourceUidUidToPath(host, $stringArg(0)));');
+    expect(source).toContain('if (methodName === "path_to_uid") return variantString($gdResourceUidPathToUid(host, $stringArg(0)));');
+    expect(source).toContain('if (methodName === "ensure_path") return variantString($gdResourceUidEnsurePath(host, $stringArg(0)));');
+    expect(source).toContain("function $gdResourceUidUidToPath(host: Host, uid: string): string");
+    expect(source).toContain("function $gdResourceUidEnsurePath(host: Host, path: string): string");
+  });
+});
+
 describe("P274 lightweight object call and property compiler slices", () => {
   it("compiles call, callv and deferred dispatch for lightweight runtime objects", () => {
     const source = compileGd(
@@ -5202,7 +5232,7 @@ describe("P274 lightweight object call and property compiler slices", () => {
     expect(source).toContain('get(_host: Host, name: string, fallback: object | number | string | boolean | null = null): object | number | string | boolean | null { void name; return fallback; }');
     expect(source).toContain('"compile", "clear", "is_valid", "get_pattern"');
     expect(source).toContain('"get_subject", "get_group_count", "get_names"');
-    expect(source).toContain('"call", "callv", "call_deferred", "set_deferred", "has_method"');
+    expect(source).toContain('"call", "callv", "call_deferred", "set_deferred", "get_script"');
   });
 });
 
@@ -5213,7 +5243,7 @@ describe("P273 runtime object metadata compiler slices", () => {
     );
     expect(source).toContain("let $gdConfigFileInstanceCounter = 12000001;");
     expect(source).toContain("let $gdRngInstanceCounter = 13000001;");
-    expect(source).toContain("class $GdConfigFile {\n  instanceId: number;");
+    expect(source).toContain("class $GdConfigFile {\n  translationDomain: string = \"\";");
     expect(source).toContain('to_string(_host: Host): string { return "<ConfigFile#" + String(this.instanceId) + ">"; }');
     expect(source).toContain("constructor() { this.instanceId = $gdRngInstanceCounter; $gdRngInstanceCounter += 1; }");
     expect(source).toContain("constructor() { this.instanceId = $gdRegExInstanceCounter; $gdRegExInstanceCounter += 1; }");

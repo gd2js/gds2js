@@ -1,0 +1,74 @@
+tr:ConfigFile|hello|one|many|true|
+tr2:ConfigFile|dom|false|true
+sigs:ConfigFile|2|script_changed,property_list_changed|true|true|false|false
+conn1:ConfigFile|0|true|0|true
+user:ConfigFile|true|true|0|true
+hits1:ConfigFile|[1, 1]|0
+block:ConfigFile|true|[1, 1]|3
+removed:ConfigFile|false|[1, 1]|false|false|2
+method:ConfigFile|true|true|true|true
+tr:JSON|hello|one|many|true|
+tr2:JSON|dom|false|true
+sigs:JSON|4|changed,setup_local_to_scene_requested,script_changed,property_list_changed|true|true|true|false
+conn1:JSON|0|true|0|true
+user:JSON|true|true|0|true
+hits1:JSON|[1, 1]|0
+block:JSON|true|[1, 1]|5
+removed:JSON|false|[1, 1]|false|false|4
+method:JSON|true|true|true|true
+tr:RandomNumberGenerator|hello|one|many|true|
+tr2:RandomNumberGenerator|dom|false|true
+sigs:RandomNumberGenerator|2|script_changed,property_list_changed|true|true|false|false
+conn1:RandomNumberGenerator|0|true|0|true
+user:RandomNumberGenerator|true|true|0|true
+hits1:RandomNumberGenerator|[1, 1]|0
+block:RandomNumberGenerator|true|[1, 1]|3
+removed:RandomNumberGenerator|false|[1, 1]|false|false|2
+method:RandomNumberGenerator|true|true|true|true
+tr:PackedDataContainer|hello|one|many|true|
+tr2:PackedDataContainer|dom|false|true
+sigs:PackedDataContainer|4|changed,setup_local_to_scene_requested,script_changed,property_list_changed|true|true|true|false
+conn1:PackedDataContainer|0|true|0|true
+user:PackedDataContainer|true|true|0|true
+hits1:PackedDataContainer|[1, 1]|0
+block:PackedDataContainer|true|[1, 1]|5
+removed:PackedDataContainer|false|[1, 1]|false|false|4
+method:PackedDataContainer|true|true|true|true
+tr:PackedDataContainerRef|hello|one|many|true|
+tr2:PackedDataContainerRef|dom|false|true
+sigs:PackedDataContainerRef|2|script_changed,property_list_changed|true|true|false|false
+conn1:PackedDataContainerRef|0|true|0|true
+user:PackedDataContainerRef|true|true|0|true
+hits1:PackedDataContainerRef|[1, 1]|0
+block:PackedDataContainerRef|true|[1, 1]|3
+removed:PackedDataContainerRef|false|[1, 1]|false|false|2
+method:PackedDataContainerRef|true|true|true|true
+tr:StreamPeerBuffer|hello|one|many|true|
+tr2:StreamPeerBuffer|dom|false|true
+sigs:StreamPeerBuffer|2|script_changed,property_list_changed|true|true|false|false
+conn1:StreamPeerBuffer|0|true|0|true
+user:StreamPeerBuffer|true|true|0|true
+hits1:StreamPeerBuffer|[1, 1]|0
+block:StreamPeerBuffer|true|[1, 1]|3
+removed:StreamPeerBuffer|false|[1, 1]|false|false|2
+method:StreamPeerBuffer|true|true|true|true
+tr:RegEx|hello|one|many|true|
+tr2:RegEx|dom|false|true
+sigs:RegEx|2|script_changed,property_list_changed|true|true|false|false
+conn1:RegEx|0|true|0|true
+user:RegEx|true|true|0|true
+hits1:RegEx|[1, 1]|0
+block:RegEx|true|[1, 1]|3
+removed:RegEx|false|[1, 1]|false|false|2
+method:RegEx|true|true|true|true
+tr:RegExMatch|hello|one|many|true|
+tr2:RegExMatch|dom|false|true
+sigs:RegExMatch|2|script_changed,property_list_changed|true|true|false|false
+conn1:RegExMatch|0|true|0|true
+user:RegExMatch|true|true|0|true
+hits1:RegExMatch|[1, 1]|0
+block:RegExMatch|true|[1, 1]|3
+removed:RegExMatch|false|[1, 1]|false|false|2
+method:RegExMatch|true|true|true|true
+direct:true|true|true|res://p275_res.tres|res://p275_res.tres|res://p275_res.tres|true|true
+uid:res://p275_res.tres|res://p275_res.tres|res://p275_res.tres
