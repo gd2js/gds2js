@@ -4723,6 +4723,26 @@ describe("P236 Node paths and pack owner compiler slices", () => {
   });
 });
 
+describe("P237 Node query matching and duplicate compiler slices", () => {
+  it("compiles wildcard queries, pretty trees, duplicate flags and selective cloning", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar root := Node.new()\n\troot.find_child("A*", true, true)\n\troot.find_children("*", "Node", true, false)\n\tprint(root.get_tree_string_pretty(), root.duplicate(), root.duplicate(Node.DUPLICATE_GROUPS), Node.DUPLICATE_SIGNALS, Node.DUPLICATE_SCRIPTS, Node.DUPLICATE_USE_INSTANTIATION)\n',
+    );
+    expect(source).toContain("gdStringMatch($child.name, String(pattern), true)");
+    expect(source).toContain("(!owned || $child.owner !== null)");
+    expect(source).toContain("get_tree_string_pretty(_host: Host): string");
+    expect(source).toContain("duplicate(_host: Host, flags: number = 15): $GdSceneNode");
+    expect(source).toContain("if (($copyFlags & 4) !== 0)");
+    expect(source).toContain("if (($copyFlags & 2) !== 0) $copy.groups = $source.groups.slice();");
+    expect(source).toContain("return $clone(this);");
+    expect(source).toMatch(/import \{[^}]*gdStringMatch[^}]*\} from "@gd2js\/runtime";/);
+  });
+
+  it("rejects unknown Node constants", () => {
+    expect(() => compileGd("print(Node.DUPLICATE_UNKNOWN)\n")).toThrow(UnsupportedError);
+  });
+});
+
 describe("P181 RID type annotations compiler slices", () => {
   it("compiles RID typed variables, parameters, returns, is and as checks", () => {
     const source = compileGd(

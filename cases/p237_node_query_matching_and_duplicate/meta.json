@@ -1,0 +1,14 @@
+{
+  "id": "p237_node_query_matching_and_duplicate",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "Node find_child and find_children wildcard matching and owned filtering",
+    "Node get_tree_string_pretty tree rendering",
+    "Node duplicate flag constants and selective group copying",
+    "Node duplicate property, metadata and child-tree cloning"
+  ]
+}

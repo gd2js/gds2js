@@ -1,0 +1,8 @@
+wild:true|true|true|2|2|0
+owned:true|true|2|4|0
+ordered:Alpha,AlphaChild,BetaChild,Beta
+pretty: ┖╴Root|    ┠╴Alpha|    ┃  ┠╴AlphaChild|    ┃  ┖╴BetaChild|    ┖╴Beta|
+consts:1|2|4|8
+dup:Root|2|4|desc|true|true|true|2|true
+dupg:4|true|true|true
+dup0:4|false|false|true|2
