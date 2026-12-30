@@ -5179,6 +5179,26 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P278 lightweight object reflection compiler slices", () => {
+  it("compiles metadata-driven method and property reflection for lightweight objects", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar cf := ConfigFile.new()\n\tcf.set_meta("x", 5)\n\tprint(cf.get_method_list().size(), cf.get_property_list().size(), cf.get_method_argument_count("set_value"), cf.get_method_argument_count("missing"))\n\tvar j := JSON.new()\n\tprint(j.get_method_list().size(), j.get_property_list().size(), j.get_method_argument_count("parse"))\n\tvar spb := StreamPeerBuffer.new()\n\tprint(spb.get_method_list().size(), spb.get_property_list().size(), spb.get_method_argument_count("put_u8"))\n\tvar o = ClassDB.instantiate("Object")\n\tprint(o.get_method_list().size(), o.get_property_list().size())\n\to.free()\n',
+    );
+    expect(source).toContain("const $gdLightObjectMetaJson =");
+    expect(source).toContain("function $gdLightObjectMethodList(className: string): GdArray {");
+    expect(source).toContain("function $gdLightObjectPropertyList(className: string, meta: { [key: string]: object | number | string | boolean | null | undefined }): GdArray {");
+    expect(source).toContain("function $gdLightObjectMethodArgumentCount(className: string, methodName: string): number {");
+    expect(source).toContain('get_method_list(_host: Host): GdArray { return $gdLightObjectMethodList(this.get_class(_host)); }');
+    expect(source).toContain('get_method_argument_count(_host: Host, name: string): number { return $gdLightObjectMethodArgumentCount(this.get_class(_host), String(name)); }');
+    expect(source).toContain('get_property_list(_host: Host): GdArray { return $gdLightObjectPropertyList(this.get_class(_host), this.meta); }');
+    expect(source).toContain("get_method_list: (_host: Host): GdArray => $gdLightObjectMethodList($reflectionClass),");
+    expect(source).toContain('const $reflectionClass = "JSON";');
+    expect(source).toContain('const $reflectionClass = "StreamPeerBuffer";');
+    expect(source).toContain('$items.push($entry("script", "Script", 24, 17, "Script", 1048582));');
+    expect(source).toContain('if ($meta.kind === "float" && typeof $meta.value === "number" && Number.isInteger($meta.value)) return variantInt($meta.value);');
+  });
+});
+
 describe("P277 Resource and plain Object compiler slices", () => {
   it("compiles ClassDB instantiation for Object, RefCounted and GDScript", () => {
     const source = compileGd(

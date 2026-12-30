@@ -1,0 +1,14 @@
+{
+  "id": "p278_light_object_reflection",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "Lightweight runtime object method lists from ClassDB metadata",
+    "Property lists with class categories, metadata entries and inherited properties",
+    "Method argument count queries across runtime objects and plain objects",
+    "Reflection method coverage for JSON, StreamPeerBuffer, RegEx and numeric types"
+  ]
+}

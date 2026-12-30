@@ -176,6 +176,18 @@ function emitMetadataStringLiteral(value: string, chunkSize = 1000): string {
   }
   return chunks.join(" +\n    ");
 }
+const LIGHT_OBJECT_META_CLASSES = ["Object", "RefCounted", "Resource", "ConfigFile", "JSON", "RegEx", "RegExMatch", "RandomNumberGenerator", "PackedDataContainer", "PackedDataContainerRef", "StreamPeerBuffer", "StreamPeer", "Script"];
+const LIGHT_OBJECT_CLASS_META_JSON = (() => {
+  const $root = JSON.parse(CLASS_DB_JSON) as { meta?: Record<string, object> };
+  const $meta: Record<string, object> = {};
+  if ($root.meta !== undefined) {
+    for (const $name of LIGHT_OBJECT_META_CLASSES) {
+      const $entry = $root.meta[$name];
+      if ($entry !== undefined) $meta[$name] = $entry;
+    }
+  }
+  return JSON.stringify({ meta: $meta });
+})();
 const LIGHT_OBJECT_COMMON_FIELDS = [
   '  translationDomain: string = "";',
   '  messageTranslation: boolean = true;',
@@ -210,6 +222,9 @@ const LIGHT_OBJECT_COMMON_SIGNAL_METHODS = [
   '  set_block_signals(_host: Host, enable: boolean): void { this.blockSignals = Boolean(enable); }',
   '  is_blocking_signals(_host: Host): boolean { return this.blockSignals; }',
   '  notify_property_list_changed(_host: Host): void { this.emit_signal(_host, "property_list_changed"); }',
+  '  get_method_list(_host: Host): GdArray { return $gdLightObjectMethodList(this.get_class(_host)); }',
+  '  get_method_argument_count(_host: Host, name: string): number { return $gdLightObjectMethodArgumentCount(this.get_class(_host), String(name)); }',
+  '  get_property_list(_host: Host): GdArray { return $gdLightObjectPropertyList(this.get_class(_host), this.meta); }',
 ];
 const LIGHT_WRAPPER_COMMON_INIT = [
   '  let $blockSignals = false;',
@@ -245,6 +260,9 @@ const LIGHT_WRAPPER_COMMON_ARROWS = [
   '    set_block_signals: (_host: Host, enable: boolean): void => { $blockSignals = Boolean(enable); },',
   '    is_blocking_signals: (_host: Host): boolean => $blockSignals,',
   '    notify_property_list_changed: (_host: Host): void => { const $signal = $getSignal("property_list_changed"); if ($blockSignals) return; $signal.emit(); },',
+  '    get_method_list: (_host: Host): GdArray => $gdLightObjectMethodList($reflectionClass),',
+  '    get_method_argument_count: (_host: Host, name: string): number => $gdLightObjectMethodArgumentCount($reflectionClass, String(name)),',
+  '    get_property_list: (_host: Host): GdArray => $gdLightObjectPropertyList($reflectionClass, $meta),',
 ];
 export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd"): string {
   setCurrentFunctionContext("_initialize");
@@ -639,20 +657,23 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
       sets.containerValues.add($name);
     }
   }
-  const runtimeImport = `import { ${importClause(sets.runtimeValues, sets.runtimeTypes)} } from "@gd2js/runtime";`;
-  const containerClause = importClause(sets.containerValues, sets.containerTypes);
-  const containerImport = containerClause === "" ? [] : [`import { ${containerClause} } from "@gd2js/containers";`];
   const hasLightRuntimeObjects =
     sets.configFileHelper || sets.jsonClassHelper || sets.regexHelper || sets.rngHelper || sets.packedDataContainerHelper || sets.streamPeerBufferHelper || sets.plainObjectHelper;
   if (hasLightRuntimeObjects) {
     sets.containerTypes.add("Variant");
     sets.containerValues.add("GdArray");
     sets.containerValues.add("GdDict");
+    sets.containerValues.add("gdJsonParse");
     sets.containerValues.add("variantInt");
+    sets.containerValues.add("variantFloat");
     sets.containerValues.add("variantString");
+    sets.containerValues.add("variantBool");
     sets.containerValues.add("variantNull");
     sets.deferredCallHelper = true;
   }
+  const runtimeImport = `import { ${importClause(sets.runtimeValues, sets.runtimeTypes)} } from "@gd2js/runtime";`;
+  const containerClause = importClause(sets.containerValues, sets.containerTypes);
+  const containerImport = containerClause === "" ? [] : [`import { ${containerClause} } from "@gd2js/containers";`];
   const hasSignals =
     sets.signalType || sets.sceneNodeHelper || hasLightRuntimeObjects || program.classes.some((declaration) => declaration.signals.length > 0) || program.signals.length > 0;
   const signalHelper = hasSignals
@@ -5802,9 +5823,99 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
         "  set_deferred(host: Host, property: string, value: object | number | string | boolean | null | undefined): void { const $name = String(property); $gdDeferCall(() => { this.set(host, $name, value); }); }",
         "  free(_host: Host): void { void this; }",
         ...LIGHT_OBJECT_COMMON_SIGNAL_METHODS,
-        "  has_method(_host: Host, name: string): boolean { return [\"get_class\", \"is_class\", \"to_string\", \"get_instance_id\", \"notification\", \"cancel_free\", \"is_queued_for_deletion\", \"property_can_revert\", \"property_get_revert\", \"get_meta\", \"set_meta\", \"has_meta\", \"remove_meta\", \"get_meta_list\", \"get\", \"set\", \"call\", \"callv\", \"call_deferred\", \"set_deferred\", \"free\", \"get_script\", \"set_script\", \"get_translation_domain\", \"set_translation_domain\", \"set_message_translation\", \"can_translate_messages\", \"tr\", \"tr_n\", \"add_user_signal\", \"remove_user_signal\", \"has_user_signal\", \"has_signal\", \"connect\", \"disconnect\", \"is_connected\", \"emit_signal\", \"get_signal_connection_list\", \"get_signal_list\", \"has_connections\", \"get_incoming_connections\", \"set_block_signals\", \"is_blocking_signals\", \"notify_property_list_changed\", \"has_method\"].includes(String(name)); }",
+        "  has_method(_host: Host, name: string): boolean { return [\"get_class\", \"is_class\", \"to_string\", \"get_instance_id\", \"notification\", \"cancel_free\", \"is_queued_for_deletion\", \"property_can_revert\", \"property_get_revert\", \"get_meta\", \"set_meta\", \"has_meta\", \"remove_meta\", \"get_meta_list\", \"get_method_list\", \"get_property_list\", \"get_method_argument_count\", \"get\", \"set\", \"call\", \"callv\", \"call_deferred\", \"set_deferred\", \"free\", \"get_script\", \"set_script\", \"get_translation_domain\", \"set_translation_domain\", \"set_message_translation\", \"can_translate_messages\", \"tr\", \"tr_n\", \"add_user_signal\", \"remove_user_signal\", \"has_user_signal\", \"has_signal\", \"connect\", \"disconnect\", \"is_connected\", \"emit_signal\", \"get_signal_connection_list\", \"get_signal_list\", \"has_connections\", \"get_incoming_connections\", \"set_block_signals\", \"is_blocking_signals\", \"notify_property_list_changed\", \"has_method\"].includes(String(name)); }",
         "}",
         "function $gdPlainObjectNew(className: string): Variant { return ({ kind: \"json\", printValue: \"<\" + className + \"#-1>\", jsonValue: \"null\", rawValue: null, $variantType: \"object\", $typeCode: 24, $object: new $GdPlainObject(className) } as never as Variant); }",
+        "",
+      ]
+    : [];
+  const lightObjectReflectionHelper = hasLightRuntimeObjects
+    ? [
+        `const $gdLightObjectMetaJson = ${emitMetadataStringLiteral(LIGHT_OBJECT_CLASS_META_JSON, 8000)};`,
+        "let $gdLightObjectMetaRoot: GdDict | null = null;",
+        "const $gdLightObjectParents: { [key: string]: string } = { ConfigFile: \"RefCounted\", JSON: \"Resource\", RegEx: \"RefCounted\", RegExMatch: \"RefCounted\", RandomNumberGenerator: \"RefCounted\", PackedDataContainer: \"Resource\", PackedDataContainerRef: \"RefCounted\", StreamPeerBuffer: \"StreamPeer\", StreamPeer: \"RefCounted\", Resource: \"RefCounted\", Script: \"Resource\", RefCounted: \"Object\", Object: \"\" };",
+        "function $gdLightObjectRawString(raw: object | number | string | boolean | null | undefined): string { if (typeof raw === \"string\") return raw; if (raw !== null && raw !== undefined && typeof raw === \"object\") { const $meta = raw as never as { kind?: string; value?: object | number | string | boolean | null }; if ($meta.kind === \"string\" && typeof $meta.value === \"string\") return $meta.value; } return \"\"; }",
+        "function $gdLightObjectMeta(): GdDict { if ($gdLightObjectMetaRoot === null) $gdLightObjectMetaRoot = (gdJsonParse($gdLightObjectMetaJson) as never as { rawValue: GdDict }).rawValue; return $gdLightObjectMetaRoot; }",
+        "function $gdLightObjectMetaEntry(className: string): GdDict | null { const $name = className === \"GDScript\" ? \"Script\" : className; const $meta = $gdLightObjectMeta().get(\"meta\"); if (!($meta instanceof GdDict)) return null; const $entry = $meta.get($name); return $entry instanceof GdDict ? $entry : null; }",
+        "function $gdLightObjectChain(className: string): string[] { const $names: string[] = []; let $name = className === \"GDScript\" ? \"Script\" : className; while ($name !== \"\") { $names.push($name); $name = $gdLightObjectParents[$name] ?? \"\"; } return $names; }",
+        "function $gdLightObjectBox(raw: object | number | string | boolean | null | undefined): Variant {",
+        "  if (raw === null || raw === undefined) return variantNull();",
+        "  if (raw instanceof GdArray) { const $items: Variant[] = []; for (const $item of raw.values()) $items.push($gdLightObjectBox($item as never)); return ({ kind: \"array\", value: new GdArray($items, \"Variant\") } as never as Variant); }",
+        "  if (raw instanceof GdDict) { const $entries: [string, Variant][] = []; for (const $key of raw.keys()) $entries.push([String($key), $gdLightObjectBox(raw.get($key) as never)]); return ({ kind: \"dict\", value: new GdDict($entries, \"Variant\") } as never as Variant); }",
+        "  if (typeof raw === \"string\") return variantString(raw);",
+        "  if (typeof raw === \"number\") return Number.isInteger(raw) ? variantInt(raw) : variantFloat(raw);",
+        "  if (typeof raw === \"boolean\") return variantBool(raw);",
+        "  const $meta = raw as never as { kind?: string; value?: object | number | string | boolean | null };",
+        "  if ($meta.kind === \"float\" && typeof $meta.value === \"number\" && Number.isInteger($meta.value)) return variantInt($meta.value);",
+        "  if ($meta.kind !== undefined) return raw as never as Variant;",
+        "  return variantNull();",
+        "}",
+        "function $gdLightObjectMethodList(className: string): GdArray {",
+        "  const $items: Variant[] = [];",
+        "  for (const $owner of $gdLightObjectChain(className)) {",
+        "    const $entry = $gdLightObjectMetaEntry($owner);",
+        "    if ($entry === null) continue;",
+        "    const $methods = $entry.get(\"methods\");",
+        "    if (!($methods instanceof GdArray)) continue;",
+        "    for (const $method of $methods.values()) $items.push($gdLightObjectBox($method as never));",
+        "  }",
+        "  return new GdArray($items, \"Variant\");",
+        "}",
+        "function $gdLightObjectMethodArgumentCount(className: string, methodName: string): number {",
+        "  const $method = String(methodName);",
+        "  for (const $owner of $gdLightObjectChain(className)) {",
+        "    const $entry = $gdLightObjectMetaEntry($owner);",
+        "    if ($entry === null) continue;",
+        "    const $methods = $entry.get(\"methods\");",
+        "    if (!($methods instanceof GdArray)) continue;",
+        "    for (const $item of $methods.values()) {",
+        "      if (!($item instanceof GdDict)) continue;",
+        "      if ($gdLightObjectRawString($item.get(\"name\") as never) !== $method) continue;",
+        "      const $args = $item.get(\"args\");",
+        "      return $args instanceof GdArray ? $args.size() : 0;",
+        "    }",
+        "  }",
+        "  return 0;",
+        "}",
+        "function $gdLightObjectMetaTypeCode(value: object | number | string | boolean | null | undefined): number {",
+        "  if (value === null || value === undefined) return 0;",
+        "  if (typeof value === \"number\") return Number.isInteger(value) ? 2 : 3;",
+        "  if (typeof value === \"boolean\") return 1;",
+        "  if (typeof value === \"string\") return 4;",
+        "  if (value instanceof GdArray) return 28;",
+        "  if (value instanceof GdDict) return 27;",
+        "  const $meta = value as never as { kind?: string; $stringKind?: string };",
+        "  if ($meta.kind === \"int\") return 2;",
+        "  if ($meta.kind === \"float\") return 3;",
+        "  if ($meta.kind === \"bool\") return 1;",
+        "  if ($meta.kind === \"array\") return 28;",
+        "  if ($meta.kind === \"dict\") return 27;",
+        "  if ($meta.kind === \"string\") { if ($meta.$stringKind === \"stringName\") return 21; if ($meta.$stringKind === \"nodePath\") return 22; return 4; }",
+        "  if ($meta.kind === \"null\") return 0;",
+        "  return 24;",
+        "}",
+        "function $gdLightObjectPropertyList(className: string, meta: { [key: string]: object | number | string | boolean | null | undefined }): GdArray {",
+        "  const $items: Variant[] = [];",
+        "  const $entry = (name: string, entryClass: string, type: number, hint: number, hintString: string, usage: number): Variant => ({ kind: \"dict\", value: new GdDict([[\"name\", variantString(name)], [\"class_name\", variantString(entryClass)], [\"type\", variantInt(type)], [\"hint\", variantInt(hint)], [\"hint_string\", variantString(hintString)], [\"usage\", variantInt(usage)]], \"Variant\") } as never as Variant);",
+        "  const $chain = $gdLightObjectChain(className);",
+        "  for (let $i = $chain.length - 1; $i >= 0; $i -= 1) {",
+        "    const $owner = $chain[$i] ?? \"\";",
+        "    if ($owner === \"Object\") continue;",
+        "    $items.push($entry($owner, \"\", 0, 0, \"\", 128));",
+        "    const $metaEntry = $gdLightObjectMetaEntry($owner);",
+        "    if ($metaEntry === null) continue;",
+        "    const $props = $metaEntry.get(\"properties\");",
+        "    if (!($props instanceof GdArray)) continue;",
+        "    for (const $prop of $props.values()) $items.push($gdLightObjectBox($prop as never));",
+        "  }",
+        "  $items.push($entry(\"script\", \"Script\", 24, 17, \"Script\", 1048582));",
+        "  for (const $key of Object.keys(meta)) {",
+        "    const $value = meta[$key];",
+        "    if ($value === undefined) continue;",
+        "    $items.push($entry(\"metadata/\" + $key, \"\", $gdLightObjectMetaTypeCode($value), 0, \"\", 6));",
+        "  }",
+        "  return new GdArray($items, \"Variant\");",
+        "}",
         "",
       ]
     : [];
@@ -10739,7 +10850,7 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
         "  call_deferred(host: Host, method: string, ...args: (object | number | string | boolean | null | undefined)[]): void { const $name = String(method); const $deferredArgs = args.slice(); $gdDeferCall(() => { this.call(host, $name, ...($deferredArgs as never[])); }); }",
         "  set_deferred(host: Host, property: string, value: object | number | string | boolean | null | undefined): void { const $name = String(property); $gdDeferCall(() => { this.set(host, $name, value); }); }",
         ...LIGHT_OBJECT_COMMON_SIGNAL_METHODS,
-        "  has_method(_host: Host, name: string): boolean { return [\"set_seed\", \"get_seed\", \"set_state\", \"get_state\", \"randi\", \"randf\", \"randfn\", \"randf_range\", \"randi_range\", \"rand_weighted\", \"randomize\", \"get_class\", \"is_class\", \"to_string\", \"get_instance_id\", \"notification\", \"cancel_free\", \"is_queued_for_deletion\", \"property_can_revert\", \"property_get_revert\", \"get_meta\", \"set_meta\", \"has_meta\", \"remove_meta\", \"get_meta_list\", \"get\", \"set\", \"call\", \"callv\", \"call_deferred\", \"set_deferred\", \"get_script\", \"set_script\", \"get_translation_domain\", \"set_translation_domain\", \"set_message_translation\", \"can_translate_messages\", \"tr\", \"tr_n\", \"add_user_signal\", \"remove_user_signal\", \"has_user_signal\", \"has_signal\", \"connect\", \"disconnect\", \"is_connected\", \"emit_signal\", \"get_signal_connection_list\", \"get_signal_list\", \"has_connections\", \"get_incoming_connections\", \"set_block_signals\", \"is_blocking_signals\", \"notify_property_list_changed\", \"has_method\"].includes(String(name)); }",
+        "  has_method(_host: Host, name: string): boolean { return [\"set_seed\", \"get_seed\", \"set_state\", \"get_state\", \"randi\", \"randf\", \"randfn\", \"randf_range\", \"randi_range\", \"rand_weighted\", \"randomize\", \"get_class\", \"is_class\", \"to_string\", \"get_instance_id\", \"notification\", \"cancel_free\", \"is_queued_for_deletion\", \"property_can_revert\", \"property_get_revert\", \"get_meta\", \"set_meta\", \"has_meta\", \"remove_meta\", \"get_meta_list\", \"get_method_list\", \"get_property_list\", \"get_method_argument_count\", \"get\", \"set\", \"call\", \"callv\", \"call_deferred\", \"set_deferred\", \"get_script\", \"set_script\", \"get_translation_domain\", \"set_translation_domain\", \"set_message_translation\", \"can_translate_messages\", \"tr\", \"tr_n\", \"add_user_signal\", \"remove_user_signal\", \"has_user_signal\", \"has_signal\", \"connect\", \"disconnect\", \"is_connected\", \"emit_signal\", \"get_signal_connection_list\", \"get_signal_list\", \"has_connections\", \"get_incoming_connections\", \"set_block_signals\", \"is_blocking_signals\", \"notify_property_list_changed\", \"has_method\"].includes(String(name)); }",
         "}",
         "function $gdRandomNumberGeneratorNew(): Variant { return ({ kind: \"json\", printValue: \"<RandomNumberGenerator#-1>\", jsonValue: \"null\", rawValue: null, $variantType: \"object\", $typeCode: 24, $object: new $GdRandomNumberGenerator() } as never as Variant); }",
         "",
@@ -10781,7 +10892,7 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
         "  call_deferred(host: Host, method: string, ...args: (object | number | string | boolean | null | undefined)[]): void { const $name = String(method); const $deferredArgs = args.slice(); $gdDeferCall(() => { this.call(host, $name, ...($deferredArgs as never[])); }); }",
         "  set_deferred(host: Host, property: string, value: object | number | string | boolean | null | undefined): void { const $name = String(property); $gdDeferCall(() => { this.set(host, $name, value); }); }",
         ...LIGHT_OBJECT_COMMON_SIGNAL_METHODS,
-        "  has_method(_host: Host, name: string): boolean { return [\"size\", \"get_class\", \"is_class\", \"to_string\", \"get_instance_id\", \"notification\", \"cancel_free\", \"is_queued_for_deletion\", \"property_can_revert\", \"property_get_revert\", \"get_meta\", \"set_meta\", \"has_meta\", \"remove_meta\", \"get_meta_list\", \"get\", \"set\", \"call\", \"callv\", \"call_deferred\", \"set_deferred\", \"get_script\", \"set_script\", \"get_translation_domain\", \"set_translation_domain\", \"set_message_translation\", \"can_translate_messages\", \"tr\", \"tr_n\", \"add_user_signal\", \"remove_user_signal\", \"has_user_signal\", \"has_signal\", \"connect\", \"disconnect\", \"is_connected\", \"emit_signal\", \"get_signal_connection_list\", \"get_signal_list\", \"has_connections\", \"get_incoming_connections\", \"set_block_signals\", \"is_blocking_signals\", \"notify_property_list_changed\", \"has_method\"].includes(String(name)); }",
+        "  has_method(_host: Host, name: string): boolean { return [\"size\", \"get_class\", \"is_class\", \"to_string\", \"get_instance_id\", \"notification\", \"cancel_free\", \"is_queued_for_deletion\", \"property_can_revert\", \"property_get_revert\", \"get_meta\", \"set_meta\", \"has_meta\", \"remove_meta\", \"get_meta_list\", \"get_method_list\", \"get_property_list\", \"get_method_argument_count\", \"get\", \"set\", \"call\", \"callv\", \"call_deferred\", \"set_deferred\", \"get_script\", \"set_script\", \"get_translation_domain\", \"set_translation_domain\", \"set_message_translation\", \"can_translate_messages\", \"tr\", \"tr_n\", \"add_user_signal\", \"remove_user_signal\", \"has_user_signal\", \"has_signal\", \"connect\", \"disconnect\", \"is_connected\", \"emit_signal\", \"get_signal_connection_list\", \"get_signal_list\", \"has_connections\", \"get_incoming_connections\", \"set_block_signals\", \"is_blocking_signals\", \"notify_property_list_changed\", \"has_method\"].includes(String(name)); }",
         "}",
         "class $GdPackedDataContainer {",
         ...LIGHT_OBJECT_COMMON_FIELDS,
@@ -10842,7 +10953,7 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
         "  set_indexed(_host: Host, propertyPath: string, value: object | number | string | boolean | null | undefined): void { void propertyPath; void value; }",
         "  duplicate(_host: Host, deep: boolean = false): Variant { void deep; const $copy = $gdPackedDataContainerNew(); const $copyObject = ($copy as never as { $object?: $GdPackedDataContainer }).$object; if ($copyObject !== undefined) { $copyObject.data = this.data; $copyObject.resourceName = this.resourceName; $copyObject.resourceLocalToScene = this.resourceLocalToScene; for (const [$pathKey, $pathId] of this.resourcePathIds) $copyObject.resourcePathIds.set($pathKey, $pathId); for (const $key of Object.keys(this.meta)) { const $value = this.meta[$key]; if ($value !== undefined) $copyObject.meta[$key] = $value; } } return $copy; }",
         "  duplicate_deep(_host: Host, mode: number = 1): Variant { void mode; return this.duplicate(_host, true); }",
-        "  has_method(_host: Host, name: string): boolean { return [\"pack\", \"size\", \"get_class\", \"is_class\", \"to_string\", \"get_instance_id\", \"notification\", \"cancel_free\", \"is_queued_for_deletion\", \"property_can_revert\", \"property_get_revert\", \"get_meta\", \"set_meta\", \"has_meta\", \"remove_meta\", \"get_meta_list\", \"get\", \"set\", \"call\", \"callv\", \"call_deferred\", \"set_deferred\", \"get_script\", \"set_script\", \"get_translation_domain\", \"set_translation_domain\", \"set_message_translation\", \"can_translate_messages\", \"tr\", \"tr_n\", \"add_user_signal\", \"remove_user_signal\", \"has_user_signal\", \"has_signal\", \"connect\", \"disconnect\", \"is_connected\", \"emit_signal\", \"get_signal_connection_list\", \"get_signal_list\", \"has_connections\", \"get_incoming_connections\", \"set_block_signals\", \"is_blocking_signals\", \"notify_property_list_changed\", \"get_path\", \"set_path\", \"take_over_path\", \"set_path_cache\", \"get_name\", \"set_name\", \"get_scene_unique_id\", \"set_scene_unique_id\", \"generate_scene_unique_id\", \"is_local_to_scene\", \"set_local_to_scene\", \"get_local_scene\", \"setup_local_to_scene\", \"get_id_for_path\", \"set_id_for_path\", \"is_built_in\", \"get_rid\", \"emit_changed\", \"reset_state\", \"get_indexed\", \"set_indexed\", \"duplicate\", \"duplicate_deep\", \"has_method\"].includes(String(name)); }",
+        "  has_method(_host: Host, name: string): boolean { return [\"pack\", \"size\", \"get_class\", \"is_class\", \"to_string\", \"get_instance_id\", \"notification\", \"cancel_free\", \"is_queued_for_deletion\", \"property_can_revert\", \"property_get_revert\", \"get_meta\", \"set_meta\", \"has_meta\", \"remove_meta\", \"get_meta_list\", \"get_method_list\", \"get_property_list\", \"get_method_argument_count\", \"get\", \"set\", \"call\", \"callv\", \"call_deferred\", \"set_deferred\", \"get_script\", \"set_script\", \"get_translation_domain\", \"set_translation_domain\", \"set_message_translation\", \"can_translate_messages\", \"tr\", \"tr_n\", \"add_user_signal\", \"remove_user_signal\", \"has_user_signal\", \"has_signal\", \"connect\", \"disconnect\", \"is_connected\", \"emit_signal\", \"get_signal_connection_list\", \"get_signal_list\", \"has_connections\", \"get_incoming_connections\", \"set_block_signals\", \"is_blocking_signals\", \"notify_property_list_changed\", \"get_path\", \"set_path\", \"take_over_path\", \"set_path_cache\", \"get_name\", \"set_name\", \"get_scene_unique_id\", \"set_scene_unique_id\", \"generate_scene_unique_id\", \"is_local_to_scene\", \"set_local_to_scene\", \"get_local_scene\", \"setup_local_to_scene\", \"get_id_for_path\", \"set_id_for_path\", \"is_built_in\", \"get_rid\", \"emit_changed\", \"reset_state\", \"get_indexed\", \"set_indexed\", \"duplicate\", \"duplicate_deep\", \"has_method\"].includes(String(name)); }",
         "}",
         "function $gdPackedDataContainerNew(): Variant { return ({ kind: \"json\", printValue: \"<PackedDataContainer#-1>\", jsonValue: \"null\", rawValue: null, $variantType: \"object\", $typeCode: 24, $object: new $GdPackedDataContainer() } as never as Variant); }",
         "",
@@ -10948,7 +11059,7 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
         "  call_deferred(host: Host, method: string, ...args: (object | number | string | boolean | null | undefined)[]): void { const $name = String(method); const $deferredArgs = args.slice(); $gdDeferCall(() => { this.call(host, $name, ...($deferredArgs as never[])); }); }",
         "  set_deferred(host: Host, property: string, value: object | number | string | boolean | null | undefined): void { const $name = String(property); $gdDeferCall(() => { this.set(host, $name, value); }); }",
         ...LIGHT_OBJECT_COMMON_SIGNAL_METHODS,
-        "  has_method(_host: Host, name: string): boolean { return [\"get_subject\", \"get_group_count\", \"get_names\", \"get_string\", \"get_start\", \"get_end\", \"get_strings\", \"get_class\", \"is_class\", \"to_string\", \"get_instance_id\", \"cancel_free\", \"is_queued_for_deletion\", \"notification\", \"property_can_revert\", \"property_get_revert\", \"get_meta\", \"set_meta\", \"has_meta\", \"remove_meta\", \"get_meta_list\", \"get\", \"set\", \"call\", \"callv\", \"call_deferred\", \"set_deferred\", \"get_script\", \"set_script\", \"get_translation_domain\", \"set_translation_domain\", \"set_message_translation\", \"can_translate_messages\", \"tr\", \"tr_n\", \"add_user_signal\", \"remove_user_signal\", \"has_user_signal\", \"has_signal\", \"connect\", \"disconnect\", \"is_connected\", \"emit_signal\", \"get_signal_connection_list\", \"get_signal_list\", \"has_connections\", \"get_incoming_connections\", \"set_block_signals\", \"is_blocking_signals\", \"notify_property_list_changed\", \"has_method\"].includes(String(name)); }",
+        "  has_method(_host: Host, name: string): boolean { return [\"get_subject\", \"get_group_count\", \"get_names\", \"get_string\", \"get_start\", \"get_end\", \"get_strings\", \"get_class\", \"is_class\", \"to_string\", \"get_instance_id\", \"cancel_free\", \"is_queued_for_deletion\", \"notification\", \"property_can_revert\", \"property_get_revert\", \"get_meta\", \"set_meta\", \"has_meta\", \"remove_meta\", \"get_meta_list\", \"get_method_list\", \"get_property_list\", \"get_method_argument_count\", \"get\", \"set\", \"call\", \"callv\", \"call_deferred\", \"set_deferred\", \"get_script\", \"set_script\", \"get_translation_domain\", \"set_translation_domain\", \"set_message_translation\", \"can_translate_messages\", \"tr\", \"tr_n\", \"add_user_signal\", \"remove_user_signal\", \"has_user_signal\", \"has_signal\", \"connect\", \"disconnect\", \"is_connected\", \"emit_signal\", \"get_signal_connection_list\", \"get_signal_list\", \"has_connections\", \"get_incoming_connections\", \"set_block_signals\", \"is_blocking_signals\", \"notify_property_list_changed\", \"has_method\"].includes(String(name)); }",
         "}",
         "class $GdRegEx {",
         ...LIGHT_OBJECT_COMMON_FIELDS,
@@ -11029,7 +11140,7 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
         "  call_deferred(host: Host, method: string, ...args: (object | number | string | boolean | null | undefined)[]): void { const $name = String(method); const $deferredArgs = args.slice(); $gdDeferCall(() => { this.call(host, $name, ...($deferredArgs as never[])); }); }",
         "  set_deferred(host: Host, property: string, value: object | number | string | boolean | null | undefined): void { const $name = String(property); $gdDeferCall(() => { this.set(host, $name, value); }); }",
         ...LIGHT_OBJECT_COMMON_SIGNAL_METHODS,
-        "  has_method(_host: Host, name: string): boolean { return [\"compile\", \"clear\", \"is_valid\", \"get_pattern\", \"get_group_count\", \"get_names\", \"search\", \"search_all\", \"sub\", \"get_class\", \"is_class\", \"to_string\", \"get_instance_id\", \"notification\", \"cancel_free\", \"is_queued_for_deletion\", \"property_can_revert\", \"property_get_revert\", \"get_meta\", \"set_meta\", \"has_meta\", \"remove_meta\", \"get_meta_list\", \"get\", \"set\", \"call\", \"callv\", \"call_deferred\", \"set_deferred\", \"get_script\", \"set_script\", \"get_translation_domain\", \"set_translation_domain\", \"set_message_translation\", \"can_translate_messages\", \"tr\", \"tr_n\", \"add_user_signal\", \"remove_user_signal\", \"has_user_signal\", \"has_signal\", \"connect\", \"disconnect\", \"is_connected\", \"emit_signal\", \"get_signal_connection_list\", \"get_signal_list\", \"has_connections\", \"get_incoming_connections\", \"set_block_signals\", \"is_blocking_signals\", \"notify_property_list_changed\", \"has_method\"].includes(String(name)); }",
+        "  has_method(_host: Host, name: string): boolean { return [\"compile\", \"clear\", \"is_valid\", \"get_pattern\", \"get_group_count\", \"get_names\", \"search\", \"search_all\", \"sub\", \"get_class\", \"is_class\", \"to_string\", \"get_instance_id\", \"notification\", \"cancel_free\", \"is_queued_for_deletion\", \"property_can_revert\", \"property_get_revert\", \"get_meta\", \"set_meta\", \"has_meta\", \"remove_meta\", \"get_meta_list\", \"get_method_list\", \"get_property_list\", \"get_method_argument_count\", \"get\", \"set\", \"call\", \"callv\", \"call_deferred\", \"set_deferred\", \"get_script\", \"set_script\", \"get_translation_domain\", \"set_translation_domain\", \"set_message_translation\", \"can_translate_messages\", \"tr\", \"tr_n\", \"add_user_signal\", \"remove_user_signal\", \"has_user_signal\", \"has_signal\", \"connect\", \"disconnect\", \"is_connected\", \"emit_signal\", \"get_signal_connection_list\", \"get_signal_list\", \"has_connections\", \"get_incoming_connections\", \"set_block_signals\", \"is_blocking_signals\", \"notify_property_list_changed\", \"has_method\"].includes(String(name)); }",
         "}",
         "function $gdRegExBuildMatch(regex: $GdRegEx, subject: string, result: { index?: number; length: number; [key: number]: string | undefined }): Variant { const $base = result.index ?? 0; const $whole = result[0] ?? \"\"; const $groups: string[] = []; const $starts: number[] = []; const $ends: number[] = []; let $cursor = 0; for (let $i = 0; $i < result.length; $i += 1) { const $value = result[$i]; const $text = $value === undefined ? \"\" : String($value); $groups.push($text); if ($i === 0) { $starts.push($base); $ends.push($base + $whole.length); continue; } if ($value === undefined) { $starts.push(-1); $ends.push(-1); continue; } const $rel = $whole.indexOf($text, $cursor); if ($rel >= 0) { const $abs = $base + $rel; $starts.push($abs); $ends.push($abs + $text.length); $cursor = $rel + $text.length; } else { const $fallback = subject.indexOf($text, $base); $starts.push($fallback); $ends.push($fallback < 0 ? -1 : $fallback + $text.length); } } const $match = new $GdRegExMatch(subject, $groups, $starts, $ends, regex.names, regex.nameIndices); return ({ kind: \"json\", printValue: \"<RegExMatch#-1>\", jsonValue: \"null\", rawValue: null, $variantType: \"object\", $typeCode: 24, $object: $match } as never as Variant); }",
         "function $gdRegExNew(): Variant { return ({ kind: \"json\", printValue: \"<RegEx#-1>\", jsonValue: \"null\", rawValue: null, $variantType: \"object\", $typeCode: 24, $object: new $GdRegEx() } as never as Variant); }",
@@ -11121,7 +11232,7 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
         "  call_deferred(host: Host, method: string, ...args: (object | number | string | boolean | null | undefined)[]): void { const $name = String(method); const $deferredArgs = args.slice(); $gdDeferCall(() => { this.call(host, $name, ...($deferredArgs as never[])); }); }",
         "  set_deferred(host: Host, property: string, value: object | number | string | boolean | null | undefined): void { const $name = String(property); $gdDeferCall(() => { this.set(host, $name, value); }); }",
         ...LIGHT_OBJECT_COMMON_SIGNAL_METHODS,
-        "  has_method(_host: Host, name: string): boolean { return [\"set_value\", \"get_value\", \"has_section\", \"has_section_key\", \"get_sections\", \"get_section_keys\", \"erase_section\", \"erase_section_key\", \"clear\", \"parse\", \"encode_to_text\", \"load\", \"save\", \"get_class\", \"is_class\", \"to_string\", \"get_instance_id\", \"notification\", \"cancel_free\", \"is_queued_for_deletion\", \"property_can_revert\", \"property_get_revert\", \"get_meta\", \"set_meta\", \"has_meta\", \"remove_meta\", \"get_meta_list\", \"get\", \"set\", \"call\", \"callv\", \"call_deferred\", \"set_deferred\", \"get_script\", \"set_script\", \"get_translation_domain\", \"set_translation_domain\", \"set_message_translation\", \"can_translate_messages\", \"tr\", \"tr_n\", \"add_user_signal\", \"remove_user_signal\", \"has_user_signal\", \"has_signal\", \"connect\", \"disconnect\", \"is_connected\", \"emit_signal\", \"get_signal_connection_list\", \"get_signal_list\", \"has_connections\", \"get_incoming_connections\", \"set_block_signals\", \"is_blocking_signals\", \"notify_property_list_changed\", \"has_method\"].includes(String(name)); }",
+        "  has_method(_host: Host, name: string): boolean { return [\"set_value\", \"get_value\", \"has_section\", \"has_section_key\", \"get_sections\", \"get_section_keys\", \"erase_section\", \"erase_section_key\", \"clear\", \"parse\", \"encode_to_text\", \"load\", \"save\", \"get_class\", \"is_class\", \"to_string\", \"get_instance_id\", \"notification\", \"cancel_free\", \"is_queued_for_deletion\", \"property_can_revert\", \"property_get_revert\", \"get_meta\", \"set_meta\", \"has_meta\", \"remove_meta\", \"get_meta_list\", \"get_method_list\", \"get_property_list\", \"get_method_argument_count\", \"get\", \"set\", \"call\", \"callv\", \"call_deferred\", \"set_deferred\", \"get_script\", \"set_script\", \"get_translation_domain\", \"set_translation_domain\", \"set_message_translation\", \"can_translate_messages\", \"tr\", \"tr_n\", \"add_user_signal\", \"remove_user_signal\", \"has_user_signal\", \"has_signal\", \"connect\", \"disconnect\", \"is_connected\", \"emit_signal\", \"get_signal_connection_list\", \"get_signal_list\", \"has_connections\", \"get_incoming_connections\", \"set_block_signals\", \"is_blocking_signals\", \"notify_property_list_changed\", \"has_method\"].includes(String(name)); }",
         "  set_value(_host: Host, section: string, key: string, value: object | number | string | boolean | null | undefined): void { if (value === null || value === undefined) return; const $boxed = this.$box(value); if ($boxed.kind === \"null\") return; const $section = String(section); const $key = String(key); let $map = this.sections.get($section); if ($map === undefined) { $map = new Map(); this.sections.set($section, $map); } $map.set($key, $boxed); }",
         "  get_value(_host: Host, section: string, key: string, defaultValue: object | number | string | boolean | null = null): object | number | string | boolean | null { const $map = this.sections.get(String(section)); if ($map === undefined) return defaultValue; const $value = $map.get(String(key)); if ($value === undefined) return defaultValue; return $value; }",
         "  has_section(_host: Host, section: string): boolean { return this.sections.has(String(section)); }",
@@ -11479,13 +11590,15 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
         '  const $resourcePathIds = new Map<string, string>();',
         '  let $uniqueCounter = 1;',
         '  let $duplicateJson: ((host: Host) => Variant) | null = null;',
+        '  const $reflectionClass = "JSON";',
+        '  const $meta: { [key: string]: object | number | string | boolean | null | undefined } = {};',
         "  const $wrapper: { data: Variant; parsedText: string; errorLine: number; errorMessage: string; instanceId: number; meta: { [key: string]: object | number | string | boolean | null | undefined }; parse: (host: Host, text: string, keepText?: boolean) => number; get_data: (host: Host) => Variant; set_data: (host: Host, value: Variant) => void; get_error_line: (host: Host) => number; get_error_message: (host: Host) => string; get_parsed_text: (host: Host) => string; to_string: (host: Host) => string; get_instance_id: (host: Host) => number; notification: (host: Host, what: number, reversed?: boolean) => void; cancel_free: (host: Host) => void; is_queued_for_deletion: (host: Host) => boolean; property_can_revert: (host: Host, name: string) => boolean; property_get_revert: (host: Host, name: string) => object | number | string | boolean | null; get_meta: (host: Host, name: string, fallback?: object | number | string | boolean | null) => object | number | string | boolean | null; set_meta: (host: Host, name: string, value: object | number | string | boolean | null) => void; has_meta: (host: Host, name: string) => boolean; remove_meta: (host: Host, name: string) => void; get_meta_list: (host: Host) => GdArray; get: (host: Host, name: string, fallback?: object | number | string | boolean | null) => object | number | string | boolean | null; set: (host: Host, name: string, value: object | number | string | boolean | null | undefined) => void; call: (host: Host, method: string, ...args: (object | number | string | boolean | null | undefined)[]) => object | number | string | boolean | null | undefined; callv: (host: Host, method: string, argArray: object | number | string | boolean | null | undefined) => object | number | string | boolean | null | undefined; call_deferred: (host: Host, method: string, ...args: (object | number | string | boolean | null | undefined)[]) => void; set_deferred: (host: Host, property: string, value: object | number | string | boolean | null | undefined) => void; get_class: (host: Host) => string; is_class: (host: Host, className: string) => boolean; get_path: (host: Host) => string; is_built_in: (host: Host) => boolean; has_method: (host: Host, name: string) => boolean } = {",
         "    data: variantNull(),",
         "    parsedText: \"\",",
         "    errorLine: 0,",
         "    errorMessage: \"\",",
         "    instanceId: $instanceId,",
-        "    meta: {},",
+        "    meta: $meta,",
         "    parse: (_host: Host, text: string, keepText: boolean = false): number => {",
         "      const $state = { index: 0, line: 0, error: \"\" };",
         "      const $ok = $gdJsonValidate(text, $state);",
@@ -11558,7 +11671,7 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
         "    set_indexed: (_host: Host, propertyPath: string, value: object | number | string | boolean | null | undefined): void => { if (String(propertyPath) === \"data\") $wrapper.set_data(_host, value as never as Variant); },",
         "    duplicate: (_host: Host, deep: boolean = false): Variant => { void deep; return $duplicateJson === null ? variantNull() : $duplicateJson(_host); },",
         "    duplicate_deep: (_host: Host, mode: number = 1): Variant => { void mode; return $duplicateJson === null ? variantNull() : $duplicateJson(_host); },",
-        "    has_method: (_host: Host, name: string): boolean => [\"parse\", \"get_data\", \"set_data\", \"get_error_line\", \"get_error_message\", \"get_parsed_text\", \"get_class\", \"is_class\", \"to_string\", \"get_instance_id\", \"notification\", \"cancel_free\", \"is_queued_for_deletion\", \"property_can_revert\", \"property_get_revert\", \"get_meta\", \"set_meta\", \"has_meta\", \"remove_meta\", \"get_meta_list\", \"get\", \"set\", \"call\", \"callv\", \"call_deferred\", \"set_deferred\", \"get_script\", \"set_script\", \"get_translation_domain\", \"set_translation_domain\", \"set_message_translation\", \"can_translate_messages\", \"tr\", \"tr_n\", \"add_user_signal\", \"remove_user_signal\", \"has_user_signal\", \"has_signal\", \"connect\", \"disconnect\", \"is_connected\", \"emit_signal\", \"get_signal_connection_list\", \"get_signal_list\", \"has_connections\", \"get_incoming_connections\", \"set_block_signals\", \"is_blocking_signals\", \"notify_property_list_changed\", \"get_path\", \"set_path\", \"take_over_path\", \"set_path_cache\", \"get_name\", \"set_name\", \"get_scene_unique_id\", \"set_scene_unique_id\", \"generate_scene_unique_id\", \"is_local_to_scene\", \"set_local_to_scene\", \"get_local_scene\", \"setup_local_to_scene\", \"get_id_for_path\", \"set_id_for_path\", \"is_built_in\", \"get_rid\", \"emit_changed\", \"reset_state\", \"get_indexed\", \"set_indexed\", \"duplicate\", \"duplicate_deep\", \"has_method\"].includes(String(name)),",
+        "    has_method: (_host: Host, name: string): boolean => [\"parse\", \"get_data\", \"set_data\", \"get_error_line\", \"get_error_message\", \"get_parsed_text\", \"get_class\", \"is_class\", \"to_string\", \"get_instance_id\", \"notification\", \"cancel_free\", \"is_queued_for_deletion\", \"property_can_revert\", \"property_get_revert\", \"get_meta\", \"set_meta\", \"has_meta\", \"remove_meta\", \"get_meta_list\", \"get_method_list\", \"get_property_list\", \"get_method_argument_count\", \"get\", \"set\", \"call\", \"callv\", \"call_deferred\", \"set_deferred\", \"get_script\", \"set_script\", \"get_translation_domain\", \"set_translation_domain\", \"set_message_translation\", \"can_translate_messages\", \"tr\", \"tr_n\", \"add_user_signal\", \"remove_user_signal\", \"has_user_signal\", \"has_signal\", \"connect\", \"disconnect\", \"is_connected\", \"emit_signal\", \"get_signal_connection_list\", \"get_signal_list\", \"has_connections\", \"get_incoming_connections\", \"set_block_signals\", \"is_blocking_signals\", \"notify_property_list_changed\", \"get_path\", \"set_path\", \"take_over_path\", \"set_path_cache\", \"get_name\", \"set_name\", \"get_scene_unique_id\", \"set_scene_unique_id\", \"generate_scene_unique_id\", \"is_local_to_scene\", \"set_local_to_scene\", \"get_local_scene\", \"setup_local_to_scene\", \"get_id_for_path\", \"set_id_for_path\", \"is_built_in\", \"get_rid\", \"emit_changed\", \"reset_state\", \"get_indexed\", \"set_indexed\", \"duplicate\", \"duplicate_deep\", \"has_method\"].includes(String(name)),",
         "  } as never;",
         "  $owner = $wrapper;",
         "  $duplicateJson = (copyHost: Host): Variant => { const $copy = $gdJsonNew(); const $copyObject = ($copy as never as { $object?: { [key: string]: object | number | string | boolean | null | undefined } }).$object; if ($copyObject !== undefined) { const $setData = $copyObject.set_data as never as ((host: Host, value: Variant) => void) | undefined; if (typeof $setData === \"function\") $setData(copyHost, $wrapper.data); const $setName = $copyObject.set_name as never as ((host: Host, name: string) => void) | undefined; if (typeof $setName === \"function\") $setName(copyHost, $resourceName); const $setLocal = $copyObject.set_local_to_scene as never as ((host: Host, enable: boolean) => void) | undefined; if (typeof $setLocal === \"function\") $setLocal(copyHost, $resourceLocalToScene); const $setIdForPath = $copyObject.set_id_for_path as never as ((host: Host, path: string, id: string) => void) | undefined; if (typeof $setIdForPath === \"function\") { for (const [$pathKey, $pathId] of $resourcePathIds) $setIdForPath(copyHost, $pathKey, $pathId); } const $copyMeta = ($copyObject as never as { meta?: { [key: string]: object | number | string | boolean | null | undefined } }).meta; if ($copyMeta !== undefined) { const $sourceMeta = ($wrapper as never as { meta?: { [key: string]: object | number | string | boolean | null | undefined } }).meta; if ($sourceMeta !== undefined) for (const $metaKey of Object.keys($sourceMeta)) { const $metaValue = $sourceMeta[$metaKey]; if ($metaValue !== undefined) $copyMeta[$metaKey] = $metaValue; } } } return $copy; };",
@@ -11683,6 +11796,7 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
         "  const $meta: { [key: string]: object | number | string | boolean | null | undefined } = {};",
         ...LIGHT_WRAPPER_COMMON_INIT,
         '  const $baseSignals = ["script_changed", "property_list_changed"];',
+        '  const $reflectionClass = "StreamPeerBuffer";',
         "  const $state: { data: number[]; pos: number; big: boolean } = { data: [], pos: 0, big: false };",
         "  const $writeByte = (value: number): void => { const $index = $state.pos; if ($index < 0) return; while ($state.data.length <= $index) $state.data.push(0); $state.data[$index] = Math.trunc(value) & 0xff; $state.pos += 1; };",
         "  const $readByte = (): number => { if ($state.pos < 0 || $state.pos >= $state.data.length) return 0; const $value = $state.data[$state.pos] ?? 0; $state.pos += 1; return $value; };",
@@ -11766,7 +11880,7 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
         "    has_meta: (_host: Host, name: string): boolean => $meta[name] !== undefined,",
         "    remove_meta: (_host: Host, name: string): void => { delete $meta[name]; },",
         "    get_meta_list: (_host: Host): GdArray => new GdArray(Object.keys($meta).map((key) => ({ kind: 'string', value: key, $stringKind: 'stringName' } as never as Variant)), 'Variant'),",
-        "    has_method: (_host: Host, name: string): boolean => ['seek', 'get_size', 'get_position', 'resize', 'set_data_array', 'get_data_array', 'clear', 'duplicate', 'set_big_endian', 'is_big_endian_enabled', 'put_data', 'put_partial_data', 'get_data', 'get_partial_data', 'get_available_bytes', 'put_8', 'put_u8', 'put_16', 'put_u16', 'put_32', 'put_u32', 'put_64', 'put_u64', 'put_half', 'put_float', 'put_double', 'put_string', 'put_utf8_string', 'get_8', 'get_u8', 'get_16', 'get_u16', 'get_32', 'get_u32', 'get_64', 'get_u64', 'get_half', 'get_float', 'get_double', 'get_string', 'get_utf8_string', 'put_var', 'get_var', 'get_class', 'is_class', 'to_string', 'get_instance_id', 'notification', 'cancel_free', 'is_queued_for_deletion', 'property_can_revert', 'property_get_revert', 'get_meta', 'set_meta', 'has_meta', 'remove_meta', 'get_meta_list', 'get', 'set', 'call', 'callv', 'call_deferred', 'set_deferred', 'get_script', 'set_script', 'get_translation_domain', 'set_translation_domain', 'set_message_translation', 'can_translate_messages', 'tr', 'tr_n', 'add_user_signal', 'remove_user_signal', 'has_user_signal', 'has_signal', 'connect', 'disconnect', 'is_connected', 'emit_signal', 'get_signal_connection_list', 'get_signal_list', 'has_connections', 'get_incoming_connections', 'set_block_signals', 'is_blocking_signals', 'notify_property_list_changed', 'has_method'].includes(name),",
+        "    has_method: (_host: Host, name: string): boolean => ['seek', 'get_size', 'get_position', 'resize', 'set_data_array', 'get_data_array', 'clear', 'duplicate', 'set_big_endian', 'is_big_endian_enabled', 'put_data', 'put_partial_data', 'get_data', 'get_partial_data', 'get_available_bytes', 'put_8', 'put_u8', 'put_16', 'put_u16', 'put_32', 'put_u32', 'put_64', 'put_u64', 'put_half', 'put_float', 'put_double', 'put_string', 'put_utf8_string', 'get_8', 'get_u8', 'get_16', 'get_u16', 'get_32', 'get_u32', 'get_64', 'get_u64', 'get_half', 'get_float', 'get_double', 'get_string', 'get_utf8_string', 'put_var', 'get_var', 'get_class', 'is_class', 'to_string', 'get_instance_id', 'notification', 'cancel_free', 'is_queued_for_deletion', 'property_can_revert', 'property_get_revert', 'get_meta', 'set_meta', 'has_meta', 'remove_meta', 'get_meta_list', 'get_method_list', 'get_property_list', 'get_method_argument_count', 'get', 'set', 'call', 'callv', 'call_deferred', 'set_deferred', 'get_script', 'set_script', 'get_translation_domain', 'set_translation_domain', 'set_message_translation', 'can_translate_messages', 'tr', 'tr_n', 'add_user_signal', 'remove_user_signal', 'has_user_signal', 'has_signal', 'connect', 'disconnect', 'is_connected', 'emit_signal', 'get_signal_connection_list', 'get_signal_list', 'has_connections', 'get_incoming_connections', 'set_block_signals', 'is_blocking_signals', 'notify_property_list_changed', 'has_method'].includes(name),",
         "  };",
         "  $owner = $wrapper;",
         "  return ({ kind: 'json', printValue: '<StreamPeerBuffer#-1>', jsonValue: 'null', rawValue: null, $variantType: 'object', $typeCode: 24, $object: $wrapper } as never as Variant);",
@@ -12357,6 +12471,7 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
     ...variantIndexWriteHelper,
     ...lightObjectCallHelper,
     ...plainObjectHelper,
+    ...lightObjectReflectionHelper,
     ...callableHashHelper,
     ...godotObjectIdHelpers,
     ...variantLenHelper,
