@@ -7850,6 +7850,17 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
         "function $gdResourceLoaderExtensionsForType(type: string): GdPackedStringArray {",
         "  return new GdPackedStringArray($gdResourceLoaderExtensions(type));",
         "}",
+        "function $gdResourceLoaderListDirectory(host: Host, directoryPath: string): GdPackedStringArray {",
+        "  const $handle = host.fs.openDir(directoryPath);",
+        "  if ($handle === null) return new GdPackedStringArray();",
+        "  const $entries: string[] = [];",
+        "  for (const $name of host.fs.listFiles($handle)) {",
+        "    if ($gdResourceLoaderAllExtensions.includes($gdResourceLoaderPathExtension($name))) $entries.push($name);",
+        "  }",
+        "  for (const $name of host.fs.listDirs($handle)) $entries.push($name + \"/\");",
+        "  $entries.sort();",
+        "  return new GdPackedStringArray($entries);",
+        "}",
         "",
       ]
     : [];

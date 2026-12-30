@@ -3748,6 +3748,30 @@ describe("P196 OS environment compiler slices", () => {
   });
 });
 
+describe("P197 ResourceLoader directory and UID compiler slices", () => {
+  it("compiles list_directory, get_resource_uid and get_dependencies", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tprint(ResourceLoader.list_directory("res://d"), ResourceLoader.get_resource_uid("res://a.gd"), ResourceLoader.get_dependencies("res://a.gd"))\n',
+    );
+    expect(source).toContain("function $gdResourceLoaderListDirectory(host: Host, directoryPath: string): GdPackedStringArray {");
+    expect(source).toContain('$gdResourceLoaderListDirectory(host, "res://d")');
+    expect(source).toContain("new GdPackedStringArray($entries)");
+    expect(source).toContain("gdFormatInt(-1)");
+    expect(source).toContain("new GdPackedStringArray()");
+  });
+
+  it.each([
+    ["list_directory missing path", "print(ResourceLoader.list_directory())\n"],
+    ["list_directory non-string", "print(ResourceLoader.list_directory(1))\n"],
+    ["get_resource_uid missing path", "print(ResourceLoader.get_resource_uid())\n"],
+    ["get_resource_uid non-string", "print(ResourceLoader.get_resource_uid(1))\n"],
+    ["get_dependencies missing path", "print(ResourceLoader.get_dependencies())\n"],
+    ["get_dependencies non-string", "print(ResourceLoader.get_dependencies(1))\n"],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
 describe("P181 RID type annotations compiler slices", () => {
   it("compiles RID typed variables, parameters, returns, is and as checks", () => {
     const source = compileGd(

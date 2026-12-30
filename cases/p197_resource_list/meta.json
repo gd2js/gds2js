@@ -1,0 +1,14 @@
+{
+  "id": "p197_resource_list",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "ResourceLoader.list_directory recognized resource filtering",
+    "ResourceLoader.list_directory subdirectory slash entries and missing directory",
+    "ResourceLoader.get_resource_uid -1 for loose runtime resources",
+    "ResourceLoader.get_dependencies empty dependency lists"
+  ]
+}

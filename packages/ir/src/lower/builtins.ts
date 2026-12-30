@@ -1236,6 +1236,15 @@ export abstract class BuiltinsLowering extends TypeLowering {
         requireCount(1);
         requireString();
         return { type: "packed", container: packedContainer("string") };
+      case "ResourceLoader.get_resource_uid":
+        requireCount(1);
+        requireString();
+        return { type: "int", container: NO_CONTAINER };
+      case "ResourceLoader.get_dependencies":
+      case "ResourceLoader.list_directory":
+        requireCount(1);
+        requireString();
+        return { type: "packed", container: packedContainer("string") };
       case "Time.get_ticks_msec":
       case "Time.get_ticks_usec":
         requireCount(0);

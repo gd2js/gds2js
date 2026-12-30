@@ -1,0 +1,9 @@
+{
+  "files": {
+    "res://tmp/p4-res/p197_resource_list/a.gd": "extends RefCounted\n",
+    "res://tmp/p4-res/p197_resource_list/b.json": "{}",
+    "res://tmp/p4-res/p197_resource_list/c.txt": "ignored",
+    "res://tmp/p4-res/p197_resource_list/d.tres": "[gd_resource type=\"Resource\" format=3]\n\n[resource]\n",
+    "res://tmp/p4-res/p197_resource_list/sub/nested.gd": "extends RefCounted\n"
+  }
+}

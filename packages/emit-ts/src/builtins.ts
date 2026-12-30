@@ -1373,6 +1373,15 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       if (type === undefined) throw new UnsupportedError("ResourceLoader.get_recognized_extensions_for_type is missing its type", expression.span);
       return `$gdResourceLoaderExtensionsForType(${emitExpression(type)})`;
     }
+    case "ResourceLoader.get_resource_uid":
+      return "-1";
+    case "ResourceLoader.get_dependencies":
+      return "new GdPackedStringArray()";
+    case "ResourceLoader.list_directory": {
+      const path = args[0];
+      if (path === undefined) throw new UnsupportedError("ResourceLoader.list_directory is missing its path", expression.span);
+      return `$gdResourceLoaderListDirectory(host, ${emitExpression(path)})`;
+    }
     case "Time.get_ticks_usec":
       return "host.os.ticksUsec()";
     case "Time.get_unix_time_from_datetime_dict":

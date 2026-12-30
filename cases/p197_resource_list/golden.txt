@@ -1,0 +1,6 @@
+list:["a.gd", "b.json", "d.tres", "sub/"]
+list-slash:["a.gd", "b.json", "d.tres", "sub/"]
+list-missing:[]
+uid:-1|-1|-1
+deps:[]|[]
+exists:true|["tres", "res", "gd", "gdc"]

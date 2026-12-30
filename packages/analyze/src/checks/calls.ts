@@ -1345,6 +1345,9 @@ export function checkCall(
             break;
           case "ResourceLoader.has_cached":
           case "ResourceLoader.get_recognized_extensions_for_type":
+          case "ResourceLoader.get_resource_uid":
+          case "ResourceLoader.get_dependencies":
+          case "ResourceLoader.list_directory":
             if (expression.args.length !== 1 || expression.args[0]?.type !== "string") {
               throw new UnsupportedError(`${expression.callee} expects one String argument`, expression.span);
             }

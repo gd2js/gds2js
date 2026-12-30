@@ -657,7 +657,11 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             break;
           case "ResourceLoader.exists":
           case "ResourceLoader.get_recognized_extensions_for_type":
+          case "ResourceLoader.list_directory":
             sets.resourceLoaderHelper = true;
+            sets.containerValues.add("GdPackedStringArray");
+            break;
+          case "ResourceLoader.get_dependencies":
             sets.containerValues.add("GdPackedStringArray");
             break;
           case "FileAccess.get_file_as_bytes":
