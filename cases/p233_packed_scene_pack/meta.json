@@ -1,0 +1,14 @@
+{
+  "id": "p233_packed_scene_pack",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "Node index, ancestor, inside tree and find_child queries",
+    "PackedScene pack serialization of instantiated node trees",
+    "SceneState refresh after packing and repacked scene instantiation",
+    "Node property and script preservation across pack roundtrip"
+  ]
+}

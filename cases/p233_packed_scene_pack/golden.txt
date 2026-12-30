@@ -1,0 +1,5 @@
+node:-1|0|0|true|true|true|true|false|false
+pack:0|true|PackedScene
+state:3|Child|22|updated|./Child/Grand
+repack:Root|1|updated|22|true|true|ItemRes
+queries:true|true|true|["tres", "res", "json"]|true

@@ -4647,6 +4647,24 @@ describe("P232 PackedScene compiler slices", () => {
   });
 });
 
+describe("P233 PackedScene pack and Node queries compiler slices", () => {
+  it("compiles scene packing and node tree query methods", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar ps = ResourceLoader.load("res://a.tscn")\n\tvar root = ps.instantiate()\n\tvar n = root.get_node("Child")\n\tprint(root.get_index(), root.find_child("Grand", true, false), root.is_ancestor_of(n), root.is_inside_tree(), n.get_child_count())\n\tvar err = ps.pack(root)\n\tprint(err, ps.get_state())\n',
+    );
+    expect(source).toContain("pack: (host: Host, node: $GdSceneNode | null) => number;");
+    expect(source).toContain("$methods.pack = (_host: Host, node: $GdSceneNode | null): number => {");
+    expect(source).toContain('$visit(node, "");');
+    expect(source).toContain("$sceneNodes = $records;");
+    expect(source).toContain("get_index(_host: Host, includeInternal: boolean = false): number");
+    expect(source).toContain("find_child(_host: Host, pattern: string, recursive: boolean = true, owned: boolean = true): $GdSceneNode | null");
+    expect(source).toContain("is_ancestor_of(_host: Host, node: $GdSceneNode | null): boolean");
+    expect(source).toContain("is_inside_tree(_host: Host): boolean { return false; }");
+    expect(source).toContain("remove_child(_host: Host, node: $GdSceneNode | null): void");
+    expect(source).toContain("add_child(_host: Host, node: $GdSceneNode | null");
+  });
+});
+
 describe("P181 RID type annotations compiler slices", () => {
   it("compiles RID typed variables, parameters, returns, is and as checks", () => {
     const source = compileGd(
