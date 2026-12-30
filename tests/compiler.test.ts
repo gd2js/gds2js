@@ -3575,6 +3575,35 @@ describe("P190 OS state compiler slices", () => {
   });
 });
 
+describe("P191 OS keycode compiler slices", () => {
+  it("compiles keycode string, unicode, lookup and stdio type helpers", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tprint(OS.get_keycode_string(65), OS.is_keycode_unicode(65), OS.find_keycode_from_string("A"), OS.get_stdin_type(), OS.get_stdout_type(), OS.get_stderr_type())\n',
+    );
+    expect(source).toContain("const $gdOsKeycodeNames: readonly (readonly [number, string])[] = [");
+    expect(source).toContain("function $gdOsKeycodeName(base: number): string {");
+    expect(source).toContain("function $gdOsGetKeycodeString(keycode: number): string {");
+    expect(source).toContain("function $gdOsIsKeycodeUnicode(keycode: number): boolean {");
+    expect(source).toContain("function $gdOsFindKeycodeFromString(text: string): number {");
+    expect(source).toContain("$gdOsGetKeycodeString(65)");
+    expect(source).toContain("$gdOsIsKeycodeUnicode(65)");
+    expect(source).toContain('$gdOsFindKeycodeFromString("A")');
+  });
+
+  it.each([
+    ["get_keycode_string missing", "print(OS.get_keycode_string())\n"],
+    ["get_keycode_string non-int", 'print(OS.get_keycode_string("A"))\n'],
+    ["is_keycode_unicode missing", "print(OS.is_keycode_unicode())\n"],
+    ["is_keycode_unicode non-int", 'print(OS.is_keycode_unicode("A"))\n'],
+    ["find_keycode_from_string missing", "print(OS.find_keycode_from_string())\n"],
+    ["find_keycode_from_string non-string", "print(OS.find_keycode_from_string(65))\n"],
+    ["get_stdin_type argument", "print(OS.get_stdin_type(1))\n"],
+    ["get_stderr_type argument", "print(OS.get_stderr_type(1))\n"],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
 describe("P181 RID type annotations compiler slices", () => {
   it("compiles RID typed variables, parameters, returns, is and as checks", () => {
     const source = compileGd(

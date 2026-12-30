@@ -90,6 +90,7 @@ export interface ImportSets {
   fileVarHelper: boolean;
   filePascalHelper: boolean;
   osStateHelper: boolean;
+  osKeycodeHelper: boolean;
   isSameHelper: boolean;
   signalType: boolean;
   readonly customMathKinds: Set<string>;

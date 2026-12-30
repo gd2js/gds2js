@@ -1,0 +1,6 @@
+types:3|3|3
+keys1:|Space|0|A|a|1|233
+keys2:Escape|Kp Enter|Right|On-screen keyboard|Unknown|Ctrl+i
+keys3:Exclam|ParenLeft|AsciiTilde
+unicode:true|true|true|true|true|false|false|true|true
+find:65|65|32|4194310|33|0|0|8388607|0

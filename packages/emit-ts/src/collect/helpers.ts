@@ -624,6 +624,11 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.osStateHelper = true;
             sets.containerValues.add("GdPackedStringArray");
             break;
+          case "OS.get_keycode_string":
+          case "OS.is_keycode_unicode":
+          case "OS.find_keycode_from_string":
+            sets.osKeycodeHelper = true;
+            break;
           case "FileAccess.get_file_as_bytes":
             sets.runtimeValues.add("gdStringToUtf8Buffer");
             sets.containerValues.add("GdPackedByteArray");

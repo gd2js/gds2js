@@ -1262,6 +1262,25 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       const restartArgs = args[1];
       return `$gdOsSetRestartOnExit(host, ${emitExpression(restart)}, ${restartArgs === undefined ? "new GdPackedStringArray()" : emitExpression(restartArgs)})`;
     }
+    case "OS.get_keycode_string": {
+      const keycode = args[0];
+      if (keycode === undefined) throw new UnsupportedError("OS.get_keycode_string is missing its keycode", expression.span);
+      return `$gdOsGetKeycodeString(${emitExpression(keycode)})`;
+    }
+    case "OS.is_keycode_unicode": {
+      const keycode = args[0];
+      if (keycode === undefined) throw new UnsupportedError("OS.is_keycode_unicode is missing its keycode", expression.span);
+      return `$gdOsIsKeycodeUnicode(${emitExpression(keycode)})`;
+    }
+    case "OS.find_keycode_from_string": {
+      const key = args[0];
+      if (key === undefined) throw new UnsupportedError("OS.find_keycode_from_string is missing its string", expression.span);
+      return `$gdOsFindKeycodeFromString(${emitExpression(key)})`;
+    }
+    case "OS.get_stdin_type":
+    case "OS.get_stdout_type":
+    case "OS.get_stderr_type":
+      return "3";
     case "Time.get_ticks_usec":
       return "host.os.ticksUsec()";
     case "Time.get_unix_time_from_datetime_dict":

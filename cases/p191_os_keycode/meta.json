@@ -1,0 +1,14 @@
+{
+  "id": "p191_os_keycode",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "OS get_keycode_string for ascii, unicode, special and modified keycodes",
+    "OS is_keycode_unicode handling for printable, special and unknown codes",
+    "OS find_keycode_from_string case-insensitive lookup",
+    "OS stdio type queries"
+  ]
+}

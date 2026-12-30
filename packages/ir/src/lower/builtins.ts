@@ -1100,6 +1100,27 @@ export abstract class BuiltinsLowering extends TypeLowering {
           throw new UnsupportedError("OS.set_restart_on_exit expects a bool and an optional PackedStringArray", span);
         }
         return { type: "void", container: NO_CONTAINER };
+      case "OS.get_keycode_string":
+        requireCount(1);
+        if (args[0]?.type !== "int") {
+          throw new UnsupportedError("OS.get_keycode_string expects one int keycode", span);
+        }
+        return { type: "string", container: NO_CONTAINER };
+      case "OS.is_keycode_unicode":
+        requireCount(1);
+        if (args[0]?.type !== "int") {
+          throw new UnsupportedError("OS.is_keycode_unicode expects one int keycode", span);
+        }
+        return { type: "bool", container: NO_CONTAINER };
+      case "OS.find_keycode_from_string":
+        requireCount(1);
+        requireString();
+        return { type: "int", container: NO_CONTAINER };
+      case "OS.get_stdin_type":
+      case "OS.get_stdout_type":
+      case "OS.get_stderr_type":
+        requireCount(0);
+        return { type: "int", container: NO_CONTAINER };
       case "Time.get_ticks_msec":
       case "Time.get_ticks_usec":
         requireCount(0);

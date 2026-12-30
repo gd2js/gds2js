@@ -1237,10 +1237,24 @@ export function checkCall(
           case "OS.get_granted_permissions":
           case "OS.get_cmdline_user_args":
           case "OS.get_restart_on_exit_arguments":
+          case "OS.get_stdin_type":
+          case "OS.get_stdout_type":
+          case "OS.get_stderr_type":
           case "Time.get_ticks_msec":
           case "Time.get_unix_time_from_system":
             if (expression.args.length !== 0) {
               throw new UnsupportedError(`${expression.callee} takes no arguments`, expression.span);
+            }
+            break;
+          case "OS.get_keycode_string":
+          case "OS.is_keycode_unicode":
+            if (expression.args.length !== 1 || expression.args[0]?.type !== "int") {
+              throw new UnsupportedError(`${expression.callee} expects one int keycode`, expression.span);
+            }
+            break;
+          case "OS.find_keycode_from_string":
+            if (expression.args.length !== 1 || expression.args[0]?.type !== "string") {
+              throw new UnsupportedError("OS.find_keycode_from_string expects one String argument", expression.span);
             }
             break;
           case "OS.set_low_processor_usage_mode":
