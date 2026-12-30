@@ -1,0 +1,13 @@
+{
+  "id": "p167_nested_as_math_bad",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "SCRIPT ERROR: Invalid cast: could not convert value to 'Vector2'.\r\n   at: bad_math (res://cases/p167_nested_as_math_bad/.gen/probe.gd:5)\r\n   GDScript backtrace (most recent call first):\r\n       [0] bad_math (res://cases/p167_nested_as_math_bad/.gen/probe.gd:5)\r\n       [1] caller (res://cases/p167_nested_as_math_bad/.gen/probe.gd:8)\r\n       [2] _initialize (res://cases/p167_nested_as_math_bad/.gen/probe.gd:12)\r\n",
+  "expectedRuntimeError": true,
+  "features": [
+    "nested invalid cast records caller lines in GDScript backtrace",
+    "class and function frame metadata formatting",
+    "CLI and golden runtime error handling preserve prior stdout"
+  ]
+}

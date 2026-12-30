@@ -3308,6 +3308,11 @@ describe("P165 invalid cast error reporting compiler slices", () => {
     expect(source).toContain('$variantAsMath_vector2(x, 7, "fail", "K")');
     expect(source).toContain("function $gdInvalidCast(target: string, line: number, fn: string, owner: string): Error {");
     expect(source).toContain('$gdInvalidCast("GdVector2", line, fn, owner)');
+    expect(source).toContain("const $gdCallFrames: { name: string; owner: string; line: number }[] = [];");
+    expect(source).toContain('$gdPushFrame("run", "");');
+    expect(source).toContain('$gdPushFrame("fail", "K");');
+    expect(source).toContain("$gdSetLine(");
+    expect(source).toContain("$gdPopFrame();");
   });
 
   it("embeds inline callable cast location and formats Godot-style cast errors", () => {
@@ -3343,6 +3348,24 @@ describe("P165 invalid cast error reporting compiler slices", () => {
         "   at: K.fail (res://cases/p165_as_math_bad/input.gd:6)",
         "   GDScript backtrace (most recent call first):",
         "       [0] fail (res://cases/p165_as_math_bad/input.gd:6)",
+      ].join("\r\n"),
+    );
+    const nestedError = new Error("Invalid cast to GdVector2") as Error & {
+      $gdFrames?: { name: string; owner: string; line: number }[];
+    };
+    nestedError.$gdFrames = [
+      { name: "_initialize", owner: "", line: 8 },
+      { name: "caller", owner: "", line: 6 },
+      { name: "bad_math", owner: "", line: 3 },
+    ];
+    expect(formatInvalidCastError(nestedError, "cases/p165_as_math_bad/input.gd")).toBe(
+      [
+        "SCRIPT ERROR: Invalid cast: could not convert value to 'Vector2'.",
+        "   at: bad_math (res://cases/p165_as_math_bad/input.gd:3)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] bad_math (res://cases/p165_as_math_bad/input.gd:3)",
+        "       [1] caller (res://cases/p165_as_math_bad/input.gd:6)",
+        "       [2] _initialize (res://cases/p165_as_math_bad/input.gd:8)",
       ].join("\r\n"),
     );
   });

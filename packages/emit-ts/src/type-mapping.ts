@@ -4,12 +4,19 @@ export const COMPARISON_OPS: readonly string[] = ["==", "!=", "<", "<=", ">", ">
 
 let currentFunctionName = "_initialize";
 let currentFunctionOwner = "";
+let callStackTracking = false;
 export function setCurrentFunctionContext(name: string, owner = ""): void {
   currentFunctionName = name;
   currentFunctionOwner = owner;
 }
 export function currentFunctionSite(): { name: string; owner: string } {
   return { name: currentFunctionName, owner: currentFunctionOwner };
+}
+export function setCallStackTracking(enabled: boolean): void {
+  callStackTracking = enabled;
+}
+export function callStackTrackingEnabled(): boolean {
+  return callStackTracking;
 }
 
 export const EMPTY_CONTAINER: ContainerTypeInfo = { elementType: undefined, keyType: undefined, valueType: undefined };

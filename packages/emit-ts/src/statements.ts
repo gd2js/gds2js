@@ -1,7 +1,7 @@
 import { emitDictionaryKey, emitExpression } from "./expressions.ts";
 import { emitVariantOperand } from "./values.ts";
 import { rectSetterName } from "./math.ts";
-import { elementKind, emitType, markDictReadOnlyExpression, setCurrentFunctionContext, tagArrayExpression, tagDictExpression } from "./type-mapping.ts";
+import { callStackTrackingEnabled, elementKind, emitType, markDictReadOnlyExpression, setCurrentFunctionContext, tagArrayExpression, tagDictExpression } from "./type-mapping.ts";
 import { UnsupportedError } from "@gd2js/common";
 import type { IrClassDecl, IrEnumDecl, IrExpression, IrFunction, IrStatement } from "@gd2js/ir";
 export function emitCondition(expression: IrExpression): string {
@@ -12,7 +12,11 @@ export function emitCondition(expression: IrExpression): string {
 export function emitStatements(statements: readonly IrStatement[], indent: string): string[] {
   const inner = `${indent}  `;
   const lines: string[] = [];
+  const tracking = callStackTrackingEnabled();
   for (const statement of statements) {
+    if (tracking) {
+      lines.push(`${indent}$gdSetLine(${String(statement.span.start.line)});`);
+    }
     switch (statement.kind) {
       case "expressionStatement":
         lines.push(`${indent}${emitExpression(statement.expression)};`);
@@ -231,10 +235,21 @@ export function emitFunction(declaration: IrFunction, keyword = "function", inde
       ? []
       : [`${indent}  let ${restParam.name}: GdArray = new GdArray($${restParam.name}, "Variant");`]),
   ];
+  const tracking = callStackTrackingEnabled();
+  const body = emitStatements(declaration.body, tracking ? `${indent}    ` : `${indent}  `);
   return [
     `${indent}${modifier}${modifier === "" ? "" : " "}${keyword}${keyword === "" ? "" : " "}${declaration.name}(${params.join(", ")}): ${emitType(declaration.returnType, declaration.returnContainer)} {`,
     ...prelude,
-    ...emitStatements(declaration.body, `${indent}  `),
+    ...(tracking
+      ? [
+          `${indent}  $gdPushFrame(${JSON.stringify(declaration.name)}, ${JSON.stringify(owner)});`,
+          `${indent}  try {`,
+          ...body,
+          `${indent}  } finally {`,
+          `${indent}    $gdPopFrame();`,
+          `${indent}  }`,
+        ]
+      : body),
     `${indent}}`,
     "",
   ];

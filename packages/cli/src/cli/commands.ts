@@ -14,23 +14,46 @@ export function formatInvalidCastError(error: unknown, inputPath: string): strin
   if (!message.startsWith("Invalid cast to ")) return undefined;
   let target = message.slice("Invalid cast to ".length).replace(/^\$/, "");
   if (target.startsWith("Gd")) target = target.slice(2);
-  const meta = error !== null && typeof error === "object" ? (error as { $gdLine?: unknown; $gdFunction?: unknown; $gdOwner?: unknown }) : undefined;
+  const meta =
+    error !== null && typeof error === "object"
+      ? (error as { $gdLine?: unknown; $gdFunction?: unknown; $gdOwner?: unknown; $gdFrames?: unknown })
+      : undefined;
   const rawLine = meta?.$gdLine;
   const line = typeof rawLine === "number" && rawLine > 0 ? rawLine : 1;
   const fn = typeof meta?.$gdFunction === "string" && meta.$gdFunction !== "" ? meta.$gdFunction : "_initialize";
   const owner = typeof meta?.$gdOwner === "string" ? meta.$gdOwner : "";
+  const frames: { name: string; owner: string; line: number }[] = [];
+  if (Array.isArray(meta?.$gdFrames)) {
+    for (const item of meta.$gdFrames) {
+      if (item === null || typeof item !== "object") continue;
+      const record = item as { name?: unknown; owner?: unknown; line?: unknown };
+      if (typeof record.name !== "string") continue;
+      const frameLine = typeof record.line === "number" && record.line > 0 ? record.line : 1;
+      frames.push({
+        name: record.name,
+        owner: typeof record.owner === "string" ? record.owner : "",
+        line: frameLine,
+      });
+    }
+  }
+  if (frames.length === 0) frames.push({ name: fn, owner, line });
   const relative = path.relative(process.cwd(), inputPath).replace(/\\/g, "/");
   const file =
     relative !== "" && !relative.startsWith("..") && !path.isAbsolute(relative)
       ? `res://${relative}`
       : `res://${inputPath.replace(/\\/g, "/")}`;
-  const atName = owner !== "" ? `${owner}.${fn}` : fn;
-  const location = `${file}:${String(line)}`;
+  const locationOf = (frame: { line: number }): string => `${file}:${String(frame.line > 0 ? frame.line : 1)}`;
+  const top = frames[frames.length - 1] ?? { name: fn, owner, line };
+  const atName = top.owner !== "" ? `${top.owner}.${top.name}` : top.name;
+  const backtrace = frames
+    .slice()
+    .reverse()
+    .map((frame, index) => `       [${String(index)}] ${frame.name} (${locationOf(frame)})`);
   return [
     `SCRIPT ERROR: Invalid cast: could not convert value to '${target}'.`,
-    `   at: ${atName} (${location})`,
+    `   at: ${atName} (${locationOf(top)})`,
     "   GDScript backtrace (most recent call first):",
-    `       [0] ${fn} (${location})`,
+    ...backtrace,
   ].join("\r\n");
 }
 

@@ -3,14 +3,14 @@ import { importClause } from "./collect/index.ts";
 import { collectStatementHelpers } from "./collect/statements.ts";
 import { emitExpression } from "./expressions.ts";
 import { emitClass, emitEnum, emitFunction, emitStatements } from "./statements.ts";
-import { customMathVariantInfo, dictObjectPrintHelperName, emitType, mathClass, packedClass, setCurrentFunctionContext } from "./type-mapping.ts";
+import { customMathVariantInfo, dictObjectPrintHelperName, emitType, mathClass, packedClass, setCallStackTracking, setCurrentFunctionContext } from "./type-mapping.ts";
 import type { ImportSets } from "./collect/types.ts";
 import type { IrProgram } from "@gd2js/ir";
 export function emitTypeScript(program: IrProgram): string {
   setCurrentFunctionContext("_initialize");
   const enums = program.enums.flatMap((declaration) => emitEnum(declaration));
-  const classes = program.classes.flatMap(emitClass);
-  const functions = program.functions.flatMap((declaration) => emitFunction(declaration));
+  let classes: string[] = [];
+  let functions: string[] = [];
   const sets: ImportSets = {
     runtimeValues: new Set<string>(),
     runtimeTypes: new Set<string>(["Host"]),
@@ -4648,14 +4648,41 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
     sets.variantAsBoolHelper ||
     sets.variantAsMathKinds.size > 0 ||
     sets.variantAsPackedKinds.size > 0;
+  setCallStackTracking(includeInvalidCastHelper);
+  classes = program.classes.flatMap(emitClass);
+  functions = program.functions.flatMap((declaration) => emitFunction(declaration));
   const invalidCastHelper = includeInvalidCastHelper
     ? [
+        "const $gdCallFrames: { name: string; owner: string; line: number }[] = [];",
+        "function $gdPushFrame(name: string, owner: string): void {",
+        "  $gdCallFrames.push({ name, owner, line: 0 });",
+        "}",
+        "function $gdPopFrame(): void { $gdCallFrames.pop(); }",
+        "function $gdSetLine(line: number): void {",
+        "  const $frame = $gdCallFrames[$gdCallFrames.length - 1];",
+        "  if ($frame !== undefined) $frame.line = line;",
+        "}",
         "function $gdInvalidCast(target: string, line: number, fn: string, owner: string): Error {",
+        "  const $frames: { name: string; owner: string; line: number }[] = [];",
+        "  for (const $frame of $gdCallFrames) {",
+        "    $frames.push({ name: $frame.name, owner: $frame.owner, line: $frame.line });",
+        "  }",
+        "  if ($frames.length === 0) {",
+        "    $frames.push({ name: fn, owner, line });",
+        "  } else {",
+        "    const $top = $frames[$frames.length - 1];",
+        "    if ($top !== undefined) {",
+        "      $top.name = fn;",
+        "      $top.owner = owner;",
+        "      $top.line = line;",
+        "    }",
+        "  }",
         "  const $error = new Error(\"Invalid cast to \" + target);",
-        "  const $meta = $error as never as { $gdLine?: number; $gdFunction?: string; $gdOwner?: string };",
+        "  const $meta = $error as never as { $gdLine?: number; $gdFunction?: string; $gdOwner?: string; $gdFrames?: { name: string; owner: string; line: number }[] };",
         "  $meta.$gdLine = line;",
         "  $meta.$gdFunction = fn;",
         "  $meta.$gdOwner = owner;",
+        "  $meta.$gdFrames = $frames;",
         "  return $error;",
         "}",
         "",
@@ -6137,11 +6164,13 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
     ...classes,
     ...functions,
     "export function main(host: Host): void {",
+    ...(includeInvalidCastHelper ? ["  $gdPushFrame(\"_initialize\", \"\");", "  try {"] : []),
     ...classStaticInitCalls,
     ...scriptVarInitializers,
     ...statementsBeforeStaticInit,
     ...(scriptHasStaticInit ? ["  _static_init(host);"] : []),
     ...statementsAfterStaticInit,
+    ...(includeInvalidCastHelper ? ["  } finally {", "    $gdPopFrame();", "  }"] : []),
     "}",
     "",
   ].join("\n");
