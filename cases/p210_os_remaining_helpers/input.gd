@@ -1,0 +1,16 @@
+func run() -> void:
+	var args := OS.get_cmdline_args()
+	print("cmd:", typeof(args), "|", args.size() > 0)
+	print("cmduser:", typeof(OS.get_cmdline_user_args()), "|", OS.get_cmdline_user_args().size())
+	print("thread-name:", OS.set_thread_name("gd2js"))
+	OS.set_use_file_access_save_and_swap(true)
+	OS.set_use_file_access_save_and_swap(false)
+	print("swap-ok:true")
+	OS.open_midi_inputs()
+	OS.close_midi_inputs()
+	print("midi:", OS.get_connected_midi_inputs().size())
+	OS.delay_msec(0)
+	OS.delay_usec(0)
+	print("delay-ok:true")
+
+run()

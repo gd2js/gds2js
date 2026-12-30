@@ -609,6 +609,7 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             break;
           case "OS.get_connected_midi_inputs":
           case "OS.get_granted_permissions":
+          case "OS.get_cmdline_args":
           case "OS.get_cmdline_user_args":
             sets.containerValues.add("GdPackedStringArray");
             break;

@@ -1266,8 +1266,11 @@ export function checkCall(
           case "OS.get_low_processor_usage_mode_sleep_usec":
           case "OS.get_connected_midi_inputs":
           case "OS.get_granted_permissions":
+          case "OS.get_cmdline_args":
           case "OS.get_cmdline_user_args":
           case "OS.get_restart_on_exit_arguments":
+          case "OS.open_midi_inputs":
+          case "OS.close_midi_inputs":
           case "OS.get_stdin_type":
           case "OS.get_stdout_type":
           case "OS.get_stderr_type":
@@ -1538,6 +1541,22 @@ export function checkCall(
           case "OS.request_permission":
             if (expression.args.length !== 1 || expression.args[0]?.type !== "string") {
               throw new UnsupportedError("OS.request_permission expects one String argument", expression.span);
+            }
+            break;
+          case "OS.set_thread_name":
+            if (expression.args.length !== 1 || expression.args[0]?.type !== "string") {
+              throw new UnsupportedError("OS.set_thread_name expects one String argument", expression.span);
+            }
+            break;
+          case "OS.set_use_file_access_save_and_swap":
+            if (expression.args.length !== 1 || expression.args[0]?.type !== "bool") {
+              throw new UnsupportedError("OS.set_use_file_access_save_and_swap expects one bool argument", expression.span);
+            }
+            break;
+          case "OS.delay_msec":
+          case "OS.delay_usec":
+            if (expression.args.length !== 1 || expression.args[0]?.type !== "int") {
+              throw new UnsupportedError(`${expression.callee} expects one int argument`, expression.span);
             }
             break;
           default:

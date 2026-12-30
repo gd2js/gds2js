@@ -1176,10 +1176,32 @@ export abstract class BuiltinsLowering extends TypeLowering {
         return { type: "int", container: NO_CONTAINER };
       case "OS.get_connected_midi_inputs":
       case "OS.get_granted_permissions":
+      case "OS.get_cmdline_args":
       case "OS.get_cmdline_user_args":
       case "OS.get_restart_on_exit_arguments":
         requireCount(0);
         return { type: "packed", container: packedContainer("string") };
+      case "OS.set_thread_name":
+        requireCount(1);
+        requireString();
+        return { type: "int", container: NO_CONTAINER };
+      case "OS.set_use_file_access_save_and_swap":
+        requireCount(1);
+        if (args[0]?.type !== "bool") {
+          throw new UnsupportedError("OS.set_use_file_access_save_and_swap expects one bool argument", span);
+        }
+        return { type: "void", container: NO_CONTAINER };
+      case "OS.open_midi_inputs":
+      case "OS.close_midi_inputs":
+        requireCount(0);
+        return { type: "void", container: NO_CONTAINER };
+      case "OS.delay_msec":
+      case "OS.delay_usec":
+        requireCount(1);
+        if (args[0]?.type !== "int") {
+          throw new UnsupportedError(`${namespace}.${method} expects one int argument`, span);
+        }
+        return { type: "void", container: NO_CONTAINER };
       case "OS.set_low_processor_usage_mode":
       case "OS.set_delta_smoothing":
         requireCount(1);

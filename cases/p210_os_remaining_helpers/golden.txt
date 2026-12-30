@@ -1,0 +1,6 @@
+cmd:34|true
+cmduser:34|0
+thread-name:0
+swap-ok:true
+midi:0
+delay-ok:true

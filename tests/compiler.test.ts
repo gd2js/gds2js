@@ -171,7 +171,7 @@ describe("unsupported inputs", () => {
     ["OS.get_system_dir bool", "print(OS.get_system_dir(true))\n"],
     ["OS unknown constant", "print(OS.UNKNOWN_FEATURE)\n"],
     ["OS.get_version with arg", "print(OS.get_version(1))\n"],
-    ["unknown OS info method", "print(OS.get_cmdline_args())\n"],
+    ["unknown OS info method", 'print(OS.alert("x"))\n'],
     ["Time int method with float", "print(Time.get_datetime_dict_from_unix_time(1.5))\n"],
     ["Time dict method wrong dict", 'var d: Dictionary[String, String] = {"year": "2024"}\nprint(Time.get_unix_time_from_datetime_dict(d))\n'],
     ["Time string method bad flag", "print(Time.get_datetime_string_from_unix_time(1, 1))\n"],
@@ -4136,6 +4136,36 @@ describe("P209 OS fonts, stdin and permissions compiler slices", () => {
     ["request_permission non-string", "print(OS.request_permission(1))\n"],
     ["request_permissions argument", "print(OS.request_permissions(1))\n"],
     ["revoke_granted_permissions argument", "OS.revoke_granted_permissions(1)\n"],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
+describe("P210 OS remaining helpers compiler slices", () => {
+  it("compiles cmdline args, thread name, save swap, midi and delay helpers", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tprint(OS.get_cmdline_args(), OS.get_cmdline_user_args())\n\tprint(OS.set_thread_name("gd2js"))\n\tOS.set_use_file_access_save_and_swap(true)\n\tOS.open_midi_inputs()\n\tOS.close_midi_inputs()\n\tOS.delay_msec(0)\n\tOS.delay_usec(0)\n',
+    );
+    expect(source).toContain('host.os.getEnvironment("GD2JS_CMDLINE_ARGS")');
+    expect(source).toContain('new GdPackedStringArray(["--headless"])');
+    expect(source).toContain('void ("gd2js"); return 0;');
+    expect(source).toContain("new GdPackedStringArray()");
+    expect(source).toContain("void (true);");
+    expect(source).toContain("void (0);");
+  });
+
+  it.each([
+    ["get_cmdline_args argument", "print(OS.get_cmdline_args(1))\n"],
+    ["set_thread_name missing name", "print(OS.set_thread_name())\n"],
+    ["set_thread_name non-string", "print(OS.set_thread_name(1))\n"],
+    ["set_use_file_access_save_and_swap missing bool", "OS.set_use_file_access_save_and_swap()\n"],
+    ["set_use_file_access_save_and_swap non-bool", 'OS.set_use_file_access_save_and_swap("a")\n'],
+    ["open_midi_inputs argument", "OS.open_midi_inputs(1)\n"],
+    ["close_midi_inputs argument", "OS.close_midi_inputs(1)\n"],
+    ["delay_msec missing amount", "OS.delay_msec()\n"],
+    ["delay_msec non-int", 'OS.delay_msec("a")\n'],
+    ["delay_usec missing amount", "OS.delay_usec()\n"],
+    ["delay_usec non-int", 'OS.delay_usec("a")\n'],
   ])("rejects %s", (_name, source) => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
   });

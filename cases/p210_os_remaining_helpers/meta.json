@@ -1,0 +1,14 @@
+{
+  "id": "p210_os_remaining_helpers",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "OS.get_cmdline_args configurable PackedStringArray helper",
+    "OS.set_thread_name deterministic success result",
+    "OS.set_use_file_access_save_and_swap toggle acceptance",
+    "OS.open_midi_inputs, close_midi_inputs and delay helpers"
+  ]
+}

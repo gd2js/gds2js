@@ -1311,6 +1311,27 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
     case "OS.get_granted_permissions":
     case "OS.get_cmdline_user_args":
       return "new GdPackedStringArray()";
+    case "OS.get_cmdline_args":
+      return `(() => { const $raw = host.os.getEnvironment("GD2JS_CMDLINE_ARGS"); return $raw === "" ? new GdPackedStringArray(["--headless"]) : new GdPackedStringArray($raw.split("\\n")); })()`;
+    case "OS.set_thread_name": {
+      const name = args[0];
+      if (name === undefined) throw new UnsupportedError("OS.set_thread_name is missing its name", expression.span);
+      return `(() => { void (${emitExpression(name)}); return 0; })()`;
+    }
+    case "OS.set_use_file_access_save_and_swap": {
+      const enabled = args[0];
+      if (enabled === undefined) throw new UnsupportedError("OS.set_use_file_access_save_and_swap is missing its bool", expression.span);
+      return `(() => { void (${emitExpression(enabled)}); })()`;
+    }
+    case "OS.open_midi_inputs":
+    case "OS.close_midi_inputs":
+      return "void (0)";
+    case "OS.delay_msec":
+    case "OS.delay_usec": {
+      const amount = args[0];
+      if (amount === undefined) throw new UnsupportedError(`${expression.callee} is missing its amount`, expression.span);
+      return `(() => { void (${emitExpression(amount)}); })()`;
+    }
     case "OS.is_in_low_processor_usage_mode":
       return "$gdOsIsLowProcessorUsageMode(host)";
     case "OS.set_low_processor_usage_mode": {
