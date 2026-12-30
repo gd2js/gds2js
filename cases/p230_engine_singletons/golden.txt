@@ -1,0 +1,5 @@
+pre:false|false
+reg:true|true|Other|true
+unreg:false|false
+flags:true|1.0|3
+queries:true|true|true|["tres", "res", "json"]|true

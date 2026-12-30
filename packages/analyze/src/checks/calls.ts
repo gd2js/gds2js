@@ -1300,6 +1300,8 @@ export function checkCall(
           case "Engine.is_embedded_in_editor":
           case "Engine.is_printing_to_stdout":
           case "Engine.is_printing_error_messages":
+          case "Engine.is_editor_hint":
+          case "Engine.get_frames_per_second":
           case "Engine.get_architecture_name":
           case "Engine.get_singleton_list":
           case "Engine.get_script_language_count":
@@ -1308,11 +1310,22 @@ export function checkCall(
             }
             break;
           case "Engine.has_singleton":
+          case "Engine.get_singleton":
+          case "Engine.unregister_singleton":
             if (
               expression.args.length !== 1 ||
               (expression.args[0]?.type !== "string" && expression.args[0]?.type !== "stringName")
             ) {
-              throw new UnsupportedError("Engine.has_singleton expects one String argument", expression.span);
+              throw new UnsupportedError(`${expression.callee} expects one String argument`, expression.span);
+            }
+            break;
+          case "Engine.register_singleton":
+            if (
+              expression.args.length !== 2 ||
+              (expression.args[0]?.type !== "string" && expression.args[0]?.type !== "stringName") ||
+              expression.args[1]?.type === "void"
+            ) {
+              throw new UnsupportedError("Engine.register_singleton expects a String name and an object argument", expression.span);
             }
             break;
           case "Engine.set_physics_ticks_per_second":

@@ -1,0 +1,14 @@
+{
+  "id": "p230_engine_singletons",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "Engine register, get, unregister and list singleton registry state",
+    "Engine has_singleton integration with custom registered singletons",
+    "Engine editor hint and frames per second query helpers",
+    "Host-isolated Engine state and resource cache queries"
+  ]
+}

@@ -4462,7 +4462,7 @@ describe("P225 Engine state and StreamPeerBuffer partial data compiler slices", 
     expect(source).toContain("$gdEngineStateGet(host).printingErrorMessages = false;");
     expect(source).toContain('const $value = host.os.getEnvironment("GD2JS_ARCHITECTURE_NAME");');
     expect(source).toContain('["Engine", "OS", "ProjectSettings", "Time", "ResourceLoader"');
-    expect(source).toContain('new GdPackedStringArray(["Engine", "OS", "ProjectSettings"');
+    expect(source).toContain('const $names = ["Engine", "OS", "ProjectSettings"');
     expect(source).toContain("put_partial_data: (_host: Host, data: GdPackedByteArray): Variant => { const $bytes = data.values();");
     expect(source).toContain("'put_partial_data'");
   });
@@ -4569,6 +4569,34 @@ describe("P229 text resource typed containers compiler slices", () => {
     expect(source).toContain("let $balance = $gdResourceLoaderTextBalance($rawValue);");
     expect(source).toContain('$rawValue += "\\n" + $continuation;');
     expect(source).toContain("$balance += $gdResourceLoaderTextBalance($continuation);");
+  });
+});
+
+describe("P230 Engine singleton registry compiler slices", () => {
+  it("compiles singleton registration, lookup and editor queries", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar res = ResourceLoader.load("res://a.tres")\n\tEngine.register_singleton("TestCustom", res)\n\tprint(Engine.has_singleton("TestCustom"), Engine.get_singleton("TestCustom"), Engine.get_singleton_list())\n\tEngine.unregister_singleton("TestCustom")\n\tprint(Engine.is_editor_hint(), Engine.get_frames_per_second())\n',
+    );
+    expect(source).toContain("singletons: new Map<string, Variant>()");
+    expect(source).toContain('$gdEngineStateGet(host).singletons.set(String("TestCustom"), res);');
+    expect(source).toContain("$gdEngineStateGet(host).singletons.has($name)");
+    expect(source).toContain("$gdEngineStateGet(host).singletons.get(String(");
+    expect(source).toContain("variantNull() : $value");
+    expect(source).toContain("for (const $name of $gdEngineStateGet(host).singletons.keys())");
+    expect(source).toContain('$gdEngineStateGet(host).singletons.delete(String("TestCustom"));');
+    expect(source).toContain('host.os.getEnvironment("GD2JS_IS_EDITOR_HINT")');
+    expect(source).toContain('host.os.getEnvironment("GD2JS_ENGINE_FPS")');
+  });
+
+  it.each([
+    ["Engine.register_singleton missing value", 'Engine.register_singleton("TestCustom")\n'],
+    ["Engine.register_singleton non-string name", "Engine.register_singleton(1, null)\n"],
+    ["Engine.unregister_singleton missing name", "Engine.unregister_singleton()\n"],
+    ["Engine.get_singleton non-string", "Engine.get_singleton(1)\n"],
+    ["Engine.is_editor_hint with argument", "Engine.is_editor_hint(1)\n"],
+    ["Engine.get_frames_per_second with argument", "Engine.get_frames_per_second(1)\n"],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
   });
 });
 

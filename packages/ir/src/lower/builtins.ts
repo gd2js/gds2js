@@ -1276,8 +1276,12 @@ export abstract class BuiltinsLowering extends TypeLowering {
       case "Engine.is_embedded_in_editor":
       case "Engine.is_printing_to_stdout":
       case "Engine.is_printing_error_messages":
+      case "Engine.is_editor_hint":
         requireCount(0);
         return { type: "bool", container: NO_CONTAINER };
+      case "Engine.get_frames_per_second":
+        requireCount(0);
+        return { type: "float", container: NO_CONTAINER };
       case "Engine.get_architecture_name":
         requireCount(0);
         return { type: "string", container: NO_CONTAINER };
@@ -1285,11 +1289,24 @@ export abstract class BuiltinsLowering extends TypeLowering {
         requireCount(0);
         return { type: "packed", container: packedContainer("string") };
       case "Engine.has_singleton":
+      case "Engine.get_singleton":
         requireCount(1);
         if (args[0]?.type !== "string" && args[0]?.type !== "stringName") {
-          throw new UnsupportedError("Engine.has_singleton expects a String argument", span);
+          throw new UnsupportedError(`${namespace}.${method} expects a String argument`, span);
         }
-        return { type: "bool", container: NO_CONTAINER };
+        return { type: method === "has_singleton" ? "bool" : "variant", container: NO_CONTAINER };
+      case "Engine.register_singleton":
+        requireCount(2);
+        if ((args[0]?.type !== "string" && args[0]?.type !== "stringName") || args[1]?.type === "void") {
+          throw new UnsupportedError("Engine.register_singleton expects a String name and an object argument", span);
+        }
+        return { type: "void", container: NO_CONTAINER };
+      case "Engine.unregister_singleton":
+        requireCount(1);
+        if (args[0]?.type !== "string" && args[0]?.type !== "stringName") {
+          throw new UnsupportedError("Engine.unregister_singleton expects a String argument", span);
+        }
+        return { type: "void", container: NO_CONTAINER };
       case "Engine.set_physics_ticks_per_second":
       case "Engine.set_max_physics_steps_per_frame":
       case "Engine.set_max_fps":

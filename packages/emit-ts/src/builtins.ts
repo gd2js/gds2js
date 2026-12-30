@@ -1450,13 +1450,33 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       return '(() => { const $value = host.os.getEnvironment("GD2JS_ARCHITECTURE_NAME"); return $value === "" ? "x86_64" : $value; })()';
     case "Engine.get_script_language_count":
       return "1";
+    case "Engine.is_editor_hint":
+      return '(() => { const $raw = host.os.getEnvironment("GD2JS_IS_EDITOR_HINT"); if ($raw === "") return true; const $value = $raw.toLowerCase(); return !($value === "0" || $value === "false"); })()';
+    case "Engine.get_frames_per_second":
+      return '(() => { const $raw = host.os.getEnvironment("GD2JS_ENGINE_FPS"); if ($raw === "") return 1.0; const $value = Number($raw); return Number.isFinite($value) ? $value : 1.0; })()';
     case "Engine.has_singleton": {
       const name = args[0];
       if (name === undefined) throw new UnsupportedError("Engine.has_singleton is missing its name", expression.span);
-      return `(() => { const $name = String(${emitExpression(name)}); return ["Engine", "OS", "ProjectSettings", "Time", "ResourceLoader", "ResourceSaver", "ResourceUID", "Input", "InputMap", "DisplayServer", "RenderingServer", "AudioServer", "PhysicsServer2D", "PhysicsServer3D", "NavigationServer2D", "NavigationServer3D", "XRServer", "ThemeDB", "TranslationServer", "TextServerManager", "CameraServer", "EngineDebugger"].includes($name); })()`;
+      return `(() => { const $name = String(${emitExpression(name)}); return ["Engine", "OS", "ProjectSettings", "Time", "ResourceLoader", "ResourceSaver", "ResourceUID", "Input", "InputMap", "DisplayServer", "RenderingServer", "AudioServer", "PhysicsServer2D", "PhysicsServer3D", "NavigationServer2D", "NavigationServer3D", "XRServer", "ThemeDB", "TranslationServer", "TextServerManager", "CameraServer", "EngineDebugger"].includes($name) || $gdEngineStateGet(host).singletons.has($name); })()`;
+    }
+    case "Engine.get_singleton": {
+      const name = args[0];
+      if (name === undefined) throw new UnsupportedError("Engine.get_singleton is missing its name", expression.span);
+      return `(() => { const $value = $gdEngineStateGet(host).singletons.get(String(${emitExpression(name)})); return $value === undefined ? variantNull() : $value; })()`;
     }
     case "Engine.get_singleton_list":
-      return 'new GdPackedStringArray(["Engine", "OS", "ProjectSettings", "Time", "ResourceLoader", "ResourceSaver", "ResourceUID", "Input", "InputMap", "DisplayServer", "RenderingServer", "AudioServer", "PhysicsServer2D", "PhysicsServer3D", "NavigationServer2D", "NavigationServer3D", "XRServer", "ThemeDB", "TranslationServer", "TextServerManager", "CameraServer", "EngineDebugger"])';
+      return '(() => { const $names = ["Engine", "OS", "ProjectSettings", "Time", "ResourceLoader", "ResourceSaver", "ResourceUID", "Input", "InputMap", "DisplayServer", "RenderingServer", "AudioServer", "PhysicsServer2D", "PhysicsServer3D", "NavigationServer2D", "NavigationServer3D", "XRServer", "ThemeDB", "TranslationServer", "TextServerManager", "CameraServer", "EngineDebugger"]; for (const $name of $gdEngineStateGet(host).singletons.keys()) { if (!$names.includes($name)) $names.push($name); } return new GdPackedStringArray($names); })()';
+    case "Engine.register_singleton": {
+      const name = args[0];
+      const instance = args[1];
+      if (name === undefined || instance === undefined) throw new UnsupportedError("Engine.register_singleton is missing its arguments", expression.span);
+      return `(() => { $gdEngineStateGet(host).singletons.set(String(${emitExpression(name)}), ${emitVariantOperand(instance)}); })()`;
+    }
+    case "Engine.unregister_singleton": {
+      const name = args[0];
+      if (name === undefined) throw new UnsupportedError("Engine.unregister_singleton is missing its name", expression.span);
+      return `(() => { $gdEngineStateGet(host).singletons.delete(String(${emitExpression(name)})); })()`;
+    }
     case "ProjectSettings.get_setting": {
       const name = args[0];
       if (name === undefined) throw new UnsupportedError("ProjectSettings.get_setting is missing its name", expression.span);

@@ -7793,11 +7793,11 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
   const engineStateHelper = sets.engineStateHelper
     ? [
         "let $gdEngineStateHost: Host | null = null;",
-        "let $gdEngineState = { physicsTicks: 60, maxPhysicsSteps: 8, physicsJitterFix: 0.5, maxFps: 0, timeScale: 1.0, printingToStdout: true, printingErrorMessages: true };",
-        "function $gdEngineStateGet(host: Host): { physicsTicks: number; maxPhysicsSteps: number; physicsJitterFix: number; maxFps: number; timeScale: number; printingToStdout: boolean; printingErrorMessages: boolean } {",
+        "let $gdEngineState = { physicsTicks: 60, maxPhysicsSteps: 8, physicsJitterFix: 0.5, maxFps: 0, timeScale: 1.0, printingToStdout: true, printingErrorMessages: true, singletons: new Map<string, Variant>() };",
+        "function $gdEngineStateGet(host: Host): { physicsTicks: number; maxPhysicsSteps: number; physicsJitterFix: number; maxFps: number; timeScale: number; printingToStdout: boolean; printingErrorMessages: boolean; singletons: Map<string, Variant> } {",
         "  if ($gdEngineStateHost !== host) {",
         "    $gdEngineStateHost = host;",
-        "    $gdEngineState = { physicsTicks: 60, maxPhysicsSteps: 8, physicsJitterFix: 0.5, maxFps: 0, timeScale: 1.0, printingToStdout: true, printingErrorMessages: true };",
+        "    $gdEngineState = { physicsTicks: 60, maxPhysicsSteps: 8, physicsJitterFix: 0.5, maxFps: 0, timeScale: 1.0, printingToStdout: true, printingErrorMessages: true, singletons: new Map<string, Variant>() };",
         "  }",
         "  return $gdEngineState;",
         "}",

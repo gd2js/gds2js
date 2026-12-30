@@ -671,7 +671,17 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           case "Engine.is_printing_error_messages":
             sets.engineStateHelper = true;
             break;
+          case "Engine.get_singleton":
+            sets.engineStateHelper = true;
+            sets.containerValues.add("variantNull");
+            break;
+          case "Engine.has_singleton":
+          case "Engine.register_singleton":
+          case "Engine.unregister_singleton":
+            sets.engineStateHelper = true;
+            break;
           case "Engine.get_singleton_list":
+            sets.engineStateHelper = true;
             sets.containerValues.add("GdPackedStringArray");
             break;
           case "ProjectSettings.get_setting":
