@@ -261,6 +261,7 @@ export function emitTypeScript(program: IrProgram): string {
   if (sets.customMathKinds.has("projection")) {
     sets.containerValues.add("GdVector2");
     sets.containerValues.add("GdVector3");
+    sets.containerValues.add("GdRect2");
     sets.containerValues.add("GdPlane");
   }
   if (
