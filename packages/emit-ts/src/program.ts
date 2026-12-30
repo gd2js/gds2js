@@ -511,6 +511,7 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
     sets.containerValues.add("variantNull");
     sets.deferredCallHelper = true;
   }
+  if (sets.resourceLoaderLoadHelper) sets.containerValues.add("gdVarToStr");
   const runtimeImport = `import { ${importClause(sets.runtimeValues, sets.runtimeTypes)} } from "@gd2js/runtime";`;
   const containerClause = importClause(sets.containerValues, sets.containerTypes);
   const containerImport = containerClause === "" ? [] : [`import { ${containerClause} } from "@gd2js/containers";`];
@@ -8424,7 +8425,7 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
         "  get_owner(_host: Host): $GdSceneNode | null { return this.owner; }",
         "  set_scene_file_path(_host: Host, path: string): void { this.sceneFilePath = String(path); }",
         "  get_scene_file_path(_host: Host): string { return this.sceneFilePath; }",
-        "  set_editor_description(_host: Host, text: string): void { this.editorDescription = String(text); }",
+        "  set_editor_description(_host: Host, text: string): void { this.$gdSetProperty(\"editor_description\", String(text)); }",
         "  get_editor_description(_host: Host): string { return this.editorDescription; }",
         "  set_unique_name_in_owner(_host: Host, enable: boolean): void { this.uniqueNameInOwner = Boolean(enable); }",
         "  is_unique_name_in_owner(_host: Host): boolean { return this.uniqueNameInOwner; }",
@@ -8961,6 +8962,7 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
         "    instantiate: (host: Host, editState?: number) => Variant;",
         "    pack: (host: Host, node: $GdSceneNode | null) => number;",
         "    parse: (host: Host, text: string, keepText?: boolean, sharedExt?: Map<string, Variant>, sharedSub?: Map<string, Variant>) => number;",
+        "    serialize_text: (host: Host) => string;",
         "  };",
         "  $methods.get_class = (_host: Host): string => $className;",
         "  $methods.get_path = (_host: Host): string => $resourcePath;",
@@ -9313,6 +9315,7 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
         "    }",
         "    return 0;",
         "  };",
+        "  $methods.serialize_text = (_host: Host): string => { const $escape = (text: string): string => String(text).split(\"\\\\\").join(\"\\\\\\\\\").split(\"\\\"\").join(\"\\\\\\\"\"); const $blocks: string[] = []; for (const $record of $sceneNodes) { let $block = \"[node name=\\\"\" + $escape($record.name) + \"\\\"\"; if ($record.type !== \"\") $block += \" type=\\\"\" + $escape($record.type) + \"\\\"\"; if ($record.parent !== \"\") $block += \" parent=\\\"\" + $escape($record.parent) + \"\\\"\"; if ($record.groups.length > 0) $block += \" groups=[\" + $record.groups.map((group) => \"\\\"\" + $escape(group) + \"\\\"\").join(\", \") + \"]\"; $block += \"]\\n\"; for (const [$key, $value] of $record.props) $block += $key + \" = \" + gdVarToStr($value, \"Variant\") + \"\\n\"; $blocks.push($block); } return \"[gd_scene format=3]\\n\\n\" + $blocks.join(\"\\n\"); };",
         "  $methods.can_instantiate = (_host: Host): boolean => {",
         "    for (const $record of $sceneNodes) if ($record.parent === \"\") return true;",
         "    return false;",
@@ -9777,6 +9780,20 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
         "  const $object = $meta.$object as never as { [key: string]: object | number | string | boolean | null | undefined };",
         "  const $getClass = $object.get_class as never as ((host: Host) => string) | undefined;",
         "  const $className = typeof $getClass === \"function\" ? String($getClass(host)) : \"Resource\";",
+        "  if ($className === \"PackedScene\") {",
+        "    const $serializeText = $object.serialize_text as never as ((host: Host) => string) | undefined;",
+        "    if (typeof $serializeText === \"function\") {",
+        "      let $sceneTarget = String(path);",
+        "      if ($sceneTarget === \"\") { const $rawScenePath = $gdResourceSaverRaw($object.resource_path); $sceneTarget = $rawScenePath === null || $rawScenePath === undefined ? \"\" : String($rawScenePath); }",
+        "      if ($sceneTarget === \"\") return 12;",
+        "      const $sceneHandle = host.fs.open($sceneTarget, \"write\");",
+        "      if ($sceneHandle === null) return 12;",
+        "      host.fs.storeString($sceneHandle, $serializeText(host));",
+        "      host.fs.close($sceneHandle);",
+        "      if ((Math.trunc(flags) & 4) !== 0) { const $setScenePath = $object.set_path as never as ((host: Host, nextPath: string) => void) | undefined; if (typeof $setScenePath === \"function\") $setScenePath(host, $sceneTarget); }",
+        "      return 0;",
+        "    }",
+        "  }",
         "  const $rawName = $gdResourceSaverRaw($object.resource_name);",
         "  const $name = $rawName === null || $rawName === undefined ? \"\" : String($rawName);",
         "  const $local = $gdResourceSaverRaw($object.resource_local_to_scene) === true;",

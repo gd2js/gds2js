@@ -1,0 +1,6 @@
+save:0|0
+ext:["tscn", "scn", "res"]|-1
+head:true|true|true|true|true|true
+state:true|PackedScene|3|Root|Child|Grand|Node|true|true|2|process_mode|4
+inst:Root|1|Child|Grand|true|true|true|desc|4
+queries:true|true|true|["tres", "res", "json"]|true

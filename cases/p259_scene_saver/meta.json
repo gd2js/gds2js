@@ -1,0 +1,14 @@
+{
+  "id": "p259_scene_saver",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "ResourceSaver.save text .tscn serialization for PackedScene",
+    "PackedScene node hierarchy, persistent groups and property serialization",
+    "ResourceSaver saved scene readback through FileAccess and ResourceLoader",
+    "SceneState and instantiated node tree roundtrip after save"
+  ]
+}

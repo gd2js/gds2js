@@ -5144,6 +5144,22 @@ describe("P258 RandomNumberGenerator compiler slices", () => {
   });
 });
 
+describe("P259 PackedScene ResourceSaver compiler slices", () => {
+  it("compiles PackedScene text serialization and ResourceSaver scene save branch", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar root := Node.new()\n\troot.set_name("Root")\n\troot.set_editor_description("desc")\n\tvar ps := PackedScene.new()\n\tps.pack(root)\n\tprint(ResourceSaver.save(ps, "res://a.tscn"))\n\tvar loaded = ResourceLoader.load("res://a.tscn")\n\tprint(loaded.get_state().get_node_count())\n',
+    );
+    expect(source).toContain("serialize_text: (host: Host) => string;");
+    expect(source).toContain("$methods.serialize_text = (_host: Host): string =>");
+    expect(source).toContain('return "[gd_scene format=3]\\n\\n" + $blocks.join("\\n");');
+    expect(source).toContain('if ($className === "PackedScene") {');
+    expect(source).toContain("const $serializeText = $object.serialize_text as never as ((host: Host) => string) | undefined;");
+    expect(source).toContain("host.fs.storeString($sceneHandle, $serializeText(host));");
+    expect(source).toContain('set_editor_description(_host: Host, text: string): void { this.$gdSetProperty("editor_description", String(text)); }');
+    expect(source).toMatch(/import \{[^}]*gdVarToStr[^}]*\} from "@gd2js\/containers";/);
+  });
+});
+
 describe("P181 RID type annotations compiler slices", () => {
   it("compiles RID typed variables, parameters, returns, is and as checks", () => {
     const source = compileGd(
