@@ -4933,6 +4933,24 @@ describe("P247 Resource metadata and Node propagate_call compiler slices", () =>
   });
 });
 
+describe("P248 Node configuration state compiler slices", () => {
+  it("compiles replace_by and Node process, translation, interpolation, display and ready state methods", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar n := Node.new()\n\tvar r := Node.new()\n\tn.replace_by(r, true)\n\tn.set_process_priority(3)\n\tn.set_physics_process_priority(-2)\n\tn.set_process_mode(4)\n\tn.set_process_thread_group(2)\n\tn.set_process_thread_messages(3)\n\tn.set_process_thread_group_order(5)\n\tn.set_auto_translate_mode(2)\n\tn.set_physics_interpolation_mode(2)\n\tn.reset_physics_interpolation()\n\tn.set_display_folded(true)\n\tn.set_scene_instance_load_placeholder(true)\n\tn.request_ready()\n\tprint(n.get_process_priority(), n.get_physics_process_priority(), n.get_process_mode(), n.get_process_thread_group(), n.get_process_thread_messages(), n.get_process_thread_group_order(), n.can_auto_translate(), n.is_physics_interpolated(), n.is_physics_interpolated_and_enabled(), n.is_displayed_folded(), n.get_scene_instance_load_placeholder(), n.is_node_ready())\n\tvar copy := n.duplicate()\n\tprint(copy)\n',
+    );
+    expect(source).toContain("processPriority: number = 0;");
+    expect(source).toContain("sceneInstanceLoadPlaceholder: boolean = false;");
+    expect(source).toContain("set_process_priority(_host: Host, priority: number): void { this.processPriority = Math.trunc(priority); }");
+    expect(source).toContain("can_auto_translate(_host: Host): boolean { return this.autoTranslateMode !== 2; }");
+    expect(source).toContain("is_displayed_folded(_host: Host): boolean { return this.displayFolded; }");
+    expect(source).toContain("is_node_ready(_host: Host): boolean { return false; }");
+    expect(source).toContain("replace_by(_host: Host, node: $GdSceneNode | null, keepGroups: boolean = false): void");
+    expect(source).toContain("if (keepGroups) for (const $group of this.groups)");
+    expect(source).toContain("$copy.processPriority = $source.processPriority;");
+    expect(source).toContain('"request_ready", "is_node_ready", "replace_by", "get_path_to"');
+  });
+});
+
 describe("P181 RID type annotations compiler slices", () => {
   it("compiles RID typed variables, parameters, returns, is and as checks", () => {
     const source = compileGd(

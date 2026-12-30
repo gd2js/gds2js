@@ -1,0 +1,14 @@
+{
+  "id": "p248_node_configuration_state",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "Node replace_by tree replacement, child transfer and group preservation flag",
+    "Node process priority, process mode and thread group configuration",
+    "Node auto translate and physics interpolation mode queries",
+    "Node display folded, scene placeholder and ready query state"
+  ]
+}

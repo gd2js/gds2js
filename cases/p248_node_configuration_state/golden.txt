@@ -1,0 +1,9 @@
+replace:1|true|D|true|2|E|C|true|true|0|false
+keep:true|true|true|true|true
+prio:0|0|0|0|0|0
+prio2:3|-2|4|2|3|5
+auto:0|true|0|true|false
+auto2:2|false|2|false
+misc:false|false|false
+misc2:true|true|false
+method:true|true|true
