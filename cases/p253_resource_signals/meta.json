@@ -1,0 +1,14 @@
+{
+  "id": "p253_resource_signals",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "Resource signal connection and connection list metadata",
+    "Resource emit_changed signal emission and resource_name change notifications",
+    "Resource setup_local_to_scene_requested and property_list_changed signals",
+    "Resource signal blocking and has_method queries"
+  ]
+}

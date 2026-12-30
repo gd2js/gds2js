@@ -1,0 +1,8 @@
+r1:[1]|true|1|0|true|true
+r2:[1, 1]|Other
+r3:[1, 1]|true
+r4:[1, 1]|false
+r5:[2]
+r6:1
+method:true|true|true|true
+queries:true|true|true|["tres", "res", "json"]|true

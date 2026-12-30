@@ -4288,14 +4288,14 @@ describe("P217 Resource object model compiler slices", () => {
     expect(source).toContain("let $resourcePath = path;");
     expect(source).toContain("$methods.get_path = (_host: Host): string => $resourcePath;");
     expect(source).toContain("$methods.get_name = (_host: Host): object | number | string | boolean | null | undefined => $resource.resource_name;");
-    expect(source).toContain("$methods.set_name = (_host: Host, name: string): void => { $resource.resource_name = name; };");
+    expect(source).toContain("$methods.set_name = (_host: Host, name: string): void => { $resource.resource_name = name; $emitChanged(); };");
     expect(source).toContain("$methods.get_scene_unique_id = (_host: Host): object | number | string | boolean | null | undefined => $resource.resource_scene_unique_id;");
     expect(source).toContain("$methods.is_local_to_scene = (_host: Host): boolean =>");
     expect(source).toContain("$methods.is_built_in = (_host: Host): boolean => $resourcePath.includes(\"::\");");
     expect(source).toContain("$methods.take_over_path = (_host: Host, nextPath: string): void =>");
     expect(source).toContain("$methods.set_path = (_host: Host, nextPath: string): void =>");
     expect(source).toContain("$methods.get_rid = (_host: Host): Variant => ({ kind: \"json\"");
-    expect(source).toContain("$methods.emit_changed = (_host: Host): void => {};");
+    expect(source).toContain("$methods.emit_changed = (_host: Host): void => { $emitChanged(); };");
     expect(source).toContain("$methods.duplicate = (host: Host, deep: boolean = false): Variant => $methods.duplicate_state(host, deep ? 1 : -1, new Map<object, Variant>());");
     expect(source).toContain("$methods.duplicate_deep = (host: Host, mode: number = 1): Variant => { const $mode = mode === 0 ? 0 : mode === 2 ? 2 : 1; return $methods.duplicate_state(host, $mode, new Map<object, Variant>()); };");
     expect(source).toContain("$copyObject.set_meta(host, $key, $transform($value));");
@@ -4313,7 +4313,7 @@ describe("P218 Resource path ids compiler slices", () => {
     expect(source).toContain("$methods.get_id_for_path = (_host: Host, pathKey: string): string => $pathIds.get(pathKey) ?? \"\";");
     expect(source).toContain("$methods.set_id_for_path = (_host: Host, pathKey: string, id: string): void => { $pathIds.set(pathKey, id); };");
     expect(source).toContain("$methods.get_local_scene = (_host: Host): Variant => variantNull();");
-    expect(source).toContain("$methods.setup_local_to_scene = (_host: Host): void => {};");
+    expect(source).toContain("$methods.setup_local_to_scene = (_host: Host): void => { if ($blockSignals) return;");
     expect(source).toContain("$methods.set_path_cache = (_host: Host, nextPath: string): void =>");
     expect(source).toContain('"generate_scene_unique_id", "get_id_for_path", "set_id_for_path", "get_local_scene"');
   });
@@ -4929,7 +4929,7 @@ describe("P247 Resource metadata and Node propagate_call compiler slices", () =>
     expect(source).toContain("function $gdResourceMethodList(): GdArray {");
     expect(source).toContain("propagate_call(_host: Host, method: string, args: object | number | string | boolean | null | undefined = undefined, parentFirst: boolean = false): void");
     expect(source).toContain("if (parentFirst) $invoke($node); for (const $child of $node.children) $visit($child); if (!parentFirst) $invoke($node);");
-    expect(source).toContain('"get_property_list", "get_method_list", "get_signal_list", "property_can_revert"');
+    expect(source).toContain('"get_property_list", "get_method_list", "get_signal_list", "connect", "disconnect", "is_connected", "emit_signal", "get_signal_connection_list", "has_signal", "add_user_signal", "remove_user_signal", "has_user_signal", "set_block_signals", "is_blocking_signals", "notify_property_list_changed", "property_can_revert"');
   });
 });
 
@@ -5015,6 +5015,23 @@ describe("P252 Node signal blocking compiler slices", () => {
     expect(source).toContain('notify_property_list_changed(_host: Host): void { this.emit_signal(_host, "property_list_changed"); }');
     expect(source).toContain("emit_signal(_host: Host, signalName: string, ...args: (object | number | string | boolean | null | undefined)[]): number { const $name = String(signalName); if (this.blockSignals) return 0;");
     expect(source).toContain('"notify_deferred_thread_group", "set_block_signals", "is_blocking_signals", "notify_property_list_changed", "set_translation_domain"');
+  });
+});
+
+describe("P253 Resource signals compiler slices", () => {
+  it("compiles Resource signal connections, emission, blocking and changed notifications", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar r = ResourceLoader.load("res://a.tres")\n\tvar cb := func() -> void: print("x")\n\tr.connect("changed", cb)\n\tr.emit_changed()\n\tr.set_name("Other")\n\tr.set_block_signals(true)\n\tr.notify_property_list_changed()\n\tprint(r.is_connected("changed", cb), r.is_blocking_signals(), r.get_signal_connection_list("changed").size(), r.has_signal("changed"))\n\tr.disconnect("changed", cb)\n\tr.setup_local_to_scene()\n',
+    );
+    expect(source).toContain("const $signals = new Map<string, $GdSignal>();");
+    expect(source).toContain("let $blockSignals = false;");
+    expect(source).toContain("const $emitChanged = (): void => { if ($blockSignals) return; const $signal = $signals.get(\"changed\"); if ($signal !== undefined) $signal.emit(); };");
+    expect(source).toContain("connect: (host: Host, signalName: string, callable: object | number | string | boolean | null | undefined, flags?: number) => number;");
+    expect(source).toContain("$methods.connect = (_host: Host, signalName: string, callable: object | number | string | boolean | null | undefined, flags: number = 0): number");
+    expect(source).toContain("$methods.emit_changed = (_host: Host): void => { $emitChanged(); };");
+    expect(source).toContain("$methods.setup_local_to_scene = (_host: Host): void => { if ($blockSignals) return;");
+    expect(source).toContain("$methods.set_block_signals = (_host: Host, enable: boolean): void => { $blockSignals = Boolean(enable); };");
+    expect(source).toContain("$methods.has_signal = (_host: Host, signalName: string): boolean => { const $name = String(signalName); return $userSignals.has($name) || [\"changed\", \"setup_local_to_scene_requested\", \"script_changed\", \"property_list_changed\"].includes($name); };");
   });
 });
 
