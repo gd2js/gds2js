@@ -1,0 +1,14 @@
+{
+  "id": "p242_node_user_signals",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "Node add_user_signal, remove_user_signal, has_user_signal and has_signal",
+    "Node connect, disconnect, is_connected and emit_signal with callbacks",
+    "Node CONNECT_ONE_SHOT connection removal after emission",
+    "Node get_signal_connection_list metadata dictionaries"
+  ]
+}

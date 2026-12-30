@@ -4832,6 +4832,24 @@ describe("P241 Node process flags and unique paths compiler slices", () => {
   });
 });
 
+describe("P242 Node user signals compiler slices", () => {
+  it("compiles user signal registration, connections, emission and metadata queries", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar node := Node.new()\n\tnode.add_user_signal("ping")\n\tvar cb := func(x: int) -> void: print(x)\n\tnode.connect("ping", cb, CONNECT_ONE_SHOT)\n\tnode.emit_signal("ping", 7)\n\tprint(node.has_user_signal("ping"), node.has_signal("ping"), node.is_connected("ping", cb), node.get_signal_connection_list("ping").size())\n\tnode.disconnect("ping", cb)\n\tnode.remove_user_signal("ping")\n',
+    );
+    expect(source).toContain("signals: Map<string, $GdSignal> = new Map();");
+    expect(source).toContain("userSignals: Set<string> = new Set();");
+    expect(source).toContain("class $GdSignal {");
+    expect(source).toContain("add_user_signal(_host: Host, signalName: string, args: object | number | string | boolean | null | undefined = undefined): void");
+    expect(source).toContain("has_signal(_host: Host, signalName: string): boolean");
+    expect(source).toContain("connect(_host: Host, signalName: string, callable: object | number | string | boolean | null | undefined, flags: number = 0): number");
+    expect(source).toContain("emit_signal(_host: Host, signalName: string, ...args: (object | number | string | boolean | null | undefined)[]): number");
+    expect(source).toContain("get_signal_connection_list(_host: Host, signalName: string): GdArray");
+    expect(source).toContain('"add_user_signal", "remove_user_signal", "has_user_signal", "has_signal", "connect", "disconnect", "is_connected", "emit_signal", "get_signal_connection_list"');
+    expect(source).toMatch(/import \{[^}]*GdDict[^}]*\} from "@gd2js\/containers";/);
+  });
+});
+
 describe("P181 RID type annotations compiler slices", () => {
   it("compiles RID typed variables, parameters, returns, is and as checks", () => {
     const source = compileGd(

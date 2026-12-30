@@ -453,12 +453,16 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
   if (sets.sceneNodeHelper) {
     sets.runtimeValues.add("gdStringMatch");
     sets.runtimeValues.add("gdPrint");
+    sets.containerTypes.add("Variant");
+    sets.containerValues.add("GdDict");
+    sets.containerValues.add("GdArray");
+    sets.containerValues.add("variantInt");
   }
   const runtimeImport = `import { ${importClause(sets.runtimeValues, sets.runtimeTypes)} } from "@gd2js/runtime";`;
   const containerClause = importClause(sets.containerValues, sets.containerTypes);
   const containerImport = containerClause === "" ? [] : [`import { ${containerClause} } from "@gd2js/containers";`];
   const hasSignals =
-    sets.signalType || program.classes.some((declaration) => declaration.signals.length > 0) || program.signals.length > 0;
+    sets.signalType || sets.sceneNodeHelper || program.classes.some((declaration) => declaration.signals.length > 0) || program.signals.length > 0;
   const signalHelper = hasSignals
     ? [
         "class $GdSignal {",
@@ -8278,6 +8282,8 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
         "  processingInternal: boolean = false;",
         "  physicsProcessingInternal: boolean = false;",
         "  scriptValue: object | number | string | boolean | null | undefined = undefined;",
+        "  signals: Map<string, $GdSignal> = new Map();",
+        "  userSignals: Set<string> = new Set();",
         "  constructor(name: string, type: string, parentPath: string) { this.name = name; this.type = type; this.parentPath = parentPath; }",
         "  $gdSetProperty(name: string, value: object | number | string | boolean | null | undefined): void {",
         "    if (name === \"owner\") { this.owner = value instanceof $GdSceneNode ? value : null; return; }",
@@ -8346,6 +8352,16 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
         "  has_meta(_host: Host, name: string): boolean { return this.meta[name] !== undefined; }",
         "  remove_meta(_host: Host, name: string): void { delete this.meta[name]; }",
         "  get_meta_list(_host: Host): GdArray { return new GdArray(Object.keys(this.meta).map((key) => ({ kind: \"string\", value: key, $stringKind: \"stringName\" } as never as Variant)), \"Variant\"); }",
+        "  $getSignal(name: string): $GdSignal { let $signal = this.signals.get(name); if ($signal === undefined) { $signal = new $GdSignal(name, this); this.signals.set(name, $signal); } return $signal; }",
+        "  add_user_signal(_host: Host, signalName: string, args: object | number | string | boolean | null | undefined = undefined): void { void args; const $name = String(signalName); this.userSignals.add($name); this.$getSignal($name); }",
+        "  remove_user_signal(_host: Host, signalName: string, args: object | number | string | boolean | null | undefined = undefined): void { void args; const $name = String(signalName); this.userSignals.delete($name); this.signals.delete($name); }",
+        "  has_user_signal(_host: Host, signalName: string): boolean { return this.userSignals.has(String(signalName)); }",
+        "  has_signal(_host: Host, signalName: string): boolean { const $name = String(signalName); return this.userSignals.has($name) || [\"script_changed\", \"property_list_changed\", \"ready\", \"renamed\", \"tree_entered\", \"tree_exiting\", \"tree_exited\", \"child_entered_tree\", \"child_exiting_tree\", \"child_order_changed\", \"replacing_by\", \"editor_description_changed\", \"editor_state_changed\"].includes($name); }",
+        "  connect(_host: Host, signalName: string, callable: object | number | string | boolean | null | undefined, flags: number = 0): number { const $name = String(signalName); if (!this.has_signal(_host, $name) || typeof callable !== \"function\") return 1; const $signal = this.$getSignal($name); $signal.connect(callable as never as (...args: never[]) => void, Math.trunc(flags)); return 0; }",
+        "  disconnect(_host: Host, signalName: string, callable: object | number | string | boolean | null | undefined): void { const $signal = this.signals.get(String(signalName)); if ($signal !== undefined && typeof callable === \"function\") $signal.disconnect(callable as never as (...args: never[]) => void); }",
+        "  is_connected(_host: Host, signalName: string, callable: object | number | string | boolean | null | undefined): boolean { const $signal = this.signals.get(String(signalName)); if ($signal === undefined || typeof callable !== \"function\") return false; return $signal.is_connected(callable as never as (...args: never[]) => void); }",
+        "  emit_signal(_host: Host, signalName: string, ...args: (object | number | string | boolean | null | undefined)[]): number { const $name = String(signalName); const $signal = this.signals.get($name); if ($signal === undefined) return this.has_signal(_host, $name) ? 0 : 2; $signal.emit(...(args as never[])); return 0; }",
+        "  get_signal_connection_list(_host: Host, signalName: string): GdArray { const $name = String(signalName); const $signal = this.signals.get($name); const $listeners = $signal === undefined ? [] : $signal.$listeners; const $signalObj = $signal === undefined ? new $GdSignal($name, this) : $signal; const $items: Variant[] = []; for (const $entry of $listeners) { $items.push(({ kind: \"dict\", value: new GdDict([[\"signal\", ({ kind: \"json\", printValue: \"[signal]\", jsonValue: \"null\", rawValue: null, $variantType: \"signal\", $typeCode: 26, $signal: $signalObj } as never as Variant)], [\"callable\", ({ kind: \"json\", printValue: \"<anonymous lambda>(lambda)\", jsonValue: \"null\", rawValue: null, $variantType: \"callable\", $typeCode: 25, $callable: $entry.callback } as never as Variant)], [\"flags\", variantInt($entry.flags)]], \"Variant\") } as never as Variant)); } return new GdArray($items, \"Variant\"); }",
         "  resolve(path: string): $GdSceneNode | null {",
         "    let $current: $GdSceneNode | null = this;",
         "    for (const $part of path.split(\"/\").filter((part) => part !== \"\" && part !== \".\")) {",
@@ -8383,7 +8399,7 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
         "  get_groups(_host: Host): GdPackedStringArray { return new GdPackedStringArray(this.groups); }",
         "  free(_host: Host): void { void this; }",
         "  queue_free(_host: Host): void { void this; }",
-        "  has_method(_host: Host, method: string): boolean { return [\"get_class\", \"get_name\", \"set_name\", \"get_child_count\", \"get_child\", \"get_children\", \"get_parent\", \"get_index\", \"find_child\", \"find_children\", \"find_parent\", \"reparent\", \"move_child\", \"set_owner\", \"get_owner\", \"set_scene_file_path\", \"get_scene_file_path\", \"set_editor_description\", \"get_editor_description\", \"set_unique_name_in_owner\", \"is_unique_name_in_owner\", \"set_process\", \"is_processing\", \"set_physics_process\", \"is_physics_processing\", \"set_process_input\", \"is_processing_input\", \"set_process_unhandled_input\", \"is_processing_unhandled_input\", \"set_process_unhandled_key_input\", \"is_processing_unhandled_key_input\", \"set_process_shortcut_input\", \"is_processing_shortcut_input\", \"set_process_internal\", \"is_processing_internal\", \"set_physics_process_internal\", \"is_physics_processing_internal\", \"get_path_to\", \"get_tree_string\", \"get_tree_string_pretty\", \"print_tree\", \"print_tree_pretty\", \"duplicate\", \"is_inside_tree\", \"is_ancestor_of\", \"remove_child\", \"add_child\", \"add_sibling\", \"is_in_group\", \"add_to_group\", \"remove_from_group\", \"get_groups\", \"get_script\", \"set_script\", \"get\", \"set\", \"get_meta\", \"set_meta\", \"has_meta\", \"remove_meta\", \"get_meta_list\", \"get_node\", \"get_node_or_null\", \"has_node\", \"get_path\", \"free\", \"queue_free\", \"has_method\"].includes(method); }",
+        "  has_method(_host: Host, method: string): boolean { return [\"get_class\", \"get_name\", \"set_name\", \"get_child_count\", \"get_child\", \"get_children\", \"get_parent\", \"get_index\", \"find_child\", \"find_children\", \"find_parent\", \"reparent\", \"move_child\", \"set_owner\", \"get_owner\", \"set_scene_file_path\", \"get_scene_file_path\", \"set_editor_description\", \"get_editor_description\", \"set_unique_name_in_owner\", \"is_unique_name_in_owner\", \"set_process\", \"is_processing\", \"set_physics_process\", \"is_physics_processing\", \"set_process_input\", \"is_processing_input\", \"set_process_unhandled_input\", \"is_processing_unhandled_input\", \"set_process_unhandled_key_input\", \"is_processing_unhandled_key_input\", \"set_process_shortcut_input\", \"is_processing_shortcut_input\", \"set_process_internal\", \"is_processing_internal\", \"set_physics_process_internal\", \"is_physics_processing_internal\", \"get_path_to\", \"get_tree_string\", \"get_tree_string_pretty\", \"print_tree\", \"print_tree_pretty\", \"duplicate\", \"is_inside_tree\", \"is_ancestor_of\", \"remove_child\", \"add_child\", \"add_sibling\", \"is_in_group\", \"add_to_group\", \"remove_from_group\", \"get_groups\", \"get_script\", \"set_script\", \"get\", \"set\", \"get_meta\", \"set_meta\", \"has_meta\", \"remove_meta\", \"get_meta_list\", \"add_user_signal\", \"remove_user_signal\", \"has_user_signal\", \"has_signal\", \"connect\", \"disconnect\", \"is_connected\", \"emit_signal\", \"get_signal_connection_list\", \"get_node\", \"get_node_or_null\", \"has_node\", \"get_path\", \"free\", \"queue_free\", \"has_method\"].includes(method); }",
         "}",
         "",
       ]

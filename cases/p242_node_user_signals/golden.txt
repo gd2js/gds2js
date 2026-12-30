@@ -1,0 +1,9 @@
+has:true|true|true|false
+conn:true|1|0|ping
+hits:[7]
+oneshot:0|false|0|false
+hits2:[7, 9, -9, 10]|1
+disc:false|0
+missing:2
+removed:false|false
+method:true|true|true
