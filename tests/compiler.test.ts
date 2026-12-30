@@ -171,7 +171,7 @@ describe("unsupported inputs", () => {
     ["OS.get_system_dir bool", "print(OS.get_system_dir(true))\n"],
     ["OS unknown constant", "print(OS.UNKNOWN_FEATURE)\n"],
     ["OS.get_version with arg", "print(OS.get_version(1))\n"],
-    ["unknown OS info method", "print(OS.get_system_fonts())\n"],
+    ["unknown OS info method", "print(OS.get_cmdline_args())\n"],
     ["Time int method with float", "print(Time.get_datetime_dict_from_unix_time(1.5))\n"],
     ["Time dict method wrong dict", 'var d: Dictionary[String, String] = {"year": "2024"}\nprint(Time.get_unix_time_from_datetime_dict(d))\n'],
     ["Time string method bad flag", "print(Time.get_datetime_string_from_unix_time(1, 1))\n"],
@@ -4097,6 +4097,45 @@ describe("P208 OS environment info compiler slices", () => {
     ["video driver info argument", "print(OS.get_video_adapter_driver_info(1))\n"],
     ["system ca certificates argument", "print(OS.get_system_ca_certificates(1))\n"],
     ["memory info argument", "print(OS.get_memory_info(1))\n"],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
+describe("P209 OS fonts, stdin and permissions compiler slices", () => {
+  it("compiles font queries, stdin reads and permission helpers", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tprint(OS.get_system_fonts(), OS.get_system_font_path("Arial", 400, 100, false), OS.get_system_font_path_for_text("Arial", "hello", "en", "Latn", 400, 100, false))\n\tprint(OS.read_string_from_stdin(8), OS.read_buffer_from_stdin(8).size())\n\tprint(OS.request_permission("p"), OS.request_permissions())\n\tOS.revoke_granted_permissions()\n',
+    );
+    expect(source).toContain('host.os.getEnvironment("GD2JS_SYSTEM_FONTS")');
+    expect(source).toContain('new GdPackedStringArray(["Arial", "Sans Serif"])');
+    expect(source).toContain('host.os.getEnvironment("GD2JS_SYSTEM_FONT_PATH")');
+    expect(source).toContain('host.os.getEnvironment("GD2JS_SYSTEM_FONT_PATH_FOR_TEXT")');
+    expect(source).toContain('host.os.getEnvironment("GD2JS_STDIN_TEXT")');
+    expect(source).toContain('host.os.getEnvironment("GD2JS_STDIN_BYTES")');
+    expect(source).toContain("new GdPackedByteArray([])");
+    expect(source).toContain("return true;");
+    expect(source).toContain("void (0)");
+  });
+
+  it.each([
+    ["get_system_fonts argument", "print(OS.get_system_fonts(1))\n"],
+    ["get_system_font_path missing name", "print(OS.get_system_font_path())\n"],
+    ["get_system_font_path non-string name", "print(OS.get_system_font_path(1))\n"],
+    ["get_system_font_path non-int weight", 'print(OS.get_system_font_path("Arial", "b"))\n'],
+    ["get_system_font_path non-bool italic", 'print(OS.get_system_font_path("Arial", 400, 100, 1))\n'],
+    ["get_system_font_path too many args", 'print(OS.get_system_font_path("Arial", 400, 100, false, 1))\n'],
+    ["get_system_font_path_for_text missing text", 'print(OS.get_system_font_path_for_text("Arial"))\n'],
+    ["get_system_font_path_for_text non-string locale", 'print(OS.get_system_font_path_for_text("Arial", "hello", 1))\n'],
+    ["get_system_font_path_for_text non-int weight", 'print(OS.get_system_font_path_for_text("Arial", "hello", "", "", "w"))\n'],
+    ["read_string_from_stdin non-int", 'print(OS.read_string_from_stdin("a"))\n'],
+    ["read_string_from_stdin too many args", "print(OS.read_string_from_stdin(1, 2))\n"],
+    ["read_buffer_from_stdin non-int", 'print(OS.read_buffer_from_stdin("a"))\n'],
+    ["read_buffer_from_stdin too many args", "print(OS.read_buffer_from_stdin(1, 2))\n"],
+    ["request_permission missing name", "print(OS.request_permission())\n"],
+    ["request_permission non-string", "print(OS.request_permission(1))\n"],
+    ["request_permissions argument", "print(OS.request_permissions(1))\n"],
+    ["revoke_granted_permissions argument", "OS.revoke_granted_permissions(1)\n"],
   ])("rejects %s", (_name, source) => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
   });

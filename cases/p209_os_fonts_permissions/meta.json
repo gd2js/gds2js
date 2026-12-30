@@ -1,0 +1,14 @@
+{
+  "id": "p209_os_fonts_permissions",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "OS.get_system_fonts configurable PackedStringArray query",
+    "OS.get_system_font_path and get_system_font_path_for_text optional arguments",
+    "OS.read_string_from_stdin and read_buffer_from_stdin optional buffer sizes",
+    "OS.request_permission, request_permissions and revoke_granted_permissions behavior"
+  ]
+}

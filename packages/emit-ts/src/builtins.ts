@@ -1247,6 +1247,44 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       return `(() => { const $raw = host.os.getEnvironment("GD2JS_SYSTEM_CA_CERTIFICATES"); return $raw === "" ? "-----BEGIN CERTIFICATE-----\\n" + "A".repeat(80) + "\\n-----END CERTIFICATE-----\\n" : $raw; })()`;
     case "OS.get_memory_info":
       return "$gdOsMemoryInfo(host)";
+    case "OS.get_system_fonts":
+      return `(() => { const $raw = host.os.getEnvironment("GD2JS_SYSTEM_FONTS"); return $raw === "" ? new GdPackedStringArray(["Arial", "Sans Serif"]) : new GdPackedStringArray($raw.split("\\n")); })()`;
+    case "OS.get_system_font_path": {
+      const name = args[0];
+      if (name === undefined) throw new UnsupportedError("OS.get_system_font_path is missing its font name", expression.span);
+      const $ = [args[1], args[2], args[3]];
+      const evaluated = [emitExpression(name), ...$.flatMap((arg) => (arg === undefined ? [] : [emitExpression(arg)]))];
+      return `(() => { ${evaluated.map((value) => `void (${value});`).join(" ")} const $raw = host.os.getEnvironment("GD2JS_SYSTEM_FONT_PATH"); return $raw === "" ? "font.ttf" : $raw; })()`;
+    }
+    case "OS.get_system_font_path_for_text": {
+      const name = args[0];
+      const text = args[1];
+      if (name === undefined || text === undefined) {
+        throw new UnsupportedError("OS.get_system_font_path_for_text is missing its arguments", expression.span);
+      }
+      const extra = args.slice(2);
+      const evaluated = [name, text, ...extra].map((arg) => emitExpression(arg));
+      return `(() => { ${evaluated.map((value) => `void (${value});`).join(" ")} const $raw = host.os.getEnvironment("GD2JS_SYSTEM_FONT_PATH_FOR_TEXT"); if ($raw !== "") return new GdPackedStringArray($raw.split("\\n")); const $path = host.os.getEnvironment("GD2JS_SYSTEM_FONT_PATH"); return new GdPackedStringArray([$path === "" ? "font.ttf" : $path]); })()`;
+    }
+    case "OS.read_string_from_stdin": {
+      const size = args[0];
+      const sizeValue = size === undefined ? "1024" : emitExpression(size);
+      return `(() => { const $size = Math.trunc(${sizeValue}); const $text = host.os.getEnvironment("GD2JS_STDIN_TEXT"); if ($text === "" || $size <= 0) return ""; return $text.slice(0, $size); })()`;
+    }
+    case "OS.read_buffer_from_stdin": {
+      const size = args[0];
+      const sizeValue = size === undefined ? "1024" : emitExpression(size);
+      return `(() => { const $size = Math.max(0, Math.trunc(${sizeValue})); const $raw = host.os.getEnvironment("GD2JS_STDIN_BYTES"); if ($raw === "" || $size === 0) return new GdPackedByteArray([]); const $bytes: number[] = []; for (const $part of $raw.split(",")) { const $value = Math.trunc(Number($part)); if (Number.isFinite($value)) $bytes.push($value & 255); } return new GdPackedByteArray($bytes.slice(0, $size)); })()`;
+    }
+    case "OS.request_permission": {
+      const name = args[0];
+      if (name === undefined) throw new UnsupportedError("OS.request_permission is missing its name", expression.span);
+      return `(() => { void (${emitExpression(name)}); return true; })()`;
+    }
+    case "OS.request_permissions":
+      return "true";
+    case "OS.revoke_granted_permissions":
+      return "void (0)";
     case "OS.get_entropy": {
       const size = args[0];
       if (size === undefined) throw new UnsupportedError("OS.get_entropy is missing its size", expression.span);

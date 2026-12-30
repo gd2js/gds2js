@@ -613,9 +613,12 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.containerValues.add("GdPackedStringArray");
             break;
           case "OS.get_entropy":
+          case "OS.read_buffer_from_stdin":
             sets.containerValues.add("GdPackedByteArray");
             break;
           case "OS.get_video_adapter_driver_info":
+          case "OS.get_system_fonts":
+          case "OS.get_system_font_path_for_text":
             sets.containerValues.add("GdPackedStringArray");
             break;
           case "OS.get_memory_info":

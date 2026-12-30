@@ -1079,6 +1079,9 @@ export function checkCall(
           case "OS.get_system_ca_certificates":
           case "OS.get_video_adapter_driver_info":
           case "OS.get_memory_info":
+          case "OS.get_system_fonts":
+          case "OS.request_permissions":
+          case "OS.revoke_granted_permissions":
           case "Time.get_ticks_usec":
           case "Time.get_time_zone_from_system":
             if (expression.args.length !== 0) {
@@ -1488,6 +1491,53 @@ export function checkCall(
           case "OS.get_process_exit_code":
             if (expression.args.length !== 1 || expression.args[0]?.type !== "int") {
               throw new UnsupportedError(`${expression.callee} expects one int pid argument`, expression.span);
+            }
+            break;
+          case "OS.get_system_font_path":
+            if (
+              expression.args.length < 1 ||
+              expression.args.length > 4 ||
+              expression.args[0]?.type !== "string" ||
+              (expression.args[1] !== undefined && expression.args[1].type !== "int") ||
+              (expression.args[2] !== undefined && expression.args[2].type !== "int") ||
+              (expression.args[3] !== undefined && expression.args[3].type !== "bool")
+            ) {
+              throw new UnsupportedError(
+                "OS.get_system_font_path expects a String and optional int, int and bool arguments",
+                expression.span,
+              );
+            }
+            break;
+          case "OS.get_system_font_path_for_text":
+            if (
+              expression.args.length < 2 ||
+              expression.args.length > 7 ||
+              expression.args[0]?.type !== "string" ||
+              expression.args[1]?.type !== "string" ||
+              (expression.args[2] !== undefined && expression.args[2].type !== "string") ||
+              (expression.args[3] !== undefined && expression.args[3].type !== "string") ||
+              (expression.args[4] !== undefined && expression.args[4].type !== "int") ||
+              (expression.args[5] !== undefined && expression.args[5].type !== "int") ||
+              (expression.args[6] !== undefined && expression.args[6].type !== "bool")
+            ) {
+              throw new UnsupportedError(
+                "OS.get_system_font_path_for_text expects two Strings and optional String, String, int, int and bool arguments",
+                expression.span,
+              );
+            }
+            break;
+          case "OS.read_string_from_stdin":
+          case "OS.read_buffer_from_stdin":
+            if (
+              expression.args.length > 1 ||
+              (expression.args[0] !== undefined && expression.args[0].type !== "int")
+            ) {
+              throw new UnsupportedError(`${expression.callee} expects an optional int buffer size`, expression.span);
+            }
+            break;
+          case "OS.request_permission":
+            if (expression.args.length !== 1 || expression.args[0]?.type !== "string") {
+              throw new UnsupportedError("OS.request_permission expects one String argument", expression.span);
             }
             break;
           default:

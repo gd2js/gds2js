@@ -1,0 +1,7 @@
+fonts:34|true
+fontpath:4|true
+fontpaths:34|true
+stdin-str:4|true|4|true
+stdin-buf:29|0|29|0|0|0
+perm:true|true|0
+perm-after:0

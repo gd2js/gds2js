@@ -1062,8 +1062,62 @@ export abstract class BuiltinsLowering extends TypeLowering {
         requireCount(0);
         return { type: "string", container: NO_CONTAINER };
       case "OS.get_video_adapter_driver_info":
+      case "OS.get_system_fonts":
         requireCount(0);
         return { type: "packed", container: packedContainer("string") };
+      case "OS.get_system_font_path":
+        if (
+          args.length < 1 ||
+          args.length > 4 ||
+          args[0]?.type !== "string" ||
+          (args[1] !== undefined && args[1].type !== "int") ||
+          (args[2] !== undefined && args[2].type !== "int") ||
+          (args[3] !== undefined && args[3].type !== "bool")
+        ) {
+          throw new UnsupportedError(
+            "OS.get_system_font_path expects a String and optional int, int and bool arguments",
+            span,
+          );
+        }
+        return { type: "string", container: NO_CONTAINER };
+      case "OS.get_system_font_path_for_text":
+        if (
+          args.length < 2 ||
+          args.length > 7 ||
+          args[0]?.type !== "string" ||
+          args[1]?.type !== "string" ||
+          (args[2] !== undefined && args[2].type !== "string") ||
+          (args[3] !== undefined && args[3].type !== "string") ||
+          (args[4] !== undefined && args[4].type !== "int") ||
+          (args[5] !== undefined && args[5].type !== "int") ||
+          (args[6] !== undefined && args[6].type !== "bool")
+        ) {
+          throw new UnsupportedError(
+            "OS.get_system_font_path_for_text expects two Strings and optional String, String, int, int and bool arguments",
+            span,
+          );
+        }
+        return { type: "packed", container: packedContainer("string") };
+      case "OS.read_string_from_stdin":
+        if (args.length > 1 || (args[0] !== undefined && args[0].type !== "int")) {
+          throw new UnsupportedError("OS.read_string_from_stdin expects an optional int buffer size", span);
+        }
+        return { type: "string", container: NO_CONTAINER };
+      case "OS.read_buffer_from_stdin":
+        if (args.length > 1 || (args[0] !== undefined && args[0].type !== "int")) {
+          throw new UnsupportedError("OS.read_buffer_from_stdin expects an optional int buffer size", span);
+        }
+        return { type: "packed", container: packedContainer("byte") };
+      case "OS.request_permission":
+        requireCount(1);
+        requireString();
+        return { type: "bool", container: NO_CONTAINER };
+      case "OS.request_permissions":
+        requireCount(0);
+        return { type: "bool", container: NO_CONTAINER };
+      case "OS.revoke_granted_permissions":
+        requireCount(0);
+        return { type: "void", container: NO_CONTAINER };
       case "OS.get_memory_info":
         requireCount(0);
         return {
