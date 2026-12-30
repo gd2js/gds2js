@@ -3287,6 +3287,28 @@ describe("P125 Variant callables and dictionary boundary compiler slices", () =>
   });
 });
 
+describe("P172 variant binary serialization with objects aliases compiler slices", () => {
+  it("compiles var_to_bytes_with_objects and bytes_to_var_with_objects aliases", () => {
+    const source = compileGd(
+      'var arr: Array[int] = [1, 2]\nprint(var_to_bytes_with_objects(42), var_to_bytes_with_objects(arr))\nprint(bytes_to_var_with_objects(var_to_bytes_with_objects("x")))\n',
+    );
+    expect(source).toContain('new GdPackedByteArray(gdVarToBytes(42, "int"))');
+    expect(source).toContain('new GdPackedByteArray(gdVarToBytes(arr, "array:int"))');
+    expect(source).toContain("gdBytesToVar(");
+  });
+
+  it.each([
+    ["var_to_bytes_with_objects missing arg", "print(var_to_bytes_with_objects())\n"],
+    ["var_to_bytes_with_objects too many args", "print(var_to_bytes_with_objects(1, 2))\n"],
+    ["var_to_bytes_with_objects void arg", "print(var_to_bytes_with_objects(print(1)))\n"],
+    ["bytes_to_var_with_objects missing arg", "print(bytes_to_var_with_objects())\n"],
+    ["bytes_to_var_with_objects non-packed", "print(bytes_to_var_with_objects(1))\n"],
+    ["bytes_to_var_with_objects wrong packed", "print(bytes_to_var_with_objects(PackedInt32Array([1])))\n"],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
 describe("P171 type_convert compiler slices", () => {
   it("compiles type_convert to the local Variant conversion helper", () => {
     const source = compileGd(

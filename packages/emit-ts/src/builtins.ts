@@ -478,17 +478,19 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       }
       return `gdStrToVar(${emitExpression(argument)})`;
     }
-    case "var_to_bytes": {
+    case "var_to_bytes":
+    case "var_to_bytes_with_objects": {
       const argument = args[0];
       if (argument === undefined) {
-        throw new UnsupportedError("var_to_bytes is missing its argument", expression.span);
+        throw new UnsupportedError(`${expression.callee} is missing its argument`, expression.span);
       }
       return `new GdPackedByteArray(gdVarToBytes(${emitExpression(argument)}, ${JSON.stringify(varToStrKind(argument, expression.span))}))`;
     }
-    case "bytes_to_var": {
+    case "bytes_to_var":
+    case "bytes_to_var_with_objects": {
       const argument = args[0];
       if (argument === undefined) {
-        throw new UnsupportedError("bytes_to_var is missing its argument", expression.span);
+        throw new UnsupportedError(`${expression.callee} is missing its argument`, expression.span);
       }
       return `gdBytesToVar(${emitExpression(argument)})`;
     }

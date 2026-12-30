@@ -1,0 +1,14 @@
+{
+  "id": "p172_variant_bytes_objects",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "var_to_bytes_with_objects scalar and container encoding",
+    "bytes_to_var_with_objects round-trip decoding",
+    "binary parity with var_to_bytes and bytes_to_var",
+    "with_objects global alias validation"
+  ]
+}

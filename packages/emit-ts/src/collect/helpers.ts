@@ -442,10 +442,12 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.containerValues.add("gdStrToVar");
             break;
           case "var_to_bytes":
+          case "var_to_bytes_with_objects":
             sets.containerValues.add("GdPackedByteArray");
             sets.containerValues.add("gdVarToBytes");
             break;
           case "bytes_to_var":
+          case "bytes_to_var_with_objects":
             sets.containerValues.add("gdBytesToVar");
             break;
           case "print_rich":

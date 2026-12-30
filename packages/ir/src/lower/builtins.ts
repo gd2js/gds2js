@@ -462,9 +462,10 @@ export abstract class BuiltinsLowering extends TypeLowering {
           throw new UnsupportedError("str_to_var expects one String argument", span);
         }
         return { type: "variant", container: NO_CONTAINER };
-      case "var_to_bytes": {
+      case "var_to_bytes":
+      case "var_to_bytes_with_objects": {
         if (args.length !== 1 || args[0] === undefined) {
-          throw new UnsupportedError("var_to_bytes expects one argument", span);
+          throw new UnsupportedError(`${name} expects one argument`, span);
         }
         const argument = args[0];
         const supported =
@@ -479,13 +480,14 @@ export abstract class BuiltinsLowering extends TypeLowering {
           argument.type === "dict" ||
           argument.type === "variant";
         if (!supported) {
-          throw new UnsupportedError("var_to_bytes supports int, float, String, bool, null, math values, Packed arrays, Array, Dictionary and Variant", span);
+          throw new UnsupportedError(`${name} supports int, float, String, bool, null, math values, Packed arrays, Array, Dictionary and Variant`, span);
         }
         return { type: "packed", container: packedContainer("byte") };
       }
       case "bytes_to_var":
+      case "bytes_to_var_with_objects":
         if (args.length !== 1 || args[0]?.type !== "packed" || args[0]?.container.packedKind !== "byte") {
-          throw new UnsupportedError("bytes_to_var expects one PackedByteArray argument", span);
+          throw new UnsupportedError(`${name} expects one PackedByteArray argument`, span);
         }
         return { type: "variant", container: NO_CONTAINER };
       case "hash": {

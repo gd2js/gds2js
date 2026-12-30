@@ -17,6 +17,8 @@ export const GLOBAL_BUILTINS: readonly string[] = [
   "str_to_var",
   "var_to_bytes",
   "bytes_to_var",
+  "var_to_bytes_with_objects",
+  "bytes_to_var_with_objects",
   "hash",
   "abs",
   "sign",

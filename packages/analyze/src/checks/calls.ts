@@ -160,7 +160,8 @@ export function checkCall(
             }
             break;
           }
-          case "var_to_bytes": {
+          case "var_to_bytes":
+          case "var_to_bytes_with_objects": {
             const argument = expression.args[0];
             const supported =
               argument !== undefined &&
@@ -176,19 +177,20 @@ export function checkCall(
                 argument.type === "variant");
             if (expression.args.length !== 1 || !supported) {
               throw new UnsupportedError(
-                "var_to_bytes supports one int, float, String, bool, null, math, Packed, Array, Dictionary or Variant argument",
+                `${expression.callee} supports one int, float, String, bool, null, math, Packed, Array, Dictionary or Variant argument`,
                 expression.span,
               );
             }
             break;
           }
-          case "bytes_to_var": {
+          case "bytes_to_var":
+          case "bytes_to_var_with_objects": {
             if (
               expression.args.length !== 1 ||
               expression.args[0]?.type !== "packed" ||
               expression.args[0]?.container.packedKind !== "byte"
             ) {
-              throw new UnsupportedError("bytes_to_var expects one PackedByteArray argument", expression.span);
+              throw new UnsupportedError(`${expression.callee} expects one PackedByteArray argument`, expression.span);
             }
             break;
           }
