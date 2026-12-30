@@ -1,0 +1,14 @@
+{
+  "id": "p182_json_instance",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "JSON.new Variant object wrapper initialization",
+    "JSON.parse data parsing, keep_text and parsed text tracking",
+    "JSON set_data, get_data and data property access",
+    "JSON parse error code and preserved data on failure"
+  ]
+}

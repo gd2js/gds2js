@@ -79,6 +79,7 @@ export interface ImportSets {
   timeStringHelpers: boolean;
   base64EncodeHelper: boolean;
   base64DecodeHelper: boolean;
+  jsonClassHelper: boolean;
   isSameHelper: boolean;
   signalType: boolean;
   readonly customMathKinds: Set<string>;

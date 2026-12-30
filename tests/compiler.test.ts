@@ -3313,6 +3313,26 @@ describe("P179 static FileAccess and DirAccess helpers compiler slices", () => {
   });
 });
 
+describe("P182 JSON instance API compiler slices", () => {
+  it("compiles JSON.new and instance parse, data and error methods", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar j = JSON.new()\n\tvar err = j.parse("[1, 2]", true)\n\tj.set_data([3])\n\tprint(typeof(j), err, j.get_data(), j.data, j.get_parsed_text(), j.get_error_line(), j.get_error_message())\n',
+    );
+    expect(source).toContain("let j: Variant = $gdJsonNew()");
+    expect(source).toContain("function $gdJsonNew(): Variant {");
+    expect(source).toContain('const $parsed = gdJsonParse(text);');
+    expect(source).toContain("$variantMemberCall(host, j, \"parse\", \"[1, 2]\", true)");
+    expect(source).toContain("$variantMemberCall(host, j, \"get_data\")");
+    expect(source).toContain("$variantMemberRead(j, \"data\")");
+  });
+
+  it.each([
+    ["JSON.new with argument", "var j = JSON.new(1)\n"],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
 describe("P181 RID type annotations compiler slices", () => {
   it("compiles RID typed variables, parameters, returns, is and as checks", () => {
     const source = compileGd(

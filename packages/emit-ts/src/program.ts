@@ -92,6 +92,7 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
     timeStringHelpers: false,
     base64EncodeHelper: false,
     base64DecodeHelper: false,
+    jsonClassHelper: false,
     isSameHelper: false,
     signalType: false,
     customMathKinds: new Set<string>(),
@@ -6468,6 +6469,41 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
         "",
       ]
     : [];
+  const jsonClassHelper = sets.jsonClassHelper
+    ? [
+        "function $gdJsonNew(): Variant {",
+        "  const $wrapper: { data: Variant; parsedText: string; errorLine: number; errorMessage: string; parse: (host: Host, text: string, keepText?: boolean) => number; get_data: (host: Host) => Variant; set_data: (host: Host, value: Variant) => void; get_error_line: (host: Host) => number; get_error_message: (host: Host) => string; get_parsed_text: (host: Host) => string } = {",
+        "    data: variantNull(),",
+        "    parsedText: \"\",",
+        "    errorLine: 0,",
+        "    errorMessage: \"\",",
+        "    parse: (_host: Host, text: string, keepText: boolean = false): number => {",
+        "      try {",
+        "        const $parsed = gdJsonParse(text);",
+        "        $wrapper.data = $parsed;",
+        "        if (keepText) $wrapper.parsedText = text;",
+        "        $wrapper.errorLine = 0;",
+        "        $wrapper.errorMessage = \"\";",
+        "        return 0;",
+        "      } catch {",
+        "        $wrapper.errorLine = 0;",
+        "        $wrapper.errorMessage = \"Invalid JSON\";",
+        "        return 43;",
+        "      }",
+        "    },",
+        "    get_data: (_host: Host): Variant => $wrapper.data,",
+        "    set_data: (_host: Host, value: Variant): void => {",
+        "      $wrapper.data = value;",
+        "    },",
+        "    get_error_line: (_host: Host): number => $wrapper.errorLine,",
+        "    get_error_message: (_host: Host): string => $wrapper.errorMessage,",
+        "    get_parsed_text: (_host: Host): string => $wrapper.parsedText,",
+        "  } as never;",
+        "  return ({ kind: \"json\", printValue: \"<JSON#-1>\", jsonValue: \"null\", rawValue: null, $variantType: \"object\", $typeCode: 24, $object: $wrapper } as never as Variant);",
+        "}",
+        "",
+      ]
+    : [];
   const base64EncodeHelper = sets.base64EncodeHelper
     ? [
         "function $gdBase64EncodeBytes(bytes: readonly number[]): string {",
@@ -6943,6 +6979,7 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
     ...padDecimalsHelper,
     ...printRichHelper,
     ...typeConvertHelper,
+    ...jsonClassHelper,
     ...base64EncodeHelper,
     ...base64DecodeHelper,
     ...timeStringHelpers,

@@ -1169,6 +1169,11 @@ export function checkCall(
               throw new UnsupportedError("Marshalls.base64_to_variant expects a String and an optional bool", expression.span);
             }
             break;
+          case "JSON.new":
+            if (expression.args.length !== 0) {
+              throw new UnsupportedError("JSON.new takes no arguments", expression.span);
+            }
+            break;
           case "JSON.stringify":
             if (
               expression.args.length < 1 ||

@@ -689,6 +689,12 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.containerValues.add("GdPackedByteArray");
             sets.containerValues.add("gdBytesToVar");
             break;
+          case "JSON.new":
+            sets.jsonClassHelper = true;
+            sets.containerTypes.add("Variant");
+            sets.containerValues.add("gdJsonParse");
+            sets.containerValues.add("variantNull");
+            break;
           case "JSON.stringify":
             sets.containerValues.add("gdJsonStringify");
             break;

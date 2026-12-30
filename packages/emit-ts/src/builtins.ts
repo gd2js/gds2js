@@ -175,6 +175,7 @@ export function emitHashExpression(argument: IrExpression, span: IrExpression["s
 
 export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call" }>): string {
   const args = expression.args;
+  if (expression.callee === "JSON.new") return "$gdJsonNew()";
   const classNew = /^([A-Za-z_][A-Za-z0-9_]*)\.(new|new_init)$/.exec(expression.callee);
   if (classNew !== null) {
     const className = classNew[1] ?? "Object";
@@ -1316,6 +1317,8 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       if (text === undefined) throw new UnsupportedError("Marshalls.base64_to_variant is missing its text", expression.span);
       return `gdBytesToVar(new GdPackedByteArray($gdBase64DecodeBytes(${emitExpression(text)})))`;
     }
+    case "JSON.new":
+      return "$gdJsonNew()";
     case "JSON.stringify": {
       const values = args.map(emitExpression);
       while (values.length < 4) {

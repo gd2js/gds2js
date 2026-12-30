@@ -1275,6 +1275,10 @@ export abstract class ExpressionLowering extends MemberCallsLowering {
         if (expression.object.kind === "identifier" && HOST_NAMESPACES.includes(expression.object.name)) {
           const args = getArgs();
           const namespace = expression.object.name;
+          if (namespace === "JSON" && expression.method === "new") {
+            if (args.length !== 0) throw new UnsupportedError("JSON.new takes no arguments", expression.span);
+            return { kind: "call", callee: "JSON.new", args, builtin: true, type: "variant", container: NO_CONTAINER, span: expression.span };
+          }
           const result = this.staticHostCallResult(namespace, expression.method, args, expression.span);
           return {
             kind: "call",
