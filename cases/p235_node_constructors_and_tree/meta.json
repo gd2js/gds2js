@@ -1,0 +1,14 @@
+{
+  "id": "p235_node_constructors_and_tree",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "Node.new and PackedScene.new constructors",
+    "Node child insertion, move_child, reparent and find queries",
+    "Node owner, scene file path and editor description methods",
+    "PackedScene pack and instantiate roundtrip for fresh node trees"
+  ]
+}

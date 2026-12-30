@@ -1260,6 +1260,10 @@ export abstract class BuiltinsLowering extends TypeLowering {
       case "OS.get_stderr_type":
         requireCount(0);
         return { type: "int", container: NO_CONTAINER };
+      case "Node.new":
+      case "PackedScene.new":
+        requireCount(0);
+        return { type: "variant", container: NO_CONTAINER };
       case "Engine.get_version_info":
         requireCount(0);
         return {

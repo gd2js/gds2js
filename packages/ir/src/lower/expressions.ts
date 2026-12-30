@@ -1283,6 +1283,10 @@ export abstract class ExpressionLowering extends MemberCallsLowering {
             if (args.length !== 0) throw new UnsupportedError("StreamPeerBuffer.new takes no arguments", expression.span);
             return { kind: "call", callee: "StreamPeerBuffer.new", args, builtin: true, type: "variant", container: NO_CONTAINER, span: expression.span };
           }
+          if ((namespace === "Node" || namespace === "PackedScene") && expression.method === "new") {
+            if (args.length !== 0) throw new UnsupportedError(`${namespace}.new takes no arguments`, expression.span);
+            return { kind: "call", callee: `${namespace}.new`, args, builtin: true, type: "variant", container: NO_CONTAINER, span: expression.span };
+          }
           const result = this.staticHostCallResult(namespace, expression.method, args, expression.span);
           return {
             kind: "call",

@@ -177,6 +177,10 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
   const args = expression.args;
   if (expression.callee === "JSON.new") return "$gdJsonNew()";
   if (expression.callee === "StreamPeerBuffer.new") return "$gdStreamPeerBufferNew()";
+  if (expression.callee === "Node.new") {
+    return '(() => { const $node = new $GdSceneNode("Node", "Node", ""); $node.name = "Node"; return ({ kind: "json", printValue: "<Node#-1>", jsonValue: "null", rawValue: null, $variantType: "object", $typeCode: 24, $object: $node } as never as Variant); })()';
+  }
+  if (expression.callee === "PackedScene.new") return '$gdResourceLoaderTextResource("", "tscn", "PackedScene")';
   const classNew = /^([A-Za-z_][A-Za-z0-9_]*)\.(new|new_init)$/.exec(expression.callee);
   if (classNew !== null) {
     const className = classNew[1] ?? "Object";
@@ -1836,6 +1840,10 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       return "$gdJsonNew()";
     case "StreamPeerBuffer.new":
       return "$gdStreamPeerBufferNew()";
+    case "Node.new":
+      return '(() => { const $node = new $GdSceneNode("Node", "Node", ""); $node.name = "Node"; return ({ kind: "json", printValue: "<Node#-1>", jsonValue: "null", rawValue: null, $variantType: "object", $typeCode: 24, $object: $node } as never as Variant); })()';
+    case "PackedScene.new":
+      return '$gdResourceLoaderTextResource("", "tscn", "PackedScene")';
     case "JSON.from_native": {
       const value = args[0];
       if (value === undefined) throw new UnsupportedError("JSON.from_native is missing its value", expression.span);

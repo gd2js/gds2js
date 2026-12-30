@@ -1,0 +1,9 @@
+tree:Root|2|true|true|1|0
+find:true|1|0|true|true|true
+move:true|true|0|1
+reparent:true|3|0|true
+owner:true|true|true
+meta:res://foo.tscn|desc
+empty:false
+pack:0|true|5
+inst:Root|4|true|4|true|0

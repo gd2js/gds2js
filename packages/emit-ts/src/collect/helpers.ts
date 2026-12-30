@@ -725,6 +725,7 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           case "ResourceLoader.has_cached":
           case "ResourceLoader.get_cached_ref":
           case "ResourceLoader.load":
+            sets.sceneNodeHelper = true;
             sets.resourceLoaderHelper = true;
             sets.resourceLoaderLoadHelper = true;
             sets.jsonClassHelper = true;
@@ -763,6 +764,7 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           case "ResourceLoader.load_threaded_request":
           case "ResourceLoader.load_threaded_get_status":
           case "ResourceLoader.load_threaded_get":
+            sets.sceneNodeHelper = true;
             sets.resourceLoaderHelper = true;
             sets.resourceLoaderLoadHelper = true;
             sets.resourceLoaderThreadHelper = true;
@@ -772,6 +774,48 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.containerValues.add("variantNull");
             sets.containerValues.add("variantFloat");
             sets.containerValues.add("variantInt");
+            sets.containerValues.add("variantString");
+            sets.containerValues.add("variantBool");
+            sets.containerValues.add("GdPackedStringArray");
+            sets.containerValues.add("GdPackedByteArray");
+            sets.containerValues.add("GdPackedInt32Array");
+            sets.containerValues.add("GdPackedInt64Array");
+            sets.containerValues.add("GdPackedFloat32Array");
+            sets.containerValues.add("GdPackedFloat64Array");
+            sets.containerValues.add("GdPackedVector2Array");
+            sets.containerValues.add("GdPackedVector3Array");
+            sets.containerValues.add("GdPackedVector4Array");
+            sets.containerValues.add("GdPackedColorArray");
+            sets.containerValues.add("GdArray");
+            sets.containerValues.add("GdDict");
+            sets.containerValues.add("GdVector2");
+            sets.containerValues.add("GdVector2i");
+            sets.containerValues.add("GdVector3");
+            sets.containerValues.add("GdVector3i");
+            sets.containerValues.add("GdVector4");
+            sets.containerValues.add("GdVector4i");
+            sets.containerValues.add("GdRect2");
+            sets.containerValues.add("GdRect2i");
+            sets.containerValues.add("GdPlane");
+            sets.containerValues.add("GdQuaternion");
+            sets.containerValues.add("GdColor");
+            for (const kind of ["transform2d", "transform3d", "basis", "aabb", "projection"]) sets.customMathKinds.add(kind);
+            break;
+          case "Node.new":
+            sets.sceneNodeHelper = true;
+            sets.containerTypes.add("Variant");
+            sets.containerValues.add("GdArray");
+            sets.containerValues.add("GdPackedStringArray");
+            break;
+          case "PackedScene.new":
+            sets.sceneNodeHelper = true;
+            sets.resourceLoaderLoadHelper = true;
+            sets.jsonClassHelper = true;
+            sets.containerTypes.add("Variant");
+            sets.containerValues.add("gdJsonParse");
+            sets.containerValues.add("variantNull");
+            sets.containerValues.add("variantInt");
+            sets.containerValues.add("variantFloat");
             sets.containerValues.add("variantString");
             sets.containerValues.add("variantBool");
             sets.containerValues.add("GdPackedStringArray");

@@ -1301,6 +1301,12 @@ export function checkCall(
               throw new UnsupportedError(`${expression.callee} takes no arguments`, expression.span);
             }
             break;
+          case "Node.new":
+          case "PackedScene.new":
+            if (expression.args.length !== 0) {
+              throw new UnsupportedError(`${expression.callee} takes no arguments`, expression.span);
+            }
+            break;
           case "Engine.get_version_info":
           case "Engine.get_write_movie_path":
           case "Engine.is_in_physics_frame":

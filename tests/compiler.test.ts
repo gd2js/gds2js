@@ -4683,6 +4683,32 @@ describe("P234 SceneState and node groups compiler slices", () => {
   });
 });
 
+describe("P235 Node constructors and tree API compiler slices", () => {
+  it("compiles Node.new, PackedScene.new and extended Node methods", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar root := Node.new()\n\tvar child := Node.new()\n\troot.add_child(child)\n\troot.move_child(child, 0)\n\tchild.reparent(root, true)\n\tchild.set_owner(root)\n\tchild.set_scene_file_path("res://a.tscn")\n\tchild.set_editor_description("desc")\n\tprint(root.find_children("*", "", true, false), child.find_parent("Root"), child.get_owner(), child.get_scene_file_path(), child.get_editor_description())\n\tvar ps := PackedScene.new()\n\tprint(ps.can_instantiate(), ps.pack(root), ps.instantiate())\n',
+    );
+    expect(source).toContain("class $GdSceneNode {");
+    expect(source).toContain('new $GdSceneNode("Node", "Node", "")');
+    expect(source).toContain('$gdResourceLoaderTextResource("", "tscn", "PackedScene")');
+    expect(source).toContain('find_children(_host: Host, pattern: string, typeName: string = ""');
+    expect(source).toContain("find_parent(_host: Host, pattern: string): $GdSceneNode | null");
+    expect(source).toContain("reparent(_host: Host, newParent: $GdSceneNode | null, keepGlobalTransform: boolean = true): void");
+    expect(source).toContain("move_child(_host: Host, childNode: $GdSceneNode | null, toIndex: number): void");
+    expect(source).toContain("set_owner(_host: Host, owner: $GdSceneNode | null): void");
+    expect(source).toContain("get_scene_file_path(_host: Host): string { return this.sceneFilePath; }");
+    expect(source).toContain("get_editor_description(_host: Host): string { return this.editorDescription; }");
+    expect(source).toContain("if ($node !== $root) $node.owner = $root;");
+  });
+
+  it.each([
+    ["Node.new with arguments", "Node.new(1)\n"],
+    ["PackedScene.new with arguments", "PackedScene.new(1)\n"],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
 describe("P181 RID type annotations compiler slices", () => {
   it("compiles RID typed variables, parameters, returns, is and as checks", () => {
     const source = compileGd(
