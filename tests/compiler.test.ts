@@ -4863,7 +4863,26 @@ describe("P243 Node group persistence compiler slices", () => {
     expect(source).toContain("$plain.persistentGroups = $record.groups.slice();");
     expect(source).toContain("if (!$node.persistentGroups.includes($group)) $node.persistentGroups.push($group);");
     expect(source).toContain("groups: $current.persistentGroups.slice(), props: $props");
-    expect(source).toContain('"get_class", "is_class", "get_name"');
+    expect(source).toContain('"get_class", "is_class", "get_property_list", "get_signal_list", "get_name"');
+  });
+});
+
+describe("P244 Node signal and property list compiler slices", () => {
+  it("compiles signal metadata lists, user signal arguments and node property lists", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar node := Node.new()\n\tnode.add_user_signal("ping", [{"name": "value", "type": TYPE_INT}])\n\tnode.set_meta("m", "v")\n\tprint(node.get_signal_list().size(), node.get_property_list().size())\n',
+    );
+    expect(source).toContain("userSignalArgs: Map<string, { name: string; type: number }[]> = new Map();");
+    expect(source).toContain("this.userSignalArgs.set($name, $defs);");
+    expect(source).toContain("get_signal_list(_host: Host): GdArray");
+    expect(source).toContain('this.$signalEntry("child_entered_tree", [this.$signalArgEntry("node", "Node", 24)])');
+    expect(source).toContain('this.$signalEntry("property_list_changed", [])');
+    expect(source).toContain("$signalEntry(name: string, args: Variant[]): Variant");
+    expect(source).toContain("get_property_list(_host: Host): GdArray");
+    expect(source).toContain('this.$propertyEntry("process_mode", "", 2, 2, "Inherit,Pausable,When Paused,Always,Disabled", 6)');
+    expect(source).toContain('this.$propertyEntry("multiplayer", "MultiplayerAPI", 24, 17, "MultiplayerAPI", 0)');
+    expect(source).toContain('this.$propertyEntry("metadata/" + $key, "", this.$metaTypeCode(this.meta[$key]), 0, "", 6)');
+    expect(source).toContain('"get_class", "is_class", "get_property_list", "get_signal_list", "get_name"');
   });
 });
 

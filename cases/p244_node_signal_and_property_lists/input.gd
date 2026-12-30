@@ -1,0 +1,17 @@
+func run() -> void:
+	var node := Node.new()
+	var sigs = node.get_signal_list()
+	print("sigs:", sigs.size(), "|", sigs[0]["name"], "|", sigs[0]["flags"], "|", sigs[0]["args"].size(), "|", sigs[5]["name"], "|", sigs[5]["args"].size(), "|", sigs[5]["args"][0]["name"], "|", sigs[5]["args"][0]["class_name"], "|", sigs[5]["args"][0]["type"], "|", sigs[5]["args"][0]["usage"], "|", sigs[12]["name"])
+	node.add_user_signal("ping", [{"name": "value", "type": TYPE_INT}, {"name": "label", "type": TYPE_STRING}])
+	node.add_user_signal("empty")
+	var sigs2 = node.get_signal_list()
+	print("user:", sigs2.size(), "|", sigs2[13]["name"], "|", sigs2[13]["args"].size(), "|", sigs2[13]["args"][0]["name"], "|", sigs2[13]["args"][0]["type"], "|", sigs2[13]["args"][1]["name"], "|", sigs2[13]["args"][1]["type"], "|", sigs2[13]["default_args"].size(), "|", sigs2[14]["name"], "|", sigs2[14]["args"].size())
+	node.set_meta("m", "v")
+	node.set_meta("count", 4)
+	var props = node.get_property_list()
+	print("props:", props.size(), "|", props[0]["name"], "|", props[0]["usage"], "|", props[1]["name"], "|", props[1]["type"], "|", props[7]["name"], "|", props[7]["hint_string"], "|", props[20]["name"], "|", props[20]["class_name"], "|", props[20]["usage"])
+	print("meta:", props[21]["name"], "|", props[21]["type"], "|", props[21]["usage"], "|", props[22]["name"], "|", props[22]["type"], "|", props.size())
+	print("method:", node.has_method("get_signal_list"), "|", node.has_method("get_property_list"))
+	node.free()
+
+run()

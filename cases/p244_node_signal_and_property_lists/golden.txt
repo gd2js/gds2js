@@ -1,0 +1,5 @@
+sigs:13|ready|1|0|child_entered_tree|1|node|Node|24|6|property_list_changed
+user:15|ping|2|value|2|label|4|0|empty|0
+props:23|Node|128|name|21|process_mode|Inherit,Pausable,When Paused,Always,Disabled|script|Script|1048582
+meta:metadata/m|4|6|metadata/count|2|23
+method:true|true

@@ -1,0 +1,14 @@
+{
+  "id": "p244_node_signal_and_property_lists",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "Node get_signal_list built-in signal metadata entries",
+    "Node add_user_signal argument metadata in get_signal_list",
+    "Node get_property_list built-in properties and metadata entries",
+    "Node has_method reporting signal and property list queries"
+  ]
+}
