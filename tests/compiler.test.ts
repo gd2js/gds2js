@@ -3931,8 +3931,8 @@ describe("P203 ResourceLoader text resource compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar r = ResourceLoader.load("res://a.tres")\n\tprint(r.get_class(), r.resource_path, r.resource_name, r.get("resource_name"), r.get_meta("x", 7))\n\tr.set("resource_name", "x")\n\tr.set_meta("x", 5)\n',
     );
-    expect(source).toContain("function $gdResourceLoaderTextResource(path: string, extension: string): Variant {");
-    expect(source).toContain("const $className = extension === \"tscn\" ? \"PackedScene\" : \"Resource\";");
+    expect(source).toContain('function $gdResourceLoaderTextResource(path: string, extension: string, classNameOverride: string = ""): Variant {');
+    expect(source).toContain('const $className = classNameOverride !== "" ? classNameOverride : extension === "tscn" ? "PackedScene" : "Resource";');
     expect(source).toContain("$methods.get_class = (_host: Host): string => $className;");
     expect(source).toContain("$methods.get_path = (_host: Host): string => path;");
     expect(source).toContain("$methods.has_method = (_host: Host, name: string): boolean =>");
@@ -4180,10 +4180,29 @@ describe("P211 text resource properties and metadata compiler slices", () => {
     expect(source).toContain("resource_path: path, resource_name: \"\", resource_local_to_scene: false, resource_scene_unique_id: \"\"");
     expect(source).toContain("$methods.remove_meta = (_host: Host, name: string): void => { delete $meta[name]; };");
     expect(source).toContain("$methods.get_meta_list = (_host: Host): GdArray => new GdArray(Object.keys($meta).map");
-    expect(source).toContain('if ($key !== "resource_name" && $key !== "resource_local_to_scene" && $key !== "resource_scene_unique_id") continue;');
+    expect(source).toContain('if (!$allowCustom && $key !== "resource_name" && $key !== "resource_local_to_scene" && $key !== "resource_scene_unique_id") continue;');
     expect(source).toContain("$resource.resource_local_to_scene = false;");
     expect(source).toContain("$resource.resource_scene_unique_id = \"\";");
     expect(source).toContain('"remove_meta", "get_meta_list"');
+  });
+});
+
+describe("P212 text resource reference compiler slices", () => {
+  it("compiles ext_resource, sub_resource and script reference parsing", () => {
+    const source = compileGd('print(ResourceLoader.load("res://a.tres"))\n');
+    expect(source).toContain("function $gdResourceLoaderTextAttribute(line: string, key: string): string {");
+    expect(source).toContain('function $gdResourceLoaderTextResource(path: string, extension: string, classNameOverride: string = ""): Variant {');
+    expect(source).toContain("const $extResources = new Map<string, Variant>();");
+    expect(source).toContain("const $subResources = new Map<string, Variant>();");
+    expect(source).toContain("$methods.get_script = (_host: Host): object | number | string | boolean | null | undefined => $script;");
+    expect(source).toContain("if ($line.startsWith(\"[ext_resource\")) {");
+    expect(source).toContain("if ($line.startsWith(\"[sub_resource\")) {");
+    expect(source).toContain('const $extClass = $extType === "Script" ? "GDScript" : ($extType === "" ? "Resource" : $extType);');
+    expect(source).toContain("$gdResourceLoaderTextResource($extPath, \"tres\", $extClass)");
+    expect(source).toContain('$gdResourceLoaderTextResource(path + "::" + $subId, "tres", $subType === "" ? "Resource" : $subType)');
+    expect(source).toContain('if ($rawValue.startsWith("ExtResource(") && $rawValue.endsWith(")")) {');
+    expect(source).toContain('if ($rawValue.startsWith("SubResource(") && $rawValue.endsWith(")")) {');
+    expect(source).toContain('if ($key === "script") $script = $value;');
   });
 });
 

@@ -1,0 +1,6 @@
+root:Resource|res://tmp/p4-res/p212_text_resource_refs/custom.tres|
+props:7|7|hi|hi
+script:true|24|GDScript|res://tmp/p4-res/p212_text_resource_refs/holder.gd
+child:true|24|Resource|ChildRes|true|res://tmp/p4-res/p212_text_resource_refs/custom.tres::Resource_child
+methods:true|true
+queries:true|true|true|["tres", "res", "json"]|true

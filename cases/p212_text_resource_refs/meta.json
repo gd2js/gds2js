@@ -1,0 +1,14 @@
+{
+  "id": "p212_text_resource_refs",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "text resource ext_resource parsing and script resource references",
+    "resource get_script method and custom script property exposure",
+    "sub_resource parsing with nested resource properties and paths",
+    "text resource reference loading with cache and query helper coverage"
+  ]
+}
