@@ -3934,7 +3934,7 @@ describe("P203 ResourceLoader text resource compiler slices", () => {
     expect(source).toContain('function $gdResourceLoaderTextResource(path: string, extension: string, classNameOverride: string = ""): Variant {');
     expect(source).toContain('const $className = classNameOverride !== "" ? classNameOverride : extension === "tscn" ? "PackedScene" : "Resource";');
     expect(source).toContain("$methods.get_class = (_host: Host): string => $className;");
-    expect(source).toContain("$methods.get_path = (_host: Host): string => path;");
+    expect(source).toContain("$methods.get_path = (_host: Host): string => $resourcePath;");
     expect(source).toContain("$methods.has_method = (_host: Host, name: string): boolean =>");
     expect(source).toContain("if (!$trimmed.startsWith(\"[gd_resource\") && !$trimmed.startsWith(\"[gd_scene\")) return 43;");
     expect(source).toContain("if ($ext !== \"json\" && $ext !== \"tres\" && $ext !== \"tscn\") return variantNull();");
@@ -4276,6 +4276,28 @@ describe("P216 multibyte encoding compiler slices", () => {
     ["get_string_from_multibyte_char too many args", 'print(PackedByteArray([1]).get_string_from_multibyte_char("UTF-8", "x"))\n'],
   ])("rejects %s", (_name, source) => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
+describe("P217 Resource object model compiler slices", () => {
+  it("compiles resource naming, local state, path, RID and duplicate methods", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar r = ResourceLoader.load("res://a.tres")\n\tr.set_name("x")\n\tr.set_local_to_scene(true)\n\tr.set_scene_unique_id("id")\n\tr.set_path("res://b.tres")\n\tr.take_over_path("res://c.tres")\n\tprint(r.get_name(), r.is_local_to_scene(), r.get_scene_unique_id(), r.is_built_in(), r.get_rid(), r.duplicate(), r.duplicate_deep())\n\tr.emit_changed()\n',
+    );
+    expect(source).toContain("let $resourcePath = path;");
+    expect(source).toContain("$methods.get_path = (_host: Host): string => $resourcePath;");
+    expect(source).toContain("$methods.get_name = (_host: Host): object | number | string | boolean | null | undefined => $resource.resource_name;");
+    expect(source).toContain("$methods.set_name = (_host: Host, name: string): void => { $resource.resource_name = name; };");
+    expect(source).toContain("$methods.get_scene_unique_id = (_host: Host): object | number | string | boolean | null | undefined => $resource.resource_scene_unique_id;");
+    expect(source).toContain("$methods.is_local_to_scene = (_host: Host): boolean =>");
+    expect(source).toContain("$methods.is_built_in = (_host: Host): boolean => $resourcePath.includes(\"::\");");
+    expect(source).toContain("$methods.take_over_path = (_host: Host, nextPath: string): void =>");
+    expect(source).toContain("$methods.set_path = (_host: Host, nextPath: string): void =>");
+    expect(source).toContain("$methods.get_rid = (_host: Host): Variant => ({ kind: \"json\"");
+    expect(source).toContain("$methods.emit_changed = (_host: Host): void => {};");
+    expect(source).toContain("$methods.duplicate = (host: Host, deep: boolean = false): Variant => {");
+    expect(source).toContain("$methods.duplicate_deep = (host: Host, mode: number = 1): Variant =>");
+    expect(source).toContain("$copyObject.set_meta(host, $key, $value);");
   });
 });
 

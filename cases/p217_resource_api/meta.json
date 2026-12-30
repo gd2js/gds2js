@@ -1,0 +1,14 @@
+{
+  "id": "p217_resource_api",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "Resource get_name, set_name, scene unique id and local-to-scene API",
+    "Resource duplicate and duplicate_deep property and metadata copies",
+    "Resource set_path, take_over_path and is_built_in path semantics",
+    "Resource get_rid invalid identifier and emit_changed no-op"
+  ]
+}

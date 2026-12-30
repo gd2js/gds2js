@@ -1,0 +1,11 @@
+queries:true|true|true|["tres", "res", "json"]|true
+initial:Resource||false|true|res://tmp/p4-res/p217_resource_api/main.tres|false
+set:Renamed|true|newid|Renamed|true
+dup:true|Resource|Renamed|true|true|true|true|5|7|hi
+deep:true|true|Renamed|7
+independent:Renamed|Base
+set-path:res://tmp/p4-res/p217_resource_api/moved.tres|res://tmp/p4-res/p217_resource_api/moved.tres|false
+take:res://tmp/p4-res/p217_resource_api/moved2.tres|false
+rid:23|false|0
+emit:true
+child:true|res://tmp/p4-res/p217_resource_api/main.tres::Resource_child
