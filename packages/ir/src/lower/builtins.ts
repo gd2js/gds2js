@@ -448,6 +448,26 @@ export abstract class BuiltinsLowering extends TypeLowering {
           throw new UnsupportedError("is_instance_valid expects one value argument", span);
         }
         return { type: "bool", container: NO_CONTAINER };
+      case "instance_from_id":
+        if (args.length !== 1 || args[0]?.type !== "int") {
+          throw new UnsupportedError("instance_from_id expects one int argument", span);
+        }
+        return { type: "variant", container: NO_CONTAINER };
+      case "is_instance_id_valid":
+        if (args.length !== 1 || args[0]?.type !== "int") {
+          throw new UnsupportedError("is_instance_id_valid expects one int argument", span);
+        }
+        return { type: "bool", container: NO_CONTAINER };
+      case "rid_allocate_id":
+        if (args.length !== 0) {
+          throw new UnsupportedError("rid_allocate_id takes no arguments", span);
+        }
+        return { type: "int", container: NO_CONTAINER };
+      case "rid_from_int64":
+        if (args.length !== 1 || args[0]?.type !== "int") {
+          throw new UnsupportedError("rid_from_int64 expects one int argument", span);
+        }
+        return { type: "variant", container: NO_CONTAINER };
       case "var_to_str": {
         if (args.length !== 1 || args[0] === undefined) {
           throw new UnsupportedError("var_to_str expects one argument", span);

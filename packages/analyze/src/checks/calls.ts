@@ -144,6 +144,26 @@ export function checkCall(
               throw new UnsupportedError("is_instance_valid expects one value argument", expression.span);
             }
             break;
+          case "instance_from_id":
+            if (expression.args.length !== 1 || expression.args[0]?.type !== "int") {
+              throw new UnsupportedError("instance_from_id expects one int argument", expression.span);
+            }
+            break;
+          case "is_instance_id_valid":
+            if (expression.args.length !== 1 || expression.args[0]?.type !== "int") {
+              throw new UnsupportedError("is_instance_id_valid expects one int argument", expression.span);
+            }
+            break;
+          case "rid_allocate_id":
+            if (expression.args.length !== 0) {
+              throw new UnsupportedError("rid_allocate_id takes no arguments", expression.span);
+            }
+            break;
+          case "rid_from_int64":
+            if (expression.args.length !== 1 || expression.args[0]?.type !== "int") {
+              throw new UnsupportedError("rid_from_int64 expects one int argument", expression.span);
+            }
+            break;
           case "var_to_str": {
             const argument = expression.args[0];
             const supported =

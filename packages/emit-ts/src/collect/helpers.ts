@@ -453,6 +453,24 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             }
             break;
           }
+          case "instance_from_id":
+            sets.instanceFromIdHelper = true;
+            sets.godotObjectIdHelper = true;
+            sets.godotObjectFormatHelper = true;
+            sets.containerTypes.add("Variant");
+            sets.containerValues.add("variantNull");
+            break;
+          case "is_instance_id_valid":
+            sets.isInstanceIdValidHelper = true;
+            sets.godotObjectIdHelper = true;
+            break;
+          case "rid_allocate_id":
+            sets.ridAllocateHelper = true;
+            break;
+          case "rid_from_int64":
+            sets.ridFromInt64Helper = true;
+            sets.containerTypes.add("Variant");
+            break;
           case "var_to_str":
             sets.containerValues.add("gdVarToStr");
             break;

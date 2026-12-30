@@ -3287,6 +3287,38 @@ describe("P125 Variant callables and dictionary boundary compiler slices", () =>
   });
 });
 
+describe("P175 instance id and RID globals compiler slices", () => {
+  it("compiles instance id lookup, reverse object ids and RID helpers", () => {
+    const source = compileGd(
+      'class O:\n\tfunc f() -> void:\n\t\tpass\nfunc run() -> void:\n\tvar o := O.new()\n\tvar id := o.f.get_object_id()\n\tprint(is_instance_id_valid(id), instance_from_id(id) == o)\n\tvar r = rid_from_int64(7)\n\tprint(rid_allocate_id(), r, r == rid_from_int64(7), r < rid_from_int64(8))\n',
+    );
+    expect(source).toContain("$gdIsInstanceIdValid(id)");
+    expect(source).toContain("$gdInstanceFromId(id)");
+    expect(source).toContain("const $godotObjectById = new Map<number, object>();");
+    expect(source).toContain("    $godotObjectById.set($id, value);");
+    expect(source).toContain("function $gdInstanceFromId(id: number): Variant {");
+    expect(source).toContain('<Object#null>');
+    expect(source).toContain("$gdRidFromInt64(7)");
+    expect(source).toContain("$gdRidAllocateId()");
+    expect(source).toContain("let $gdRidNextId = 1;");
+    expect(source).toContain('BigInt.asUintN(64, BigInt(Math.trunc($leftRid.$rid)))');
+    expect(source).toContain('leftMeta.$variantType === "rid"');
+    expect(source).toContain('return ({ kind: "json", printValue: "RID(" + String($id) + ")", jsonValue: "null", rawValue: null, $variantType: "rid", $typeCode: 23, $rid: $id } as never as Variant);');
+  });
+
+  it.each([
+    ["instance_from_id wrong arity", "print(instance_from_id())\n"],
+    ["instance_from_id wrong type", 'print(instance_from_id("1"))\n'],
+    ["is_instance_id_valid missing arg", "print(is_instance_id_valid())\n"],
+    ["is_instance_id_valid wrong type", "print(is_instance_id_valid(1.5))\n"],
+    ["rid_allocate_id with args", "print(rid_allocate_id(1))\n"],
+    ["rid_from_int64 missing arg", "print(rid_from_int64())\n"],
+    ["rid_from_int64 wrong type", 'print(rid_from_int64("1"))\n'],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
 describe("P174 push_error and push_warning diagnostics compiler slices", () => {
   it("compiles push diagnostics with call stack tracking and source path", () => {
     const source = compileGd(

@@ -84,6 +84,10 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
     typeConvertHelper: false,
     weakRefHelper: false,
     isInstanceValidHelper: false,
+    instanceFromIdHelper: false,
+    isInstanceIdValidHelper: false,
+    ridAllocateHelper: false,
+    ridFromInt64Helper: false,
     isSameHelper: false,
     signalType: false,
     customMathKinds: new Set<string>(),
@@ -4465,8 +4469,8 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
   const variantEqualsValueHelper = sets.variantEqualsValueHelper
     ? [
         "function $variantEqualsValue(left: Variant, right: Variant): boolean {",
-        "  const leftMeta = left as never as { $scriptNull?: boolean; $variantType?: string; $callable?: object; $signal?: object; $object?: object; $transform2d?: object };",
-        "  const rightMeta = right as never as { $scriptNull?: boolean; $variantType?: string; $callable?: object; $signal?: object; $object?: object; $transform2d?: object };",
+        "  const leftMeta = left as never as { $scriptNull?: boolean; $variantType?: string; $callable?: object; $signal?: object; $object?: object; $transform2d?: object; $rid?: number };",
+        "  const rightMeta = right as never as { $scriptNull?: boolean; $variantType?: string; $callable?: object; $signal?: object; $object?: object; $transform2d?: object; $rid?: number };",
         "  const leftNull = left.kind === \"null\" || leftMeta.$scriptNull === true;",
         "  const rightNull = right.kind === \"null\" || rightMeta.$scriptNull === true;",
         "  if (leftNull || rightNull) return leftNull && rightNull;",
@@ -4478,6 +4482,9 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
         "  }",
         "  if (leftMeta.$variantType === \"object\" || rightMeta.$variantType === \"object\") {",
         "    return leftMeta.$object === rightMeta.$object;",
+        "  }",
+        "  if (leftMeta.$variantType === \"rid\" || rightMeta.$variantType === \"rid\") {",
+        "    return leftMeta.$variantType === \"rid\" && rightMeta.$variantType === \"rid\" && leftMeta.$rid === rightMeta.$rid;",
         "  }",
         "  if (leftMeta.$variantType === \"transform2d\" || rightMeta.$variantType === \"transform2d\") {",
         "    const leftTransform = leftMeta.$transform2d as never as { equals(other: never): boolean } | undefined;",
@@ -4625,6 +4632,9 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
         "    return left.value === right.value ? 0 : left.value ? 1 : -1;",
         "  }",
         "  if (left.kind === \"null\" && right.kind === \"null\") return 0;",
+        "  const $leftRid = (left as never as { $variantType?: string; $rid?: number });",
+        "  const $rightRid = (right as never as { $variantType?: string; $rid?: number });",
+        "  if ($leftRid.$variantType === \"rid\" && $rightRid.$variantType === \"rid\" && $leftRid.$rid !== undefined && $rightRid.$rid !== undefined) { const $a = BigInt.asUintN(64, BigInt(Math.trunc($leftRid.$rid))); const $b = BigInt.asUintN(64, BigInt(Math.trunc($rightRid.$rid))); return $a < $b ? -1 : $a > $b ? 1 : 0; }",
         "  throw new Error(\"Cannot compare Variants of different types\");",
         "}",
         "",
@@ -5865,9 +5875,11 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
     objectKeyDictPrintSpecs.some((spec) => spec.keyKind === "signal" || spec.formatKind === "signal") ||
     typedValueDictPrintSpecs.includes("signal") ||
     typedArrayPrintSpecs.some((spec) => spec.kind === "signal");
+  const needsObjectIdReverse = sets.instanceFromIdHelper || sets.isInstanceIdValidHelper;
   const godotObjectIdHelpers = sets.godotObjectIdHelper
     ? [
         "const $godotObjectIdMap = new Map<object, number>();",
+        ...(needsObjectIdReverse ? ["const $godotObjectById = new Map<number, object>();"] : []),
         "let $godotObjectIdNext = 1;",
         "function $godotObjectId(value: object | null | undefined): number {",
         "  if (value === null || value === undefined) return 0;",
@@ -5876,10 +5888,29 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
         "    $id = $godotObjectIdNext;",
         "    $godotObjectIdNext += 1;",
         "    $godotObjectIdMap.set(value, $id);",
+        ...(needsObjectIdReverse ? ["    $godotObjectById.set($id, value);"] : []),
         "  }",
         "  return $id;",
         "}",
         "",
+        ...(sets.instanceFromIdHelper
+          ? [
+              "function $gdInstanceFromId(id: number): Variant {",
+              "  const $object = $godotObjectById.get(Math.trunc(id));",
+              "  if ($object === undefined) return ({ kind: \"json\", printValue: \"<Object#null>\", jsonValue: \"null\", rawValue: null, $typeCode: 24, $scriptNull: true } as never as Variant);",
+              "  return ({ kind: \"json\", printValue: $formatGodotObject($object), jsonValue: \"null\", rawValue: null, $variantType: \"object\", $typeCode: 24, $object } as never as Variant);",
+              "}",
+              "",
+            ]
+          : []),
+        ...(sets.isInstanceIdValidHelper
+          ? [
+              "function $gdIsInstanceIdValid(id: number): boolean {",
+              "  return $godotObjectById.has(Math.trunc(id));",
+              "}",
+              "",
+            ]
+          : []),
       ]
     : [];
   const godotObjectFormatHelpers =
@@ -6407,7 +6438,27 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
         "}",
       ]
     : [];
-  const objectInstanceHelpers = sets.weakRefHelper || sets.isInstanceValidHelper
+  const ridAllocateHelper = sets.ridAllocateHelper
+    ? [
+        "let $gdRidNextId = 1;",
+        "function $gdRidAllocateId(): number {",
+        "  const $id = $gdRidNextId;",
+        "  $gdRidNextId += 1;",
+        "  return $id;",
+        "}",
+        "",
+      ]
+    : [];
+  const ridFromInt64Helper = sets.ridFromInt64Helper
+    ? [
+        "function $gdRidFromInt64(base: number): Variant {",
+        "  const $id = Math.trunc(base);",
+        "  return ({ kind: \"json\", printValue: \"RID(\" + String($id) + \")\", jsonValue: \"null\", rawValue: null, $variantType: \"rid\", $typeCode: 23, $rid: $id } as never as Variant);",
+        "}",
+        "",
+      ]
+    : [];
+  const weakRefHelper = sets.weakRefHelper
     ? [
         "function $gdWeakRef(value: Variant): Variant {",
         "  let $target: object | null = null;",
@@ -6420,11 +6471,17 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
         "  const $wrapper = { get_ref: (): object | null => $target };",
         "  return ({ kind: \"json\", printValue: \"<WeakRef#-\" + String($godotObjectId($wrapper)) + \">\", jsonValue: \"null\", rawValue: null, $variantType: \"object\", $typeCode: 24, $object: $wrapper } as never as Variant);",
         "}",
+        "",
+      ]
+    : [];
+  const isInstanceValidHelper = sets.isInstanceValidHelper
+    ? [
         "function $gdIsInstanceValid(value: Variant): boolean {",
         "  if (value.kind !== \"json\") return false;",
         "  const $meta = value as never as { $variantType?: string; $object?: object; $scriptNull?: boolean };",
         "  return $meta.$variantType === \"object\" && $meta.$object !== undefined && $meta.$scriptNull !== true;",
         "}",
+        "",
       ]
     : [];
   const errorStringHelper = sets.errorStringHelper
@@ -6671,7 +6728,10 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
     ...padDecimalsHelper,
     ...printRichHelper,
     ...typeConvertHelper,
-    ...objectInstanceHelpers,
+    ...weakRefHelper,
+    ...isInstanceValidHelper,
+    ...ridAllocateHelper,
+    ...ridFromInt64Helper,
     ...errorStringHelper,
     ...randFromSeedHelper,
     ...stringConversionHelpers,

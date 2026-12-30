@@ -71,6 +71,10 @@ export interface ImportSets {
   typeConvertHelper: boolean;
   weakRefHelper: boolean;
   isInstanceValidHelper: boolean;
+  instanceFromIdHelper: boolean;
+  isInstanceIdValidHelper: boolean;
+  ridAllocateHelper: boolean;
+  ridFromInt64Helper: boolean;
   isSameHelper: boolean;
   signalType: boolean;
   readonly customMathKinds: Set<string>;

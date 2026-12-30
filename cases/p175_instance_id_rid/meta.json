@@ -1,0 +1,14 @@
+{
+  "id": "p175_instance_id_rid",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "instance_from_id lookup through object id reverse registry",
+    "is_instance_id_valid validated via callable and signal object ids",
+    "rid_from_int64 printing, bool, conversion, equality and unsigned ordering",
+    "rid_allocate_id monotonic unique allocation"
+  ]
+}

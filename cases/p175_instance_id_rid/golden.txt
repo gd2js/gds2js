@@ -1,0 +1,8 @@
+true|true|true|24|true
+true|true
+0=>RID(0)|type=23|bool=false|eq=true|ne=false|lt=true|int=0|str=RID(0)
+1=>RID(1)|type=23|bool=true|eq=true|ne=false|lt=true|int=0|str=RID(1)
+12345=>RID(12345)|type=23|bool=true|eq=true|ne=false|lt=true|int=0|str=RID(12345)
+-1=>RID(-1)|type=23|bool=true|eq=true|ne=false|lt=false|int=0|str=RID(-1)
+-12345=>RID(-12345)|type=23|bool=true|eq=true|ne=false|lt=true|int=0|str=RID(-12345)
+alloc:2|true|true|true|1
