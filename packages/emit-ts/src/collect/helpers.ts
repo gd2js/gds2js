@@ -846,6 +846,14 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.containerValues.add("gdJsonParse");
             sets.containerValues.add("variantNull");
             break;
+          case "StreamPeerBuffer.new":
+            sets.streamPeerBufferHelper = true;
+            sets.containerTypes.add("Variant");
+            sets.containerValues.add("GdPackedByteArray");
+            sets.containerValues.add("GdArray");
+            sets.containerValues.add("variantInt");
+            sets.containerValues.add("variantFloat");
+            break;
           case "JSON.stringify":
             sets.jsonStringifyHelper = true;
             sets.containerTypes.add("GdElement");

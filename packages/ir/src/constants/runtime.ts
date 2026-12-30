@@ -1,5 +1,5 @@
 import type { IrMathKind, IrPackedKind } from "../types.ts";
-export const HOST_NAMESPACES: readonly string[] = ["FileAccess", "DirAccess", "OS", "Time", "JSON", "Marshalls", "Engine", "ProjectSettings", "ResourceLoader", "ResourceUID"];
+export const HOST_NAMESPACES: readonly string[] = ["FileAccess", "DirAccess", "OS", "Time", "JSON", "StreamPeerBuffer", "Marshalls", "Engine", "ProjectSettings", "ResourceLoader", "ResourceUID"];
 export const PACKED_TYPE_NAMES: Readonly<Record<string, IrPackedKind>> = {
   PackedStringArray: "string",
   PackedInt32Array: "int32",

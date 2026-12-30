@@ -1,0 +1,14 @@
+{
+  "id": "p221_stream_peer_buffer",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "StreamPeerBuffer integer and floating point encoding and decoding",
+    "StreamPeerBuffer big endian mode for typed values and strings",
+    "StreamPeerBuffer buffer positioning, data slices and partial reads",
+    "StreamPeerBuffer resize, clear, duplicate and data array operations"
+  ]
+}

@@ -1228,6 +1228,11 @@ export function checkCall(
               throw new UnsupportedError("JSON.new takes no arguments", expression.span);
             }
             break;
+          case "StreamPeerBuffer.new":
+            if (expression.args.length !== 0) {
+              throw new UnsupportedError("StreamPeerBuffer.new takes no arguments", expression.span);
+            }
+            break;
           case "JSON.from_native":
           case "JSON.to_native":
             if (

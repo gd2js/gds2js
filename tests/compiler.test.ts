@@ -4351,6 +4351,35 @@ describe("P220 Resource threaded UID and reset compiler slices", () => {
   });
 });
 
+describe("P221 StreamPeerBuffer compiler slices", () => {
+  it("compiles StreamPeerBuffer creation and typed buffer methods", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar b := StreamPeerBuffer.new()\n\tb.put_u8(255)\n\tb.put_u16(4660)\n\tb.put_float(1.25)\n\tb.put_utf8_string("hi")\n\tb.seek(0)\n\tprint(b.get_u8(), b.get_u16(), b.get_float(), b.get_utf8_string(), b.get_size(), b.get_position(), b.get_available_bytes())\n\tvar d = b.get_data(2)\n\tprint(d, b.get_partial_data(1), b.get_data_array(), typeof(b.get_data_array()))\n\tb.set_data_array(PackedByteArray([1, 2]))\n\tb.resize(3)\n\tb.set_big_endian(true)\n\tprint(b.is_big_endian_enabled(), b.put_data(PackedByteArray([3])), b.duplicate())\n\tb.clear()\n',
+    );
+    expect(source).toContain("let b: Variant = $gdStreamPeerBufferNew();");
+    expect(source).toContain("function $gdStreamPeerBufferNew(): Variant {");
+    expect(source).toContain("function $gdSpbEncodeUtf8(text: string): number[] {");
+    expect(source).toContain("function $gdSpbDecodeUtf8(bytes: readonly number[]): string {");
+    expect(source).toContain("function $gdSpbFloat32Bytes(value: number): number[] {");
+    expect(source).toContain("function $gdSpbHalfToFloat(half: number): number {");
+    expect(source).toContain("get_data: (_host: Host, bytes: number): Variant => {");
+    expect(source).toContain("get_partial_data: (_host: Host, bytes: number): Variant => {");
+    expect(source).toContain("put_utf8_string: (_host: Host, value: string): void => { $writeUtf8String(value); },");
+    expect(source).toContain("set_big_endian: (_host: Host, enable: boolean): void => { $state.big = Boolean(enable); },");
+    expect(source).toContain("set_data_array: (_host: Host, data: GdPackedByteArray): void => { $state.data = [...data.values()]; $state.pos = 0; },");
+    expect(source).toContain("resize: (_host: Host, size: number): void => {");
+    expect(source).toContain("duplicate: (_host: Host): Variant => {");
+    expect(source).toContain("clear: (_host: Host): void => { $state.data = []; $state.pos = 0; },");
+    expect(source).toContain("new GdArray([variantInt(error), $packed(bytes)], 'Variant')");
+  });
+
+  it.each([
+    ["StreamPeerBuffer.new with arguments", 'func run() -> void:\n\tvar b := StreamPeerBuffer.new(1)\n'],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
 describe("P181 RID type annotations compiler slices", () => {
   it("compiles RID typed variables, parameters, returns, is and as checks", () => {
     const source = compileGd(

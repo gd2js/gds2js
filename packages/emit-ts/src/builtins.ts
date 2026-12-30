@@ -176,6 +176,7 @@ export function emitHashExpression(argument: IrExpression, span: IrExpression["s
 export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call" }>): string {
   const args = expression.args;
   if (expression.callee === "JSON.new") return "$gdJsonNew()";
+  if (expression.callee === "StreamPeerBuffer.new") return "$gdStreamPeerBufferNew()";
   const classNew = /^([A-Za-z_][A-Za-z0-9_]*)\.(new|new_init)$/.exec(expression.callee);
   if (classNew !== null) {
     const className = classNew[1] ?? "Object";
@@ -1718,6 +1719,8 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
     }
     case "JSON.new":
       return "$gdJsonNew()";
+    case "StreamPeerBuffer.new":
+      return "$gdStreamPeerBufferNew()";
     case "JSON.from_native": {
       const value = args[0];
       if (value === undefined) throw new UnsupportedError("JSON.from_native is missing its value", expression.span);
