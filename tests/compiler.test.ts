@@ -5035,6 +5035,22 @@ describe("P253 Resource signals compiler slices", () => {
   });
 });
 
+describe("P254 Node lifecycle and editable instance compiler slices", () => {
+  it("compiles editable instance flags, notification, edited scene query and delta time methods", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar root := Node.new()\n\tvar child := Node.new()\n\troot.add_child(child)\n\troot.set_editable_instance(child, true)\n\troot.notification(1000)\n\tchild.notification(1000, true)\n\tprint(root.is_editable_instance(child), root.is_part_of_edited_scene(), root.get_process_delta_time(), root.get_physics_process_delta_time(), root.has_method("set_editable_instance"))\n\troot.set_editable_instance(child, false)\n',
+    );
+    expect(source).toContain("editableInstances: Set<$GdSceneNode> = new Set();");
+    expect(source).toContain("notification(_host: Host, what: number, reversed: boolean = false): void { void what; void reversed; }");
+    expect(source).toContain("is_part_of_edited_scene(_host: Host): boolean { return false; }");
+    expect(source).toContain("set_editable_instance(_host: Host, node: $GdSceneNode | null, enable: boolean): void");
+    expect(source).toContain("is_editable_instance(_host: Host, node: $GdSceneNode | null): boolean");
+    expect(source).toContain("get_process_delta_time(_host: Host): Variant { return variantFloat(0.0); }");
+    expect(source).toContain("get_physics_process_delta_time(_host: Host): Variant { return variantFloat(0.0); }");
+    expect(source).toContain('"free", "queue_free", "notification", "is_part_of_edited_scene", "set_editable_instance", "is_editable_instance", "get_process_delta_time", "get_physics_process_delta_time", "has_method"');
+  });
+});
+
 describe("P181 RID type annotations compiler slices", () => {
   it("compiles RID typed variables, parameters, returns, is and as checks", () => {
     const source = compileGd(

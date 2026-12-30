@@ -1,0 +1,14 @@
+{
+  "id": "p254_node_lifecycle_and_editable",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "Node set_editable_instance and is_editable_instance state",
+    "Node notification dispatch entry point",
+    "Node is_part_of_edited_scene lifecycle query",
+    "Node process and physics process delta time queries"
+  ]
+}
