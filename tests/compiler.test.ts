@@ -4241,6 +4241,22 @@ describe("P214 ResourceLoader UID path loading compiler slices", () => {
   });
 });
 
+describe("P215 ResourceLoader UID query compiler slices", () => {
+  it("compiles uid path normalization for exists and dependency queries", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tprint(ResourceLoader.exists("uid://btnvshsgfnrmr"), ResourceLoader.get_dependencies("uid://btnvshsgfnrmr"))\n',
+    );
+    expect(source).toContain("const $gdResourceUidExact = new Map<number, bigint>();");
+    expect(source).toContain("function $gdResourceUidResolve(host: Host, uid: string): string {");
+    expect(source).toContain('function $gdResourceLoaderExists(host: Host, path: string, hint: string): boolean {');
+    expect(source).toContain('const $localPath = path.startsWith("uid://") ? $gdResourceUidResolve(host, path) : path;');
+    expect(source).toContain("if ($localPath === \"\" || !host.fs.exists($localPath)) return false;");
+    expect(source).toContain('function $gdResourceLoaderDependencies(host: Host, path: string): GdPackedStringArray {');
+    expect(source).toContain("if ($localPath === \"\") return new GdPackedStringArray();");
+    expect(source).not.toContain("function $gdResourceUidMetadata(host: Host, path: string): string {");
+  });
+});
+
 describe("P181 RID type annotations compiler slices", () => {
   it("compiles RID typed variables, parameters, returns, is and as checks", () => {
     const source = compileGd(

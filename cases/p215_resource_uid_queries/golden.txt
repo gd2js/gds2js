@@ -1,0 +1,7 @@
+uid-ops:true|true|true|true|res://tmp/p4-res/p215_resource_uid_queries/dep.tres|true|true|true
+exists:true|true|true|true
+deps:["res://deps/a.gd", "uid://cvevm0jtgbyfc::::res://deps/b.gd"]|["res://deps/a.gd", "uid://cvevm0jtgbyfc::::res://deps/b.gd"]
+queries:["tres", "res", "json"]|true
+set:true
+removed:false|uid://btnvshsgfnrmr
+uid-value:-1

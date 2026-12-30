@@ -7965,8 +7965,9 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
         "  return path.slice($dot + 1).toLowerCase();",
         "}",
         "function $gdResourceLoaderExists(host: Host, path: string, hint: string): boolean {",
-        "  if (!host.fs.exists(path)) return false;",
-        "  const $ext = $gdResourceLoaderPathExtension(path);",
+        "  const $localPath = path.startsWith(\"uid://\") ? $gdResourceUidResolve(host, path) : path;",
+        "  if ($localPath === \"\" || !host.fs.exists($localPath)) return false;",
+        "  const $ext = $gdResourceLoaderPathExtension($localPath);",
         "  return $gdResourceLoaderExtensions(hint).includes($ext);",
         "}",
         "function $gdResourceLoaderExtensionsForType(type: string): GdPackedStringArray {",
@@ -8032,12 +8033,14 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
         "  return line.slice($valueStart, $end);",
         "}",
         "function $gdResourceLoaderDependencies(host: Host, path: string): GdPackedStringArray {",
-        "  const $slash = path.lastIndexOf(\"/\");",
-        "  const $dot = path.lastIndexOf(\".\");",
-        "  const $ext = $dot <= $slash + 1 ? \"\" : path.slice($dot + 1).toLowerCase();",
+        "  const $localPath = path.startsWith(\"uid://\") ? $gdResourceUidResolve(host, path) : path;",
+        "  if ($localPath === \"\") return new GdPackedStringArray();",
+        "  const $slash = $localPath.lastIndexOf(\"/\");",
+        "  const $dot = $localPath.lastIndexOf(\".\");",
+        "  const $ext = $dot <= $slash + 1 ? \"\" : $localPath.slice($dot + 1).toLowerCase();",
         "  if ($ext !== \"tres\" && $ext !== \"tscn\") return new GdPackedStringArray();",
-        "  if (!host.fs.exists(path)) return new GdPackedStringArray();",
-        "  const $handle = host.fs.open(path, \"read\");",
+        "  if (!host.fs.exists($localPath)) return new GdPackedStringArray();",
+        "  const $handle = host.fs.open($localPath, \"read\");",
         "  if ($handle === null) return new GdPackedStringArray();",
         "  const $text = host.fs.readAll($handle);",
         "  host.fs.close($handle);",
@@ -8371,7 +8374,11 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
       ]
     : [];
   const resourceUidBaseHelper =
-    sets.resourceUidHelper || sets.resourceLoaderUidHelper || sets.resourceLoaderLoadHelper
+    sets.resourceUidHelper ||
+    sets.resourceLoaderUidHelper ||
+    sets.resourceLoaderLoadHelper ||
+    sets.resourceLoaderHelper ||
+    sets.resourceLoaderDependenciesHelper
       ? [
           "const $gdResourceUidExact = new Map<number, bigint>();",
           "function $gdResourceUidDecode(text: string): bigint {",
@@ -8392,7 +8399,10 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
         ]
       : [];
   const resourceUidRegistryHelper =
-    sets.resourceUidHelper || sets.resourceLoaderLoadHelper
+    sets.resourceUidHelper ||
+    sets.resourceLoaderLoadHelper ||
+    sets.resourceLoaderHelper ||
+    sets.resourceLoaderDependenciesHelper
       ? [
           "let $gdResourceUidRegistryHost: Host | null = null;",
           "let $gdResourceUidPaths = new Map<string, string>();",

@@ -1,0 +1,14 @@
+{
+  "id": "p215_resource_uid_queries",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "ResourceLoader.exists normalizes uid:// paths through ResourceUID registry",
+    "ResourceLoader.get_dependencies resolves uid:// paths and reports dependencies",
+    "ResourceUID registry removal and id text conversion state",
+    "ResourceUID registry and ResourceLoader query regression coverage"
+  ]
+}

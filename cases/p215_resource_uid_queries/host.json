@@ -1,0 +1,5 @@
+{
+  "files": {
+    "res://tmp/p4-res/p215_resource_uid_queries/dep.tres": "[gd_resource type=\"Resource\" format=3]\n\n[ext_resource type=\"Script\" path=\"res://deps/a.gd\" id=\"1\"]\n[ext_resource type=\"Script\" uid=\"uid://cvevm0jtgbyfc\" path=\"res://deps/b.gd\" id=\"2\"]\n\n[resource]\nresource_name = \"DepRes\"\n"
+  }
+}
