@@ -118,6 +118,14 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
       }
       return `$boxCallableResult(((${extract}) as never as (...args: never[]) => object | number | string | boolean | null | undefined)(...(${first}.values() as never[])))`;
     }
+    if (method === "put_var" && expression.args.length >= 1 && expression.args.length <= 2) {
+      const valueExpression = expression.args[0];
+      if (valueExpression === undefined) {
+        throw new UnsupportedError("StreamPeerBuffer.put_var is missing its value", expression.span);
+      }
+      const kindSpec = varToStrKind(valueExpression, expression.span);
+      return `$gdStreamPeerBufferPutVar(host, ${object}, ${JSON.stringify(kindSpec)}, ${args[1] ?? "false"}, ${args[0]})`;
+    }
     if (method === "bind") {
       const bound = expression.args.map((argument, index) => ({
         declaration: `const $b${String(index)} = ${emitExpression(argument)};`,

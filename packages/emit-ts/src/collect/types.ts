@@ -81,6 +81,7 @@ export interface ImportSets {
   base64DecodeHelper: boolean;
   jsonClassHelper: boolean;
   streamPeerBufferHelper: boolean;
+  streamPeerBufferVarHelper: boolean;
   jsonNativeHelper: boolean;
   jsonStringifyHelper: boolean;
   dirAccessHelper: boolean;

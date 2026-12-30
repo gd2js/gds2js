@@ -853,6 +853,7 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.containerValues.add("GdArray");
             sets.containerValues.add("variantInt");
             sets.containerValues.add("variantFloat");
+            sets.containerValues.add("gdBytesToVar");
             break;
           case "JSON.stringify":
             sets.jsonStringifyHelper = true;
@@ -1117,6 +1118,11 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
         sets.containerTypes.add("Variant");
         if (expression.method !== "call" && expression.method !== "callv" && expression.method !== "bind") {
           sets.variantMemberCallHelper = true;
+        }
+        if (expression.method === "put_var") {
+          sets.streamPeerBufferVarHelper = true;
+          sets.containerTypes.add("Variant");
+          sets.containerValues.add("gdVarToBytes");
         }
         if (expression.method === "call_deferred") sets.deferredCallHelper = true;
         if (expression.method === "call" || expression.method === "callv") {

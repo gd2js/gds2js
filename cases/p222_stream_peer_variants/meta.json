@@ -1,0 +1,14 @@
+{
+  "id": "p222_stream_peer_variants",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "StreamPeerBuffer put_var and get_var primitive variant encoding",
+    "StreamPeerBuffer variant serialization for math, packed and container values",
+    "StreamPeerBuffer typed array and dictionary variant headers",
+    "StreamPeerBuffer big endian variant length prefixes and optional object flags"
+  ]
+}

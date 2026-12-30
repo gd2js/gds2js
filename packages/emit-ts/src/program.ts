@@ -94,6 +94,7 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
     base64DecodeHelper: false,
     jsonClassHelper: false,
     streamPeerBufferHelper: false,
+    streamPeerBufferVarHelper: false,
     jsonNativeHelper: false,
     jsonStringifyHelper: false,
     dirAccessHelper: false,
@@ -9208,8 +9209,21 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
         "    get_double: (_host: Host): Variant => variantFloat($readFloat64()),",
         "    get_string: (_host: Host, bytes: number = -1): string => $readString(bytes),",
         "    get_utf8_string: (_host: Host, bytes: number = -1): string => $readString(bytes),",
+        "    put_var_data: (_host: Host, bytes: readonly number[]): void => { $writeUint(bytes.length, 4); for (const $byte of bytes) $writeByte($byte); },",
+        "    get_var: (_host: Host, allowObjects: boolean = false): Variant => { void allowObjects; const $length = $readUint(4); const $bytes: number[] = []; for (let $i = 0; $i < $length; $i += 1) $bytes.push($readByte()); return gdBytesToVar(new GdPackedByteArray($bytes)); },",
         "  };",
         "  return ({ kind: 'json', printValue: '<StreamPeerBuffer#-1>', jsonValue: 'null', rawValue: null, $variantType: 'object', $typeCode: 24, $object: $wrapper } as never as Variant);",
+        "}",
+        "",
+      ]
+    : [];
+  const streamPeerBufferVarHelper = sets.streamPeerBufferVarHelper
+    ? [
+        "function $gdStreamPeerBufferPutVar(host: Host, receiver: Variant, kindSpec: string, fullObjects: object | number | string | boolean | null | undefined, value: object | number | string | boolean | null | undefined): void {",
+        "  void fullObjects;",
+        "  const $meta = receiver as never as { $variantType?: string; $object?: { put_var_data?: (host: Host, bytes: readonly number[]) => void } };",
+        "  if ($meta.$variantType !== 'object' || $meta.$object === undefined || typeof $meta.$object.put_var_data !== 'function') throw new Error(\"Invalid method 'put_var' on Variant\");",
+        "  $meta.$object.put_var_data(host, gdVarToBytes(value, kindSpec));",
         "}",
         "",
       ]
@@ -9691,6 +9705,7 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
     ...typeConvertHelper,
     ...jsonClassHelper,
     ...streamPeerBufferHelper,
+    ...streamPeerBufferVarHelper,
     ...jsonNativeHelper,
     ...jsonStringifyHelper,
     ...dirAccessHelper,
