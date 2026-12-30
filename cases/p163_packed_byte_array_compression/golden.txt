@@ -14,4 +14,6 @@ zstd_rep=true
 zlib_lit=true|true|true
 gzip_lit=true|true|true
 zstd_lit=true
+brotli_hello=hello hello hello hello|hello hello hello hello|hello hello hello hello
+brotli_lit=true|true
 big=8786|true

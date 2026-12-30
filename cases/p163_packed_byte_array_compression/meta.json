@@ -6,8 +6,8 @@
   "expectedStderr": "",
   "features": [
     "PackedByteArray.compress and decompress for FastLZ, zlib, zstd and gzip modes",
-    "PackedByteArray.decompress_dynamic for zlib and gzip",
+    "PackedByteArray.decompress_dynamic for zlib, gzip and brotli",
     "FastLZ small-input padding and level-2 large-input roundtrip matching Godot 4.6.3",
-    "embedded Godot zlib, gzip and zstd streams decode identically"
+    "embedded Godot zlib, gzip, zstd and brotli streams decode identically"
   ]
 }
