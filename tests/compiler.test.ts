@@ -3642,7 +3642,9 @@ describe("P193 ProjectSettings compiler slices", () => {
     expect(source).toContain('$gdProjectSettingsGet(host, "custom/a", variantInt(7))');
     expect(source).toContain('$gdProjectSettingsSetOrder(host, "custom/a", 3)');
     expect(source).toContain('$gdProjectSettingsGetOrder(host, "custom/a")');
-    expect(source).toContain('("res://a.txt")');
+    expect(source).toContain("function $gdProjectSettingsProjectRoot(host: Host): string {");
+    expect(source).toContain("function $gdProjectSettingsLocalize(host: Host, path: string): string {");
+    expect(source).toContain('$gdProjectSettingsLocalize(host, "res://a.txt")');
   });
 
   it.each([
@@ -3799,6 +3801,32 @@ describe("P198 ResourceLoader load compiler slices", () => {
     ["get_cached_ref non-string", "print(ResourceLoader.get_cached_ref(1))\n"],
   ])("rejects %s", (_name, source) => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
+describe("P199 ProjectSettings path roundtrip compiler slices", () => {
+  it("compiles project root globalization and localize path reversal", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tprint(ProjectSettings.globalize_path("res://a.txt"), ProjectSettings.localize_path("foo/../bar.txt"))\n',
+    );
+    expect(source).toContain("function $gdProjectSettingsProjectRoot(host: Host): string {");
+    expect(source).toContain("function $gdProjectSettingsJoinPath(base: string, rest: string): string {");
+    expect(source).toContain("function $gdProjectSettingsGlobalize(host: Host, path: string): string {");
+    expect(source).toContain("function $gdProjectSettingsLocalize(host: Host, path: string): string {");
+    expect(source).toContain('const $raw = host.os.getEnvironment("GD2JS_PROJECT_ROOT");');
+    expect(source).toContain("return gdStringSimplifyPath($raw);");
+    expect(source).toContain("const $simplified = gdStringSimplifyPath(path);");
+    expect(source).toContain("if ($simplified.includes(\"://\")) return $simplified;");
+    expect(source).toContain("if (gdStringIsAbsolutePath($simplified)) return $simplified;");
+    expect(source).toContain('$gdProjectSettingsGlobalize(host, "res://a.txt")');
+    expect(source).toContain('$gdProjectSettingsLocalize(host, "foo/../bar.txt")');
+  });
+
+  it("emits only path helpers when state APIs are not used", () => {
+    const source = compileGd('func run() -> void:\n\tprint(ProjectSettings.globalize_path("res://"))\n');
+    expect(source).toContain("function $gdProjectSettingsGlobalize(host: Host, path: string): string {");
+    expect(source).not.toContain("function $gdProjectSettingsLocalize(host: Host, path: string): string {");
+    expect(source).not.toContain("function $gdProjectSettingsGet(host: Host, name: string, fallback: Variant): Variant {");
   });
 });
 

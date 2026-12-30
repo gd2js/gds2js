@@ -125,6 +125,7 @@ function parseHostConfig(raw: string): HostConfig {
     capabilities?: { filesystem?: boolean; environment?: boolean; clock?: boolean };
     files?: Record<string, string>;
     env?: Record<string, string>;
+    root?: string;
     osName?: string;
     ticksMsec?: number;
     ticksUsec?: number;
@@ -162,7 +163,7 @@ function parseHostConfig(raw: string): HostConfig {
   if (record.files !== undefined) config.files = readStringRecord(record.files, "files");
   if (record.env !== undefined) config.env = readStringRecord(record.env, "env");
   if (record.systemDirs !== undefined) config.systemDirs = readStringRecord(record.systemDirs, "systemDirs");
-  for (const key of ["osName", "osVersion", "osVersionAlias", "locale", "localeLanguage", "tempDir", "userDataDir", "cacheDir", "configDir", "timeZoneName"] as const) {
+  for (const key of ["root", "osName", "osVersion", "osVersionAlias", "locale", "localeLanguage", "tempDir", "userDataDir", "cacheDir", "configDir", "timeZoneName"] as const) {
     const value = record[key];
     if (value !== undefined) {
       if (typeof value !== "string") throw new Error(`host.json.${key} must be a string`);
@@ -187,6 +188,9 @@ function parseHostConfig(raw: string): HostConfig {
       }
       config[key] = value;
     }
+  }
+  if (config.root !== undefined && config.env?.GD2JS_PROJECT_ROOT === undefined) {
+    config.env = { ...(config.env ?? {}), GD2JS_PROJECT_ROOT: config.root };
   }
   return config;
 }

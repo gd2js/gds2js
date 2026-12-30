@@ -13,7 +13,15 @@ export function readConfig(hostJson: string | undefined): HostConfig {
   return JSON.parse(readFileSync(hostJson, "utf8")) as HostConfig;
 }
 
+function withProjectRootEnvironment(config: HostConfig): HostConfig {
+  if (config.root === undefined || config.env?.GD2JS_PROJECT_ROOT !== undefined) {
+    return config;
+  }
+  return { ...config, env: { ...(config.env ?? {}), GD2JS_PROJECT_ROOT: config.root } };
+}
+
 export function makeHost(kind: CliOptions["host"], config: HostConfig): Host {
+  const hostConfig = withProjectRootEnvironment(config);
   const sinks = {
     print: (line: string): void => {
       process.stdout.write(line + HOST_NEWLINE);
@@ -25,9 +33,9 @@ export function makeHost(kind: CliOptions["host"], config: HostConfig): Host {
       process.stderr.write(line + HOST_NEWLINE);
     },
   };
-  if (kind === "web") return createWebHost(config, sinks);
-  if (kind === "scriptc") return createScriptcHost(config, sinks);
-  return createNodeHost(config, sinks);
+  if (kind === "web") return createWebHost(hostConfig, sinks);
+  if (kind === "scriptc") return createScriptcHost(hostConfig, sinks);
+  return createNodeHost(hostConfig, sinks);
 }
 
 export function locateScriptc(): string | undefined {

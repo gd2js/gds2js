@@ -1,0 +1,14 @@
+{
+  "id": "p199_project_path_roundtrip",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "ProjectSettings.globalize_path res:// expansion from host project root configuration",
+    "ProjectSettings.globalize_path user:// root trailing slash and raw relative segments",
+    "ProjectSettings.localize_path project root reverse mapping and prefix boundary handling",
+    "ProjectSettings.localize_path simplification of relative, scheme and absolute paths"
+  ]
+}

@@ -92,6 +92,8 @@ export interface ImportSets {
   osStateHelper: boolean;
   osKeycodeHelper: boolean;
   projectSettingsHelper: boolean;
+  projectSettingsGlobalizeHelper: boolean;
+  projectSettingsLocalizeHelper: boolean;
   resourceLoaderHelper: boolean;
   resourceLoaderLoadHelper: boolean;
   osEnvHelper: boolean;

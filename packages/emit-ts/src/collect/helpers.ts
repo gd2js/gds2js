@@ -646,11 +646,19 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           case "ProjectSettings.clear":
           case "ProjectSettings.set_order":
           case "ProjectSettings.get_order":
-          case "ProjectSettings.globalize_path":
           case "ProjectSettings.get_setting_with_override":
             sets.projectSettingsHelper = true;
             sets.containerTypes.add("Variant");
             sets.containerValues.add("variantNull");
+            break;
+          case "ProjectSettings.globalize_path":
+            sets.projectSettingsGlobalizeHelper = true;
+            sets.runtimeValues.add("gdStringSimplifyPath");
+            break;
+          case "ProjectSettings.localize_path":
+            sets.projectSettingsLocalizeHelper = true;
+            sets.runtimeValues.add("gdStringSimplifyPath");
+            sets.runtimeValues.add("gdStringIsAbsolutePath");
             break;
           case "ProjectSettings.get_global_class_list":
             sets.containerValues.add("GdArray");

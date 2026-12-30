@@ -105,6 +105,8 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
     osStateHelper: false,
     osKeycodeHelper: false,
     projectSettingsHelper: false,
+    projectSettingsGlobalizeHelper: false,
+    projectSettingsLocalizeHelper: false,
     resourceLoaderHelper: false,
     resourceLoaderLoadHelper: false,
     osEnvHelper: false,
@@ -7798,20 +7800,54 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
         "  $gdProjectSettingsReset(host);",
         "  return $gdProjectSettingsOrders.get(name) ?? 0;",
         "}",
+        "",
+      ]
+    : [];
+  const projectSettingsPathHelper =
+    sets.projectSettingsGlobalizeHelper || sets.projectSettingsLocalizeHelper
+      ? [
+          "function $gdProjectSettingsProjectRoot(host: Host): string {",
+          "  const $raw = host.os.getEnvironment(\"GD2JS_PROJECT_ROOT\");",
+          "  if ($raw === \"\") return \"\";",
+          "  return gdStringSimplifyPath($raw);",
+          "}",
+          "",
+        ]
+      : [];
+  const projectSettingsGlobalizeHelper = sets.projectSettingsGlobalizeHelper
+    ? [
+        "function $gdProjectSettingsJoinPath(base: string, rest: string): string {",
+        "  const $normalized = base.split(\"\\\\\").join(\"/\");",
+        "  if ($normalized === \"\") return \"\";",
+        "  if (rest === \"\") return $normalized.endsWith(\"/\") ? $normalized : $normalized + \"/\";",
+        "  return $normalized.endsWith(\"/\") ? $normalized + rest : $normalized + \"/\" + rest;",
+        "}",
         "function $gdProjectSettingsGlobalize(host: Host, path: string): string {",
-        "  if (path.startsWith(\"user://\")) {",
-        "    const $base = host.os.getUserDataDir();",
-        "    const $rest = path.slice(7);",
-        "    if ($base === \"\") return \"\";",
-        "    return $rest === \"\" ? $base : ($base.endsWith(\"/\") ? $base + $rest : $base + \"/\" + $rest);",
-        "  }",
+        "  if (path.startsWith(\"user://\")) return $gdProjectSettingsJoinPath(host.os.getUserDataDir(), path.slice(7));",
         "  if (path.startsWith(\"res://\")) {",
-        "    const $root = host.os.getEnvironment(\"GD2JS_PROJECT_ROOT\");",
+        "    const $root = $gdProjectSettingsProjectRoot(host);",
         "    if ($root === \"\") return path;",
-        "    const $rest = path.slice(6);",
-        "    return $rest === \"\" ? $root : ($root.endsWith(\"/\") ? $root + $rest : $root + \"/\" + $rest);",
+        "    return $gdProjectSettingsJoinPath($root, path.slice(6));",
         "  }",
         "  return path;",
+        "}",
+        "",
+      ]
+    : [];
+  const projectSettingsLocalizeHelper = sets.projectSettingsLocalizeHelper
+    ? [
+        "function $gdProjectSettingsLocalize(host: Host, path: string): string {",
+        "  const $simplified = gdStringSimplifyPath(path);",
+        "  if ($simplified.includes(\"://\")) return $simplified;",
+        "  const $root = $gdProjectSettingsProjectRoot(host);",
+        "  if ($root !== \"\") {",
+        "    const $prefix = $root.endsWith(\"/\") ? $root : $root + \"/\";",
+        "    if ($simplified === $root || $simplified === $prefix) return \"res://\";",
+        "    if ($simplified.startsWith($prefix)) return \"res://\" + $simplified.slice($prefix.length);",
+        "  }",
+        "  if (gdStringIsAbsolutePath($simplified)) return $simplified;",
+        "  if ($simplified === \"..\" || $simplified.startsWith(\"../\")) return $simplified;",
+        "  return $simplified === \"\" ? \"res://\" : \"res://\" + $simplified;",
         "}",
         "",
       ]
@@ -8752,6 +8788,9 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
     ...osStateHelper,
     ...osKeycodeHelper,
     ...projectSettingsHelper,
+    ...projectSettingsPathHelper,
+    ...projectSettingsGlobalizeHelper,
+    ...projectSettingsLocalizeHelper,
     ...resourceLoaderHelper,
     ...resourceLoaderLoadHelper,
     ...osEnvHelper,

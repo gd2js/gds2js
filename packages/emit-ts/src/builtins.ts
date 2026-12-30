@@ -1327,7 +1327,7 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
     case "ProjectSettings.localize_path": {
       const path = args[0];
       if (path === undefined) throw new UnsupportedError("ProjectSettings.localize_path is missing its path", expression.span);
-      return `(${emitExpression(path)})`;
+      return `$gdProjectSettingsLocalize(host, ${emitExpression(path)})`;
     }
     case "ProjectSettings.globalize_path": {
       const path = args[0];

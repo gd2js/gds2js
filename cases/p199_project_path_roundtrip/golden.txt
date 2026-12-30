@@ -1,0 +1,14 @@
+res-root:true
+res-join:true
+res-raw:true
+res-roundtrip:res://|res://|res://nested/a.txt
+res-simplify-roundtrip:res://a.txt
+root-prefix:true
+user-root:true
+user-join:true
+user-raw:true
+user-relative:relative/path|user://data/x.json
+localize-abs:/abs/path
+localize-scheme:res://a.txt|uid://abc
+localize-relative:res://foo/bar.txt|res://foo/bar.txt|res://foo/baz.txt|../outside.txt
+localize-backslash:C:/data.txt
