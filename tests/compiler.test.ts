@@ -4171,6 +4171,22 @@ describe("P210 OS remaining helpers compiler slices", () => {
   });
 });
 
+describe("P211 text resource properties and metadata compiler slices", () => {
+  it("compiles built-in resource properties and metadata listing helpers", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar r = ResourceLoader.load("res://a.tres")\n\tr.set_meta("a", 1)\n\tprint(r.resource_local_to_scene, r.resource_scene_unique_id, r.get_meta_list(), r.has_meta("a"))\n\tr.remove_meta("a")\n',
+    );
+    expect(source).toContain("resource_local_to_scene: boolean; resource_scene_unique_id: string");
+    expect(source).toContain("resource_path: path, resource_name: \"\", resource_local_to_scene: false, resource_scene_unique_id: \"\"");
+    expect(source).toContain("$methods.remove_meta = (_host: Host, name: string): void => { delete $meta[name]; };");
+    expect(source).toContain("$methods.get_meta_list = (_host: Host): GdArray => new GdArray(Object.keys($meta).map");
+    expect(source).toContain('if ($key !== "resource_name" && $key !== "resource_local_to_scene" && $key !== "resource_scene_unique_id") continue;');
+    expect(source).toContain("$resource.resource_local_to_scene = false;");
+    expect(source).toContain("$resource.resource_scene_unique_id = \"\";");
+    expect(source).toContain('"remove_meta", "get_meta_list"');
+  });
+});
+
 describe("P181 RID type annotations compiler slices", () => {
   it("compiles RID typed variables, parameters, returns, is and as checks", () => {
     const source = compileGd(

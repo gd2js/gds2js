@@ -701,6 +701,7 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.containerValues.add("gdJsonParse");
             sets.containerValues.add("variantNull");
             sets.containerValues.add("GdPackedStringArray");
+            sets.containerValues.add("GdArray");
             break;
           case "ResourceLoader.load_threaded_request":
           case "ResourceLoader.load_threaded_get_status":
@@ -714,6 +715,7 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.containerValues.add("variantNull");
             sets.containerValues.add("variantFloat");
             sets.containerValues.add("GdPackedStringArray");
+            sets.containerValues.add("GdArray");
             break;
           case "ResourceUID.id_to_text":
           case "ResourceUID.text_to_id":

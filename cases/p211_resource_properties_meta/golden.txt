@@ -1,0 +1,8 @@
+props:Resource|Props|true|uid123|true|uid123
+unknown:<null>
+set:false|false
+metas:28|2|true|true
+removed:false|1|false|true
+missing-ok:true
+defaults:||false|
+queries:true|true|true|["tres", "res", "json"]|true|true
