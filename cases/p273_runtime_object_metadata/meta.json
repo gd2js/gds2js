@@ -1,0 +1,14 @@
+{
+  "id": "p273_runtime_object_metadata",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "Common Object metadata API across lightweight runtime objects",
+    "Instance ids and to_string formatting for RefCounted and Resource runtime objects",
+    "Object lifecycle, revert property and has_method queries across runtime objects",
+    "PackedDataContainerRef metadata and Resource-derived JSON and PackedDataContainer identity"
+  ]
+}

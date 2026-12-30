@@ -1,0 +1,56 @@
+common:ConfigFile|ConfigFile|true|true|false|true|false
+identity:true|false|true|true|true|false|false|true
+methods:true|true|true|true|true|true|true|true|true|true|true|true|true|true|true
+meta:true|5|two|[1, 2]|9|0
+metalist:3|true|true|true|false
+metarem:false|7|2|false|true
+cfg:true|true|true
+common:JSON|JSON|true|true|true|true|false
+identity:false|true|true|true|true|false|false|true
+methods:true|true|true|true|true|true|true|true|true|true|true|true|true|true|true
+meta:true|5|two|[1, 2]|9|0
+metalist:3|true|true|true|false
+metarem:false|7|2|false|true
+json:false|true|true|true|true|true|true|true
+common:RandomNumberGenerator|RandomNumberGenerator|true|true|false|true|false
+identity:true|false|true|true|true|false|false|true
+methods:true|true|true|true|true|true|true|true|true|true|true|true|true|true|true
+meta:true|5|two|[1, 2]|9|0
+metalist:3|true|true|true|false
+metarem:false|7|2|false|true
+rng:true|true|true
+common:PackedDataContainer|PackedDataContainer|true|true|true|true|false
+identity:false|true|true|true|true|false|false|true
+methods:true|true|true|true|true|true|true|true|true|true|true|true|true|true|true
+meta:true|5|two|[1, 2]|9|0
+metalist:3|true|true|true|false
+metarem:false|7|2|false|true
+common:PackedDataContainerRef|PackedDataContainerRef|true|true|false|true|false
+identity:true|false|true|true|true|false|false|true
+methods:true|true|true|true|true|true|true|true|true|true|true|true|true|true|true
+meta:true|5|two|[1, 2]|9|0
+metalist:3|true|true|true|false
+metarem:false|7|2|false|true
+pdc:true|true|false|2|true|true|true
+common:StreamPeerBuffer|StreamPeerBuffer|true|true|false|true|false
+identity:true|false|true|true|true|false|false|true
+methods:true|true|true|true|true|true|true|true|true|true|true|true|true|true|true
+meta:true|5|two|[1, 2]|9|0
+metalist:3|true|true|true|false
+metarem:false|7|2|false|true
+spb:true|false|true|true
+common:RegEx|RegEx|true|true|false|true|false
+identity:true|false|true|true|true|false|false|true
+methods:true|true|true|true|true|true|true|true|true|true|true|true|true|true|true
+meta:true|5|two|[1, 2]|9|0
+metalist:3|true|true|true|false
+metarem:false|7|2|false|true
+regex:true|true
+common:RegExMatch|RegExMatch|true|true|false|true|false
+identity:true|false|true|true|true|false|false|true
+methods:true|true|true|true|true|true|true|true|true|true|true|true|true|true|true
+meta:true|5|two|[1, 2]|9|0
+metalist:3|true|true|true|false
+metarem:false|7|2|false|true
+regexmatch:true|true
+cross:true|true|true|true|true|true

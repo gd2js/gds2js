@@ -5179,6 +5179,49 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P273 runtime object metadata compiler slices", () => {
+  it("compiles metadata, identity and lifecycle methods for class-based runtime objects", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar cf := ConfigFile.new()\n\tcf.set_meta("a", 1)\n\tprint(cf.get_meta("a"), cf.get_instance_id(), cf.to_string(), cf.property_can_revert("x"))\n\tvar rng := RandomNumberGenerator.new()\n\tprint(rng.has_meta("a"), rng.notification(0), rng.get_meta_list())\n\tvar rx := RegEx.new()\n\tprint(rx.cancel_free(), rx.to_string())\n\tvar rm := RegExMatch.new()\n\tprint(rm.remove_meta("a"), rm.is_queued_for_deletion(), rm.property_get_revert("x"))\n',
+    );
+    expect(source).toContain("let $gdConfigFileInstanceCounter = 12000001;");
+    expect(source).toContain("let $gdRngInstanceCounter = 13000001;");
+    expect(source).toContain("class $GdConfigFile {\n  instanceId: number;");
+    expect(source).toContain('to_string(_host: Host): string { return "<ConfigFile#" + String(this.instanceId) + ">"; }');
+    expect(source).toContain("constructor() { this.instanceId = $gdRngInstanceCounter; $gdRngInstanceCounter += 1; }");
+    expect(source).toContain("constructor() { this.instanceId = $gdRegExInstanceCounter; $gdRegExInstanceCounter += 1; }");
+    expect(source).toContain("property_get_revert(_host: Host, name: string): object | number | string | boolean | null { void name; return null; }");
+    expect(source).toContain('get_meta_list(_host: Host): GdArray { return new GdArray(Object.keys(this.meta).map((key) => ({ kind: "string", value: key, $stringKind: "stringName" } as never as Variant)), "Variant"); }');
+    expect(source).toContain('"get_meta", "set_meta", "has_meta", "remove_meta", "get_meta_list"');
+  });
+
+  it("compiles PackedDataContainer metadata and Resource-style identity", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar pdc := PackedDataContainer.new()\n\tpdc.pack({"k": [1]})\n\tvar ref = pdc["k"]\n\tpdc.set_meta("m", 2)\n\tprint(pdc.get_meta("m"), pdc.to_string(), pdc.is_built_in(), ref.has_meta("m"), ref.get_instance_id())\n',
+    );
+    expect(source).toContain("let $gdPdcInstanceCounter = 14000001;");
+    expect(source).toContain('to_string(_host: Host): string { return "():<PackedDataContainer#" + String(this.instanceId) + ">"; }');
+    expect(source).toContain('to_string(_host: Host): string { return "<PackedDataContainerRef#" + String(this.instanceId) + ">"; }');
+    expect(source).toContain("constructor(data: GdArray | GdDict | null) { this.data = data; this.instanceId = $gdPdcInstanceCounter; $gdPdcInstanceCounter += 1; }");
+    expect(source).toContain("get_path(_host: Host): string { return \"\"; }");
+    expect(source).toContain("is_built_in(_host: Host): boolean { return true; }");
+  });
+
+  it("compiles JSON and StreamPeerBuffer wrapper metadata and identity methods", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar j := JSON.new()\n\tj.set_meta("a", 1)\n\tprint(j.is_class("Resource"), j.get_meta("a"), j.get_meta_list(), j.to_string(), j.get_path(), j.is_built_in())\n\tvar spb := StreamPeerBuffer.new()\n\tspb.set_meta("b", 2)\n\tprint(spb.get_meta("b"), spb.to_string(), spb.has_meta("b"), spb.get_instance_id())\n',
+    );
+    expect(source).toContain("let $gdJsonInstanceCounter = 17000001;");
+    expect(source).toContain("let $gdStreamPeerBufferInstanceCounter = 18000001;");
+    expect(source).toContain('to_string: (_host: Host): string => "():<JSON#" + String($instanceId) + ">",');
+    expect(source).toContain('is_class: (_host: Host, className: string): boolean => { const $name = String(className); return $name === "JSON" || $name === "Resource" || $name === "RefCounted" || $name === "Object"; },');
+    expect(source).toContain('get_meta: (_host: Host, name: string, fallback: object | number | string | boolean | null = null): object | number | string | boolean | null => { const $value = $wrapper.meta[name]; return $value === undefined ? fallback : $value; },');
+    expect(source).toContain("to_string: (_host: Host): string => '<StreamPeerBuffer#' + String($instanceId) + '>',");
+    expect(source).toContain("const $meta: { [key: string]: object | number | string | boolean | null | undefined } = {};");
+    expect(source).toContain("'get_meta', 'set_meta', 'has_meta', 'remove_meta', 'get_meta_list'");
+  });
+});
+
 describe("P272 scene connection serialization compiler slices", () => {
   it("compiles PackedScene connection text serialization helpers", () => {
     const source = compileGd(
