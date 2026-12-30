@@ -1122,6 +1122,60 @@ export abstract class ExpressionLowering extends MemberCallsLowering {
               throw new UnsupportedError("Projection.create_orthogonal_aspect expects four numeric arguments", expression.span);
             }
             expectNumbers(0, 4);
+          } else if (expression.method === "create_frustum_aspect") {
+            if (
+              args.length < 5 ||
+              args.length > 6 ||
+              args[2]?.type !== "math" ||
+              args[2]?.container.mathKind !== "vector2" ||
+              (args[5] !== undefined && args[5].type !== "bool")
+            ) {
+              throw new UnsupportedError("Projection.create_frustum_aspect expects numeric size, aspect and z range, a Vector2 offset and optional bool", expression.span);
+            }
+            for (const index of [0, 1, 3, 4]) {
+              const argument = args[index];
+              if (argument === undefined || !isNumeric(argument.type)) {
+                throw new UnsupportedError("Projection.create_frustum_aspect expects numeric arguments", expression.span);
+              }
+            }
+          } else if (expression.method === "create_fit_aabb") {
+            if (
+              args.length !== 1 ||
+              args[0]?.type !== "math" ||
+              args[0]?.container.mathKind !== "aabb"
+            ) {
+              throw new UnsupportedError("Projection.create_fit_aabb expects one AABB argument", expression.span);
+            }
+          } else if (expression.method === "create_perspective_hmd") {
+            if (
+              args.length !== 8 ||
+              args[4]?.type !== "bool" ||
+              args[5]?.type !== "int" ||
+              args[0] === undefined ||
+              args[1] === undefined ||
+              args[2] === undefined ||
+              args[3] === undefined ||
+              args[6] === undefined ||
+              args[7] === undefined ||
+              !isNumeric(args[0].type) ||
+              !isNumeric(args[1].type) ||
+              !isNumeric(args[2].type) ||
+              !isNumeric(args[3].type) ||
+              !isNumeric(args[6].type) ||
+              !isNumeric(args[7].type)
+            ) {
+              throw new UnsupportedError("Projection.create_perspective_hmd expects eight typed arguments", expression.span);
+            }
+          } else if (expression.method === "create_for_hmd") {
+            if (args.length !== 8 || args[0]?.type !== "int") {
+              throw new UnsupportedError("Projection.create_for_hmd expects an int eye and seven numeric arguments", expression.span);
+            }
+            for (let index = 1; index < 8; index += 1) {
+              const argument = args[index];
+              if (argument === undefined || !isNumeric(argument.type)) {
+                throw new UnsupportedError("Projection.create_for_hmd expects numeric arguments", expression.span);
+              }
+            }
           } else if (expression.method === "create_light_atlas_rect") {
             if (
               args.length !== 1 ||

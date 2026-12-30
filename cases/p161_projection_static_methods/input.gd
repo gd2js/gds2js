@@ -1,0 +1,16 @@
+func run() -> void:
+	print("fa1=", Projection.create_frustum_aspect(2.0, 1.5, Vector2(0, 0), 0.1, 100.0))
+	print("fa2=", Projection.create_frustum_aspect(2.0, 1.5, Vector2(0.5, -0.5), 0.1, 100.0))
+	print("fa3=", Projection.create_frustum_aspect(2.0, 1.5, Vector2(0, 0), 0.1, 100.0, true))
+	print("fit=", Projection.create_fit_aabb(AABB(Vector3(1, 2, 3), Vector3(4, 5, 6))))
+	print("fit2=", Projection.create_fit_aabb(AABB(Vector3(-1, -2, -3), Vector3(2, 4, 8))))
+	print("hmd0=", Projection.create_perspective_hmd(60.0, 1.5, 0.1, 100.0, false, 0, 0.06, 2.0))
+	print("hmd1=", Projection.create_perspective_hmd(60.0, 1.5, 0.1, 100.0, false, 1, 0.06, 2.0))
+	print("hmd2=", Projection.create_perspective_hmd(60.0, 1.5, 0.1, 100.0, false, 2, 0.06, 2.0))
+	print("hmdflip=", Projection.create_perspective_hmd(60.0, 1.5, 0.1, 100.0, true, 1, 0.06, 2.0))
+	print("for0=", Projection.create_for_hmd(0, 1.5, 0.06, 0.1, 0.05, 1.0, 0.1, 100.0))
+	print("for1=", Projection.create_for_hmd(1, 1.5, 0.06, 0.1, 0.05, 1.0, 0.1, 100.0))
+	print("for2=", Projection.create_for_hmd(2, 1.5, 0.06, 0.1, 0.05, 1.0, 0.1, 100.0))
+	print("forp=", Projection.create_for_hmd(1, 2.0, 0.08, 0.2, 0.1, 1.2, 0.5, 50.0))
+
+run()

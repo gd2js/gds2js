@@ -283,6 +283,7 @@ export function emitTypeScript(program: IrProgram): string {
     sets.containerValues.add("GdRect2");
   }
   if (sets.customMathKinds.has("projection")) {
+    sets.customMathKinds.add("aabb");
     sets.containerValues.add("GdVector2");
     sets.containerValues.add("GdVector3");
     sets.containerValues.add("GdRect2");
@@ -830,6 +831,10 @@ export function emitTypeScript(program: IrProgram): string {
         "  }",
         "  static getFovy(fovx: number, aspect: number): number { return Math.fround(2 * Math.atan(Math.tan(fovx * Math.PI / 360) * aspect) * 180 / Math.PI); }",
         "  static orthogonalAspect(size: number, aspect: number, zNear: number, zFar: number): $GdProjection { return new $GdProjection(new GdVector4(2 / (size * aspect), 0, 0, 0), new GdVector4(0, 2 / size, 0, 0), new GdVector4(0, 0, -2 / (zFar - zNear), 0), new GdVector4(0, 0, -(zFar + zNear) / (zFar - zNear), 1)); }",
+        "  static frustumAspect(size: number, aspect: number, offset: GdVector2, zNear: number, zFar: number, flipFov = false): $GdProjection { const $w = flipFov ? size : size * aspect; const $h = flipFov ? size / aspect : size; return $GdProjection.frustum(-$w / 2 + offset.x, $w / 2 + offset.x, -$h / 2 + offset.y, $h / 2 + offset.y, zNear, zFar); }",
+        "  static fitAabb(box: $GdAABB): $GdProjection { const $s = box.size; const $c = box.getCenter(); return new $GdProjection(new GdVector4(2 / $s.x, 0, 0, 0), new GdVector4(0, 2 / $s.y, 0, 0), new GdVector4(0, 0, 2 / $s.z, 0), new GdVector4(-2 * $c.x / $s.x, -2 * $c.y / $s.y, -2 * $c.z / $s.z, 1)); }",
+        "  static perspectiveHmd(fovy: number, aspect: number, zNear: number, zFar: number, flipFov: boolean, eye: number, intraocularDist: number, convergenceDist: number): $GdProjection { const $base = $GdProjection.perspective(fovy, aspect, zNear, zFar, flipFov); const $sign = eye === 1 ? 1 : eye === 2 ? -1 : 0; if ($sign === 0) return $base; const $shift = $sign * (intraocularDist * 0.5 / convergenceDist) * $base.x.x; return new $GdProjection($base.x.copy(), $base.y.copy(), new GdVector4($shift, $base.z.y, $base.z.z, $base.z.w), new GdVector4($shift * 2, $base.w.y, $base.w.z, $base.w.w)); }",
+        "  static forHmd(eye: number, aspect: number, intraocularDist: number, displayWidth: number, displayToLens: number, oversample: number, zNear: number, zFar: number): $GdProjection { if (eye !== 1 && eye !== 2) return new $GdProjection(); const $sign = eye === 1 ? 1 : -1; const $x = (4 * displayToLens / displayWidth) / oversample; const $y = $x * aspect; const $zx = $sign * (intraocularDist - displayWidth * 0.5) * 2 / (displayWidth * oversample); return new $GdProjection(new GdVector4($x, 0, 0, 0), new GdVector4(0, $y, 0, 0), new GdVector4($zx, 0, -(zFar + zNear) / (zFar - zNear), -1), new GdVector4(0, 0, -2 * zFar * zNear / (zFar - zNear), 0)); }",
         "  static lightAtlasRect(rect: GdRect2): $GdProjection { const $p = rect.getPosition(); const $s = rect.getSize(); return new $GdProjection(new GdVector4($s.x, 0, 0, 0), new GdVector4(0, $s.y, 0, 0), new GdVector4(0, 0, 1, 0), new GdVector4($p.x, $p.y, 0, 1)); }",
         "  static depthCorrection(flipY: boolean): $GdProjection { return new $GdProjection(new GdVector4(1, 0, 0, 0), new GdVector4(0, flipY ? -1 : 1, 0, 0), new GdVector4(0, 0, -0.5, 0), new GdVector4(0, 0, 0.5, 1)); }",
         "  static orthogonal(left: number, right: number, bottom: number, top: number, zNear: number, zFar: number): $GdProjection { return new $GdProjection(new GdVector4(2 / (right - left), 0, 0, 0), new GdVector4(0, 2 / (top - bottom), 0, 0), new GdVector4(0, 0, -2 / (zFar - zNear), 0), new GdVector4(-(right + left) / (right - left), -(top + bottom) / (top - bottom), -(zFar + zNear) / (zFar - zNear), 1)); }",

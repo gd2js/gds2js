@@ -609,6 +609,10 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           case "Projection.create_perspective":
           case "Projection.get_fovy":
           case "Projection.create_orthogonal_aspect":
+          case "Projection.create_frustum_aspect":
+          case "Projection.create_fit_aabb":
+          case "Projection.create_perspective_hmd":
+          case "Projection.create_for_hmd":
           case "Projection.create_light_atlas_rect":
             sets.customMathKinds.add("projection");
             sets.containerValues.add("GdVector2");

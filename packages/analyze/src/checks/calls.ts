@@ -594,6 +594,51 @@ export function checkCall(
               throw new UnsupportedError("Projection.create_light_atlas_rect expects one Rect2 argument", expression.span);
             }
             break;
+          case "Projection.create_frustum_aspect":
+            if (
+              expression.args.length < 5 ||
+              expression.args.length > 6 ||
+              expression.args[2]?.type !== "math" ||
+              expression.args[2]?.container.mathKind !== "vector2" ||
+              (expression.args[5] !== undefined && expression.args[5].type !== "bool")
+            ) {
+              throw new UnsupportedError("Projection.create_frustum_aspect expects a size, aspect, Vector2 offset, near, far and optional bool", expression.span);
+            }
+            for (const index of [0, 1, 3, 4]) {
+              const argument = expression.args[index];
+              if (argument === undefined || (argument.type !== "int" && argument.type !== "float")) {
+                throw new UnsupportedError("Projection.create_frustum_aspect expects numeric arguments", expression.span);
+              }
+            }
+            break;
+          case "Projection.create_fit_aabb":
+            if (
+              expression.args.length !== 1 ||
+              expression.args[0]?.type !== "math" ||
+              expression.args[0]?.container.mathKind !== "aabb"
+            ) {
+              throw new UnsupportedError("Projection.create_fit_aabb expects one AABB argument", expression.span);
+            }
+            break;
+          case "Projection.create_perspective_hmd":
+            if (
+              expression.args.length !== 8 ||
+              expression.args[4]?.type !== "bool" ||
+              expression.args[5]?.type !== "int" ||
+              expression.args.some((argument, index) => index !== 4 && index !== 5 && argument.type !== "int" && argument.type !== "float")
+            ) {
+              throw new UnsupportedError("Projection.create_perspective_hmd expects eight typed arguments", expression.span);
+            }
+            break;
+          case "Projection.create_for_hmd":
+            if (
+              expression.args.length !== 8 ||
+              expression.args[0]?.type !== "int" ||
+              expression.args.slice(1).some((argument) => argument.type !== "int" && argument.type !== "float")
+            ) {
+              throw new UnsupportedError("Projection.create_for_hmd expects an int eye and seven numeric arguments", expression.span);
+            }
+            break;
           case "Projection.create_depth_correction":
             if (
               expression.args.length > 1 ||

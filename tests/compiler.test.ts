@@ -3286,6 +3286,28 @@ describe("P125 Variant callables and dictionary boundary compiler slices", () =>
   });
 });
 
+describe("P161 Projection remaining static factories compiler slices", () => {
+  it("compiles frustum aspect, fit AABB and HMD projection factories", () => {
+    const source = compileGd(
+      'print(Projection.create_frustum_aspect(2.0, 1.5, Vector2(0.5, -0.5), 0.1, 100.0, true))\nprint(Projection.create_fit_aabb(AABB(Vector3(1, 2, 3), Vector3(4, 5, 6))))\nprint(Projection.create_perspective_hmd(60.0, 1.5, 0.1, 100.0, false, 1, 0.06, 2.0))\nprint(Projection.create_for_hmd(1, 1.5, 0.06, 0.1, 0.05, 1.0, 0.1, 100.0))\n',
+    );
+    expect(source).toContain("$GdProjection.frustumAspect(");
+    expect(source).toContain("$GdProjection.fitAabb(");
+    expect(source).toContain("$GdProjection.perspectiveHmd(");
+    expect(source).toContain("$GdProjection.forHmd(");
+  });
+
+  it.each([
+    ["create_frustum_aspect wrong offset", "print(Projection.create_frustum_aspect(2.0, 1.5, Vector3(), 0.1, 100.0))\n"],
+    ["create_frustum_aspect wrong flip", "print(Projection.create_frustum_aspect(2.0, 1.5, Vector2(), 0.1, 100.0, 1))\n"],
+    ["create_fit_aabb wrong type", "print(Projection.create_fit_aabb(Rect2()))\n"],
+    ["create_perspective_hmd wrong eye", "print(Projection.create_perspective_hmd(60.0, 1.5, 0.1, 100.0, false, 1.0, 0.06, 2.0))\n"],
+    ["create_for_hmd wrong arity", "print(Projection.create_for_hmd(1, 1.5, 0.06))\n"],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
 describe("P160 Variant dynamic collection methods compiler slices", () => {
   it("compiles dynamic Array and Dictionary mutation, read-only and hash methods", () => {
     const source = compileGd(

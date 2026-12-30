@@ -1,0 +1,12 @@
+{
+  "id": "p161_projection_static_methods",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "Projection.create_frustum_aspect with offset and flip_fov",
+    "Projection.create_fit_aabb orthographic fitting",
+    "Projection.create_perspective_hmd and create_for_hmd eye projections"
+  ]
+}

@@ -971,6 +971,25 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       if (rect === undefined) throw new UnsupportedError("Projection.create_light_atlas_rect is missing its Rect2", expression.span);
       return `$GdProjection.lightAtlasRect(${emitExpression(rect)})`;
     }
+    case "Projection.create_frustum_aspect": {
+      if (args.length < 5 || args.length > 6) {
+        throw new UnsupportedError("Projection.create_frustum_aspect expects five or six arguments", expression.span);
+      }
+      return `$GdProjection.frustumAspect(${args.map(emitExpression).join(", ")})`;
+    }
+    case "Projection.create_fit_aabb": {
+      const box = args[0];
+      if (box === undefined) throw new UnsupportedError("Projection.create_fit_aabb is missing its AABB", expression.span);
+      return `$GdProjection.fitAabb(${emitExpression(box)})`;
+    }
+    case "Projection.create_perspective_hmd": {
+      if (args.length !== 8) throw new UnsupportedError("Projection.create_perspective_hmd expects eight arguments", expression.span);
+      return `$GdProjection.perspectiveHmd(${args.map(emitExpression).join(", ")})`;
+    }
+    case "Projection.create_for_hmd": {
+      if (args.length !== 8) throw new UnsupportedError("Projection.create_for_hmd expects eight arguments", expression.span);
+      return `$GdProjection.forHmd(${args.map(emitExpression).join(", ")})`;
+    }
     case "Projection.create_depth_correction": {
       const flip = args[0];
       return `$GdProjection.depthCorrection(${flip === undefined ? "false" : emitExpression(flip)})`;
