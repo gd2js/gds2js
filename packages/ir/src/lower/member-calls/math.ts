@@ -590,8 +590,23 @@ export function memberCallMath(
         switch (method) {
           case "determinant":
           case "get_aspect":
+          case "get_z_near":
+          case "get_z_far":
+          case "get_fov":
+          case "get_lod_multiplier":
             expectCount(0);
             return { type: "float", container: NO_CONTAINER };
+          case "is_orthogonal":
+            expectCount(0);
+            return { type: "bool", container: NO_CONTAINER };
+          case "get_viewport_half_extents":
+            expectCount(0);
+            return { type: "math", container: mathContainer("vector2") };
+          case "get_pixels_per_meter":
+            if (args.length !== 1 || args[0] === undefined || !isNumeric(args[0].type)) {
+              throw new UnsupportedError("Projection.get_pixels_per_meter expects one numeric width", span);
+            }
+            return { type: "int", container: NO_CONTAINER };
           case "flipped_y":
             expectCount(0);
             return returnsSelf;
@@ -606,6 +621,19 @@ export function memberCallMath(
           case "get_far_plane_half_extents":
             expectCount(0);
             return { type: "math", container: mathContainer("vector2") };
+          case "get_projection_plane":
+            if (args.length !== 1 || args[0]?.type !== "int") {
+              throw new UnsupportedError("Projection.get_projection_plane expects one int index", span);
+            }
+            return { type: "math", container: mathContainer("plane") };
+          case "perspective_znear_adjusted":
+            if (args.length !== 1 || args[0] === undefined || !isNumeric(args[0].type)) {
+              throw new UnsupportedError("Projection.perspective_znear_adjusted expects one numeric z_near", span);
+            }
+            return returnsSelf;
+          case "inverse":
+            expectCount(0);
+            return returnsSelf;
           default:
             throw new UnsupportedError(`Projection method '${method}' is outside Projection`, span);
         }

@@ -954,6 +954,23 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       }
       return `gdQuaternionFromEuler(${emitExpression(euler)})`;
     }
+    case "Projection.get_fovy": {
+      const fovx = args[0];
+      const aspect = args[1];
+      if (fovx === undefined || aspect === undefined) {
+        throw new UnsupportedError("Projection.get_fovy expects two numeric arguments", expression.span);
+      }
+      return `$GdProjection.getFovy(${emitExpression(fovx)}, ${emitExpression(aspect)})`;
+    }
+    case "Projection.create_orthogonal_aspect": {
+      if (args.length !== 4) throw new UnsupportedError("Projection.create_orthogonal_aspect expects four numeric arguments", expression.span);
+      return `$GdProjection.orthogonalAspect(${args.map(emitExpression).join(", ")})`;
+    }
+    case "Projection.create_light_atlas_rect": {
+      const rect = args[0];
+      if (rect === undefined) throw new UnsupportedError("Projection.create_light_atlas_rect is missing its Rect2", expression.span);
+      return `$GdProjection.lightAtlasRect(${emitExpression(rect)})`;
+    }
     case "Projection.create_depth_correction": {
       const flip = args[0];
       return `$GdProjection.depthCorrection(${flip === undefined ? "false" : emitExpression(flip)})`;

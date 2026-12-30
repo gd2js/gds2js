@@ -1,0 +1,12 @@
+{
+  "id": "p157_projection_methods",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "Projection near/far/fov/orthogonal/lod/pixels-per-meter queries",
+    "Projection perspective z-near adjustment, inverse, projection planes",
+    "Projection static get_fovy, create_orthogonal_aspect and create_light_atlas_rect"
+  ]
+}

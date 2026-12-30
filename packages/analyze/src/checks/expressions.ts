@@ -369,7 +369,23 @@ export function checkExpression(expression: IrExpression, program: IrProgram): v
                       "is_finite",
                     ]
                   : expression.object.container.mathKind === "projection"
-                  ? ["determinant", "flipped_y", "get_aspect", "jitter_offseted", "get_far_plane_half_extents"]
+                  ? [
+                      "determinant",
+                      "flipped_y",
+                      "get_aspect",
+                      "jitter_offseted",
+                      "get_far_plane_half_extents",
+                      "get_z_near",
+                      "get_z_far",
+                      "get_fov",
+                      "is_orthogonal",
+                      "get_viewport_half_extents",
+                      "get_pixels_per_meter",
+                      "get_lod_multiplier",
+                      "get_projection_plane",
+                      "perspective_znear_adjusted",
+                      "inverse",
+                    ]
                   : expression.object.container.mathKind === "transform2d"
                   ? [
                       "affine_inverse",

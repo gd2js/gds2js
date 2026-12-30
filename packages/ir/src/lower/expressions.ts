@@ -1085,6 +1085,21 @@ export abstract class ExpressionLowering extends MemberCallsLowering {
               }
             }
           };
+          if (expression.method === "get_fovy") {
+            if (args.length !== 2) {
+              throw new UnsupportedError("Projection.get_fovy expects two numeric arguments", expression.span);
+            }
+            expectNumbers(0, 2);
+            return {
+              kind: "call",
+              callee: "Projection.get_fovy",
+              args,
+              builtin: true,
+              type: "float",
+              container: NO_CONTAINER,
+              span: expression.span,
+            };
+          }
           if (expression.method === "create_depth_correction") {
             if (args.length > 1 || (args[0] !== undefined && args[0].type !== "bool")) {
               throw new UnsupportedError("Projection.create_depth_correction expects an optional bool", expression.span);
@@ -1101,6 +1116,20 @@ export abstract class ExpressionLowering extends MemberCallsLowering {
             expectNumbers(0, 4);
             if (args[4] !== undefined && args[4].type !== "bool") {
               throw new UnsupportedError("Projection.create_perspective expects an optional bool flip_fov", expression.span);
+            }
+          } else if (expression.method === "create_orthogonal_aspect") {
+            if (args.length !== 4) {
+              throw new UnsupportedError("Projection.create_orthogonal_aspect expects four numeric arguments", expression.span);
+            }
+            expectNumbers(0, 4);
+          } else if (expression.method === "create_light_atlas_rect") {
+            if (
+              args.length !== 1 ||
+              args[0] === undefined ||
+              args[0].type !== "math" ||
+              args[0].container.mathKind !== "rect2"
+            ) {
+              throw new UnsupportedError("Projection.create_light_atlas_rect expects one Rect2 argument", expression.span);
             }
           } else {
             throw new UnsupportedError(`Projection.${expression.method} is outside Projection`, expression.span);

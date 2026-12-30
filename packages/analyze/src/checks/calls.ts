@@ -569,6 +569,31 @@ export function checkCall(
               throw new UnsupportedError("Quaternion.from_euler expects one Vector3 argument", expression.span);
             }
             break;
+          case "Projection.get_fovy":
+            if (
+              expression.args.length !== 2 ||
+              expression.args.some((argument) => argument.type !== "int" && argument.type !== "float")
+            ) {
+              throw new UnsupportedError("Projection.get_fovy expects two numeric arguments", expression.span);
+            }
+            break;
+          case "Projection.create_orthogonal_aspect":
+            if (
+              expression.args.length !== 4 ||
+              expression.args.some((argument) => argument.type !== "int" && argument.type !== "float")
+            ) {
+              throw new UnsupportedError("Projection.create_orthogonal_aspect expects four numeric arguments", expression.span);
+            }
+            break;
+          case "Projection.create_light_atlas_rect":
+            if (
+              expression.args.length !== 1 ||
+              expression.args[0]?.type !== "math" ||
+              expression.args[0]?.container.mathKind !== "rect2"
+            ) {
+              throw new UnsupportedError("Projection.create_light_atlas_rect expects one Rect2 argument", expression.span);
+            }
+            break;
           case "Projection.create_depth_correction":
             if (
               expression.args.length > 1 ||

@@ -258,7 +258,11 @@ export function emitTypeScript(program: IrProgram): string {
     sets.containerValues.add("GdVector2");
     sets.containerValues.add("GdRect2");
   }
-  if (sets.customMathKinds.has("projection")) sets.containerValues.add("GdVector2");
+  if (sets.customMathKinds.has("projection")) {
+    sets.containerValues.add("GdVector2");
+    sets.containerValues.add("GdVector3");
+    sets.containerValues.add("GdPlane");
+  }
   if (
     sets.customMathKinds.has("basis") ||
     sets.customMathKinds.has("transform3d") ||
@@ -756,6 +760,50 @@ export function emitTypeScript(program: IrProgram): string {
         "  getAspect(): number { return Math.fround(this.y.y / this.x.x); }",
         "  jitterOffseted(offset: GdVector2): $GdProjection { return new $GdProjection(this.x.copy(), this.y.copy(), this.z.copy(), new GdVector4(this.w.x + offset.x, this.w.y + offset.y, this.w.z, this.w.w)); }",
         "  getFarPlaneHalfExtents(): GdVector2 { const $d = this.w.z / (this.z.z + 1); return new GdVector2($d / this.x.x, $d / this.y.y); }",
+        "  isOrthogonal(): boolean { return Math.abs(this.w.w - 1) <= 0.00001; }",
+        "  getZNear(): number { if (this.isOrthogonal()) return Math.fround((this.w.z + 1) / this.z.z); return Math.fround(this.w.z / Math.fround(this.z.z - 1)); }",
+        "  getZFar(): number { if (this.isOrthogonal()) return Math.fround((this.w.z - 1) / this.z.z); return Math.fround(this.w.z / Math.fround(this.z.z + 1)); }",
+        "  getFov(): number { return Math.fround(2 * Math.atan(1 / this.x.x) * 180 / Math.PI); }",
+        "  getViewportHalfExtents(): GdVector2 { if (this.isOrthogonal()) return new GdVector2(1 / this.x.x, 1 / this.y.y); const $n = this.getZNear(); return new GdVector2($n / this.x.x, $n / this.y.y); }",
+        "  getPixelsPerMeter(forPixelWidth: number): number { const $w = Math.trunc(forPixelWidth); return Math.trunc($w / (2 * this.getViewportHalfExtents().x)); }",
+        "  getLodMultiplier(): number { return Math.fround(2 / this.x.x); }",
+        "  perspectiveZnearAdjusted(newZnear: number): $GdProjection { const $f = this.getZFar(); const $n = Math.fround(newZnear); const $wz = Math.fround(-2 * $f * $n / ($f - $n)); return new $GdProjection(this.x.copy(), this.y.copy(), new GdVector4(0, 0, $wz / $n + 1, -1), new GdVector4(0, 0, $wz, 0)); }",
+        "  getProjectionPlane(index: number): GdPlane {",
+        "    const r0 = [this.x.x, this.y.x, this.z.x, this.w.x];",
+        "    const r1 = [this.x.y, this.y.y, this.z.y, this.w.y];",
+        "    const r2 = [this.x.z, this.y.z, this.z.z, this.w.z];",
+        "    const r3 = [this.x.w, this.y.w, this.z.w, this.w.w];",
+        "    let $s: number[];",
+        "    if (index === 0) $s = [-(r2[0] ?? 0) - (r3[0] ?? 0), -(r2[1] ?? 0) - (r3[1] ?? 0), -(r2[2] ?? 0) - (r3[2] ?? 0), -(r2[3] ?? 0) - (r3[3] ?? 0)];",
+        "    else if (index === 1) $s = [(r2[0] ?? 0) - (r3[0] ?? 0), (r2[1] ?? 0) - (r3[1] ?? 0), (r2[2] ?? 0) - (r3[2] ?? 0), (r2[3] ?? 0) - (r3[3] ?? 0)];",
+        "    else if (index === 2) $s = [-(r0[0] ?? 0) - (r3[0] ?? 0), -(r0[1] ?? 0) - (r3[1] ?? 0), -(r0[2] ?? 0) - (r3[2] ?? 0), -(r0[3] ?? 0) - (r3[3] ?? 0)];",
+        "    else if (index === 3) $s = [(r1[0] ?? 0) - (r3[0] ?? 0), (r1[1] ?? 0) - (r3[1] ?? 0), (r1[2] ?? 0) - (r3[2] ?? 0), (r1[3] ?? 0) - (r3[3] ?? 0)];",
+        "    else if (index === 4) $s = [(r0[0] ?? 0) - (r3[0] ?? 0), (r0[1] ?? 0) - (r3[1] ?? 0), (r0[2] ?? 0) - (r3[2] ?? 0), (r0[3] ?? 0) - (r3[3] ?? 0)];",
+        "    else if (index === 5) $s = [-(r1[0] ?? 0) - (r3[0] ?? 0), -(r1[1] ?? 0) - (r3[1] ?? 0), -(r1[2] ?? 0) - (r3[2] ?? 0), -(r1[3] ?? 0) - (r3[3] ?? 0)];",
+        "    else throw new RangeError(\"Projection plane index out of range\");",
+        "    const $len = Math.hypot($s[0] ?? 0, $s[1] ?? 0, $s[2] ?? 0);",
+        "    if ($len === 0) return new GdPlane();",
+        "    return new GdPlane(new GdVector3(($s[0] ?? 0) / $len, ($s[1] ?? 0) / $len, ($s[2] ?? 0) / $len), -($s[3] ?? 0) / $len);",
+        "  }",
+        "  inverse(): $GdProjection {",
+        "    const m: number[][] = [[this.x.x, this.y.x, this.z.x, this.w.x], [this.x.y, this.y.y, this.z.y, this.w.y], [this.x.z, this.y.z, this.z.z, this.w.z], [this.x.w, this.y.w, this.z.w, this.w.w]];",
+        "    const inv: number[][] = [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]];",
+        "    for (let col = 0; col < 4; col += 1) {",
+        "      let pivot = col; let best = Math.abs(m[col]?.[col] ?? 0);",
+        "      for (let row = col + 1; row < 4; row += 1) { const val = Math.abs(m[row]?.[col] ?? 0); if (val > best) { best = val; pivot = row; } }",
+        "      if (best < 0.000000000001) return new $GdProjection();",
+        "      if (pivot !== col) { const tm = m[col] ?? []; m[col] = m[pivot] ?? []; m[pivot] = tm; const ti = inv[col] ?? []; inv[col] = inv[pivot] ?? []; inv[pivot] = ti; }",
+        "      const diag = m[col]?.[col] ?? 1; const mrow = m[col] ?? []; const irow = inv[col] ?? [];",
+        "      for (let j = 0; j < 4; j += 1) { mrow[j] = (mrow[j] ?? 0) / diag; irow[j] = (irow[j] ?? 0) / diag; }",
+        "      for (let row = 0; row < 4; row += 1) { if (row === col) continue; const rr = m[row] ?? []; const ir = inv[row] ?? []; const factor = rr[col] ?? 0; if (factor === 0) continue; for (let j = 0; j < 4; j += 1) { rr[j] = (rr[j] ?? 0) - factor * (mrow[j] ?? 0); ir[j] = (ir[j] ?? 0) - factor * (irow[j] ?? 0); } }",
+        "    }",
+        "    const $clean = (v: number): number => Math.abs(v) < 0.000000001 ? 0 : v;",
+        "    const $invCol = (c: number): GdVector4 => new GdVector4($clean(inv[0]?.[c] ?? 0), $clean(inv[1]?.[c] ?? 0), $clean(inv[2]?.[c] ?? 0), $clean(inv[3]?.[c] ?? 0));",
+        "    return new $GdProjection($invCol(0), $invCol(1), $invCol(2), $invCol(3));",
+        "  }",
+        "  static getFovy(fovx: number, aspect: number): number { return Math.fround(2 * Math.atan(Math.tan(fovx * Math.PI / 360) * aspect) * 180 / Math.PI); }",
+        "  static orthogonalAspect(size: number, aspect: number, zNear: number, zFar: number): $GdProjection { return new $GdProjection(new GdVector4(2 / (size * aspect), 0, 0, 0), new GdVector4(0, 2 / size, 0, 0), new GdVector4(0, 0, -2 / (zFar - zNear), 0), new GdVector4(0, 0, -(zFar + zNear) / (zFar - zNear), 1)); }",
+        "  static lightAtlasRect(rect: GdRect2): $GdProjection { const $p = rect.getPosition(); const $s = rect.getSize(); return new $GdProjection(new GdVector4($s.x, 0, 0, 0), new GdVector4(0, $s.y, 0, 0), new GdVector4(0, 0, 1, 0), new GdVector4($p.x, $p.y, 0, 1)); }",
         "  static depthCorrection(flipY: boolean): $GdProjection { return new $GdProjection(new GdVector4(1, 0, 0, 0), new GdVector4(0, flipY ? -1 : 1, 0, 0), new GdVector4(0, 0, -0.5, 0), new GdVector4(0, 0, 0.5, 1)); }",
         "  static orthogonal(left: number, right: number, bottom: number, top: number, zNear: number, zFar: number): $GdProjection { return new $GdProjection(new GdVector4(2 / (right - left), 0, 0, 0), new GdVector4(0, 2 / (top - bottom), 0, 0), new GdVector4(0, 0, -2 / (zFar - zNear), 0), new GdVector4(-(right + left) / (right - left), -(top + bottom) / (top - bottom), -(zFar + zNear) / (zFar - zNear), 1)); }",
         "  static perspective(fovy: number, aspect: number, zNear: number, zFar: number, flipFov: boolean): $GdProjection { const $y = 1 / Math.tan((fovy * Math.PI) / 360); const $x = flipFov ? $y : $y / aspect; const $yy = flipFov ? $y * aspect : $y; return new $GdProjection(new GdVector4($x, 0, 0, 0), new GdVector4(0, $yy, 0, 0), new GdVector4(0, 0, -(zFar + zNear) / (zFar - zNear), -1), new GdVector4(0, 0, -2 * zFar * zNear / (zFar - zNear), 0)); }",

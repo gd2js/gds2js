@@ -3286,6 +3286,28 @@ describe("P125 Variant callables and dictionary boundary compiler slices", () =>
   });
 });
 
+describe("P157 Projection query and adjustment compiler slices", () => {
+  it("compiles remaining Projection instance and static methods", () => {
+    const source = compileGd(
+      'var p := Projection.create_perspective(60.0, 1.5, 0.1, 100.0)\nprint(p.get_z_near(), p.get_z_far(), p.get_fov(), p.is_orthogonal(), p.get_lod_multiplier())\nprint(p.get_viewport_half_extents(), p.get_pixels_per_meter(1), p.get_projection_plane(0))\nprint(p.perspective_znear_adjusted(0.2), p.inverse())\nprint(Projection.get_fovy(60.0, 1.5), Projection.create_orthogonal_aspect(2.0, 1.5, 0.1, 100.0))\nprint(Projection.create_light_atlas_rect(Rect2(0.2, 0.3, 0.4, 0.5)))\n',
+    );
+    expect(source).toContain(".getProjectionPlane(");
+    expect(source).toContain(".perspectiveZnearAdjusted(");
+    expect(source).toContain("$GdProjection.getFovy(");
+    expect(source).toContain("$GdProjection.lightAtlasRect(");
+  });
+
+  it.each([
+    ["Projection.get_projection_plane non-int", "var p := Projection()\nprint(p.get_projection_plane(1.0))\n"],
+    ["Projection.get_pixels_per_meter non-numeric", "var p := Projection()\nprint(p.get_pixels_per_meter(\"x\"))\n"],
+    ["Projection.perspective_znear_adjusted non-numeric", "var p := Projection()\nprint(p.perspective_znear_adjusted(\"x\"))\n"],
+    ["Projection.get_fovy wrong arity", "print(Projection.get_fovy(60.0))\n"],
+    ["Projection.create_light_atlas_rect wrong type", "print(Projection.create_light_atlas_rect(Vector2()))\n"],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
 describe("P156 Basis euler and looking_at compiler slices", () => {
   it("compiles Vector3.outer, Rect2.get_support, Basis.from_euler/looking_at and transform looking_at", () => {
     const source = compileGd(

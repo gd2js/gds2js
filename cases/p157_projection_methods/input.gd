@@ -1,0 +1,20 @@
+func run() -> void:
+	var p := Projection.create_perspective(60.0, 1.5, 0.1, 100.0)
+	print("p=", p)
+	print("pz=", p.get_z_near(), "|", p.get_z_far(), "|", p.get_pixels_per_meter(1.2), "|", p.get_lod_multiplier())
+	var p2 := p.perspective_znear_adjusted(0.2)
+	print("p2=", p2)
+	print("p2z=", p2.get_z_near(), "|", p2.get_z_far())
+	var o := Projection.create_orthogonal(-2, 2, -1.5, 1.5, 0.1, 100)
+	print("o=", o)
+	print("oz=", o.get_z_near(), "|", o.get_z_far(), "|", o.get_fov(), "|", o.get_pixels_per_meter(1.2))
+	for i in 6:
+		print("plane", i, "=", p.get_projection_plane(i))
+	print("half=", p.get_viewport_half_extents(), "|", o.get_viewport_half_extents())
+	print("inv=", p.inverse())
+	print("oa=", Projection.create_orthogonal_aspect(2.0, 1.5, 0.1, 100.0))
+	print("light=", Projection.create_light_atlas_rect(Rect2(0.2, 0.3, 0.4, 0.5)))
+	print("fovy=", Projection.get_fovy(60.0, 1.5))
+	print("lod=", p.get_lod_multiplier(), "|", Projection.create_perspective(90.0, 2.0, 0.5, 50.0).get_lod_multiplier())
+
+run()
