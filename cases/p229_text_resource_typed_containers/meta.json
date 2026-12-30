@@ -1,0 +1,14 @@
+{
+  "id": "p229_text_resource_typed_containers",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "Text resource parsing for typed Array literals with primitive and math element types",
+    "Text resource parsing for multiline typed Dictionary literals",
+    "Typed container element and key value metadata mapping",
+    "Typed container reads and resource cache queries"
+  ]
+}

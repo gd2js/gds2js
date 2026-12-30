@@ -4555,6 +4555,23 @@ describe("P228 resource subresource references compiler slices", () => {
   });
 });
 
+describe("P229 text resource typed containers compiler slices", () => {
+  it("compiles typed array and multiline typed dictionary parsing", () => {
+    const source = compileGd('print(ResourceLoader.load("res://a.tres"))\n');
+    expect(source).toContain("function $gdResourceLoaderTextBalance(text: string): number {");
+    expect(source).toContain("function $gdResourceLoaderTextTypingSpec(typeName: string): string {");
+    expect(source).toContain("function $gdResourceLoaderTextCoerce(value: Variant, typeName: string): object | number | string | boolean | null {");
+    expect(source).toContain('if ($text.startsWith("Array[") && $text.endsWith(")"))');
+    expect(source).toContain('if ($text.startsWith("Dictionary[") && $text.endsWith(")"))');
+    expect(source).toContain("($typed as never as { $elementTyping?: string }).$elementTyping = $spec;");
+    expect(source).toContain("($dict as never as { $keyTyping?: string }).$keyTyping = $keySpec;");
+    expect(source).toContain("($dict as never as { $valueTyping?: string }).$valueTyping = $valueSpec;");
+    expect(source).toContain("let $balance = $gdResourceLoaderTextBalance($rawValue);");
+    expect(source).toContain('$rawValue += "\\n" + $continuation;');
+    expect(source).toContain("$balance += $gdResourceLoaderTextBalance($continuation);");
+  });
+});
+
 describe("P181 RID type annotations compiler slices", () => {
   it("compiles RID typed variables, parameters, returns, is and as checks", () => {
     const source = compileGd(

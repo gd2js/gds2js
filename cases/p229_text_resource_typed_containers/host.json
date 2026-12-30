@@ -1,0 +1,6 @@
+{
+  "files": {
+    "res://tmp/p4-res/p229_text_resource_typed_containers/holder.gd": "extends Resource\n@export var ai: Array[int]\n@export var af: Array[float]\n@export var astr: Array[String]\n@export var ab: Array[bool]\n@export var av: Array\n@export var av2: Array[Vector2]\n@export var di: Dictionary[String, int]\n@export var dk: Dictionary[int, String]\n@export var dv: Dictionary[String, Vector2]\n",
+    "res://tmp/p4-res/p229_text_resource_typed_containers/main.tres": "[gd_resource type=\"Resource\" script_class=\"Holder\" load_steps=2 format=3]\n\n[ext_resource type=\"Script\" path=\"res://tmp/p4-res/p229_text_resource_typed_containers/holder.gd\" id=\"1_script\"]\n\n[resource]\nscript = ExtResource(\"1_script\")\nai = Array[int]([1, 2])\naf = Array[float]([1.5, 2.5])\nastr = Array[String]([\"a\", \"b\"])\nab = Array[bool]([true, false])\nav = [1, \"x\", true]\nav2 = Array[Vector2]([Vector2(1.5, -2.5), Vector2(3, 4)])\ndi = Dictionary[String, int]({\n\"a\": 1,\n\"b\": 2\n})\ndk = Dictionary[int, String]({\n1: \"one\",\n2: \"two\"\n})\ndv = Dictionary[String, Vector2]({\n\"p\": Vector2(1, 2),\n\"q\": Vector2(3, 4)\n})\n"
+  }
+}
