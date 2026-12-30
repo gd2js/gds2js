@@ -1,0 +1,14 @@
+{
+  "id": "p173_weakref_validation",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "weakref object wrapper and get_ref via Variant dynamic dispatch",
+    "weakref null and Variant null empty reference behavior",
+    "is_instance_valid for class instances, Variants, null and primitives",
+    "local object validation helpers"
+  ]
+}

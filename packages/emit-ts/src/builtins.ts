@@ -398,6 +398,26 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       }
       return `$gdTypeConvert(${emitVariantOperand(valueArgument)}, ${emitExpression(typeArgument)})`;
     }
+    case "weakref": {
+      const argument = args[0];
+      if (argument === undefined) {
+        throw new UnsupportedError("weakref is missing its argument", expression.span);
+      }
+      return `$gdWeakRef(${emitVariantOperand(argument)})`;
+    }
+    case "is_instance_valid": {
+      const argument = args[0];
+      if (argument === undefined) {
+        throw new UnsupportedError("is_instance_valid is missing its argument", expression.span);
+      }
+      if (argument.type === "variant") {
+        return `$gdIsInstanceValid(${emitExpression(argument)})`;
+      }
+      if (argument.type === "class" || argument.type === "file" || argument.type === "dir") {
+        return `(() => { const $value = ${emitExpression(argument)}; return $value !== null && $value !== undefined; })()`;
+      }
+      return `(() => { void (${emitExpression(argument)}); return false; })()`;
+    }
     case "type_string": {
       const argument = args[0];
       if (argument === undefined) {

@@ -68,6 +68,8 @@ export interface ImportSets {
   variantIterHelpers: boolean;
   typeStringHelper: boolean;
   typeConvertHelper: boolean;
+  weakRefHelper: boolean;
+  isInstanceValidHelper: boolean;
   isSameHelper: boolean;
   signalType: boolean;
   readonly customMathKinds: Set<string>;

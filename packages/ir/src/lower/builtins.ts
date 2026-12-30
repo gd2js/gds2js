@@ -436,6 +436,16 @@ export abstract class BuiltinsLowering extends TypeLowering {
           throw new UnsupportedError("type_convert expects a value and an int type argument", span);
         }
         return { type: "variant", container: NO_CONTAINER };
+      case "weakref":
+        if (args.length !== 1 || args[0] === undefined || args[0].type === "void") {
+          throw new UnsupportedError("weakref expects one value argument", span);
+        }
+        return { type: "variant", container: NO_CONTAINER };
+      case "is_instance_valid":
+        if (args.length !== 1 || args[0] === undefined || args[0].type === "void") {
+          throw new UnsupportedError("is_instance_valid expects one value argument", span);
+        }
+        return { type: "bool", container: NO_CONTAINER };
       case "var_to_str": {
         if (args.length !== 1 || args[0] === undefined) {
           throw new UnsupportedError("var_to_str expects one argument", span);

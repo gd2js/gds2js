@@ -3287,6 +3287,32 @@ describe("P125 Variant callables and dictionary boundary compiler slices", () =>
   });
 });
 
+describe("P173 weakref and is_instance_valid compiler slices", () => {
+  it("compiles weakref and is_instance_valid with local object helpers", () => {
+    const source = compileGd(
+      'class O:\n\tvar x := 1\nfunc run() -> void:\n\tvar o := O.new()\n\tvar v: Variant = o\n\tvar w = weakref(o)\n\tprint(is_instance_valid(o), is_instance_valid(v), is_instance_valid(null), typeof(w), w.get_ref() == o)\n',
+    );
+    expect(source).toContain("$gdWeakRef(");
+    expect(source).toContain("$gdIsInstanceValid(v)");
+    expect(source).toContain("function $gdWeakRef(value: Variant): Variant {");
+    expect(source).toContain("function $gdIsInstanceValid(value: Variant): boolean {");
+    expect(source).toContain("const $wrapper = { get_ref: (): object | null => $target };");
+    expect(source).toContain("return false; })()");
+    expect(source).toContain("$godotObjectId(");
+  });
+
+  it.each([
+    ["weakref missing arg", "print(weakref())\n"],
+    ["weakref too many args", "print(weakref(null, 1))\n"],
+    ["weakref void arg", "print(weakref(print(1)))\n"],
+    ["is_instance_valid missing arg", "print(is_instance_valid())\n"],
+    ["is_instance_valid too many args", "print(is_instance_valid(null, 1))\n"],
+    ["is_instance_valid void arg", "print(is_instance_valid(print(1)))\n"],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
 describe("P172 variant binary serialization with objects aliases compiler slices", () => {
   it("compiles var_to_bytes_with_objects and bytes_to_var_with_objects aliases", () => {
     const source = compileGd(

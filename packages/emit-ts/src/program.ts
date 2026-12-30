@@ -81,6 +81,8 @@ export function emitTypeScript(program: IrProgram): string {
     variantIterHelpers: false,
     typeStringHelper: false,
     typeConvertHelper: false,
+    weakRefHelper: false,
+    isInstanceValidHelper: false,
     isSameHelper: false,
     signalType: false,
     customMathKinds: new Set<string>(),
@@ -6372,6 +6374,26 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
         "}",
       ]
     : [];
+  const objectInstanceHelpers = sets.weakRefHelper || sets.isInstanceValidHelper
+    ? [
+        "function $gdWeakRef(value: Variant): Variant {",
+        "  let $target: object | null = null;",
+        "  if (value.kind === \"json\") {",
+        "    const $meta = value as never as { $variantType?: string; $object?: object; $scriptNull?: boolean };",
+        "    if ($meta.$variantType === \"object\" && $meta.$object !== undefined && $meta.$scriptNull !== true) $target = $meta.$object;",
+        "  }",
+        "  const $isNull = value.kind === \"null\" || (value.kind === \"json\" && (value as never as { $scriptNull?: boolean }).$scriptNull === true);",
+        "  if (!$isNull && $target === null) return variantNull();",
+        "  const $wrapper = { get_ref: (): object | null => $target };",
+        "  return ({ kind: \"json\", printValue: \"<WeakRef#-\" + String($godotObjectId($wrapper)) + \">\", jsonValue: \"null\", rawValue: null, $variantType: \"object\", $typeCode: 24, $object: $wrapper } as never as Variant);",
+        "}",
+        "function $gdIsInstanceValid(value: Variant): boolean {",
+        "  if (value.kind !== \"json\") return false;",
+        "  const $meta = value as never as { $variantType?: string; $object?: object; $scriptNull?: boolean };",
+        "  return $meta.$variantType === \"object\" && $meta.$object !== undefined && $meta.$scriptNull !== true;",
+        "}",
+      ]
+    : [];
   const errorStringHelper = sets.errorStringHelper
     ? [
         "const $gdErrorStrings: readonly string[] = [",
@@ -6616,6 +6638,7 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
     ...padDecimalsHelper,
     ...printRichHelper,
     ...typeConvertHelper,
+    ...objectInstanceHelpers,
     ...errorStringHelper,
     ...randFromSeedHelper,
     ...stringConversionHelpers,

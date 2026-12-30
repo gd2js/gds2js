@@ -132,6 +132,16 @@ export function checkCall(
             }
             break;
           }
+          case "weakref":
+            if (expression.args.length !== 1 || expression.args[0]?.type === "void" || expression.args[0] === undefined) {
+              throw new UnsupportedError("weakref expects one value argument", expression.span);
+            }
+            break;
+          case "is_instance_valid":
+            if (expression.args.length !== 1 || expression.args[0]?.type === "void" || expression.args[0] === undefined) {
+              throw new UnsupportedError("is_instance_valid expects one value argument", expression.span);
+            }
+            break;
           case "var_to_str": {
             const argument = expression.args[0];
             const supported =

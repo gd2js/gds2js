@@ -12,6 +12,8 @@ export const GLOBAL_BUILTINS: readonly string[] = [
   "typeof",
   "type_convert",
   "type_string",
+  "weakref",
+  "is_instance_valid",
   "is_same",
   "var_to_str",
   "str_to_var",

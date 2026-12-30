@@ -1,0 +1,4 @@
+24|24|true|true
+24|true|0|true
+24|true|0
+true|true|false|false|false|false
