@@ -1015,6 +1015,19 @@ export abstract class BuiltinsLowering extends TypeLowering {
           throw new UnsupportedError("DirAccess.copy_absolute expects two String arguments and an optional int chmod_flags", span);
         }
         return { type: "int", container: NO_CONTAINER };
+      case "FileAccess.get_hidden_attribute":
+      case "FileAccess.get_read_only_attribute":
+        requireCount(1);
+        requireString();
+        return { type: "bool", container: NO_CONTAINER };
+      case "FileAccess.set_hidden_attribute":
+      case "FileAccess.set_read_only_attribute":
+        requireCount(2);
+        requireString();
+        if (args[1]?.type !== "bool") {
+          throw new UnsupportedError(`${namespace}.${method} expects a String and a bool argument`, span);
+        }
+        return { type: "int", container: NO_CONTAINER };
       case "DirAccess.open":
         requireCount(1);
         requireString();

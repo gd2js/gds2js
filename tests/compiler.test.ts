@@ -4600,6 +4600,37 @@ describe("P230 Engine singleton registry compiler slices", () => {
   });
 });
 
+describe("P231 DirAccess queries and FileAccess attributes compiler slices", () => {
+  it("compiles directory queries and file attribute state", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar d := DirAccess.open("res://tmp/")\n\tprint(d.get_filesystem_type(), d.get_space_left(), d.is_case_sensitive("res://tmp"), d.is_equivalent("a", "b"), d.is_bundle("x"), d.is_link("x"))\n\tprint(FileAccess.get_hidden_attribute("res://f"), FileAccess.set_hidden_attribute("res://f", true), FileAccess.get_read_only_attribute("res://f"), FileAccess.set_read_only_attribute("res://f", false))\n',
+    );
+    expect(source).toContain("function $gdFileAttrState(host: Host): { hidden: Map<string, boolean>; readOnly: Map<string, boolean> } {");
+    expect(source).toContain('host.os.getEnvironment("GD2JS_FILESYSTEM_TYPE")');
+    expect(source).toContain('host.os.getEnvironment("GD2JS_CASE_SENSITIVE")');
+    expect(source).toContain("$gdDirResolve(host, d)");
+    expect(source).toContain("gdStringSimplifyPath($joined)");
+    expect(source).toContain("$gdFileAttrState(host).hidden.set($path, $value); return 0;");
+    expect(source).toContain("$gdFileAttrState(host).readOnly.set($path, $value); return 0;");
+  });
+
+  it.each([
+    ["DirAccess.get_filesystem_type with argument", 'DirAccess.open("res://").get_filesystem_type(1)\n'],
+    ["DirAccess.get_space_left with argument", 'DirAccess.open("res://").get_space_left(1)\n'],
+    ["DirAccess.is_case_sensitive non-string", 'DirAccess.open("res://").is_case_sensitive(1)\n'],
+    ["DirAccess.is_equivalent missing argument", 'DirAccess.open("res://").is_equivalent("a")\n'],
+    ["DirAccess.is_bundle non-string", 'DirAccess.open("res://").is_bundle(1)\n'],
+    ["FileAccess.get_hidden_attribute missing path", "FileAccess.get_hidden_attribute()\n"],
+    ["FileAccess.get_hidden_attribute non-string", "FileAccess.get_hidden_attribute(1)\n"],
+    ["FileAccess.set_hidden_attribute missing bool", 'FileAccess.set_hidden_attribute("res://f")\n'],
+    ["FileAccess.set_hidden_attribute non-bool", 'FileAccess.set_hidden_attribute("res://f", 1)\n'],
+    ["FileAccess.get_read_only_attribute non-string", "FileAccess.get_read_only_attribute(1)\n"],
+    ["FileAccess.set_read_only_attribute missing bool", 'FileAccess.set_read_only_attribute("res://f")\n'],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
 describe("P181 RID type annotations compiler slices", () => {
   it("compiles RID typed variables, parameters, returns, is and as checks", () => {
     const source = compileGd(

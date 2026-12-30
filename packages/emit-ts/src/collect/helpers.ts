@@ -818,6 +818,12 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.containerValues.add("GdPackedByteArray");
             sets.fileStaticBytesHelper = true;
             break;
+          case "FileAccess.get_hidden_attribute":
+          case "FileAccess.set_hidden_attribute":
+          case "FileAccess.get_read_only_attribute":
+          case "FileAccess.set_read_only_attribute":
+            sets.fileAttrHelper = true;
+            break;
           case "FileAccess.get_md5":
             sets.runtimeValues.add("gdFileMd5Text");
             break;
@@ -1893,6 +1899,7 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           sets.dirChangeHelper = true;
           sets.dirHandleHelper = true;
         }
+        if (expression.method === "is_equivalent") sets.runtimeValues.add("gdStringSimplifyPath");
         if (sets.dirHandleHelper) sets.runtimeTypes.add("GdDirHandle");
       }
       const castMethods: readonly string[] = [

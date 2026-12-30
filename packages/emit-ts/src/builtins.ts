@@ -1133,6 +1133,28 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       if (path === undefined) throw new UnsupportedError("FileAccess.get_file_as_bytes is missing its path", expression.span);
       return `$gdFileStaticBytes(host, ${emitExpression(path)})`;
     }
+    case "FileAccess.get_hidden_attribute": {
+      const path = args[0];
+      if (path === undefined) throw new UnsupportedError("FileAccess.get_hidden_attribute is missing its path", expression.span);
+      return `(() => { const $path = ${emitExpression(path)}; return $gdFileAttrState(host).hidden.get($path) ?? false; })()`;
+    }
+    case "FileAccess.set_hidden_attribute": {
+      const path = args[0];
+      const hidden = args[1];
+      if (path === undefined || hidden === undefined) throw new UnsupportedError("FileAccess.set_hidden_attribute is missing its arguments", expression.span);
+      return `(() => { const $path = ${emitExpression(path)}; const $value = ${emitExpression(hidden)}; if (!host.fs.exists($path)) return 7; $gdFileAttrState(host).hidden.set($path, $value); return 0; })()`;
+    }
+    case "FileAccess.get_read_only_attribute": {
+      const path = args[0];
+      if (path === undefined) throw new UnsupportedError("FileAccess.get_read_only_attribute is missing its path", expression.span);
+      return `(() => { const $path = ${emitExpression(path)}; return $gdFileAttrState(host).readOnly.get($path) ?? false; })()`;
+    }
+    case "FileAccess.set_read_only_attribute": {
+      const path = args[0];
+      const readOnly = args[1];
+      if (path === undefined || readOnly === undefined) throw new UnsupportedError("FileAccess.set_read_only_attribute is missing its arguments", expression.span);
+      return `(() => { const $path = ${emitExpression(path)}; const $value = ${emitExpression(readOnly)}; if (!host.fs.exists($path)) return 7; $gdFileAttrState(host).readOnly.set($path, $value); return 0; })()`;
+    }
     case "FileAccess.get_md5":
     case "FileAccess.get_sha256": {
       const path = args[0];

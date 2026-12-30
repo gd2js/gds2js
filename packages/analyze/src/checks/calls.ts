@@ -1019,6 +1019,22 @@ export function checkCall(
               throw new UnsupportedError("OS.unset_environment expects one String argument", expression.span);
             }
             break;
+          case "FileAccess.get_hidden_attribute":
+          case "FileAccess.get_read_only_attribute":
+            if (expression.args.length !== 1 || expression.args[0]?.type !== "string") {
+              throw new UnsupportedError(`${expression.callee} expects one String argument`, expression.span);
+            }
+            break;
+          case "FileAccess.set_hidden_attribute":
+          case "FileAccess.set_read_only_attribute":
+            if (
+              expression.args.length !== 2 ||
+              expression.args[0]?.type !== "string" ||
+              expression.args[1]?.type !== "bool"
+            ) {
+              throw new UnsupportedError(`${expression.callee} expects a String path and a bool argument`, expression.span);
+            }
+            break;
           case "FileAccess.file_exists":
           case "DirAccess.get_files_at":
           case "DirAccess.get_directories_at":

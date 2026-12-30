@@ -1,0 +1,7 @@
+dir:true|NTFS|false|false|false|true
+equiv:true|false|false
+attr:false|false
+seth:0|true
+cleh:0|false
+setr:0|true
+clr:0|false

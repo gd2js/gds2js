@@ -1,0 +1,14 @@
+{
+  "id": "p231_dir_and_file_attrs",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "DirAccess filesystem type, case sensitivity, bundle and link queries",
+    "DirAccess space left and normalized path equivalence queries",
+    "FileAccess hidden and read-only attribute state getters and setters",
+    "Host-isolated file attribute state maps"
+  ]
+}

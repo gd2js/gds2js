@@ -88,6 +88,7 @@ export interface ImportSets {
   dirIterationHelper: boolean;
   dirHandleHelper: boolean;
   dirChangeHelper: boolean;
+  fileAttrHelper: boolean;
   fileBinaryHelper: boolean;
   fileStaticBytesHelper: boolean;
   fileVarHelper: boolean;

@@ -101,6 +101,7 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
     dirIterationHelper: false,
     dirHandleHelper: false,
     dirChangeHelper: false,
+    fileAttrHelper: false,
     fileBinaryHelper: false,
     fileStaticBytesHelper: false,
     fileVarHelper: false,
@@ -7512,6 +7513,22 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
         "",
       ]
     : [];
+  const fileAttrHelper = sets.fileAttrHelper
+    ? [
+        "let $gdFileAttrHost: Host | null = null;",
+        "let $gdFileAttrHidden = new Map<string, boolean>();",
+        "let $gdFileAttrReadOnly = new Map<string, boolean>();",
+        "function $gdFileAttrState(host: Host): { hidden: Map<string, boolean>; readOnly: Map<string, boolean> } {",
+        "  if ($gdFileAttrHost !== host) {",
+        "    $gdFileAttrHost = host;",
+        "    $gdFileAttrHidden = new Map<string, boolean>();",
+        "    $gdFileAttrReadOnly = new Map<string, boolean>();",
+        "  }",
+        "  return { hidden: $gdFileAttrHidden, readOnly: $gdFileAttrReadOnly };",
+        "}",
+        "",
+      ]
+    : [];
   const fileBinaryHelper = sets.fileBinaryHelper
     ? [
         "let $gdFileStateHost: Host | null = null;",
@@ -9940,6 +9957,7 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
     ...dirIterationHelper,
     ...dirHandleHelper,
     ...dirChangeHelper,
+    ...fileAttrHelper,
     ...fileBinaryHelper,
     ...fileStaticBytesHelper,
     ...fileVarHelper,

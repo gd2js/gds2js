@@ -1,0 +1,7 @@
+{
+  "osName": "Windows",
+  "files": {
+    "res://tmp/p4-res/p231_dir_and_file_attrs/dir/file.txt": "hello\n",
+    "res://tmp/p4-res/p231_dir_and_file_attrs/sub/file2.txt": "world\n"
+  }
+}

@@ -223,6 +223,22 @@ export function memberCallHost(
             throw new UnsupportedError("DirAccess.change_dir expects one String argument", span);
           }
           return { type: "int", container: NO_CONTAINER };
+        case "get_filesystem_type":
+          if (args.length !== 0) throw new UnsupportedError("DirAccess.get_filesystem_type takes no arguments", span);
+          return { type: "string", container: NO_CONTAINER };
+        case "get_space_left":
+          if (args.length !== 0) throw new UnsupportedError("DirAccess.get_space_left takes no arguments", span);
+          return { type: "int", container: NO_CONTAINER };
+        case "is_case_sensitive":
+        case "is_bundle":
+        case "is_link":
+          requireOneString();
+          return { type: "bool", container: NO_CONTAINER };
+        case "is_equivalent":
+          if (args.length !== 2 || args[0]?.type !== "string" || args[1]?.type !== "string") {
+            throw new UnsupportedError("DirAccess.is_equivalent expects two String arguments", span);
+          }
+          return { type: "bool", container: NO_CONTAINER };
         default:
           throw new UnsupportedError(`DirAccess method '${method}' is outside P14`, span);
       }

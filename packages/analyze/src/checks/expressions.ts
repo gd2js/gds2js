@@ -669,6 +669,12 @@ export function checkExpression(expression: IrExpression, program: IrProgram): v
                         "get_include_navigational",
                         "set_include_navigational",
                         "change_dir",
+                        "get_filesystem_type",
+                        "get_space_left",
+                        "is_case_sensitive",
+                        "is_equivalent",
+                        "is_bundle",
+                        "is_link",
                       ]
                     : [];
       if (!allowed.includes(expression.method)) {
