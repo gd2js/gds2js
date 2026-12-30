@@ -1340,7 +1340,9 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
       }
       if (expression.object.type === "math") {
         addTypeHelpers(expression.type, expression.container, sets);
-        if (expression.method === "get_support") sets.containerValues.add("GdVector2");
+        if (expression.method === "get_support" && expression.object.container.mathKind === "rect2") {
+          sets.containerValues.add("GdVector2");
+        }
       }
       if (expression.object.type === "file" && expression.method === "get_csv_line") {
         sets.containerValues.add("GdPackedStringArray");
