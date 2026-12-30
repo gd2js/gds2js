@@ -50,6 +50,8 @@ export function checkCall(
           case "printt":
           case "print_rich":
           case "print_verbose":
+          case "push_error":
+          case "push_warning":
           case "str":
             if (expression.args.some((argument) => argument.type === "void")) {
               throw new UnsupportedError(`${expression.callee} cannot take a void value`, expression.span);

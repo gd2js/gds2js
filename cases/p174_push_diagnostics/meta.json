@@ -1,0 +1,15 @@
+{
+  "id": "p174_push_diagnostics",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "WARNING: warn1\r\n   at: push_warning (core/variant/variant_utility.cpp:1034)\r\n   GDScript backtrace (most recent call first):\r\n       [0] inner (res://cases/p174_push_diagnostics/.gen/probe.gd:5)\r\n       [1] outer (res://cases/p174_push_diagnostics/.gen/probe.gd:8)\r\n       [2] run (res://cases/p174_push_diagnostics/.gen/probe.gd:13)\r\n       [3] _initialize (res://cases/p174_push_diagnostics/.gen/probe.gd:18)\r\nERROR: errxtrue\r\n   at: push_error (core/variant/variant_utility.cpp:1024)\r\n   GDScript backtrace (most recent call first):\r\n       [0] inner (res://cases/p174_push_diagnostics/.gen/probe.gd:6)\r\n       [1] outer (res://cases/p174_push_diagnostics/.gen/probe.gd:8)\r\n       [2] run (res://cases/p174_push_diagnostics/.gen/probe.gd:13)\r\n       [3] _initialize (res://cases/p174_push_diagnostics/.gen/probe.gd:18)\r\nWARNING: \r\n   at: push_warning (core/variant/variant_utility.cpp:1034)\r\n   GDScript backtrace (most recent call first):\r\n       [0] run (res://cases/p174_push_diagnostics/.gen/probe.gd:15)\r\n       [1] _initialize (res://cases/p174_push_diagnostics/.gen/probe.gd:18)\r\n",
+  "expectedAdapterStderr": "WARNING: warn1\r\n   at: push_warning (core/variant/variant_utility.cpp:1034)\r\n   GDScript backtrace (most recent call first):\r\n       [0] inner (res://cases/p174_push_diagnostics/input.gd:3)\r\n       [1] outer (res://cases/p174_push_diagnostics/input.gd:6)\r\n       [2] run (res://cases/p174_push_diagnostics/input.gd:11)\r\n       [3] _initialize (res://cases/p174_push_diagnostics/input.gd:15)\r\nERROR: errxtrue\r\n   at: push_error (core/variant/variant_utility.cpp:1024)\r\n   GDScript backtrace (most recent call first):\r\n       [0] inner (res://cases/p174_push_diagnostics/input.gd:4)\r\n       [1] outer (res://cases/p174_push_diagnostics/input.gd:6)\r\n       [2] run (res://cases/p174_push_diagnostics/input.gd:11)\r\n       [3] _initialize (res://cases/p174_push_diagnostics/input.gd:15)\r\nWARNING: \r\n   at: push_warning (core/variant/variant_utility.cpp:1034)\r\n   GDScript backtrace (most recent call first):\r\n       [0] run (res://cases/p174_push_diagnostics/input.gd:13)\r\n       [1] _initialize (res://cases/p174_push_diagnostics/input.gd:15)\r\n",
+  "expectedRuntimeError": false,
+  "features": [
+    "push_warning and push_error stderr diagnostic formatting",
+    "nested GDScript call stack backtrace with engine source location",
+    "zero-argument push diagnostics and preserved stdout ordering",
+    "source path and line tracking without invalid cast helpers"
+  ]
+}

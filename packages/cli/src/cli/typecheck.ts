@@ -3,7 +3,7 @@ import path from "node:path";
 import ts from "typescript";
 import { compileGd } from "../index.ts";
 import type { CliOptions } from "./options.ts";
-import { collectSources, generatedTypePaths, packageRoot, projectRoot, workRoot } from "./workspace.ts";
+import { collectSources, generatedTypePaths, packageRoot, projectRoot, resourcePathForInput, workRoot } from "./workspace.ts";
 export function typeCheckGenerated(file: string): readonly string[] {
   const typeRoots = [
     path.join(packageRoot, "..", "..", "@types"),
@@ -40,7 +40,7 @@ export function assertNoDynamicTypes(source: string): readonly string[] {
 
 export function writeGenerated(inputPath: string, options: CliOptions, outDir = workRoot): string {
   const { source, dependencySources } = collectSources(inputPath, options.deps);
-  const generated = compileGd(source, dependencySources);
+  const generated = compileGd(source, dependencySources, resourcePathForInput(inputPath));
   const diagnostics = [...assertNoDynamicTypes(generated), ...typeCheckGeneratedFromSource(generated, outDir)];
   if (diagnostics.length > 0) {
     throw new Error(diagnostics.join("\n"));

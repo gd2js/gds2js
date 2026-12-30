@@ -3,6 +3,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { compileGd } from "./index.ts";
 import { type CliCommand, type CliOptions, parseOptions, usage } from "./cli/options.ts";
+import { resourcePathForInput } from "./cli/workspace.ts";
 
 function collectSources(inputPath: string, deps: readonly string[]): { source: string; dependencySources: readonly string[] } {
   return {
@@ -13,7 +14,7 @@ function collectSources(inputPath: string, deps: readonly string[]): { source: s
 
 function writeTarget(inputPath: string, options: CliOptions, target: string): string {
   const { source, dependencySources } = collectSources(inputPath, options.deps);
-  const generated = compileGd(source, dependencySources);
+  const generated = compileGd(source, dependencySources, resourcePathForInput(inputPath));
   mkdirSync(path.dirname(target), { recursive: true });
   writeFileSync(target, generated, "utf8");
   return target;
@@ -61,7 +62,7 @@ function runNode(args: readonly string[], cwd: string): Promise<void> {
 async function runCommand(command: CliCommand, inputPath: string, options: CliOptions): Promise<void> {
   if (command === "check") {
     const { source, dependencySources } = collectSources(inputPath, options.deps);
-    compileGd(source, dependencySources);
+    compileGd(source, dependencySources, resourcePathForInput(inputPath));
     console.log(`check ok: ${inputPath}`);
     return;
   }

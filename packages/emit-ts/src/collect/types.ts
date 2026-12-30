@@ -39,6 +39,7 @@ export interface ImportSets {
   dictGetVariantHelper: boolean;
   padDecimalsHelper: boolean;
   printRichHelper: boolean;
+  pushDiagnosticHelper: boolean;
   errorStringHelper: boolean;
   randFromSeedHelper: boolean;
   stringToIntHelper: boolean;

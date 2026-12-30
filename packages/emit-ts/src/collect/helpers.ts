@@ -476,6 +476,13 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
               addValueArgumentHelpers(argument, sets);
             }
             break;
+          case "push_error":
+          case "push_warning":
+            sets.pushDiagnosticHelper = true;
+            for (const argument of expression.args) {
+              addValueArgumentHelpers(argument, sets);
+            }
+            break;
           case "Color8":
             sets.containerValues.add("GdColor");
             break;

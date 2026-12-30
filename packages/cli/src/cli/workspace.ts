@@ -18,6 +18,13 @@ export const projectRoot = findWorkspaceRoot(packageRoot) ?? process.cwd();
 export const workRoot = path.join(projectRoot, "tmp", "cli");
 
 
+export function resourcePathForInput(inputPath: string): string {
+  const resolved = path.resolve(inputPath);
+  const relative = path.relative(process.cwd(), resolved).replace(/\\/g, "/");
+  if (relative !== "" && !relative.startsWith("..") && !path.isAbsolute(relative)) return `res://${relative}`;
+  return `res://${resolved.replace(/\\/g, "/")}`;
+}
+
 export function collectSources(inputPath: string, deps: readonly string[]): { source: string; dependencySources: readonly string[] } {
   return {
     source: readFileSync(inputPath, "utf8"),

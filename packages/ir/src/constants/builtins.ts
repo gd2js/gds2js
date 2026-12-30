@@ -114,6 +114,8 @@ export const GLOBAL_BUILTINS: readonly string[] = [
   "printt",
   "print_rich",
   "print_verbose",
+  "push_error",
+  "push_warning",
   "error_string",
   "rand_from_seed",
   "PackedStringArray",

@@ -8,7 +8,7 @@ import type { Host } from "@gd2js/runtime";
 import { locateScriptc, makeHost, readConfig } from "./hosts.ts";
 import { type CliCommand, type CliOptions, parseOptions, usage } from "./options.ts";
 import { assertNoDynamicTypes, typeCheckGeneratedFromSource, writeGenerated } from "./typecheck.ts";
-import { collectSources, dependencySearchPaths, projectRoot, workRoot } from "./workspace.ts";
+import { collectSources, dependencySearchPaths, projectRoot, resourcePathForInput, workRoot } from "./workspace.ts";
 export function formatInvalidCastError(error: unknown, inputPath: string): string | undefined {
   const message = error instanceof Error ? error.message : String(error);
   if (!message.startsWith("Invalid cast to ")) return undefined;
@@ -60,7 +60,7 @@ export function formatInvalidCastError(error: unknown, inputPath: string): strin
 export async function runCommand(command: CliCommand, inputPath: string, options: CliOptions): Promise<void> {
   if (command === "check") {
     const { source, dependencySources } = collectSources(inputPath, options.deps);
-    const generated = compileGd(source, dependencySources);
+    const generated = compileGd(source, dependencySources, resourcePathForInput(inputPath));
     const diagnostics = [...assertNoDynamicTypes(generated), ...typeCheckGeneratedFromSource(generated, workRoot)];
     if (diagnostics.length > 0) throw new Error(diagnostics.join("\n"));
     console.log(`check ok: ${inputPath}`);
@@ -70,7 +70,7 @@ export async function runCommand(command: CliCommand, inputPath: string, options
   if (command === "build") {
     const target = options.out ?? path.join(workRoot, "case.ts");
     const { source, dependencySources } = collectSources(inputPath, options.deps);
-    const generated = compileGd(source, dependencySources);
+    const generated = compileGd(source, dependencySources, resourcePathForInput(inputPath));
     const diagnostics = [...assertNoDynamicTypes(generated), ...typeCheckGeneratedFromSource(generated, path.dirname(target))];
     if (diagnostics.length > 0) throw new Error(diagnostics.join("\n"));
     mkdirSync(path.dirname(target), { recursive: true });

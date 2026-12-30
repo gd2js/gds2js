@@ -25,6 +25,7 @@ interface CaseMeta {
   readonly expectedExitCode: number;
   readonly expectedStderr: string;
   readonly expectedRuntimeError: boolean;
+  readonly expectedAdapterStderr?: string;
   readonly features: readonly string[];
 }
 
@@ -81,6 +82,9 @@ function parseMeta(raw: string): CaseMeta {
   if (record.expectedRuntimeError !== undefined && typeof record.expectedRuntimeError !== "boolean") {
     throw new Error("meta.json.expectedRuntimeError must be a boolean when present");
   }
+  if (record.expectedAdapterStderr !== undefined && typeof record.expectedAdapterStderr !== "string") {
+    throw new Error("meta.json.expectedAdapterStderr must be a string when present");
+  }
   const features: unknown = record.features;
   if (!Array.isArray(features) || !features.every((item) => typeof item === "string")) {
     throw new Error("meta.json.features must be a string array");
@@ -92,6 +96,7 @@ function parseMeta(raw: string): CaseMeta {
     expectedExitCode: record.expectedExitCode,
     expectedStderr: record.expectedStderr,
     expectedRuntimeError: record.expectedRuntimeError === true,
+    ...(record.expectedAdapterStderr === undefined ? {} : { expectedAdapterStderr: record.expectedAdapterStderr }),
     features,
   };
 }
@@ -509,8 +514,9 @@ function assertNoDynamicTypes(source: string): readonly string[] {
   return [];
 }
 
-async function executeGenerated(file: string, host: Host): Promise<{ stdout: Buffer; error: unknown }> {
+async function executeGenerated(file: string, host: Host): Promise<{ stdout: Buffer; stderr: Buffer; error: unknown }> {
   const collected: string[] = [];
+  const collectedErr: string[] = [];
   const module = (await import(pathToFileURL(file).href)) as { main?: (host: Host) => void };
   if (typeof module.main !== "function") {
     throw new Error("generated module does not export main(host)");
@@ -526,15 +532,16 @@ async function executeGenerated(file: string, host: Host): Promise<{ stdout: Buf
       host.write(text);
     },
     eprint(line: string): void {
+      collectedErr.push(line + HOST_NEWLINE);
       host.eprint(line);
     },
   };
   try {
     module.main(capturingHost);
   } catch (error: unknown) {
-    return { stdout: Buffer.from(collected.join(""), "utf8"), error };
+    return { stdout: Buffer.from(collected.join(""), "utf8"), stderr: Buffer.from(collectedErr.join(""), "utf8"), error };
   }
-  return { stdout: Buffer.from(collected.join(""), "utf8"), error: undefined };
+  return { stdout: Buffer.from(collected.join(""), "utf8"), stderr: Buffer.from(collectedErr.join(""), "utf8"), error: undefined };
 }
 
 function adapterHost(factory: (config: HostConfig, sinks: { print: (line: string) => void; write: (text: string) => void; eprint: (line: string) => void }) => Host, config: HostConfig): Host {
@@ -615,7 +622,7 @@ export async function runCheck(only?: readonly string[]): Promise<CheckSummary> 
 
     try {
       const sources = readCaseSources(caseDir);
-      const source = compileGd(sources[sources.length - 1] ?? "", sources.slice(0, -1));
+      const source = compileGd(sources[sources.length - 1] ?? "", sources.slice(0, -1), `res://cases/${caseName}/input.gd`);
       const generatedPath = path.join(buildRoot, `${caseName}.ts`);
       writeFileSync(generatedPath, source, "utf8");
       const diagnostics = [...typeCheckGenerated(generatedPath), ...assertNoDynamicTypes(source)];
@@ -641,6 +648,13 @@ export async function runCheck(only?: readonly string[]): Promise<CheckSummary> 
             }
           } else if (meta.expectedRuntimeError) {
             throw new Error("expected runtime error was not raised");
+          }
+          if (!meta.expectedRuntimeError) {
+            const expectedStderr = meta.expectedAdapterStderr ?? meta.expectedStderr;
+            const actualStderr = outcome.stderr.toString("utf8");
+            if (actualStderr !== expectedStderr) {
+              throw new Error(`stderr mismatch: got ${JSON.stringify(actualStderr)}, expected ${JSON.stringify(expectedStderr)}`);
+            }
           }
           outputs.push(outcome.stdout);
         } catch (error: unknown) {

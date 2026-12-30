@@ -6,7 +6,7 @@ import { emitClass, emitEnum, emitFunction, emitStatements } from "./statements.
 import { customMathVariantInfo, dictObjectPrintHelperName, emitType, mathClass, packedClass, setCallStackTracking, setCurrentFunctionContext } from "./type-mapping.ts";
 import type { ImportSets } from "./collect/types.ts";
 import type { IrProgram } from "@gd2js/ir";
-export function emitTypeScript(program: IrProgram): string {
+export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd"): string {
   setCurrentFunctionContext("_initialize");
   const enums = program.enums.flatMap((declaration) => emitEnum(declaration));
   let classes: string[] = [];
@@ -52,6 +52,7 @@ export function emitTypeScript(program: IrProgram): string {
     dictGetVariantHelper: false,
     padDecimalsHelper: false,
     printRichHelper: false,
+    pushDiagnosticHelper: false,
     errorStringHelper: false,
     randFromSeedHelper: false,
     stringToIntHelper: false,
@@ -4657,10 +4658,11 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
     sets.variantAsBoolHelper ||
     sets.variantAsMathKinds.size > 0 ||
     sets.variantAsPackedKinds.size > 0;
-  setCallStackTracking(includeInvalidCastHelper);
+  const trackCallStack = includeInvalidCastHelper || sets.pushDiagnosticHelper;
+  setCallStackTracking(trackCallStack);
   classes = program.classes.flatMap(emitClass);
   functions = program.functions.flatMap((declaration) => emitFunction(declaration));
-  const invalidCastHelper = includeInvalidCastHelper
+  const callStackHelper = trackCallStack
     ? [
         "const $gdCallFrames: { name: string; owner: string; line: number }[] = [];",
         "function $gdPushFrame(name: string, owner: string): void {",
@@ -4671,6 +4673,11 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
         "  const $frame = $gdCallFrames[$gdCallFrames.length - 1];",
         "  if ($frame !== undefined) $frame.line = line;",
         "}",
+        "",
+      ]
+    : [];
+  const invalidCastHelper = includeInvalidCastHelper
+    ? [
         "function $gdInvalidCast(target: string, line: number, fn: string, owner: string): Error {",
         "  const $frames: { name: string; owner: string; line: number }[] = [];",
         "  for (const $frame of $gdCallFrames) {",
@@ -4694,6 +4701,32 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
         "  $meta.$gdFrames = $frames;",
         "  return $error;",
         "}",
+        "",
+      ]
+    : [];
+  const pushDiagnosticHelper = sets.pushDiagnosticHelper
+    ? [
+        "const $gdSourcePath = " + JSON.stringify(sourcePath) + ";",
+        "function $gdPushDiagnostic(host: Host, level: string, message: string): void {",
+        "  host.eprint(level + \": \" + message);",
+        "  const $at = level === \"ERROR\" ? \"push_error (core/variant/variant_utility.cpp:1024)\" : \"push_warning (core/variant/variant_utility.cpp:1034)\";",
+        "  host.eprint(\"   at: \" + $at);",
+        "  host.eprint(\"   GDScript backtrace (most recent call first):\");",
+        "  const $frames: { name: string; owner: string; line: number }[] = [];",
+        "  for (const $frame of $gdCallFrames) {",
+        "    $frames.push({ name: $frame.name, owner: $frame.owner, line: $frame.line });",
+        "  }",
+        "  if ($frames.length === 0) $frames.push({ name: \"_initialize\", owner: \"\", line: 1 });",
+        "  const $ordered = $frames.slice().reverse();",
+        "  for (let $i = 0; $i < $ordered.length; $i += 1) {",
+        "    const $frame = $ordered[$i];",
+        "    if ($frame === undefined) continue;",
+        "    const $line = $frame.line > 0 ? $frame.line : 1;",
+        "    host.eprint(\"       [\" + String($i) + \"] \" + $frame.name + \" (\" + $gdSourcePath + \":\" + String($line) + \")\");",
+        "  }",
+        "}",
+        "function $gdPushError(host: Host, message: string): void { $gdPushDiagnostic(host, \"ERROR\", message); }",
+        "function $gdPushWarning(host: Host, message: string): void { $gdPushDiagnostic(host, \"WARNING\", message); }",
         "",
       ]
     : [];
@@ -6658,6 +6691,8 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
     ...variantOrderHelper,
     ...variantIsTypedArrayHelper,
     ...variantIsTypedDictHelper,
+    ...callStackHelper,
+    ...pushDiagnosticHelper,
     ...invalidCastHelper,
     ...variantAsArrayHelper,
     ...variantAsDictionaryHelper,
@@ -6705,13 +6740,13 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
     ...classes,
     ...functions,
     "export function main(host: Host): void {",
-    ...(includeInvalidCastHelper ? ["  $gdPushFrame(\"_initialize\", \"\");", "  try {"] : []),
+    ...(trackCallStack ? ["  $gdPushFrame(\"_initialize\", \"\");", "  try {"] : []),
     ...classStaticInitCalls,
     ...scriptVarInitializers,
     ...statementsBeforeStaticInit,
     ...(scriptHasStaticInit ? ["  _static_init(host);"] : []),
     ...statementsAfterStaticInit,
-    ...(includeInvalidCastHelper ? ["  } finally {", "    $gdPopFrame();", "  }"] : []),
+    ...(trackCallStack ? ["  } finally {", "    $gdPopFrame();", "  }"] : []),
     "}",
     "",
   ].join("\n");

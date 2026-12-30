@@ -3287,6 +3287,33 @@ describe("P125 Variant callables and dictionary boundary compiler slices", () =>
   });
 });
 
+describe("P174 push_error and push_warning diagnostics compiler slices", () => {
+  it("compiles push diagnostics with call stack tracking and source path", () => {
+    const source = compileGd(
+      'func inner() -> void:\n\tpush_warning("warn", 1)\n\tpush_error("err")\n\tpush_warning()\n',
+      [],
+      "res://tests/push_case.gd",
+    );
+    expect(source).toContain('$gdPushWarning(host, "warn" + gdFormatInt(1))');
+    expect(source).toContain('$gdPushError(host, "err")');
+    expect(source).toContain('$gdPushWarning(host, "")');
+    expect(source).toContain("const $gdSourcePath = \"res://tests/push_case.gd\";");
+    expect(source).toContain("function $gdPushDiagnostic(host: Host, level: string, message: string): void {");
+    expect(source).toContain("function $gdPushError(host: Host, message: string): void {");
+    expect(source).toContain("function $gdPushWarning(host: Host, message: string): void {");
+    expect(source).toContain("const $gdCallFrames: { name: string; owner: string; line: number }[] = [];");
+    expect(source).toContain('$gdPushFrame("inner", "");');
+    expect(source).not.toContain("function $gdInvalidCast(");
+  });
+
+  it.each([
+    ["push_error void argument", 'push_error(print("x"))\n'],
+    ["push_warning void argument", 'push_warning(print("x"))\n'],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
 describe("P173 weakref and is_instance_valid compiler slices", () => {
   it("compiles weakref and is_instance_valid with local object helpers", () => {
     const source = compileGd(
