@@ -1348,8 +1348,23 @@ export function checkCall(
           case "ResourceLoader.get_resource_uid":
           case "ResourceLoader.get_dependencies":
           case "ResourceLoader.list_directory":
+          case "ResourceLoader.get_cached_ref":
             if (expression.args.length !== 1 || expression.args[0]?.type !== "string") {
               throw new UnsupportedError(`${expression.callee} expects one String argument`, expression.span);
+            }
+            break;
+          case "ResourceLoader.load":
+            if (
+              expression.args.length < 1 ||
+              expression.args.length > 3 ||
+              expression.args[0]?.type !== "string" ||
+              (expression.args[1] !== undefined && expression.args[1].type !== "string") ||
+              (expression.args[2] !== undefined && expression.args[2].type !== "int")
+            ) {
+              throw new UnsupportedError(
+                "ResourceLoader.load expects a String path and optional String and int arguments",
+                expression.span,
+              );
             }
             break;
           case "OS.get_keycode_string":

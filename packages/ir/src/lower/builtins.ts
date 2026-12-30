@@ -1245,6 +1245,21 @@ export abstract class BuiltinsLowering extends TypeLowering {
         requireCount(1);
         requireString();
         return { type: "packed", container: packedContainer("string") };
+      case "ResourceLoader.get_cached_ref":
+        requireCount(1);
+        requireString();
+        return { type: "variant", container: NO_CONTAINER };
+      case "ResourceLoader.load":
+        if (
+          args.length < 1 ||
+          args.length > 3 ||
+          args[0]?.type !== "string" ||
+          (args[1] !== undefined && args[1].type !== "string") ||
+          (args[2] !== undefined && args[2].type !== "int")
+        ) {
+          throw new UnsupportedError("ResourceLoader.load expects a String path and optional String and int arguments", span);
+        }
+        return { type: "variant", container: NO_CONTAINER };
       case "Time.get_ticks_msec":
       case "Time.get_ticks_usec":
         requireCount(0);

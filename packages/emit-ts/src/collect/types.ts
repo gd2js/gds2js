@@ -93,6 +93,7 @@ export interface ImportSets {
   osKeycodeHelper: boolean;
   projectSettingsHelper: boolean;
   resourceLoaderHelper: boolean;
+  resourceLoaderLoadHelper: boolean;
   osEnvHelper: boolean;
   isSameHelper: boolean;
   signalType: boolean;

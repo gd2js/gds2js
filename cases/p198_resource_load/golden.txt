@@ -1,0 +1,6 @@
+pre:false|<Object#null>
+load:24|{ "a": 1.0, "b": "x" }
+post:true|{ "a": 1.0, "b": "x" }
+reload:{ "a": 1.0, "b": "x" }|true
+other:false|<Object#null>
+queries:true|["tres", "res", "json"]|["data.json"]

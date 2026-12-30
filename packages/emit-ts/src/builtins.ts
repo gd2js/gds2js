@@ -1366,8 +1366,23 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       const hint = args[1];
       return `$gdResourceLoaderExists(host, ${emitExpression(path)}, ${hint === undefined ? '""' : emitExpression(hint)})`;
     }
-    case "ResourceLoader.has_cached":
-      return "false";
+    case "ResourceLoader.has_cached": {
+      const path = args[0];
+      if (path === undefined) throw new UnsupportedError("ResourceLoader.has_cached is missing its path", expression.span);
+      return `$gdResourceLoaderHasCached(host, ${emitExpression(path)})`;
+    }
+    case "ResourceLoader.get_cached_ref": {
+      const path = args[0];
+      if (path === undefined) throw new UnsupportedError("ResourceLoader.get_cached_ref is missing its path", expression.span);
+      return `$gdResourceLoaderGetCached(host, ${emitExpression(path)})`;
+    }
+    case "ResourceLoader.load": {
+      const path = args[0];
+      if (path === undefined) throw new UnsupportedError("ResourceLoader.load is missing its path", expression.span);
+      const hint = args[1];
+      const cacheMode = args[2];
+      return `$gdResourceLoaderLoad(host, ${emitExpression(path)}, ${hint === undefined ? '""' : emitExpression(hint)}, ${cacheMode === undefined ? "1" : emitExpression(cacheMode)})`;
+    }
     case "ResourceLoader.get_recognized_extensions_for_type": {
       const type = args[0];
       if (type === undefined) throw new UnsupportedError("ResourceLoader.get_recognized_extensions_for_type is missing its type", expression.span);

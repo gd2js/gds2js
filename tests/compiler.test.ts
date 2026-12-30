@@ -3676,7 +3676,7 @@ describe("P194 ResourceLoader compiler slices", () => {
     expect(source).toContain('$gdResourceLoaderExists(host, "res://a.gd", "")');
     expect(source).toContain('$gdResourceLoaderExists(host, "res://a.json", "JSON")');
     expect(source).toContain('$gdResourceLoaderExtensionsForType("Script")');
-    expect(source).toContain("gdFormatBool(false)");
+    expect(source).toContain('$gdResourceLoaderHasCached(host, "res://a.tres")');
   });
 
   it.each([
@@ -3767,6 +3767,36 @@ describe("P197 ResourceLoader directory and UID compiler slices", () => {
     ["get_resource_uid non-string", "print(ResourceLoader.get_resource_uid(1))\n"],
     ["get_dependencies missing path", "print(ResourceLoader.get_dependencies())\n"],
     ["get_dependencies non-string", "print(ResourceLoader.get_dependencies(1))\n"],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
+describe("P198 ResourceLoader load compiler slices", () => {
+  it("compiles JSON load and cache helpers", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar r = ResourceLoader.load("res://a.json")\n\tprint(ResourceLoader.has_cached("res://a.json"), ResourceLoader.get_cached_ref("res://a.json"), r.get_data())\n',
+    );
+    expect(source).toContain("let $gdResourceLoaderCacheHost: Host | null = null;");
+    expect(source).toContain("let $gdResourceLoaderCache = new Map<string, Variant>();");
+    expect(source).toContain("function $gdResourceLoaderHasCached(host: Host, path: string): boolean {");
+    expect(source).toContain("function $gdResourceLoaderGetCached(host: Host, path: string): Variant {");
+    expect(source).toContain("function $gdResourceLoaderLoad(host: Host, path: string, typeHint: string, cacheMode: number): Variant {");
+    expect(source).toContain('$gdResourceLoaderLoad(host, "res://a.json", "", 1)');
+    expect(source).toContain('$gdResourceLoaderHasCached(host, "res://a.json")');
+    expect(source).toContain('$gdResourceLoaderGetCached(host, "res://a.json")');
+    expect(source).toContain("const $wrapper = $gdJsonNew();");
+    expect(source).toContain('$gdResourceLoaderCache.set(path, $wrapper)');
+  });
+
+  it.each([
+    ["load missing path", "print(ResourceLoader.load())\n"],
+    ["load non-string path", "print(ResourceLoader.load(1))\n"],
+    ["load non-string hint", 'print(ResourceLoader.load("res://a", 1))\n'],
+    ["load non-int cache mode", 'print(ResourceLoader.load("res://a", "", "x"))\n'],
+    ["load too many arguments", 'print(ResourceLoader.load("res://a", "", 1, 2))\n'],
+    ["get_cached_ref missing path", "print(ResourceLoader.get_cached_ref())\n"],
+    ["get_cached_ref non-string", "print(ResourceLoader.get_cached_ref(1))\n"],
   ])("rejects %s", (_name, source) => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
   });

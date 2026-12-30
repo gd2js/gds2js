@@ -1,0 +1,14 @@
+{
+  "id": "p198_resource_load",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "ResourceLoader.load JSON resource parsing and data access",
+    "ResourceLoader cache lookup with has_cached and get_cached_ref",
+    "ResourceLoader reload cache reuse and type hint acceptance",
+    "ResourceLoader query helper regression coverage"
+  ]
+}
