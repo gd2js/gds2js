@@ -1,0 +1,9 @@
+{
+  "files": {
+    "res://tmp/p4-res/p186_dir_iter/Beta.txt": "b",
+    "res://tmp/p4-res/p186_dir_iter/alpha.txt": "a",
+    "res://tmp/p4-res/p186_dir_iter/gamma.txt": "g",
+    "res://tmp/p4-res/p186_dir_iter/deep/leaf.txt": "l",
+    "res://tmp/p4-res/p186_dir_iter/Sub/inside.txt": "i"
+  }
+}

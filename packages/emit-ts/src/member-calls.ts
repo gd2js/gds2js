@@ -1518,13 +1518,27 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
       case "copy":
         return `$gdDirCopy(host, ${first}, ${second})`;
       case "get_files":
-        return `new GdPackedStringArray(host.fs.listFiles(${object}))`;
+        return `new GdPackedStringArray($gdDirFiles(host, ${object}))`;
       case "get_directories":
-        return `new GdPackedStringArray(host.fs.listDirs(${object}))`;
+        return `new GdPackedStringArray($gdDirDirectories(host, ${object}))`;
       case "get_current_dir":
         return `host.fs.getCurrentDir(${object}, ${args[0] ?? "true"})`;
       case "current_is_dir":
-        return `host.fs.currentIsDir(${object})`;
+        return `$gdDirCurrentIsDir(host, ${object})`;
+      case "list_dir_begin":
+        return `$gdDirListBegin(host, ${object})`;
+      case "get_next":
+        return `$gdDirGetNext(host, ${object})`;
+      case "list_dir_end":
+        return `$gdDirListEnd(host, ${object})`;
+      case "get_include_hidden":
+        return `$gdDirGetIncludeHidden(host, ${object})`;
+      case "set_include_hidden":
+        return `$gdDirSetIncludeHidden(host, ${object}, ${first})`;
+      case "get_include_navigational":
+        return `$gdDirGetIncludeNavigational(host, ${object})`;
+      case "set_include_navigational":
+        return `$gdDirSetIncludeNavigational(host, ${object}, ${first})`;
     }
   }
   throw new UnsupportedError(`cannot emit method '${method}'`, expression.span);

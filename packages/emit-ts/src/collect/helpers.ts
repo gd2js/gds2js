@@ -1599,6 +1599,23 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
       if (expression.object.type === "dir" && expression.method === "copy") {
         sets.dirAccessHelper = true;
       }
+      if (
+        expression.object.type === "dir" &&
+        [
+          "list_dir_begin",
+          "get_next",
+          "current_is_dir",
+          "list_dir_end",
+          "get_files",
+          "get_directories",
+          "get_include_hidden",
+          "set_include_hidden",
+          "get_include_navigational",
+          "set_include_navigational",
+        ].includes(expression.method)
+      ) {
+        sets.dirIterationHelper = true;
+      }
       const castMethods: readonly string[] = [
         "front",
         "back",

@@ -122,8 +122,25 @@ export function memberCallHost(
           }
           return { type: "string", container: NO_CONTAINER };
         case "current_is_dir":
-          if (args.length !== 0) throw new UnsupportedError("DirAccess.current_is_dir takes no arguments", span);
+        case "get_include_hidden":
+        case "get_include_navigational":
+          if (args.length !== 0) throw new UnsupportedError(`DirAccess.${method} takes no arguments`, span);
           return { type: "bool", container: NO_CONTAINER };
+        case "set_include_hidden":
+        case "set_include_navigational":
+          if (args.length !== 1 || args[0]?.type !== "bool") {
+            throw new UnsupportedError(`DirAccess.${method} expects one bool argument`, span);
+          }
+          return { type: "void", container: NO_CONTAINER };
+        case "list_dir_begin":
+          if (args.length !== 0) throw new UnsupportedError("DirAccess.list_dir_begin takes no arguments", span);
+          return { type: "int", container: NO_CONTAINER };
+        case "get_next":
+          if (args.length !== 0) throw new UnsupportedError("DirAccess.get_next takes no arguments", span);
+          return { type: "string", container: NO_CONTAINER };
+        case "list_dir_end":
+          if (args.length !== 0) throw new UnsupportedError("DirAccess.list_dir_end takes no arguments", span);
+          return { type: "void", container: NO_CONTAINER };
         default:
           throw new UnsupportedError(`DirAccess method '${method}' is outside P14`, span);
       }

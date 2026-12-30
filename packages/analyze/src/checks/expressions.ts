@@ -637,6 +637,13 @@ export function checkExpression(expression: IrExpression, program: IrProgram): v
                         "get_directories",
                         "get_current_dir",
                         "current_is_dir",
+                        "list_dir_begin",
+                        "get_next",
+                        "list_dir_end",
+                        "get_include_hidden",
+                        "set_include_hidden",
+                        "get_include_navigational",
+                        "set_include_navigational",
                       ]
                     : [];
       if (!allowed.includes(expression.method)) {

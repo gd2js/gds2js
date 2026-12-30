@@ -1,0 +1,14 @@
+{
+  "id": "p186_dir_iter",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "DirAccess list_dir_begin, get_next, current_is_dir and list_dir_end iteration",
+    "case-insensitive directory iteration ordering with file and directory flags",
+    "DirAccess include hidden and navigational flags with get_directories behavior",
+    "DirAccess iteration reset and post-end state"
+  ]
+}

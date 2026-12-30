@@ -161,7 +161,7 @@ describe("unsupported inputs", () => {
     ["unknown FileAccess method", 'var f = FileAccess.open("res://x", FileAccess.READ)\nf.get_buffer(1)\n'],
     ["DirAccess.open non-String", "print(DirAccess.open(1))\n"],
     ["DirAccess.get_open_error with arg", "print(DirAccess.get_open_error(1))\n"],
-    ["unknown DirAccess method", 'var d = DirAccess.open("res://x")\nd.list_dir_begin()\n'],
+    ["unknown DirAccess method", 'var d = DirAccess.open("res://x")\nd.unknown_method()\n'],
     ["DirAccess.rename wrong arity", 'var d = DirAccess.open("res://x")\nd.rename("a")\n'],
     ["DirAccess.get_current_dir non-bool", 'var d = DirAccess.open("res://x")\nprint(d.get_current_dir(1))\n'],
     ["dir method on file handle", 'var f = FileAccess.open("res://x", FileAccess.READ)\nprint(f.dir_exists("a"))\n'],
@@ -759,9 +759,9 @@ describe("P14 host api slices", () => {
     expect(source).toContain("host.fs.getDirOpenError()");
     expect(source).toContain("host.fs.getCurrentDir(d, true)");
     expect(source).toContain("host.fs.getCurrentDir(d, false)");
-    expect(source).toContain("host.fs.currentIsDir(d)");
-    expect(source).toContain("new GdPackedStringArray(host.fs.listFiles(d))");
-    expect(source).toContain("new GdPackedStringArray(host.fs.listDirs(d))");
+    expect(source).toContain("$gdDirCurrentIsDir(host, d)");
+    expect(source).toContain("new GdPackedStringArray($gdDirFiles(host, d))");
+    expect(source).toContain("new GdPackedStringArray($gdDirDirectories(host, d))");
     expect(source).toContain("host.fs.dirExists(d, \"a\")");
     expect(source).toContain("host.fs.dirFileExists(d, \"a.txt\")");
     expect(source).toContain("host.fs.makeDir(d, \"x\")");
@@ -3415,6 +3415,38 @@ describe("P185 DirAccess absolute helpers compiler slices", () => {
     ["copy_absolute bad flag", 'print(DirAccess.copy_absolute("a", "b", true))\n'],
     ["DirAccess.copy missing target", 'var d = DirAccess.open("res://")\nd.copy("a")\n'],
     ["DirAccess.copy bad flag", 'var d = DirAccess.open("res://")\nd.copy("a", "b", "x")\n'],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
+describe("P186 DirAccess iteration compiler slices", () => {
+  it("compiles directory iteration, flags and helper-backed listings", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar d = DirAccess.open("res://")\n\tprint(d.list_dir_begin())\n\tvar n = d.get_next()\n\tprint(n, d.current_is_dir())\n\td.list_dir_end()\n\td.set_include_hidden(true)\n\td.set_include_navigational(true)\n\tprint(d.get_include_hidden(), d.get_include_navigational(), d.get_files(), d.get_directories())\n',
+    );
+    expect(source).toContain("let $gdDirStateHost: Host | null = null;");
+    expect(source).toContain("function $gdDirListBegin(host: Host, handle: number | null): number {");
+    expect(source).toContain("function $gdDirGetNext(host: Host, handle: number | null): string {");
+    expect(source).toContain("function $gdDirCurrentIsDir(host: Host, handle: number | null): boolean {");
+    expect(source).toContain("function $gdDirListEnd(host: Host, handle: number | null): void {");
+    expect(source).toContain("function $gdDirSetIncludeHidden(host: Host, handle: number | null, enable: boolean): void {");
+    expect(source).toContain("function $gdDirSetIncludeNavigational(host: Host, handle: number | null, enable: boolean): void {");
+    expect(source).toContain("$gdDirListBegin(host,");
+    expect(source).toContain("$gdDirGetNext(host,");
+    expect(source).toContain("$gdDirCurrentIsDir(host,");
+    expect(source).toContain("$gdDirListEnd(host,");
+    expect(source).toContain("$gdDirFiles(host,");
+    expect(source).toContain("$gdDirDirectories(host,");
+  });
+
+  it.each([
+    ["list_dir_begin argument", 'var d = DirAccess.open("res://")\nd.list_dir_begin(1)\n'],
+    ["get_next argument", 'var d = DirAccess.open("res://")\nd.get_next(1)\n'],
+    ["list_dir_end argument", 'var d = DirAccess.open("res://")\nd.list_dir_end(1)\n'],
+    ["get_include_hidden argument", 'var d = DirAccess.open("res://")\nd.get_include_hidden(1)\n'],
+    ["set_include_hidden missing bool", 'var d = DirAccess.open("res://")\nd.set_include_hidden()\n'],
+    ["set_include_navigational non-bool", 'var d = DirAccess.open("res://")\nd.set_include_navigational(1)\n'],
   ])("rejects %s", (_name, source) => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
   });

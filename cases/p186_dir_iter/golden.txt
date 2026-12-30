@@ -1,0 +1,34 @@
+open:true|false|false
+default-begin:0
+default:alpha.txt|false
+default:Beta.txt|false
+default:deep|true
+default:gamma.txt|false
+default:Sub|true
+default-end:true
+default-after:|true
+default-files:["Beta.txt", "alpha.txt", "gamma.txt"]|dirs:["Sub", "deep"]
+nav-flags:true|false
+nav-begin:0
+nav:.|true
+nav:..|true
+nav:alpha.txt|false
+nav:Beta.txt|false
+nav:deep|true
+nav:gamma.txt|false
+nav:Sub|true
+nav-files:["Beta.txt", "alpha.txt", "gamma.txt"]|dirs:[".", "..", "Sub", "deep"]
+hidden-flags:true|false
+reset-begin:0
+reset:alpha.txt|false
+reset:Beta.txt|false
+reset:deep|true
+reset:gamma.txt|false
+reset:Sub|true
+begin1:0|first:.|second:..
+begin2:0|first2:.
+after-end:|true
+sub-begin:0
+sub:leaf.txt|false
+sub-files:["leaf.txt"]|dirs:[]
+deep2:true|0
