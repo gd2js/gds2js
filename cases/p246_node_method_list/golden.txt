@@ -1,0 +1,3 @@
+methods:196|_process|8|add_child|3|node|24|1|2|get_method_list|call_deferred|method|21
+child:B|A|A|B
+method:true

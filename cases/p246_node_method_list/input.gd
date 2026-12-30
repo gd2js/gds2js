@@ -1,0 +1,18 @@
+func run() -> void:
+	var node := Node.new()
+	var methods = node.get_method_list()
+	print("methods:", methods.size(), "|", methods[0]["name"], "|", methods[0]["flags"], "|", methods[17]["name"], "|", methods[17]["args"].size(), "|", methods[17]["args"][0]["name"], "|", methods[17]["args"][0]["type"], "|", methods[17]["flags"], "|", methods[17]["default_args"].size(), "|", methods[154]["name"], "|", methods[172]["name"], "|", methods[172]["args"][0]["name"], "|", methods[172]["args"][0]["type"])
+	var root := Node.new()
+	root.set_name("Root")
+	var a := Node.new()
+	a.set_name("A")
+	var b := Node.new()
+	b.set_name("B")
+	root.add_child(a)
+	root.add_child(b)
+	print("child:", root.get_child(-1).get_name(), "|", root.get_child(-2).get_name(), "|", root.get_child(0).get_name(), "|", root.get_child(1).get_name())
+	print("method:", node.has_method("get_method_list"))
+	root.free()
+	node.free()
+
+run()

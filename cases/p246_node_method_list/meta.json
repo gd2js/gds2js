@@ -1,0 +1,14 @@
+{
+  "id": "p246_node_method_list",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "Node get_method_list full Godot method metadata array",
+    "Node method metadata arguments, default values, flags and return types",
+    "Node get_child negative index resolution",
+    "Node has_method reporting get_method_list"
+  ]
+}

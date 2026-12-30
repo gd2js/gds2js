@@ -1254,6 +1254,18 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           sets.containerValues.add("gdVarToBytes");
         }
         if (expression.method === "call_deferred") sets.deferredCallHelper = true;
+        if (expression.method === "get_method_list") {
+          sets.sceneMethodListHelper = true;
+          sets.containerTypes.add("Variant");
+          sets.containerValues.add("GdArray");
+          sets.containerValues.add("GdDict");
+          sets.containerValues.add("gdJsonParse");
+          sets.containerValues.add("variantNull");
+          sets.containerValues.add("variantInt");
+          sets.containerValues.add("variantFloat");
+          sets.containerValues.add("variantString");
+          sets.containerValues.add("variantBool");
+        }
         if (expression.method === "call" || expression.method === "callv") {
           sets.callableResultHelper = true;
           sets.containerValues.add("variantInt");
