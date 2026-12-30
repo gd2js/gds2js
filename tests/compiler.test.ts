@@ -4709,6 +4709,20 @@ describe("P235 Node constructors and tree API compiler slices", () => {
   });
 });
 
+describe("P236 Node paths and pack owner compiler slices", () => {
+  it("compiles sibling insertion, relative paths, tree strings and owner filtering", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar root := Node.new()\n\tvar child := Node.new()\n\troot.add_child(child)\n\tchild.add_sibling(Node.new())\n\troot.set_unique_name_in_owner(true)\n\tprint(root.get_path_to(child), child.get_path_to(root), root.get_tree_string(), root.is_unique_name_in_owner())\n\tvar ps := PackedScene.new()\n\tprint(ps.pack(root))\n',
+    );
+    expect(source).toContain("add_sibling(_host: Host, sibling: $GdSceneNode | null, forceReadableName: boolean = false): void");
+    expect(source).toContain("get_path_to(_host: Host, node: $GdSceneNode | null, useUniquePath: boolean = false): string");
+    expect(source).toContain("get_tree_string(_host: Host): string");
+    expect(source).toContain("set_unique_name_in_owner(_host: Host, enable: boolean): void");
+    expect(source).toContain("is_unique_name_in_owner(_host: Host): boolean");
+    expect(source).toContain("if ($current !== node && $current.owner !== node) return;");
+  });
+});
+
 describe("P181 RID type annotations compiler slices", () => {
   it("compiles RID typed variables, parameters, returns, is and as checks", () => {
     const source = compileGd(

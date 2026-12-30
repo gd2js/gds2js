@@ -1,0 +1,14 @@
+{
+  "id": "p236_node_paths_and_pack_owners",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "Node add_sibling insertion and unique-name-in-owner helpers",
+    "Node relative get_path_to path computation",
+    "Node get_tree_string traversal output",
+    "PackedScene pack owner filtering and instantiate roundtrip"
+  ]
+}

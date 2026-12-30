@@ -1,0 +1,7 @@
+unique:false
+unique2:true|false
+sibling:3|true|true|C|1|0
+paths:A/B|../..|A|B|..
+tree-string:.|A|A/B|C|Orphan|
+pack:0|4|Root|A|B|C
+inst:Root|2|true|true|1
