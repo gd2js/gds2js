@@ -3942,6 +3942,56 @@ describe("P203 ResourceLoader text resource compiler slices", () => {
   });
 });
 
+describe("P204 ResourceUID compiler slices", () => {
+  it("compiles base-34 UID mapping, sidecar lookup and registry helpers", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar id = ResourceUID.text_to_id("uid://btnvshsgfnrmr")\n\tResourceUID.add_id(id, "res://a.tres")\n\tprint(ResourceUID.INVALID_ID, ResourceUID.id_to_text(id), ResourceUID.create_id(), ResourceUID.create_id_for_path("res://a"))\n\tprint(ResourceUID.has_id(id), ResourceUID.get_id_path(id))\n\tResourceUID.set_id(id, "res://b.tres")\n\tprint(ResourceUID.uid_to_path("uid://btnvshsgfnrmr"), ResourceUID.path_to_uid("res://a.gd"), ResourceUID.ensure_path("res://a"))\n\tResourceUID.remove_id(id)\n',
+    );
+    expect(source).toContain("const $gdResourceUidExact = new Map<number, bigint>();");
+    expect(source).toContain("function $gdResourceUidEncode(value: bigint): string {");
+    expect(source).toContain("const $digit = Number($remaining % 34n);");
+    expect(source).toContain("function $gdResourceUidDecode(text: string): bigint {");
+    expect(source).toContain("$value = $value * 34n + BigInt($digit);");
+    expect(source).toContain('const $sidecar = path + ".uid";');
+    expect(source).toContain('$gdResourceUidTextToId(host, "uid://btnvshsgfnrmr")');
+    expect(source).toContain('$gdResourceUidAddId(host, id, "res://a.tres")');
+    expect(source).toContain("$gdResourceUidCreateId(host)");
+    expect(source).toContain('$gdResourceUidCreateIdForPath(host, "res://a")');
+    expect(source).toContain("$gdResourceUidHasId(host, id)");
+    expect(source).toContain("$gdResourceUidGetIdPath(host, id)");
+    expect(source).toContain('$gdResourceUidSetId(host, id, "res://b.tres")');
+    expect(source).toContain('$gdResourceUidUidToPath(host, "uid://btnvshsgfnrmr")');
+    expect(source).toContain('$gdResourceUidPathToUid(host, "res://a.gd")');
+    expect(source).toContain('$gdResourceUidEnsurePath(host, "res://a")');
+    expect(source).toContain("$gdResourceUidRemoveId(host, id)");
+    expect(source).toContain("gdFormatInt(-1)");
+  });
+
+  it.each([
+    ["id_to_text missing id", "print(ResourceUID.id_to_text())\n"],
+    ["id_to_text non-int", 'print(ResourceUID.id_to_text("a"))\n'],
+    ["text_to_id missing text", "print(ResourceUID.text_to_id())\n"],
+    ["text_to_id non-string", "print(ResourceUID.text_to_id(1))\n"],
+    ["create_id argument", "print(ResourceUID.create_id(1))\n"],
+    ["create_id_for_path missing path", "print(ResourceUID.create_id_for_path())\n"],
+    ["create_id_for_path non-string", "print(ResourceUID.create_id_for_path(1))\n"],
+    ["has_id missing id", "print(ResourceUID.has_id())\n"],
+    ["has_id non-int", 'print(ResourceUID.has_id("a"))\n'],
+    ["add_id missing path", "ResourceUID.add_id(1)\n"],
+    ["add_id non-int id", 'ResourceUID.add_id("a", "res://a")\n'],
+    ["add_id non-string path", "ResourceUID.add_id(1, 2)\n"],
+    ["set_id missing args", "ResourceUID.set_id()\n"],
+    ["get_id_path non-int", 'print(ResourceUID.get_id_path("a"))\n'],
+    ["remove_id non-int", 'ResourceUID.remove_id("a")\n'],
+    ["uid_to_path non-string", "print(ResourceUID.uid_to_path(1))\n"],
+    ["path_to_uid non-string", "print(ResourceUID.path_to_uid(1))\n"],
+    ["ensure_path non-string", "print(ResourceUID.ensure_path(1))\n"],
+    ["unknown ResourceUID constant", "print(ResourceUID.UNKNOWN)\n"],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
 describe("P181 RID type annotations compiler slices", () => {
   it("compiles RID typed variables, parameters, returns, is and as checks", () => {
     const source = compileGd(

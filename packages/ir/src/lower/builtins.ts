@@ -1292,6 +1292,49 @@ export abstract class BuiltinsLowering extends TypeLowering {
         requireCount(1);
         requireString();
         return { type: "variant", container: NO_CONTAINER };
+      case "ResourceUID.id_to_text":
+      case "ResourceUID.get_id_path":
+        requireCount(1);
+        if (args[0]?.type !== "int") {
+          throw new UnsupportedError(`${namespace}.${method} expects one int argument`, span);
+        }
+        return { type: "string", container: NO_CONTAINER };
+      case "ResourceUID.text_to_id":
+        requireCount(1);
+        requireString();
+        return { type: "int", container: NO_CONTAINER };
+      case "ResourceUID.uid_to_path":
+      case "ResourceUID.path_to_uid":
+      case "ResourceUID.ensure_path":
+        requireCount(1);
+        requireString();
+        return { type: "string", container: NO_CONTAINER };
+      case "ResourceUID.create_id":
+        requireCount(0);
+        return { type: "int", container: NO_CONTAINER };
+      case "ResourceUID.create_id_for_path":
+        requireCount(1);
+        requireString();
+        return { type: "int", container: NO_CONTAINER };
+      case "ResourceUID.has_id":
+        requireCount(1);
+        if (args[0]?.type !== "int") {
+          throw new UnsupportedError("ResourceUID.has_id expects one int argument", span);
+        }
+        return { type: "bool", container: NO_CONTAINER };
+      case "ResourceUID.add_id":
+      case "ResourceUID.set_id":
+        requireCount(2);
+        if (args[0]?.type !== "int" || args[1]?.type !== "string") {
+          throw new UnsupportedError(`${namespace}.${method} expects an int and a String argument`, span);
+        }
+        return { type: "void", container: NO_CONTAINER };
+      case "ResourceUID.remove_id":
+        requireCount(1);
+        if (args[0]?.type !== "int") {
+          throw new UnsupportedError("ResourceUID.remove_id expects one int argument", span);
+        }
+        return { type: "void", container: NO_CONTAINER };
       case "Time.get_ticks_msec":
       case "Time.get_ticks_usec":
         requireCount(0);

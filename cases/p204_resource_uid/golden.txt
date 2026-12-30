@@ -1,0 +1,13 @@
+const:-1
+texts:uid://<invalid>|uid://a|uid://b|uid://ba
+decode:-1|-1|0|uid://a
+round:uid://btnvshsgfnrmr|uid://invalid|uid://d4n4ub6itg400
+eqids:true
+edge25:true|true
+state0:false|res://tmp/p4-res/p204_resource_uid/asset.tres
+sidecar:uid://cvevm0jtgbyfc
+state1:true|res://tmp/p4-res/p204_resource_uid/asset.tres|res://tmp/p4-res/p204_resource_uid/asset.tres|res://tmp/p4-res/p204_resource_uid/asset.tres|res://tmp/p4-res/p204_resource_uid/asset.tres|res://plain/path.txt
+state2:res://foo/bar2.txt|res://tmp/p4-res/p204_resource_uid/asset.tres|res://foo/bar2.txt
+state3:false|res://foo/bar2.txt|uid://btnvshsgfnrmr
+create:true|true|true|false|true
+create-path:true|true|false|true|true

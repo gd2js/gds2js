@@ -1,0 +1,15 @@
+{
+  "id": "p204_resource_uid",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "ResourceUID base-34 text and integer UID conversion",
+    "ResourceUID invalid text and negative id handling",
+    "ResourceUID exact large UID text roundtrips",
+    "ResourceUID registry add, set, remove, path lookup and ensure helpers",
+    "ResourceUID deterministic create_id_for_path and INVALID_ID constant"
+  ]
+}

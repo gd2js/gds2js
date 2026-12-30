@@ -1,5 +1,5 @@
 import type { IrMathKind, IrPackedKind } from "../types.ts";
-export const HOST_NAMESPACES: readonly string[] = ["FileAccess", "DirAccess", "OS", "Time", "JSON", "Marshalls", "Engine", "ProjectSettings", "ResourceLoader"];
+export const HOST_NAMESPACES: readonly string[] = ["FileAccess", "DirAccess", "OS", "Time", "JSON", "Marshalls", "Engine", "ProjectSettings", "ResourceLoader", "ResourceUID"];
 export const PACKED_TYPE_NAMES: Readonly<Record<string, IrPackedKind>> = {
   PackedStringArray: "string",
   PackedInt32Array: "int32",
@@ -31,6 +31,7 @@ export const MATH_TYPE_NAMES: Readonly<Record<string, IrMathKind>> = {
   Color: "color",
 };
 export const FILE_MODE_VALUES: Readonly<Record<string, number>> = { READ: 1, WRITE: 2, READ_WRITE: 3 };
+export const RESOURCE_UID_CONSTANT_VALUES: Readonly<Record<string, number>> = { INVALID_ID: -1 };
 export const RESOURCE_LOADER_CONSTANT_VALUES: Readonly<Record<string, number>> = {
   CACHE_MODE_IGNORE: 0,
   CACHE_MODE_REUSE: 1,

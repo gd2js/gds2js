@@ -697,6 +697,20 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.containerValues.add("variantFloat");
             sets.containerValues.add("GdPackedStringArray");
             break;
+          case "ResourceUID.id_to_text":
+          case "ResourceUID.text_to_id":
+          case "ResourceUID.create_id":
+          case "ResourceUID.create_id_for_path":
+          case "ResourceUID.has_id":
+          case "ResourceUID.add_id":
+          case "ResourceUID.set_id":
+          case "ResourceUID.get_id_path":
+          case "ResourceUID.remove_id":
+          case "ResourceUID.uid_to_path":
+          case "ResourceUID.path_to_uid":
+          case "ResourceUID.ensure_path":
+            sets.resourceUidHelper = true;
+            break;
           case "FileAccess.get_file_as_bytes":
             sets.runtimeValues.add("gdStringToUtf8Buffer");
             sets.containerValues.add("GdPackedByteArray");

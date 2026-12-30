@@ -1400,6 +1400,38 @@ export function checkCall(
               throw new UnsupportedError(`${expression.callee} expects one String argument`, expression.span);
             }
             break;
+          case "ResourceUID.id_to_text":
+          case "ResourceUID.get_id_path":
+          case "ResourceUID.has_id":
+          case "ResourceUID.remove_id":
+            if (expression.args.length !== 1 || expression.args[0]?.type !== "int") {
+              throw new UnsupportedError(`${expression.callee} expects one int argument`, expression.span);
+            }
+            break;
+          case "ResourceUID.text_to_id":
+          case "ResourceUID.create_id_for_path":
+          case "ResourceUID.uid_to_path":
+          case "ResourceUID.path_to_uid":
+          case "ResourceUID.ensure_path":
+            if (expression.args.length !== 1 || expression.args[0]?.type !== "string") {
+              throw new UnsupportedError(`${expression.callee} expects one String argument`, expression.span);
+            }
+            break;
+          case "ResourceUID.create_id":
+            if (expression.args.length !== 0) {
+              throw new UnsupportedError("ResourceUID.create_id takes no arguments", expression.span);
+            }
+            break;
+          case "ResourceUID.add_id":
+          case "ResourceUID.set_id":
+            if (
+              expression.args.length !== 2 ||
+              expression.args[0]?.type !== "int" ||
+              expression.args[1]?.type !== "string"
+            ) {
+              throw new UnsupportedError(`${expression.callee} expects an int and a String argument`, expression.span);
+            }
+            break;
           case "OS.get_keycode_string":
           case "OS.is_keycode_unicode":
             if (expression.args.length !== 1 || expression.args[0]?.type !== "int") {

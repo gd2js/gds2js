@@ -1,0 +1,7 @@
+{
+  "files": {
+    "res://tmp/p4-res/p204_resource_uid/asset.tres": "[gd_resource type=\"Resource\" format=3]\n\n[resource]\n",
+    "res://tmp/p4-res/p204_resource_uid/side.gd": "extends RefCounted\n",
+    "res://tmp/p4-res/p204_resource_uid/side.gd.uid": "uid://cvevm0jtgbyfc"
+  }
+}
