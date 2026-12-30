@@ -700,8 +700,18 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.containerTypes.add("Variant");
             sets.containerValues.add("gdJsonParse");
             sets.containerValues.add("variantNull");
+            sets.containerValues.add("variantInt");
+            sets.containerValues.add("variantFloat");
+            sets.containerValues.add("variantString");
+            sets.containerValues.add("variantBool");
             sets.containerValues.add("GdPackedStringArray");
             sets.containerValues.add("GdArray");
+            sets.containerValues.add("GdDict");
+            sets.containerValues.add("GdVector2");
+            sets.containerValues.add("GdVector2i");
+            sets.containerValues.add("GdVector3");
+            sets.containerValues.add("GdVector3i");
+            sets.containerValues.add("GdColor");
             break;
           case "ResourceLoader.load_threaded_request":
           case "ResourceLoader.load_threaded_get_status":
@@ -714,8 +724,17 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.containerValues.add("gdJsonParse");
             sets.containerValues.add("variantNull");
             sets.containerValues.add("variantFloat");
+            sets.containerValues.add("variantInt");
+            sets.containerValues.add("variantString");
+            sets.containerValues.add("variantBool");
             sets.containerValues.add("GdPackedStringArray");
             sets.containerValues.add("GdArray");
+            sets.containerValues.add("GdDict");
+            sets.containerValues.add("GdVector2");
+            sets.containerValues.add("GdVector2i");
+            sets.containerValues.add("GdVector3");
+            sets.containerValues.add("GdVector3i");
+            sets.containerValues.add("GdColor");
             break;
           case "ResourceUID.id_to_text":
           case "ResourceUID.text_to_id":

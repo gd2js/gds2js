@@ -1,0 +1,8 @@
+scalar:7|7|hi
+vec:(1.5, 2.5)|5|color:(1.0, 0.5, 0.25, 1.0)|20
+items:[1, "two", true, (3.0, 4.0)]|28
+tags:{ "a": 1, "b": "x" }|27
+tag:hello|21|np:root/child|22
+other:true|OtherRes|res://tmp/p4-res/p213_text_resource_values/other.tres|true
+script:true|GDScript|res://tmp/p4-res/p213_text_resource_values/holder.gd
+queries:true|true|true|["tres", "res", "json"]|true

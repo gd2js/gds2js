@@ -1,0 +1,14 @@
+{
+  "id": "p213_text_resource_values",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "text resource Vector2, Vector2i, Vector3, Vector3i and Color literal parsing",
+    "text resource Array and Dictionary literal parsing",
+    "StringName and NodePath literal parsing",
+    "recursive ext_resource file loading with reference property values"
+  ]
+}

@@ -4206,6 +4206,24 @@ describe("P212 text resource reference compiler slices", () => {
   });
 });
 
+describe("P213 text resource literal and recursive ext loading compiler slices", () => {
+  it("compiles typed literal parsing and recursive ext_resource loading", () => {
+    const source = compileGd('print(ResourceLoader.load("res://a.tres"))\n');
+    expect(source).toContain("function $gdResourceLoaderTextSplit(raw: string): string[] {");
+    expect(source).toContain("function $gdResourceLoaderTextPair(raw: string): { key: string; value: string } {");
+    expect(source).toContain("function $gdResourceLoaderTextValue(raw: string): Variant {");
+    expect(source).toContain("new GdVector2(Number($args[0] ?? 0), Number($args[1] ?? 0))");
+    expect(source).toContain("new GdColor(Number($args[0] ?? 0), Number($args[1] ?? 0), Number($args[2] ?? 0), Number($args[3] ?? 1))");
+    expect(source).toContain("new GdArray($values, \"Variant\")");
+    expect(source).toContain("new GdDict($entries, \"Variant\")");
+    expect(source).toContain('$stringKind: "stringName"');
+    expect(source).toContain('$stringKind: "nodePath"');
+    expect(source).toContain("$value = $gdResourceLoaderTextValue($rawValue);");
+    expect(source).toContain("if ($extType !== \"Script\" && $extPath !== path && host.fs.exists($extPath)) {");
+    expect(source).toContain("$extObject.parse(host, $extText, false);");
+  });
+});
+
 describe("P181 RID type annotations compiler slices", () => {
   it("compiles RID typed variables, parameters, returns, is and as checks", () => {
     const source = compileGd(

@@ -1,0 +1,7 @@
+{
+  "files": {
+    "res://tmp/p4-res/p213_text_resource_values/holder.gd": "extends Resource\n@export var value: int = 0\n@export var label: String = \"\"\n@export var vec: Vector2\n@export var col: Color\n@export var items: Array\n@export var tags: Dictionary\n@export var tag: StringName\n@export var node_path: NodePath\n@export var other: Resource\n",
+    "res://tmp/p4-res/p213_text_resource_values/other.tres": "[gd_resource type=\"Resource\" format=3]\n\n[resource]\nresource_name = \"OtherRes\"\n",
+    "res://tmp/p4-res/p213_text_resource_values/main.tres": "[gd_resource type=\"Resource\" script_class=\"Holder\" load_steps=4 format=3]\n\n[ext_resource type=\"Script\" path=\"res://tmp/p4-res/p213_text_resource_values/holder.gd\" id=\"1_script\"]\n[ext_resource type=\"Resource\" path=\"res://tmp/p4-res/p213_text_resource_values/other.tres\" id=\"2_other\"]\n\n[resource]\nscript = ExtResource(\"1_script\")\nvalue = 7\nlabel = \"hi\"\nvec = Vector2(1.5, 2.5)\ncol = Color(1, 0.5, 0.25, 1)\nitems = [1, \"two\", true, Vector2(3, 4)]\ntags = {\"a\": 1, \"b\": \"x\"}\ntag = &\"hello\"\nnode_path = NodePath(\"root/child\")\nother = ExtResource(\"2_other\")\n"
+  }
+}
