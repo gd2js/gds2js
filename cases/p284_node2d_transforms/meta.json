@@ -1,0 +1,15 @@
+{
+  "id": "p284_node2d_transforms",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "Node2D construction, hierarchy checks and transform property accessors",
+    "Node2D local transform composition with rotation, scale, skew and Transform2D setters",
+    "Parent-relative global transform queries, conversions and transform mutations",
+    "CanvasItem visibility, modulate, ordering properties and basic canvas transforms",
+    "Node2D duplication, ClassDB instantiation and text scene loading and packing"
+  ]
+}

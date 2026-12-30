@@ -1,0 +1,5 @@
+{
+  "files": {
+    "res://tmp/p4-res/p284_node2d/scene.tscn": "[gd_scene format=3]\n\n[node name=\"Root\" type=\"Node2D\"]\nposition = Vector2(3, 4)\nrotation = 0.5\n\n[node name=\"Child\" type=\"Node2D\" parent=\".\"]\nposition = Vector2(1, 2)\nscale = Vector2(2, 2)\n"
+  }
+}

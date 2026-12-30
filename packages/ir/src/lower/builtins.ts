@@ -1325,6 +1325,7 @@ export abstract class BuiltinsLowering extends TypeLowering {
         requireCount(0);
         return { type: "int", container: NO_CONTAINER };
       case "Node.new":
+      case "Node2D.new":
       case "PackedScene.new":
       case "Resource.new":
       case "RegExMatch.new":

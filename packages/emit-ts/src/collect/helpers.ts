@@ -789,6 +789,7 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             break;
           case "ClassDB.instantiate":
             sets.sceneNodeHelper = true;
+            sets.node2DHelper = true;
             sets.configFileHelper = true;
             sets.regexHelper = true;
             sets.rngHelper = true;
@@ -1041,6 +1042,17 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.containerTypes.add("Variant");
             sets.containerValues.add("GdArray");
             sets.containerValues.add("GdPackedStringArray");
+            break;
+          case "Node2D.new":
+            sets.sceneNodeHelper = true;
+            sets.node2DHelper = true;
+            sets.containerTypes.add("Variant");
+            sets.containerValues.add("GdArray");
+            sets.containerValues.add("GdPackedStringArray");
+            sets.containerValues.add("GdVector2");
+            sets.containerValues.add("GdColor");
+            sets.containerValues.add("variantFloat");
+            sets.customMathKinds.add("transform2d");
             break;
           case "PackedScene.new":
           case "Resource.new":

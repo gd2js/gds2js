@@ -5181,6 +5181,21 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P284 Node2D transform compiler slices", () => {
+  it("compiles Node2D creation, transforms and CanvasItem methods", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar n = Node2D.new()\n\tn.position = Vector2(1, 2)\n\tn.rotation = 0.5\n\tn.show()\n\tprint(n.position, n.global_transform, n.get_class())\n\tprint(ClassDB.instantiate("Node2D").is_class("CanvasItem"))\n',
+    );
+    expect(source).toContain('const $node = new $GdNode2D("", "Node2D", "");');
+    expect(source).toContain("class $GdNode2D extends $GdSceneNode {");
+    expect(source).toContain('$gdCreateSame(name: string, type: string, parentPath: string): $GdSceneNode { return new $GdNode2D(name, type, parentPath); }');
+    expect(source).toContain('if (name === "position") { this.set_position(null as never, value as never); return; }');
+    expect(source).toContain("function $gdNode2DInverseBasis(transform: $GdTransform2D, x: number, y: number): GdVector2 {");
+    expect(source).toContain("$gdHasCanvasTransform(): boolean { return true; }");
+    expect(source).toContain('if ($className === "Node2D") { const $node = new $GdNode2D("", "Node2D", "");');
+  });
+});
+
 describe("P283 translation API compiler slices", () => {
   it("compiles translation resources, server calls and translation-aware object methods", () => {
     const source = compileGd(
