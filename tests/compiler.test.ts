@@ -4863,7 +4863,7 @@ describe("P243 Node group persistence compiler slices", () => {
     expect(source).toContain("$plain.persistentGroups = $record.groups.slice();");
     expect(source).toContain("if (!$node.persistentGroups.includes($group)) $node.persistentGroups.push($group);");
     expect(source).toContain("groups: $current.persistentGroups.slice(), props: $props");
-    expect(source).toContain('"call_deferred", "set_deferred", "propagate_call", "get_class", "is_class", "get_indexed", "set_indexed", "has_node_and_resource", "get_node_and_resource", "get_method_list", "get_property_list", "get_signal_list", "get_name"');
+    expect(source).toContain('"call_deferred", "set_deferred", "call_thread_safe", "set_thread_safe", "notify_thread_safe", "call_deferred_thread_group", "set_deferred_thread_group", "notify_deferred_thread_group", "set_translation_domain", "get_translation_domain", "set_translation_domain_inherited", "set_message_translation", "can_translate_messages", "tr", "tr_n", "propagate_call", "get_class", "is_class", "get_indexed", "set_indexed", "has_node_and_resource", "get_node_and_resource", "get_method_list", "get_property_list", "get_signal_list", "get_name"');
   });
 });
 
@@ -4882,7 +4882,7 @@ describe("P244 Node signal and property list compiler slices", () => {
     expect(source).toContain('this.$propertyEntry("process_mode", "", 2, 2, "Inherit,Pausable,When Paused,Always,Disabled", 6)');
     expect(source).toContain('this.$propertyEntry("multiplayer", "MultiplayerAPI", 24, 17, "MultiplayerAPI", 0)');
     expect(source).toContain('this.$propertyEntry("metadata/" + $key, "", this.$metaTypeCode(this.meta[$key]), 0, "", 6)');
-    expect(source).toContain('"call_deferred", "set_deferred", "propagate_call", "get_class", "is_class", "get_indexed", "set_indexed", "has_node_and_resource", "get_node_and_resource", "get_method_list", "get_property_list", "get_signal_list", "get_name"');
+    expect(source).toContain('"call_deferred", "set_deferred", "call_thread_safe", "set_thread_safe", "notify_thread_safe", "call_deferred_thread_group", "set_deferred_thread_group", "notify_deferred_thread_group", "set_translation_domain", "get_translation_domain", "set_translation_domain_inherited", "set_message_translation", "can_translate_messages", "tr", "tr_n", "propagate_call", "get_class", "is_class", "get_indexed", "set_indexed", "has_node_and_resource", "get_node_and_resource", "get_method_list", "get_property_list", "get_signal_list", "get_name"');
   });
 });
 
@@ -4894,7 +4894,7 @@ describe("P245 Node deferred calls compiler slices", () => {
     expect(source).toContain("call_deferred(_host: Host, method: string, ...args: (object | number | string | boolean | null | undefined)[]): void");
     expect(source).toContain('const $name = String(method); const $deferredArgs = args.slice(); $gdDeferCall(() => {');
     expect(source).toContain("set_deferred(_host: Host, property: string, value: object | number | string | boolean | null | undefined): void { const $name = String(property); $gdDeferCall(() => { this.$gdSetProperty($name, value); }); }");
-    expect(source).toContain('"call_deferred", "set_deferred", "propagate_call", "get_class"');
+    expect(source).toContain('"call_deferred", "set_deferred", "call_thread_safe", "set_thread_safe", "notify_thread_safe", "call_deferred_thread_group", "set_deferred_thread_group", "notify_deferred_thread_group", "set_translation_domain", "get_translation_domain", "set_translation_domain_inherited", "set_message_translation", "can_translate_messages", "tr", "tr_n", "propagate_call", "get_class"');
     expect(source).toContain("function $gdDeferCall(callback: () => void): void {");
     expect(source).toContain("function $gdFlushDeferred(): void {");
     expect(source).toContain("  $gdFlushDeferred();");
@@ -4911,7 +4911,7 @@ describe("P246 Node method list compiler slices", () => {
     expect(source).toContain("function $gdNodeMethodList(): GdArray {");
     expect(source).toContain("get_method_list(_host: Host): GdArray { return $gdNodeMethodList(); }");
     expect(source).toContain("get_child(_host: Host, index: number, includeInternal: boolean = false): $GdSceneNode | null { void includeInternal; const $i = Math.trunc(index); const $resolved = $i < 0 ? this.children.length + $i : $i; return this.children[$resolved] ?? null; }");
-    expect(source).toContain('"call_deferred", "set_deferred", "propagate_call", "get_class", "is_class", "get_indexed", "set_indexed", "has_node_and_resource", "get_node_and_resource", "get_method_list", "get_property_list", "get_signal_list", "get_name"');
+    expect(source).toContain('"call_deferred", "set_deferred", "call_thread_safe", "set_thread_safe", "notify_thread_safe", "call_deferred_thread_group", "set_deferred_thread_group", "notify_deferred_thread_group", "set_translation_domain", "get_translation_domain", "set_translation_domain_inherited", "set_message_translation", "can_translate_messages", "tr", "tr_n", "propagate_call", "get_class", "is_class", "get_indexed", "set_indexed", "has_node_and_resource", "get_node_and_resource", "get_method_list", "get_property_list", "get_signal_list", "get_name"');
   });
 });
 
@@ -4983,7 +4983,24 @@ describe("P250 Node indexed and resource path compiler slices", () => {
     expect(source).toContain("$gdIsResourceValue(value: object | number | string | boolean | null | undefined): boolean");
     expect(source).toContain("has_node_and_resource(_host: Host, path: string): boolean");
     expect(source).toContain("get_node_and_resource(_host: Host, path: string): GdArray");
-    expect(source).toContain('"call_deferred", "set_deferred", "propagate_call", "get_class", "is_class", "get_indexed", "set_indexed", "has_node_and_resource", "get_node_and_resource", "get_method_list"');
+    expect(source).toContain('"call_deferred", "set_deferred", "call_thread_safe", "set_thread_safe", "notify_thread_safe", "call_deferred_thread_group", "set_deferred_thread_group", "notify_deferred_thread_group", "set_translation_domain", "get_translation_domain", "set_translation_domain_inherited", "set_message_translation", "can_translate_messages", "tr", "tr_n", "propagate_call", "get_class", "is_class", "get_indexed", "set_indexed", "has_node_and_resource", "get_node_and_resource", "get_method_list"');
+  });
+});
+
+describe("P251 Node thread-safe and translation compiler slices", () => {
+  it("compiles thread-safe dispatch, deferred thread group methods and translation helpers", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar n := Node.new()\n\tn.set_thread_safe("name", "B")\n\tn.call_thread_safe("set_name", "C")\n\tn.notify_thread_safe(0)\n\tn.set_translation_domain("dom")\n\tn.set_message_translation(false)\n\tprint(n.can_translate_messages(), n.get_translation_domain(), n.tr("hello"), n.tr_n("one", "many", 2), n.has_method("call_deferred_thread_group"))\n\tn.set_translation_domain_inherited()\n',
+    );
+    expect(source).toContain("$invokeNodeMethod(_host: Host, name: string, args: (object | number | string | boolean | null | undefined)[]): void");
+    expect(source).toContain("call_thread_safe(_host: Host, method: string, ...args: (object | number | string | boolean | null | undefined)[]): void");
+    expect(source).toContain("set_thread_safe(_host: Host, property: string, value: object | number | string | boolean | null | undefined): void");
+    expect(source).toContain("call_deferred_thread_group(_host: Host, method: string, ...args: (object | number | string | boolean | null | undefined)[]): void");
+    expect(source).toContain("set_deferred_thread_group(_host: Host, property: string, value: object | number | string | boolean | null | undefined): void");
+    expect(source).toContain("set_translation_domain(_host: Host, domain: string): void { this.translationDomain = String(domain); }");
+    expect(source).toContain("get_translation_domain(_host: Host): string { return this.translationDomain; }");
+    expect(source).toContain("tr_n(_host: Host, message: string, pluralMessage: string, n: number, context: string = \"\"): string { void context; return Math.trunc(n) === 1 ? String(message) : String(pluralMessage); }");
+    expect(source).toContain('"call_deferred", "set_deferred", "call_thread_safe", "set_thread_safe", "notify_thread_safe", "call_deferred_thread_group", "set_deferred_thread_group", "notify_deferred_thread_group", "set_translation_domain"');
   });
 });
 

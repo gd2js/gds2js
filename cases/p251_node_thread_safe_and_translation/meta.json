@@ -1,0 +1,14 @@
+{
+  "id": "p251_node_thread_safe_and_translation",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "Node call_thread_safe and set_thread_safe dispatch",
+    "Node notify_thread_safe and deferred thread group method availability",
+    "Node translation domain and message translation state",
+    "Node tr and tr_n message translation helpers"
+  ]
+}
