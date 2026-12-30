@@ -1,0 +1,14 @@
+{
+  "id": "p265_class_db_instantiate_and_properties",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "ClassDB.instantiate creates Node, ConfigFile, RegEx, RandomNumberGenerator, PackedDataContainer and JSON instances",
+    "ClassDB.class_get_property reads node and random generator properties",
+    "ClassDB.class_set_property writes node editor_description, name and seed properties",
+    "Instantiated objects retain their native runtime methods"
+  ]
+}

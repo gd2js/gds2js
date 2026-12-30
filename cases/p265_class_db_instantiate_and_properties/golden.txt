@@ -1,0 +1,16 @@
+node:true|24|Node|true|
+nodeName:Probe|Probe
+nodeProp:from_class_db|from_class_db
+nodeRename:Renamed|Renamed
+cfg:true|ConfigFile|24
+cfgVal:12|true
+re:true|RegEx|false
+reCompile:0|true|1
+reCreate:true|z+
+rng:true|RandomNumberGenerator
+rngVal:42|492690617
+rngProp:7|7
+pdc:true|PackedDataContainer
+pdcSize:2
+json:true|24
+jsonParse:0|{ "a": 1.0 }|0

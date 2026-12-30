@@ -1615,6 +1615,47 @@ export function checkCall(
               throw new UnsupportedError("ClassDB.get_class_list takes no arguments", expression.span);
             }
             break;
+          case "ClassDB.instantiate":
+            if (expression.args.length !== 1 || expression.args[0]?.type !== "string") {
+              throw new UnsupportedError("ClassDB.instantiate expects one String argument", expression.span);
+            }
+            break;
+          case "ClassDB.class_get_property":
+            if (
+              expression.args.length !== 2 ||
+              expression.args[0] === undefined ||
+              (expression.args[0].type !== "variant" &&
+                expression.args[0].type !== "class" &&
+                expression.args[0].type !== "file" &&
+                expression.args[0].type !== "dir" &&
+                expression.args[0].type !== "null") ||
+              (expression.args[1]?.type !== "string" && expression.args[1]?.type !== "stringName")
+            ) {
+              throw new UnsupportedError(
+                "ClassDB.class_get_property expects an Object and a StringName property",
+                expression.span,
+              );
+            }
+            break;
+          case "ClassDB.class_set_property":
+            if (
+              expression.args.length !== 3 ||
+              expression.args[0] === undefined ||
+              (expression.args[0].type !== "variant" &&
+                expression.args[0].type !== "class" &&
+                expression.args[0].type !== "file" &&
+                expression.args[0].type !== "dir" &&
+                expression.args[0].type !== "null") ||
+              (expression.args[1]?.type !== "string" && expression.args[1]?.type !== "stringName") ||
+              expression.args[2] === undefined ||
+              expression.args[2].type === "void"
+            ) {
+              throw new UnsupportedError(
+                "ClassDB.class_set_property expects an Object, a StringName property and a value",
+                expression.span,
+              );
+            }
+            break;
           case "ClassDB.class_exists":
           case "ClassDB.get_inheriters_from_class":
           case "ClassDB.get_parent_class":

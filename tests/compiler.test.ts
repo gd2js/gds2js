@@ -5179,6 +5179,39 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P265 ClassDB instantiate and property compiler slices", () => {
+  it("compiles ClassDB.instantiate and object property helpers", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar node = ClassDB.instantiate("Node")\n\tprint(node != null, ClassDB.class_get_property(node, "name"))\n\tClassDB.class_set_property(node, "editor_description", "value")\n\tvar rng = ClassDB.instantiate("RandomNumberGenerator")\n\tClassDB.class_set_property(rng, "seed", 7)\n\tprint(ClassDB.class_get_property(rng, "seed"))\n',
+    );
+    expect(source).toContain('const $className: string = "Node";');
+    expect(source).toContain('if ($className === "Node") { const $node = new $GdSceneNode("", "Node", "");');
+    expect(source).toContain('if ($className === "ConfigFile") return $gdConfigFileNew();');
+    expect(source).toContain('if ($className === "RegEx") return $gdRegExNew();');
+    expect(source).toContain('if ($className === "RandomNumberGenerator") return $gdRandomNumberGeneratorNew();');
+    expect(source).toContain('if ($className === "PackedDataContainer") return $gdPackedDataContainerNew();');
+    expect(source).toContain('if ($className === "JSON") return $gdJsonNew();');
+    expect(source).toContain('$variantMemberRead(node, "name")');
+    expect(source).toContain('$variantMemberWrite(node, "editor_description", variantString("value"))');
+    expect(source).toContain('$variantMemberWrite(rng, "seed", variantInt(7))');
+    expect(source).toContain('class $GdRegEx {');
+    expect(source).toContain('get_class(_host: Host): string { return "RegEx"; }');
+  });
+
+  it.each([
+    ["instantiate non-string", "print(ClassDB.instantiate(1))\n"],
+    ["instantiate arity", 'print(ClassDB.instantiate("Node", true))\n'],
+    ["class_get_property arity", 'print(ClassDB.class_get_property({}))\n'],
+    ["class_get_property non-string property", "print(ClassDB.class_get_property({}, 1))\n"],
+    ["class_get_property non-object receiver", 'print(ClassDB.class_get_property(1, "name"))\n'],
+    ["class_set_property arity", 'ClassDB.class_set_property({}, "name")\n'],
+    ["class_set_property non-string property", "ClassDB.class_set_property({}, 1, 2)\n"],
+    ["class_set_property non-object receiver", 'ClassDB.class_set_property(1, "name", 2)\n'],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
 describe("P264 ClassDB queries compiler slices", () => {
   it("compiles ClassDB hierarchy, metadata and enum queries", () => {
     const source = compileGd(

@@ -1536,6 +1536,32 @@ export abstract class BuiltinsLowering extends TypeLowering {
       case "ClassDB.get_class_list":
         requireCount(0);
         return { type: "packed", container: packedContainer("string") };
+      case "ClassDB.instantiate":
+        requireCount(1);
+        requireString();
+        return { type: "variant", container: NO_CONTAINER };
+      case "ClassDB.class_get_property":
+        if (
+          args.length !== 2 ||
+          args[0] === undefined ||
+          (args[0].type !== "variant" && args[0].type !== "class" && args[0].type !== "file" && args[0].type !== "dir" && args[0].type !== "null") ||
+          (args[1]?.type !== "string" && args[1]?.type !== "stringName")
+        ) {
+          throw new UnsupportedError("ClassDB.class_get_property expects an Object and a StringName property", span);
+        }
+        return { type: "variant", container: NO_CONTAINER };
+      case "ClassDB.class_set_property":
+        if (
+          args.length !== 3 ||
+          args[0] === undefined ||
+          (args[0].type !== "variant" && args[0].type !== "class" && args[0].type !== "file" && args[0].type !== "dir" && args[0].type !== "null") ||
+          (args[1]?.type !== "string" && args[1]?.type !== "stringName") ||
+          args[2] === undefined ||
+          args[2].type === "void"
+        ) {
+          throw new UnsupportedError("ClassDB.class_set_property expects an Object, a StringName property and a value", span);
+        }
+        return { type: "void", container: NO_CONTAINER };
       case "ClassDB.class_exists":
       case "ClassDB.can_instantiate":
       case "ClassDB.is_class_enabled":

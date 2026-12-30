@@ -1683,6 +1683,14 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       }
       return `(() => { void (${emitExpression(info)}); })()`;
     }
+    case "ClassDB.instantiate": {
+      const className = emitExpression(args[0]!);
+      return `(() => { const $className: string = ${className}; if ($className === "Node") { const $node = new $GdSceneNode("", "Node", ""); return ({ kind: "json", printValue: "<Node#-1>", jsonValue: "null", rawValue: null, $variantType: "object", $typeCode: 24, $object: $node } as never as Variant); } if ($className === "ConfigFile") return $gdConfigFileNew(); if ($className === "RegEx") return $gdRegExNew(); if ($className === "RandomNumberGenerator") return $gdRandomNumberGeneratorNew(); if ($className === "PackedDataContainer") return $gdPackedDataContainerNew(); if ($className === "JSON") return $gdJsonNew(); return variantNull(); })()`;
+    }
+    case "ClassDB.class_get_property":
+      return `$variantMemberRead(${emitVariantOperand(args[0]!)}, ${emitExpression(args[1]!)})`;
+    case "ClassDB.class_set_property":
+      return `$variantMemberWrite(${emitVariantOperand(args[0]!)}, ${emitExpression(args[1]!)}, ${emitVariantOperand(args[2]!)})`;
     case "ClassDB.class_exists":
       return `$gdClassDbClassExists(${emitExpression(args[0]!)})`;
     case "ClassDB.get_class_list":

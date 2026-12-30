@@ -781,6 +781,65 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.containerValues.add("variantString");
             sets.containerValues.add("variantBool");
             break;
+          case "ClassDB.instantiate":
+            sets.sceneNodeHelper = true;
+            sets.configFileHelper = true;
+            sets.regexHelper = true;
+            sets.rngHelper = true;
+            sets.packedDataContainerHelper = true;
+            sets.jsonClassHelper = true;
+            sets.containerTypes.add("Variant");
+            for (const name of [
+              "GdArray",
+              "GdDict",
+              "GdPackedStringArray",
+              "GdPackedFloat32Array",
+              "GdVector2",
+              "GdVector2i",
+              "GdVector3",
+              "GdVector3i",
+              "GdVector4",
+              "GdVector4i",
+              "GdRect2",
+              "GdRect2i",
+              "GdPlane",
+              "GdQuaternion",
+              "GdColor",
+              "GdPackedByteArray",
+              "GdPackedInt32Array",
+              "GdPackedInt64Array",
+              "GdPackedFloat64Array",
+              "GdPackedVector2Array",
+              "GdPackedVector3Array",
+              "GdPackedVector4Array",
+              "GdPackedColorArray",
+              "gdJsonParse",
+              "gdStrToVar",
+              "gdVarToStr",
+              "variantNull",
+              "variantInt",
+              "variantFloat",
+              "variantString",
+              "variantBool",
+            ]) {
+              sets.containerValues.add(name);
+            }
+            break;
+          case "ClassDB.class_get_property":
+            sets.variantMemberReadHelper = true;
+            if (expression.args[0] !== undefined && expression.args[0].type !== "variant") {
+              addBoxHelper(expression.args[0].type, sets);
+            }
+            break;
+          case "ClassDB.class_set_property":
+            sets.variantMemberWriteHelper = true;
+            if (expression.args[0] !== undefined && expression.args[0].type !== "variant") {
+              addBoxHelper(expression.args[0].type, sets);
+            }
+            if (expression.args[2] !== undefined && expression.args[2].type !== "variant") {
+              addBoxHelper(expression.args[2].type, sets);
+            }
+            break;
           case "ClassDB.class_exists":
           case "ClassDB.class_get_signal":
           case "ClassDB.get_parent_class":
