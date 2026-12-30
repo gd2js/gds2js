@@ -520,8 +520,8 @@ describe("P4 compiler slices", () => {
   it("compiles OS and Time white-list members", () => {
     const source = compileGd('print(OS.get_name(), OS.get_environment("K"), OS.has_environment("K"), Time.get_ticks_msec(), Time.get_unix_time_from_system())\n');
     expect(source).toContain("host.os.getName()");
-    expect(source).toContain('host.os.getEnvironment("K")');
-    expect(source).toContain('host.os.hasEnvironment("K")');
+    expect(source).toContain('$gdOsEnvGet(host, "K")');
+    expect(source).toContain('$gdOsEnvHas(host, "K")');
     expect(source).toContain("host.os.ticksMsec()");
     expect(source).toContain("host.os.unixTime()");
   });
@@ -3714,6 +3714,35 @@ describe("P195 ProjectSettings path and metadata compiler slices", () => {
     ["set_as_basic non-bool", 'ProjectSettings.set_as_basic("a", 1)\n'],
     ["set_as_basic missing flag", 'ProjectSettings.set_as_basic("a")\n'],
     ["add_property_info non-dict", 'ProjectSettings.add_property_info("a")\n'],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
+describe("P196 OS environment compiler slices", () => {
+  it("compiles environment overrides and unset tombstones", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tOS.set_environment("K", "V")\n\tprint(OS.get_environment("K"), OS.has_environment("K"))\n\tOS.unset_environment("K")\n\tprint(OS.get_environment("K"), OS.has_environment("K"))\n',
+    );
+    expect(source).toContain("let $gdOsEnvHost: Host | null = null;");
+    expect(source).toContain("let $gdOsEnvOverrides = new Map<string, string | null>();");
+    expect(source).toContain("function $gdOsEnvGet(host: Host, key: string): string {");
+    expect(source).toContain("function $gdOsEnvHas(host: Host, key: string): boolean {");
+    expect(source).toContain("function $gdOsEnvSet(host: Host, key: string, value: string): void {");
+    expect(source).toContain("function $gdOsEnvUnset(host: Host, key: string): void {");
+    expect(source).toContain('$gdOsEnvSet(host, "K", "V")');
+    expect(source).toContain('$gdOsEnvGet(host, "K")');
+    expect(source).toContain('$gdOsEnvHas(host, "K")');
+    expect(source).toContain('$gdOsEnvUnset(host, "K")');
+  });
+
+  it.each([
+    ["set_environment missing value", 'OS.set_environment("K")\n'],
+    ["set_environment non-string key", "OS.set_environment(1, \"V\")\n"],
+    ["set_environment non-string value", 'OS.set_environment("K", 1)\n'],
+    ["set_environment extra argument", 'OS.set_environment("K", "V", "X")\n'],
+    ["unset_environment missing key", "OS.unset_environment()\n"],
+    ["unset_environment non-string key", "OS.unset_environment(1)\n"],
   ])("rejects %s", (_name, source) => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
   });

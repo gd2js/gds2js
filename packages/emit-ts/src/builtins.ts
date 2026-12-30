@@ -1455,12 +1455,25 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
     case "OS.get_environment": {
       const key = args[0];
       if (key === undefined) throw new UnsupportedError("OS.get_environment is missing its key", expression.span);
-      return `host.os.getEnvironment(${emitExpression(key)})`;
+      return `$gdOsEnvGet(host, ${emitExpression(key)})`;
     }
     case "OS.has_environment": {
       const key = args[0];
       if (key === undefined) throw new UnsupportedError("OS.has_environment is missing its key", expression.span);
-      return `host.os.hasEnvironment(${emitExpression(key)})`;
+      return `$gdOsEnvHas(host, ${emitExpression(key)})`;
+    }
+    case "OS.set_environment": {
+      const key = args[0];
+      const value = args[1];
+      if (key === undefined || value === undefined) {
+        throw new UnsupportedError("OS.set_environment is missing its arguments", expression.span);
+      }
+      return `$gdOsEnvSet(host, ${emitExpression(key)}, ${emitExpression(value)})`;
+    }
+    case "OS.unset_environment": {
+      const key = args[0];
+      if (key === undefined) throw new UnsupportedError("OS.unset_environment is missing its key", expression.span);
+      return `$gdOsEnvUnset(host, ${emitExpression(key)})`;
     }
     case "Time.get_ticks_msec":
       return "host.os.ticksMsec()";

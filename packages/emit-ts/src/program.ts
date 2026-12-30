@@ -106,6 +106,7 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
     osKeycodeHelper: false,
     projectSettingsHelper: false,
     resourceLoaderHelper: false,
+    osEnvHelper: false,
     isSameHelper: false,
     signalType: false,
     customMathKinds: new Set<string>(),
@@ -7852,6 +7853,40 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
         "",
       ]
     : [];
+  const osEnvHelper = sets.osEnvHelper
+    ? [
+        "let $gdOsEnvHost: Host | null = null;",
+        "let $gdOsEnvOverrides = new Map<string, string | null>();",
+        "function $gdOsEnvReset(host: Host): void {",
+        "  if ($gdOsEnvHost !== host) {",
+        "    $gdOsEnvHost = host;",
+        "    $gdOsEnvOverrides = new Map<string, string | null>();",
+        "  }",
+        "}",
+        "function $gdOsEnvGet(host: Host, key: string): string {",
+        "  $gdOsEnvReset(host);",
+        "  if ($gdOsEnvOverrides.has(key)) {",
+        "    const $value = $gdOsEnvOverrides.get(key);",
+        "    return $value === null || $value === undefined ? \"\" : $value;",
+        "  }",
+        "  return host.os.getEnvironment(key);",
+        "}",
+        "function $gdOsEnvHas(host: Host, key: string): boolean {",
+        "  $gdOsEnvReset(host);",
+        "  if ($gdOsEnvOverrides.has(key)) return $gdOsEnvOverrides.get(key) !== null;",
+        "  return host.os.hasEnvironment(key);",
+        "}",
+        "function $gdOsEnvSet(host: Host, key: string, value: string): void {",
+        "  $gdOsEnvReset(host);",
+        "  $gdOsEnvOverrides.set(key, value);",
+        "}",
+        "function $gdOsEnvUnset(host: Host, key: string): void {",
+        "  $gdOsEnvReset(host);",
+        "  $gdOsEnvOverrides.set(key, null);",
+        "}",
+        "",
+      ]
+    : [];
   const jsonClassHelper = sets.jsonClassHelper
     ? [
         "function $gdJsonTokenName(type: string): string {",
@@ -8664,6 +8699,7 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
     ...osKeycodeHelper,
     ...projectSettingsHelper,
     ...resourceLoaderHelper,
+    ...osEnvHelper,
     ...base64EncodeHelper,
     ...base64DecodeHelper,
     ...timeStringHelpers,

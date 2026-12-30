@@ -1005,6 +1005,20 @@ export function checkCall(
               throw new UnsupportedError(`${expression.callee} expects one String argument`, expression.span);
             }
             break;
+          case "OS.set_environment":
+            if (
+              expression.args.length !== 2 ||
+              expression.args[0]?.type !== "string" ||
+              expression.args[1]?.type !== "string"
+            ) {
+              throw new UnsupportedError("OS.set_environment expects two String arguments", expression.span);
+            }
+            break;
+          case "OS.unset_environment":
+            if (expression.args.length !== 1 || expression.args[0]?.type !== "string") {
+              throw new UnsupportedError("OS.unset_environment expects one String argument", expression.span);
+            }
+            break;
           case "FileAccess.file_exists":
           case "DirAccess.get_files_at":
           case "DirAccess.get_directories_at":

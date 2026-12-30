@@ -612,6 +612,12 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           case "OS.get_cmdline_user_args":
             sets.containerValues.add("GdPackedStringArray");
             break;
+          case "OS.get_environment":
+          case "OS.has_environment":
+          case "OS.set_environment":
+          case "OS.unset_environment":
+            sets.osEnvHelper = true;
+            break;
           case "OS.is_in_low_processor_usage_mode":
           case "OS.set_low_processor_usage_mode":
           case "OS.get_low_processor_usage_mode_sleep_usec":

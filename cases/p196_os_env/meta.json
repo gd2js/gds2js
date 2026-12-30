@@ -1,0 +1,14 @@
+{
+  "id": "p196_os_env",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "OS.set_environment and unset_environment state overrides",
+    "OS.get_environment and has_environment overlay host environment",
+    "empty environment values and unset tombstones",
+    "host preset environment visibility in Godot and adapters"
+  ]
+}

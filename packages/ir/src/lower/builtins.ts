@@ -1033,6 +1033,17 @@ export abstract class BuiltinsLowering extends TypeLowering {
         requireCount(1);
         requireString();
         return { type: "bool", container: NO_CONTAINER };
+      case "OS.set_environment":
+        requireCount(2);
+        requireString();
+        if (args[1]?.type !== "string") {
+          throw new UnsupportedError("OS.set_environment expects two String arguments", span);
+        }
+        return { type: "void", container: NO_CONTAINER };
+      case "OS.unset_environment":
+        requireCount(1);
+        requireString();
+        return { type: "void", container: NO_CONTAINER };
       case "OS.get_version":
       case "OS.get_version_alias":
       case "OS.get_locale":

@@ -93,6 +93,7 @@ export interface ImportSets {
   osKeycodeHelper: boolean;
   projectSettingsHelper: boolean;
   resourceLoaderHelper: boolean;
+  osEnvHelper: boolean;
   isSameHelper: boolean;
   signalType: boolean;
   readonly customMathKinds: Set<string>;

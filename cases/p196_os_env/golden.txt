@@ -1,0 +1,9 @@
+before:false|
+after:true|hello
+update:true|world
+unset:false|
+unset2:false
+preset:true|preset
+preset-set:true|changed
+preset-unset:false|
+empty:true|true
