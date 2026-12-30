@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "description": "面向无 Godot 环境的高覆盖率 GDScript 子集编译器与运行时",
   "packageManager": "pnpm@12.21.0",
   "scripts": {
     "build": "tsc -b && node scripts/rewrite-declarations.mjs",
