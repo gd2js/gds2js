@@ -1,0 +1,14 @@
+{
+  "id": "p274_light_object_calls",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "Object call and callv dispatch on lightweight runtime objects",
+    "Object get and set property access for RandomNumberGenerator, JSON and StreamPeerBuffer",
+    "call_deferred and set_deferred dispatch on lightweight runtime objects",
+    "PackedDataContainer pack error return compatibility"
+  ]
+}

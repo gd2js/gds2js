@@ -5115,7 +5115,7 @@ describe("P257 PackedDataContainer compiler slices", () => {
     expect(source).toContain("function $gdPdcIndex(data: GdArray | GdDict | null, index: object | number | string | boolean | null | undefined): Variant");
     expect(source).toContain("$gdIndexGet(index: object | number | string | boolean | null | undefined): Variant");
     expect(source).toContain("if ($meta.$object !== undefined && $meta.$object !== null && typeof $meta.$object.$gdIndexGet === \"function\") return $meta.$object.$gdIndexGet($rawIndex);");
-    expect(source).toContain("pack(_host: Host, value: object | number | string | boolean | null | undefined): void");
+    expect(source).toContain("pack(_host: Host, value: object | number | string | boolean | null | undefined): number");
   });
 
   it("rejects PackedDataContainer.new with arguments", () => {
@@ -5176,6 +5176,33 @@ describe("P260 PackedScene resource saver compiler slices", () => {
     expect(source).toContain('for (const $entry of $subEntries) $header += "[sub_resource type=\\""');
     expect(source).toContain("if ($record.instancePath !== \"\") { const $info = $resourceInfo($record.instance as never); if ($info !== null) $block += \" instance=\" + ($resourceRefs.get($info.obj) ?? \"\"); }");
     expect(source).toContain('$block += $key + " = " + $rendered + "\\n";');
+  });
+});
+
+describe("P274 lightweight object call and property compiler slices", () => {
+  it("compiles call, callv and deferred dispatch for lightweight runtime objects", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar cf := ConfigFile.new()\n\tprint(cf.call("get_value", "s", "k"), cf.callv("get_value", ["s", "k", 7]), cf.callv("clear", []))\n\tcf.call_deferred("set_value", "d", "k", 9)\n\tcf.set_deferred("missing", 1)\n\tvar rng := RandomNumberGenerator.new()\n\tprint(rng.get("seed"), rng.set("seed", 7))\n\tvar j := JSON.new()\n\tprint(j.call("get_data"), j.get("data")["a"], j.set("data", [3]))\n\tvar spb := StreamPeerBuffer.new()\n\tprint(spb.call("get_size"), spb.get("big_endian"), spb.set("big_endian", true))\n\tvar pdc := PackedDataContainer.new()\n\tprint(pdc.call("size"), pdc.callv("pack", [[4, 5]]))\n',
+    );
+    expect(source).toContain("function $gdLightCallArg(value: object | number | string | boolean | null | undefined):");
+    expect(source).toContain("const $args: (object | number | string | boolean | null | undefined)[] = [];");
+    expect(source).toContain("$args.push($gdLightCallArg($item) as never);");
+    expect(source).toContain('if ($key === "seed") return this.seed;');
+    expect(source).toContain('if (String(name) === "data") return $wrapper.data;');
+    expect(source).toContain("if (String(name) === 'big_endian') $state.big = Boolean(value);");
+    expect(source).toContain("if ($meta.rawValue instanceof GdArray) return $variantBoxRaw($meta.rawValue.get(Number($rawIndex)) as never);");
+    expect(source).toContain("if ($meta.rawValue instanceof GdDict) return $variantBoxRaw($meta.rawValue.get($rawIndex as never) as never);");
+    expect(source).toContain('"get", "set", "call", "callv", "call_deferred", "set_deferred"');
+  });
+
+  it("compiles RegEx and RegExMatch call and property accessors", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar rx := RegEx.new()\n\trx.compile("a(b)")\n\tvar rm = rx.search("xab")\n\tprint(rx.call("get_pattern"), rx.callv("is_valid", []), rx.get("pattern") == null)\n\tprint(rm.call("get_string", 1), rm.callv("get_strings", []).size(), rm.get("missing") == null)\n',
+    );
+    expect(source).toContain('get(_host: Host, name: string, fallback: object | number | string | boolean | null = null): object | number | string | boolean | null { void name; return fallback; }');
+    expect(source).toContain('"compile", "clear", "is_valid", "get_pattern"');
+    expect(source).toContain('"get_subject", "get_group_count", "get_names"');
+    expect(source).toContain('"call", "callv", "call_deferred", "set_deferred", "has_method"');
   });
 });
 
