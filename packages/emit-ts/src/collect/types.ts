@@ -80,6 +80,7 @@ export interface ImportSets {
   base64EncodeHelper: boolean;
   base64DecodeHelper: boolean;
   jsonClassHelper: boolean;
+  configFileHelper: boolean;
   streamPeerBufferHelper: boolean;
   streamPeerBufferVarHelper: boolean;
   jsonNativeHelper: boolean;

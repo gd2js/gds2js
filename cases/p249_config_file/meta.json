@@ -1,0 +1,14 @@
+{
+  "id": "p249_config_file",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "ConfigFile values, sections and key queries",
+    "ConfigFile encode_to_text Variant serialization",
+    "ConfigFile parse roundtrip for strings, numbers, arrays and vectors",
+    "ConfigFile erase, clear, save and load operations"
+  ]
+}

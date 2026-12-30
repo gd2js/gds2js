@@ -176,6 +176,7 @@ export function emitHashExpression(argument: IrExpression, span: IrExpression["s
 export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call" }>): string {
   const args = expression.args;
   if (expression.callee === "JSON.new") return "$gdJsonNew()";
+  if (expression.callee === "ConfigFile.new") return "$gdConfigFileNew()";
   if (expression.callee === "StreamPeerBuffer.new") return "$gdStreamPeerBufferNew()";
   if (expression.callee === "Node.new") {
     return '(() => { const $node = new $GdSceneNode("Node", "Node", ""); $node.name = "Node"; return ({ kind: "json", printValue: "<Node#-1>", jsonValue: "null", rawValue: null, $variantType: "object", $typeCode: 24, $object: $node } as never as Variant); })()';
@@ -1848,6 +1849,8 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
     }
     case "JSON.new":
       return "$gdJsonNew()";
+    case "ConfigFile.new":
+      return "$gdConfigFileNew()";
     case "StreamPeerBuffer.new":
       return "$gdStreamPeerBufferNew()";
     case "Node.new":

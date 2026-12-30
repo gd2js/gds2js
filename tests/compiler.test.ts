@@ -4951,6 +4951,27 @@ describe("P248 Node configuration state compiler slices", () => {
   });
 });
 
+describe("P249 ConfigFile compiler slices", () => {
+  it("compiles ConfigFile construction, values, text encoding, parsing and file IO", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar cfg := ConfigFile.new()\n\tcfg.set_value("s", "k", "v")\n\tprint(cfg.get_value("s", "k"), cfg.has_section("s"), cfg.get_sections(), cfg.encode_to_text())\n\tcfg.parse(cfg.encode_to_text())\n\tcfg.save("res://a.cfg")\n\tcfg.load("res://a.cfg")\n\tcfg.erase_section("s")\n\tcfg.clear()\n',
+    );
+    expect(source).toContain("class $GdConfigFile {");
+    expect(source).toContain("function $gdConfigFileNew(): Variant { return ({ kind: \"json\", printValue: \"<ConfigFile#-1>\"");
+    expect(source).toContain("set_value(_host: Host, section: string, key: string, value: object | number | string | boolean | null | undefined): void");
+    expect(source).toContain("get_value(_host: Host, section: string, key: string, defaultValue: object | number | string | boolean | null = null)");
+    expect(source).toContain("encode_to_text(_host: Host): string");
+    expect(source).toContain("gdVarToStr($value, \"Variant\")");
+    expect(source).toContain("gdStrToVar($raw)");
+    expect(source).toMatch(/import \{[^}]*gdVarToStr[^}]*\} from "@gd2js\/containers";/);
+    expect(source).toMatch(/import \{[^}]*gdStrToVar[^}]*\} from "@gd2js\/containers";/);
+  });
+
+  it("rejects ConfigFile.new with arguments", () => {
+    expect(() => compileGd("var cfg := ConfigFile.new(1)\n")).toThrow(UnsupportedError);
+  });
+});
+
 describe("P181 RID type annotations compiler slices", () => {
   it("compiles RID typed variables, parameters, returns, is and as checks", () => {
     const source = compileGd(

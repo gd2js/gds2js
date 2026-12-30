@@ -1,0 +1,23 @@
+get:Alice|12|99|def
+has:true|false|true|false|false
+sections:["general", "extra"]
+keys:["name", "score", "ratio", "enabled", "items"]
+TEXT_START
+[general]
+
+name="Alice"
+score=12
+ratio=1.5
+enabled=true
+items=[1, "x", true]
+
+[extra]
+
+vec=Vector2(1, 2)
+
+TEXT_END
+parse:0|Alice|[1, "x", true]|(1.0, 2.0)|5|["general", "extra"]
+erased:false|4|true
+erased2:false|1
+cleared:0
+file:0|0|Alice|(1.0, 2.0)
