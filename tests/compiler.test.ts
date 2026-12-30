@@ -514,7 +514,7 @@ describe("P4 compiler slices", () => {
     const source = compileGd('var w = FileAccess.open("x", FileAccess.WRITE)\nw.store_string("a")\nw.close()\nprint(DirAccess.get_files_at("d"))\n');
     expect(source).toContain("gdFileMode(2)");
     expect(source).toContain("host.fs.storeString(");
-    expect(source).toContain("host.fs.list(");
+    expect(source).toContain("host.fs.listFiles(");
   });
 
   it("compiles OS and Time white-list members", () => {
@@ -3282,6 +3282,32 @@ describe("P125 Variant callables and dictionary boundary compiler slices", () =>
 
   it.each([
     ["Variant callv with non-array", "var cb: Variant = func() -> int: return 1\ncb.callv(1)\n"],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
+describe("P179 static FileAccess and DirAccess helpers compiler slices", () => {
+  it("compiles static file reads, directory listings and absolute directory checks", () => {
+    const source = compileGd(
+      'print(FileAccess.get_file_as_string("res://a"), FileAccess.get_file_as_bytes("res://a"))\nprint(DirAccess.get_files_at("res://d"), DirAccess.get_directories_at("res://d"), DirAccess.dir_exists_absolute("res://d"))\n',
+    );
+    expect(source).toContain("host.fs.open(");
+    expect(source).toContain("host.fs.readAll($handle)");
+    expect(source).toContain("new GdPackedByteArray(gdStringToUtf8Buffer($text))");
+    expect(source).toContain("host.fs.listFiles($handle)");
+    expect(source).toContain("host.fs.listDirs($handle)");
+    expect(source).toContain("new GdPackedStringArray()");
+    expect(source).toContain("host.fs.openDir(");
+  });
+
+  it.each([
+    ["FileAccess.get_file_as_string missing path", "print(FileAccess.get_file_as_string())\n"],
+    ["FileAccess.get_file_as_string non-string", "print(FileAccess.get_file_as_string(1))\n"],
+    ["FileAccess.get_file_as_bytes too many args", 'print(FileAccess.get_file_as_bytes("a", "b"))\n'],
+    ["DirAccess.get_directories_at missing path", "print(DirAccess.get_directories_at())\n"],
+    ["DirAccess.get_directories_at non-string", "print(DirAccess.get_directories_at(1))\n"],
+    ["DirAccess.dir_exists_absolute non-string", "print(DirAccess.dir_exists_absolute(true))\n"],
   ])("rejects %s", (_name, source) => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
   });

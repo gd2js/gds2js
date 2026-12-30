@@ -972,15 +972,25 @@ export abstract class BuiltinsLowering extends TypeLowering {
         requireCount(1);
         requireString();
         return { type: "int", container: NO_CONTAINER };
+      case "FileAccess.get_file_as_string":
       case "FileAccess.get_md5":
       case "FileAccess.get_sha256":
         requireCount(1);
         requireString();
         return { type: "string", container: NO_CONTAINER };
-      case "DirAccess.get_files_at":
+      case "FileAccess.get_file_as_bytes":
         requireCount(1);
         requireString();
-        return { type: "array", container: { elementType: "string", keyType: undefined, valueType: undefined } };
+        return { type: "packed", container: packedContainer("byte") };
+      case "DirAccess.get_files_at":
+      case "DirAccess.get_directories_at":
+        requireCount(1);
+        requireString();
+        return { type: "packed", container: packedContainer("string") };
+      case "DirAccess.dir_exists_absolute":
+        requireCount(1);
+        requireString();
+        return { type: "bool", container: NO_CONTAINER };
       case "DirAccess.open":
         requireCount(1);
         requireString();

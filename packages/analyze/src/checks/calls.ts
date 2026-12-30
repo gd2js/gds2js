@@ -999,12 +999,16 @@ export function checkCall(
           case "FileAccess.get_size":
           case "FileAccess.get_md5":
           case "FileAccess.get_sha256":
+          case "FileAccess.get_file_as_string":
+          case "FileAccess.get_file_as_bytes":
             if (expression.args.length !== 1 || expression.args[0]?.type !== "string") {
               throw new UnsupportedError(`${expression.callee} expects one String argument`, expression.span);
             }
             break;
           case "FileAccess.file_exists":
           case "DirAccess.get_files_at":
+          case "DirAccess.get_directories_at":
+          case "DirAccess.dir_exists_absolute":
           case "DirAccess.open":
           case "OS.get_environment":
           case "OS.has_environment":

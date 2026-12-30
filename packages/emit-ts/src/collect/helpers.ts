@@ -607,6 +607,10 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           case "FileAccess.open":
             sets.runtimeValues.add("gdFileMode");
             break;
+          case "FileAccess.get_file_as_bytes":
+            sets.runtimeValues.add("gdStringToUtf8Buffer");
+            sets.containerValues.add("GdPackedByteArray");
+            break;
           case "FileAccess.get_md5":
             sets.runtimeValues.add("gdFileMd5Text");
             break;
@@ -614,7 +618,8 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.runtimeValues.add("gdFileSha256Text");
             break;
           case "DirAccess.get_files_at":
-            sets.containerValues.add("GdArray");
+          case "DirAccess.get_directories_at":
+            sets.containerValues.add("GdPackedStringArray");
             break;
           case "Time.get_unix_time_from_datetime_dict":
           case "Time.get_datetime_dict_from_unix_time":

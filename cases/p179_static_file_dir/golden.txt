@@ -1,0 +1,5 @@
+hello|true
+29|[104, 195, 169, 108, 108, 111]|héllo
+34|["a.txt", "utf.txt"]
+34|["sub"]
+true|true|true

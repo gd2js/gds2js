@@ -1121,6 +1121,16 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       if (path === undefined) throw new UnsupportedError("FileAccess.get_size is missing its path", expression.span);
       return `host.fs.getSize(${emitExpression(path)})`;
     }
+    case "FileAccess.get_file_as_string": {
+      const path = args[0];
+      if (path === undefined) throw new UnsupportedError("FileAccess.get_file_as_string is missing its path", expression.span);
+      return `(() => { const $handle = host.fs.open(${emitExpression(path)}, "read"); if ($handle === null) return ""; const $text = host.fs.readAll($handle); host.fs.close($handle); return $text; })()`;
+    }
+    case "FileAccess.get_file_as_bytes": {
+      const path = args[0];
+      if (path === undefined) throw new UnsupportedError("FileAccess.get_file_as_bytes is missing its path", expression.span);
+      return `(() => { const $handle = host.fs.open(${emitExpression(path)}, "read"); if ($handle === null) return new GdPackedByteArray(); const $text = host.fs.readAll($handle); host.fs.close($handle); return new GdPackedByteArray(gdStringToUtf8Buffer($text)); })()`;
+    }
     case "FileAccess.get_md5":
     case "FileAccess.get_sha256": {
       const path = args[0];
@@ -1131,7 +1141,17 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
     case "DirAccess.get_files_at": {
       const path = args[0];
       if (path === undefined) throw new UnsupportedError("DirAccess.get_files_at is missing its path", expression.span);
-      return `new GdArray(host.fs.list(${emitExpression(path)}), "String")`;
+      return `(() => { const $handle = host.fs.openDir(${emitExpression(path)}); if ($handle === null) return new GdPackedStringArray(); return new GdPackedStringArray(host.fs.listFiles($handle)); })()`;
+    }
+    case "DirAccess.get_directories_at": {
+      const path = args[0];
+      if (path === undefined) throw new UnsupportedError("DirAccess.get_directories_at is missing its path", expression.span);
+      return `(() => { const $handle = host.fs.openDir(${emitExpression(path)}); if ($handle === null) return new GdPackedStringArray(); return new GdPackedStringArray(host.fs.listDirs($handle)); })()`;
+    }
+    case "DirAccess.dir_exists_absolute": {
+      const path = args[0];
+      if (path === undefined) throw new UnsupportedError("DirAccess.dir_exists_absolute is missing its path", expression.span);
+      return `(host.fs.openDir(${emitExpression(path)}) !== null)`;
     }
     case "DirAccess.open": {
       const path = args[0];

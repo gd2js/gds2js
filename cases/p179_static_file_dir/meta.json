@@ -1,0 +1,14 @@
+{
+  "id": "p179_static_file_dir",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "FileAccess.get_file_as_string and get_file_as_bytes static reads",
+    "DirAccess.get_files_at and get_directories_at packed string listings",
+    "DirAccess.dir_exists_absolute path validation",
+    "static file and directory helper host wiring"
+  ]
+}

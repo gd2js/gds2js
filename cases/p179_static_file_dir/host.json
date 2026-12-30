@@ -1,0 +1,7 @@
+{
+  "files": {
+    "res://tmp/p4-res/p179_static_file_dir/a.txt": "hello",
+    "res://tmp/p4-res/p179_static_file_dir/utf.txt": "héllo",
+    "res://tmp/p4-res/p179_static_file_dir/sub/b.txt": "world"
+  }
+}
