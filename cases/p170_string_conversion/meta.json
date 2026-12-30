@@ -1,0 +1,14 @@
+{
+  "id": "p170_string_conversion",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "Godot String.to_int permissive digit scanning and sign toggling",
+    "Godot String.to_float prefix parsing with exponent support",
+    "int() and float() string conversion semantics",
+    "static String and dynamic Variant method conversion dispatch"
+  ]
+}

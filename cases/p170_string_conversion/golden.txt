@@ -1,0 +1,28 @@
+int(42x)=42 method=42
+int( 42)=42 method=42
+int(0x10)=10 method=10
+int(1e2)=12 method=12
+int(1.9)=1 method=1
+int(-42)=-42 method=-42
+int(--5)=5 method=5
+int(4 2)=42 method=42
+int(  +7)=7 method=7
+int(abc)=0 method=0
+int()=0 method=0
+int(999)=999 method=999
+float(3.5abc)=3.5 method=3.5
+float( 3.5)=3.5 method=3.5
+float(1e2)=100.0 method=100.0
+float(abc)=0.0 method=0.0
+float(0x10)=0.0 method=0.0
+float(inf)=0.0 method=0.0
+float(nan)=0.0 method=0.0
+float(-.5)=-0.5 method=-0.5
+float(1.2.3)=1.2 method=1.2
+float()=0.0 method=0.0
+float(+.5)=0.5 method=0.5
+float(1e+2)=100.0 method=100.0
+float(1e-2)=0.01 method=0.01
+float(1e)=1.0 method=1.0
+float(2.)=2.0 method=2.0
+variant=10|3.5

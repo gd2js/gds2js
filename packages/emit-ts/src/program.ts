@@ -54,6 +54,8 @@ export function emitTypeScript(program: IrProgram): string {
     printRichHelper: false,
     errorStringHelper: false,
     randFromSeedHelper: false,
+    stringToIntHelper: false,
+    stringToFloatHelper: false,
     variantIsTypedArrayHelper: false,
     variantIsTypedDictHelper: false,
     variantAsArrayHelper: false,
@@ -138,6 +140,8 @@ export function emitTypeScript(program: IrProgram): string {
     sets.godotObjectIdHelper = true;
     sets.nodePathHashHelper = true;
     sets.padDecimalsHelper = true;
+    sets.stringToIntHelper = true;
+    sets.stringToFloatHelper = true;
   }
   const variantMemberBox = sets.variantMemberReadHelper || sets.variantMemberCallHelper || sets.variantIndexReadHelper;
   const variantMemberUnwrap =
@@ -173,8 +177,6 @@ export function emitTypeScript(program: IrProgram): string {
       "gdStringRstrip",
       "gdStringRepeat",
       "gdStringReverse",
-      "gdStringToInt",
-      "gdStringToFloat",
       "gdStringIsEmpty",
       "gdStringGetSlice",
       "gdStringGetSliceCount",
@@ -5248,8 +5250,8 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
         "    if (name === \"rstrip\") return variantString(gdStringRstrip($text, String($rawArgs[0] ?? \"\")));",
         "    if (name === \"repeat\") return variantString(gdStringRepeat($text, Number($rawArgs[0] ?? 0)));",
         "    if (name === \"reverse\") return variantString(gdStringReverse($text));",
-        "    if (name === \"to_int\") return variantInt(gdStringToInt($text));",
-        "    if (name === \"to_float\") return variantFloat(gdStringToFloat($text));",
+        "    if (name === \"to_int\") return variantInt($gdStringToInt($text));",
+        "    if (name === \"to_float\") return variantFloat($gdStringToFloat($text));",
         "    if (name === \"is_empty\") return variantBool(gdStringIsEmpty($text));",
         "    if (name === \"to_camel_case\") return variantString(gdStringToCamelCase($text));",
         "    if (name === \"to_pascal_case\") return variantString(gdStringToPascalCase($text));",
@@ -6149,6 +6151,39 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
         "",
       ]
     : [];
+  const stringConversionHelpers = [
+    ...(sets.stringToIntHelper
+      ? [
+          "function $gdStringToInt(text: string): number {",
+          "  if (text.length === 0) return 0;",
+          "  const $dot = text.indexOf(\".\");",
+          "  const $end = $dot >= 0 ? $dot : text.length;",
+          "  let $integer = 0;",
+          "  let $positive = true;",
+          "  for (let $i = 0; $i < $end; $i += 1) {",
+          "    const $c = text.charCodeAt($i);",
+          "    if ($c >= 48 && $c <= 57) {",
+          "      $integer = $integer * 10 + ($c - 48);",
+          "    } else if ($integer === 0 && $c === 45) {",
+          "      $positive = !$positive;",
+          "    }",
+          "  }",
+          "  return $positive ? $integer : -$integer;",
+          "}",
+          "",
+        ]
+      : []),
+    ...(sets.stringToFloatHelper
+      ? [
+          "function $gdStringToFloat(text: string): number {",
+          "  const $match = /^[ \\t\\n]*([+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?)/.exec(text);",
+          "  if ($match === null) return 0;",
+          "  return Number($match[1]);",
+          "}",
+          "",
+        ]
+      : []),
+  ];
   const nodePathHashHelpers = sets.nodePathHashHelper
     ? [
         "function $gdNodePathStringHash(text: string): number {",
@@ -6285,6 +6320,7 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
     ...printRichHelper,
     ...errorStringHelper,
     ...randFromSeedHelper,
+    ...stringConversionHelpers,
     ...stringFormatHelpers,
     ...variantPackedBoxHelper,
     ...typeStringHelper,

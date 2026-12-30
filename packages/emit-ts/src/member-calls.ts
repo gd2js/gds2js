@@ -522,9 +522,9 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
       case "reverse":
         return `gdStringReverse(${object})`;
       case "to_int":
-        return `gdStringToInt(${object})`;
+        return `$gdStringToInt(${object})`;
       case "to_float":
-        return `gdStringToFloat(${object})`;
+        return `$gdStringToFloat(${object})`;
       case "is_empty":
         return `gdStringIsEmpty(${object})`;
       case "join":

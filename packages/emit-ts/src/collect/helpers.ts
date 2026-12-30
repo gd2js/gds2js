@@ -367,14 +367,14 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           case "int": {
             const argument = expression.args[0];
             if (argument?.type === "float") sets.runtimeValues.add("gdIntFromFloat");
-            if (argument?.type === "string") sets.runtimeValues.add("gdIntFromString");
+            if (argument?.type === "string") sets.stringToIntHelper = true;
             if (argument?.type === "bool") sets.runtimeValues.add("gdIntFromBool");
             break;
           }
           case "float": {
             const argument = expression.args[0];
             if (argument?.type === "int") sets.runtimeValues.add("gdFloatFromInt");
-            if (argument?.type === "string") sets.runtimeValues.add("gdFloatFromString");
+            if (argument?.type === "string") sets.stringToFloatHelper = true;
             if (argument?.type === "bool") sets.runtimeValues.add("gdFloatFromBool");
             break;
           }
@@ -1271,8 +1271,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           pad_zeros: "gdStringPadZeros",
           repeat: "gdStringRepeat",
           reverse: "gdStringReverse",
-          to_int: "gdStringToInt",
-          to_float: "gdStringToFloat",
           is_empty: "gdStringIsEmpty",
           join: "gdStringJoin",
           split_floats: "gdStringSplitFloats",
@@ -1356,6 +1354,8 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
         if (helper !== undefined) sets.runtimeValues.add(helper);
         if (expression.method === "format") sets.containerValues.add("gdStringFormat");
         if (expression.method === "pad_decimals") sets.padDecimalsHelper = true;
+        if (expression.method === "to_int") sets.stringToIntHelper = true;
+        if (expression.method === "to_float") sets.stringToFloatHelper = true;
         if (expression.method === "rsplit" || expression.method === "bigrams") sets.containerValues.add("GdPackedStringArray");
         if (expression.method === "split") sets.containerValues.add("GdArray");
         if (expression.method === "split_floats") sets.containerValues.add("GdPackedFloat64Array");

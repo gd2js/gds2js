@@ -27,7 +27,7 @@ describe("compiler slices", () => {
   it("compiles GLOBAL_BUILTINS with dedicated helpers", () => {
     const source = compileGd('print(range(3), str(1), int("2"), float(3), typeof(1))\n');
     expect(source).toContain("gdRange(3, undefined, undefined)");
-    expect(source).toContain('gdIntFromString("2")');
+    expect(source).toContain('$gdStringToInt("2")');
     expect(source).toContain("gdFloatFromInt(3)");
     expect(source).toContain("2");
   });
@@ -1448,7 +1448,7 @@ describe("P11 compiler slices", () => {
     expect(source).toContain("gdStringCount(");
     expect(source).toContain("gdStringGetSlice(");
     expect(source).toContain("gdStringLeft(");
-    expect(source).toContain("gdStringToInt(");
+    expect(source).toContain("$gdStringToInt(");
   });
 
   it.each([
@@ -3284,6 +3284,24 @@ describe("P125 Variant callables and dictionary boundary compiler slices", () =>
     ["Variant callv with non-array", "var cb: Variant = func() -> int: return 1\ncb.callv(1)\n"],
   ])("rejects %s", (_name, source) => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
+describe("P170 Godot string conversion semantics compiler slices", () => {
+  it("uses local Godot-style string-to-int and string-to-float helpers", () => {
+    const source = compileGd(
+      'print(int("42x"), float("3.5abc"), "0x10".to_int(), "3.5abc".to_float())\nvar v: Variant = "1e2"\nprint(v.to_int(), v.to_float())\n',
+    );
+    expect(source).toContain('$gdStringToInt("42x")');
+    expect(source).toContain('$gdStringToFloat("3.5abc")');
+    expect(source).toContain('$gdStringToInt("0x10")');
+    expect(source).toContain('$gdStringToFloat("3.5abc")');
+    expect(source).toContain("function $gdStringToInt(text: string): number {");
+    expect(source).toContain("function $gdStringToFloat(text: string): number {");
+    expect(source).toContain("    if (name === \"to_int\") return variantInt($gdStringToInt($text));");
+    expect(source).toContain("    if (name === \"to_float\") return variantFloat($gdStringToFloat($text));");
+    expect(source).not.toMatch(/import \{[^}]*\bgdStringToInt\b/);
+    expect(source).not.toMatch(/import \{[^}]*\bgdStringToFloat\b/);
   });
 });
 

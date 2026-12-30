@@ -41,6 +41,8 @@ export interface ImportSets {
   printRichHelper: boolean;
   errorStringHelper: boolean;
   randFromSeedHelper: boolean;
+  stringToIntHelper: boolean;
+  stringToFloatHelper: boolean;
   variantIsTypedArrayHelper: boolean;
   variantIsTypedDictHelper: boolean;
   variantAsArrayHelper: boolean;

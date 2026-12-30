@@ -430,7 +430,7 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
         case "float":
           return `gdIntFromFloat(${value})`;
         case "string":
-          return `gdIntFromString(${value})`;
+          return `$gdStringToInt(${value})`;
         case "bool":
           return `gdIntFromBool(${value})`;
         default:
@@ -449,7 +449,7 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
         case "float":
           return value;
         case "string":
-          return `gdFloatFromString(${value})`;
+          return `$gdStringToFloat(${value})`;
         case "bool":
           return `gdFloatFromBool(${value})`;
         default:
