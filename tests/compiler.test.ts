@@ -3864,6 +3864,53 @@ describe("P200 FileAccess high-byte shadow state compiler slices", () => {
   });
 });
 
+describe("P201 ResourceLoader cache and threaded compiler slices", () => {
+  it("compiles cache mode constants, in-place replace and threaded helpers", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar prog: Array = []\n\tprint(ResourceLoader.CACHE_MODE_REPLACE, ResourceLoader.CACHE_MODE_IGNORE_DEEP, ResourceLoader.CACHE_MODE_REPLACE_DEEP, ResourceLoader.THREAD_LOAD_LOADED)\n\tprint(ResourceLoader.load("res://a.json", "", ResourceLoader.CACHE_MODE_REPLACE))\n\tprint(ResourceLoader.load_threaded_request("res://a.json", "JSON", false, ResourceLoader.CACHE_MODE_REUSE))\n\tprint(ResourceLoader.load_threaded_get_status("res://a.json", prog), ResourceLoader.load_threaded_get("res://a.json"))\n',
+    );
+    expect(source).toContain("if (cacheMode === 1 && $cached !== undefined) return $cached;");
+    expect(source).toContain("if ((cacheMode === 2 || cacheMode === 4) && $cached !== undefined) {");
+    expect(source).toContain("if (cacheMode !== 0 && cacheMode !== 3) $gdResourceLoaderCache.set(path, $wrapper);");
+    expect(source).toContain("let $gdResourceLoaderThreadRequests = new Map<string, { status: number; progress: number; cacheMode: number; typeHint: string }>();");
+    expect(source).toContain("function $gdResourceLoaderThreadRequest(host: Host, path: string, typeHint: string, useSubThreads: boolean, cacheMode: number): number {");
+    expect(source).toContain("function $gdResourceLoaderThreadStatus(host: Host, path: string, progress: { clear(): void; append(value: Variant): void } | null): number {");
+    expect(source).toContain("function $gdResourceLoaderThreadGet(host: Host, path: string): Variant {");
+    expect(source).toContain("progress.append(variantFloat($request === undefined ? 0 : $request.progress));");
+    expect(source).toContain('$gdResourceLoaderLoad(host, "res://a.json", "", 2)');
+    expect(source).toContain('$gdResourceLoaderThreadRequest(host, "res://a.json", "JSON", false, 1)');
+    expect(source).toContain('$gdResourceLoaderThreadStatus(host, "res://a.json", prog)');
+    expect(source).toContain('$gdResourceLoaderThreadGet(host, "res://a.json")');
+  });
+
+  it("omits threaded helpers when only synchronous cache loading is used", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tprint(ResourceLoader.load("res://a.json", "", ResourceLoader.CACHE_MODE_REUSE))\n',
+    );
+    expect(source).toContain("function $gdResourceLoaderLoad(host: Host, path: string, typeHint: string, cacheMode: number): Variant {");
+    expect(source).not.toContain("let $gdResourceLoaderThreadRequests");
+    expect(source).not.toContain("function $gdResourceLoaderThreadRequest(");
+  });
+
+  it.each([
+    ["threaded request missing path", "print(ResourceLoader.load_threaded_request())\n"],
+    ["threaded request non-string path", "print(ResourceLoader.load_threaded_request(1))\n"],
+    ["threaded request non-string hint", 'print(ResourceLoader.load_threaded_request("res://a", 1))\n'],
+    ["threaded request non-bool subthreads", 'print(ResourceLoader.load_threaded_request("res://a", "", 1))\n'],
+    ["threaded request non-int cache mode", 'print(ResourceLoader.load_threaded_request("res://a", "", false, "x"))\n'],
+    ["threaded request extra argument", 'print(ResourceLoader.load_threaded_request("res://a", "", false, 1, 2))\n'],
+    ["threaded status missing path", "print(ResourceLoader.load_threaded_get_status())\n"],
+    ["threaded status non-string path", "print(ResourceLoader.load_threaded_get_status(1))\n"],
+    ["threaded status non-array progress", 'print(ResourceLoader.load_threaded_get_status("res://a", 1))\n'],
+    ["threaded get missing path", "print(ResourceLoader.load_threaded_get())\n"],
+    ["threaded get non-string path", "print(ResourceLoader.load_threaded_get(1))\n"],
+    ["threaded get extra argument", 'print(ResourceLoader.load_threaded_get("res://a", "JSON"))\n'],
+    ["unknown ResourceLoader constant", "print(ResourceLoader.CACHE_MODE_UNKNOWN)\n"],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
 describe("P181 RID type annotations compiler slices", () => {
   it("compiles RID typed variables, parameters, returns, is and as checks", () => {
     const source = compileGd(

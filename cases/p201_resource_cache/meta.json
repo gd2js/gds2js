@@ -1,0 +1,14 @@
+{
+  "id": "p201_resource_cache",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "ResourceLoader cache mode ignore, reuse, replace and deep variants",
+    "in-place JSON resource refresh preserving cached identity",
+    "ResourceLoader threaded cached request, status progress, get and pending cleanup",
+    "ResourceLoader cache mode constants and query helper regression coverage"
+  ]
+}

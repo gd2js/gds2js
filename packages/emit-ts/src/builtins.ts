@@ -1383,6 +1383,25 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       const cacheMode = args[2];
       return `$gdResourceLoaderLoad(host, ${emitExpression(path)}, ${hint === undefined ? '""' : emitExpression(hint)}, ${cacheMode === undefined ? "1" : emitExpression(cacheMode)})`;
     }
+    case "ResourceLoader.load_threaded_request": {
+      const path = args[0];
+      if (path === undefined) throw new UnsupportedError("ResourceLoader.load_threaded_request is missing its path", expression.span);
+      const hint = args[1];
+      const subThreads = args[2];
+      const cacheMode = args[3];
+      return `$gdResourceLoaderThreadRequest(host, ${emitExpression(path)}, ${hint === undefined ? '""' : emitExpression(hint)}, ${subThreads === undefined ? "false" : emitExpression(subThreads)}, ${cacheMode === undefined ? "1" : emitExpression(cacheMode)})`;
+    }
+    case "ResourceLoader.load_threaded_get_status": {
+      const path = args[0];
+      if (path === undefined) throw new UnsupportedError("ResourceLoader.load_threaded_get_status is missing its path", expression.span);
+      const progress = args[1];
+      return `$gdResourceLoaderThreadStatus(host, ${emitExpression(path)}, ${progress === undefined ? "null" : emitExpression(progress)})`;
+    }
+    case "ResourceLoader.load_threaded_get": {
+      const path = args[0];
+      if (path === undefined) throw new UnsupportedError("ResourceLoader.load_threaded_get is missing its path", expression.span);
+      return `$gdResourceLoaderThreadGet(host, ${emitExpression(path)})`;
+    }
     case "ResourceLoader.get_recognized_extensions_for_type": {
       const type = args[0];
       if (type === undefined) throw new UnsupportedError("ResourceLoader.get_recognized_extensions_for_type is missing its type", expression.span);

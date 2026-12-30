@@ -683,6 +683,19 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.containerValues.add("variantNull");
             sets.containerValues.add("GdPackedStringArray");
             break;
+          case "ResourceLoader.load_threaded_request":
+          case "ResourceLoader.load_threaded_get_status":
+          case "ResourceLoader.load_threaded_get":
+            sets.resourceLoaderHelper = true;
+            sets.resourceLoaderLoadHelper = true;
+            sets.resourceLoaderThreadHelper = true;
+            sets.jsonClassHelper = true;
+            sets.containerTypes.add("Variant");
+            sets.containerValues.add("gdJsonParse");
+            sets.containerValues.add("variantNull");
+            sets.containerValues.add("variantFloat");
+            sets.containerValues.add("GdPackedStringArray");
+            break;
           case "FileAccess.get_file_as_bytes":
             sets.runtimeValues.add("gdStringToUtf8Buffer");
             sets.containerValues.add("GdPackedByteArray");

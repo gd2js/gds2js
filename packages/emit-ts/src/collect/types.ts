@@ -97,6 +97,7 @@ export interface ImportSets {
   projectSettingsLocalizeHelper: boolean;
   resourceLoaderHelper: boolean;
   resourceLoaderLoadHelper: boolean;
+  resourceLoaderThreadHelper: boolean;
   osEnvHelper: boolean;
   isSameHelper: boolean;
   signalType: boolean;

@@ -1260,6 +1260,38 @@ export abstract class BuiltinsLowering extends TypeLowering {
           throw new UnsupportedError("ResourceLoader.load expects a String path and optional String and int arguments", span);
         }
         return { type: "variant", container: NO_CONTAINER };
+      case "ResourceLoader.load_threaded_request":
+        if (
+          args.length < 1 ||
+          args.length > 4 ||
+          args[0]?.type !== "string" ||
+          (args[1] !== undefined && args[1].type !== "string") ||
+          (args[2] !== undefined && args[2].type !== "bool") ||
+          (args[3] !== undefined && args[3].type !== "int")
+        ) {
+          throw new UnsupportedError(
+            "ResourceLoader.load_threaded_request expects a String path and optional String, bool and int arguments",
+            span,
+          );
+        }
+        return { type: "int", container: NO_CONTAINER };
+      case "ResourceLoader.load_threaded_get_status":
+        if (
+          args.length < 1 ||
+          args.length > 2 ||
+          args[0]?.type !== "string" ||
+          (args[1] !== undefined && args[1].type !== "array")
+        ) {
+          throw new UnsupportedError(
+            "ResourceLoader.load_threaded_get_status expects a String path and an optional Array progress argument",
+            span,
+          );
+        }
+        return { type: "int", container: NO_CONTAINER };
+      case "ResourceLoader.load_threaded_get":
+        requireCount(1);
+        requireString();
+        return { type: "variant", container: NO_CONTAINER };
       case "Time.get_ticks_msec":
       case "Time.get_ticks_usec":
         requireCount(0);

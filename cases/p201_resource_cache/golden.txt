@@ -1,0 +1,15 @@
+pre:false|<Object#null>
+load1:true|{ "v": 1.0 }|true
+reuse:true|{ "v": 1.0 }|cache:{ "v": 1.0 }
+ignore:false|{ "v": 2.0 }|cached:true|cache:{ "v": 1.0 }
+ignore-deep:false|{ "v": 2.0 }|cache:{ "v": 1.0 }
+replace:true|{ "v": 2.0 }|r1:{ "v": 2.0 }|cache:{ "v": 2.0 }|same:true
+replace-deep:true|{ "v": 3.0 }|cache:{ "v": 3.0 }
+ignore-fresh:true|{ "f": 9.0 }|cached:false|ref:<Object#null>
+replace-fresh:{ "f": 9.0 }|cached:true|same:true
+th-pre:0|cached:true
+th-req:0
+th-status:3|size:1|one:true
+th-get:true|{ "f": 9.0 }|cached:true
+th-after:0|again-null:true
+queries:true|["tres", "res", "json"]|-1|[]|true|true|true

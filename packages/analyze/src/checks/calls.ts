@@ -1367,6 +1367,39 @@ export function checkCall(
               );
             }
             break;
+          case "ResourceLoader.load_threaded_request":
+            if (
+              expression.args.length < 1 ||
+              expression.args.length > 4 ||
+              expression.args[0]?.type !== "string" ||
+              (expression.args[1] !== undefined && expression.args[1].type !== "string") ||
+              (expression.args[2] !== undefined && expression.args[2].type !== "bool") ||
+              (expression.args[3] !== undefined && expression.args[3].type !== "int")
+            ) {
+              throw new UnsupportedError(
+                "ResourceLoader.load_threaded_request expects a String path and optional String, bool and int arguments",
+                expression.span,
+              );
+            }
+            break;
+          case "ResourceLoader.load_threaded_get_status":
+            if (
+              expression.args.length < 1 ||
+              expression.args.length > 2 ||
+              expression.args[0]?.type !== "string" ||
+              (expression.args[1] !== undefined && expression.args[1].type !== "array")
+            ) {
+              throw new UnsupportedError(
+                "ResourceLoader.load_threaded_get_status expects a String path and an optional Array progress argument",
+                expression.span,
+              );
+            }
+            break;
+          case "ResourceLoader.load_threaded_get":
+            if (expression.args.length !== 1 || expression.args[0]?.type !== "string") {
+              throw new UnsupportedError(`${expression.callee} expects one String argument`, expression.span);
+            }
+            break;
           case "OS.get_keycode_string":
           case "OS.is_keycode_unicode":
             if (expression.args.length !== 1 || expression.args[0]?.type !== "int") {

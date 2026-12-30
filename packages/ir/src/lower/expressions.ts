@@ -1,5 +1,5 @@
 import { GLOBAL_BUILTINS, GLOBAL_CONSTANTS, GLOBAL_INT_CONSTANTS } from "../constants/builtins.ts";
-import { FILE_MODE_VALUES, HOST_NAMESPACES, MATH_TYPE_NAMES, OS_SYSTEM_DIR_VALUES, PACKED_TYPE_NAMES, VECTOR_AXIS_VALUES, VECTOR_CONSTANT_VALUES } from "../constants/runtime.ts";
+import { FILE_MODE_VALUES, HOST_NAMESPACES, MATH_TYPE_NAMES, OS_SYSTEM_DIR_VALUES, PACKED_TYPE_NAMES, RESOURCE_LOADER_CONSTANT_VALUES, VECTOR_AXIS_VALUES, VECTOR_CONSTANT_VALUES } from "../constants/runtime.ts";
 import { mathContainer, mathFields } from "../helpers/math.ts";
 import { packedMathKind } from "../helpers/packed.ts";
 import { hasValueReturn, isNumeric, sameType } from "../helpers/type-utils.ts";
@@ -1709,6 +1709,13 @@ export abstract class ExpressionLowering extends MemberCallsLowering {
             const value = OS_SYSTEM_DIR_VALUES[expression.member];
             if (value === undefined) {
               throw new UnsupportedError(`OS.${expression.member} is outside P14`, expression.span);
+            }
+            return { kind: "intLiteral", value, type: "int", container: NO_CONTAINER, span: expression.span };
+          }
+          if (expression.object.name === "ResourceLoader") {
+            const value = RESOURCE_LOADER_CONSTANT_VALUES[expression.member];
+            if (value === undefined) {
+              throw new UnsupportedError(`ResourceLoader.${expression.member} is not a supported constant`, expression.span);
             }
             return { kind: "intLiteral", value, type: "int", container: NO_CONTAINER, span: expression.span };
           }

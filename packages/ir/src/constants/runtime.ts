@@ -31,6 +31,17 @@ export const MATH_TYPE_NAMES: Readonly<Record<string, IrMathKind>> = {
   Color: "color",
 };
 export const FILE_MODE_VALUES: Readonly<Record<string, number>> = { READ: 1, WRITE: 2, READ_WRITE: 3 };
+export const RESOURCE_LOADER_CONSTANT_VALUES: Readonly<Record<string, number>> = {
+  CACHE_MODE_IGNORE: 0,
+  CACHE_MODE_REUSE: 1,
+  CACHE_MODE_REPLACE: 2,
+  CACHE_MODE_IGNORE_DEEP: 3,
+  CACHE_MODE_REPLACE_DEEP: 4,
+  THREAD_LOAD_INVALID_RESOURCE: 0,
+  THREAD_LOAD_IN_PROGRESS: 1,
+  THREAD_LOAD_FAILED: 2,
+  THREAD_LOAD_LOADED: 3,
+};
 export const VECTOR_AXIS_VALUES: Readonly<Record<string, Readonly<Record<string, number>>>> = {
   Vector2: { AXIS_X: 0, AXIS_Y: 1 },
   Vector2i: { AXIS_X: 0, AXIS_Y: 1 },
