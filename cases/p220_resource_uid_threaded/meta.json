@@ -1,0 +1,14 @@
+{
+  "id": "p220_resource_uid_threaded",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "ResourceLoader threaded cached request with uid path normalization",
+    "ResourceLoader cache mode replace through uid path",
+    "Resource reset_state and set_path_cache method availability",
+    "ResourceUID registry and ResourceLoader query regression coverage"
+  ]
+}

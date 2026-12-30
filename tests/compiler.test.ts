@@ -4336,6 +4336,21 @@ describe("P219 Resource property list compiler slices", () => {
   });
 });
 
+describe("P220 Resource threaded UID and reset compiler slices", () => {
+  it("compiles threaded UID resolution and resource reset_state", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tResourceUID.add_id(ResourceUID.text_to_id("uid://btnvshsgfnrmr"), "res://a.tres")\n\tprint(ResourceLoader.load_threaded_request("uid://btnvshsgfnrmr"), ResourceLoader.load_threaded_get_status("uid://btnvshsgfnrmr"), ResourceLoader.load_threaded_get("uid://btnvshsgfnrmr"))\n\tvar r = ResourceLoader.load("uid://btnvshsgfnrmr", "", ResourceLoader.CACHE_MODE_REPLACE)\n\tr.reset_state()\n\tprint(r.has_method("reset_state"))\n',
+    );
+    expect(source).toContain("$methods.reset_state = (_host: Host): void => {};");
+    expect(source).toContain('"emit_changed", "reset_state", "get_property_list"');
+    expect(source).toContain("const $key = $gdResourceLoaderResolvePath(host, path);");
+    expect(source).toContain("$gdResourceLoaderThreadRequests.set($key,");
+    expect(source).toContain("const $localPath = $gdResourceLoaderResolvePath(host, path);");
+    expect(source).toContain('$gdResourceLoaderThreadGet(host, "uid://btnvshsgfnrmr")');
+    expect(source).toContain('$gdResourceLoaderLoad(host, "uid://btnvshsgfnrmr", "", 2)');
+  });
+});
+
 describe("P181 RID type annotations compiler slices", () => {
   it("compiles RID typed variables, parameters, returns, is and as checks", () => {
     const source = compileGd(

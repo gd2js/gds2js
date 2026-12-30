@@ -1,0 +1,12 @@
+uid-ops:true|false|true|true
+state:true|true|true|true|res://tmp/p4-res/p220_resource_uid_threaded/other.tres
+load:true|OtherRes|res://tmp/p4-res/p220_resource_uid_threaded/other.tres|res://tmp/p4-res/p220_resource_uid_threaded/other.tres|true
+thread-req:0
+thread-status:3|1|true
+thread-get:true|OtherRes|0
+replace:true|NewRes|NewRes
+reset:true|true
+after-reset:NewRes|res://tmp/p4-res/p220_resource_uid_threaded/other.tres
+set:true
+removed:false
+queries:true|0|["tres", "res", "json"]|true
