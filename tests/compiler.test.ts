@@ -4815,6 +4815,23 @@ describe("P240 Engine metadata compiler slices", () => {
   });
 });
 
+describe("P241 Node process flags and unique paths compiler slices", () => {
+  it("compiles process state methods and owner-scoped unique name path lookup", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar root := Node.new()\n\troot.set_process(true)\n\troot.set_physics_process(true)\n\troot.set_process_input(true)\n\troot.set_process_unhandled_input(true)\n\troot.set_process_unhandled_key_input(true)\n\troot.set_process_shortcut_input(true)\n\troot.set_process_internal(true)\n\troot.set_physics_process_internal(true)\n\tprint(root.is_processing(), root.is_physics_processing(), root.is_processing_input(), root.is_processing_unhandled_input(), root.is_processing_unhandled_key_input(), root.is_processing_shortcut_input(), root.is_processing_internal(), root.is_physics_processing_internal(), root.get_node_or_null("%Alpha"), root.has_node("%Alpha"))\n',
+    );
+    expect(source).toContain("processing: boolean = false;");
+    expect(source).toContain("set_process(_host: Host, enable: boolean): void { this.processing = Boolean(enable); }");
+    expect(source).toContain("set_physics_process_internal(_host: Host, enable: boolean): void { this.physicsProcessingInternal = Boolean(enable); }");
+    expect(source).toContain("is_physics_processing_internal(_host: Host): boolean { return this.physicsProcessingInternal; }");
+    expect(source).toContain('if ($part.startsWith("%")) {');
+    expect(source).toContain("const $scope: $GdSceneNode = $current.owner !== null ? $current.owner : $current;");
+    expect(source).toContain("if ($child.uniqueNameInOwner && $child.name === $unique && (!$ownerMatch || $child.owner === $scope)) return $child;");
+    expect(source).toContain("if ($foundUnique === null && $current !== $scope) $foundUnique = $findIn($current, false);");
+    expect(source).toContain('"set_process", "is_processing", "set_physics_process"');
+  });
+});
+
 describe("P181 RID type annotations compiler slices", () => {
   it("compiles RID typed variables, parameters, returns, is and as checks", () => {
     const source = compileGd(

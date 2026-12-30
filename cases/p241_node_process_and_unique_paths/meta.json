@@ -1,0 +1,14 @@
+{
+  "id": "p241_node_process_and_unique_paths",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "Node process and physics process enable flags",
+    "Node input, shortcut, unhandled input and internal processing flags",
+    "Node unique name path resolution with percent-prefixed segments",
+    "Node unique name lookup self, subtree and has_node behavior"
+  ]
+}
