@@ -398,6 +398,16 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           case "bytes_to_var":
             sets.containerValues.add("gdBytesToVar");
             break;
+          case "Color8":
+            sets.containerValues.add("GdColor");
+            break;
+          case "error_string":
+            sets.errorStringHelper = true;
+            break;
+          case "rand_from_seed":
+            sets.randFromSeedHelper = true;
+            sets.containerValues.add("GdPackedInt64Array");
+            break;
           case "hash": {
             sets.containerValues.add("gdHashValue");
             const argument = expression.args[0];

@@ -107,6 +107,9 @@ export const GLOBAL_BUILTINS: readonly string[] = [
   "printraw",
   "prints",
   "printt",
+  "print_verbose",
+  "error_string",
+  "rand_from_seed",
   "PackedStringArray",
   "PackedInt32Array",
   "PackedFloat32Array",
@@ -133,6 +136,7 @@ export const GLOBAL_BUILTINS: readonly string[] = [
   "AABB",
   "Projection",
   "Color",
+  "Color8",
 ];
 export const GLOBAL_CONSTANTS: readonly string[] = ["PI", "TAU", "INF", "NAN"];
 export const GLOBAL_INT_CONSTANTS: Readonly<Record<string, number>> = {

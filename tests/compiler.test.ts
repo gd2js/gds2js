@@ -3287,6 +3287,32 @@ describe("P125 Variant callables and dictionary boundary compiler slices", () =>
   });
 });
 
+describe("P168 global utility builtins compiler slices", () => {
+  it("compiles Color8, error_string, rand_from_seed and print_verbose", () => {
+    const source = compileGd(
+      'print(Color8(1, 2, 3), Color8(1, 2, 3, 4))\nprint(error_string(0), error_string(31))\nprint(rand_from_seed(4))\nprint_verbose("hidden", 1)\n',
+    );
+    expect(source).toContain("GdColor.fromRgba8(Math.trunc(1), Math.trunc(2), Math.trunc(3))");
+    expect(source).toContain("$gdErrorString(0)");
+    expect(source).toContain("const $gdErrorStrings: readonly string[] = [");
+    expect(source).toContain("function $gdRandFromSeed(seed: number): number {");
+    expect(source).toContain("new GdPackedInt64Array([$gdRandFromSeed($s), $s])");
+    expect(source).toContain('void (1);');
+  });
+
+  it.each([
+    ["Color8 wrong arity", "print(Color8(1, 2))\n"],
+    ["Color8 wrong type", 'print(Color8(1, 2, "3"))\n'],
+    ["error_string wrong type", 'print(error_string("0"))\n'],
+    ["error_string missing arg", "print(error_string())\n"],
+    ["rand_from_seed wrong type", "print(rand_from_seed(1.5))\n"],
+    ["rand_from_seed missing arg", "print(rand_from_seed())\n"],
+    ["print_verbose void argument", 'print_verbose(print("x"))\n'],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
 describe("P166 String.pad_decimals semantics compiler slices", () => {
   it("uses the local string-based pad_decimals helper for static and dynamic strings", () => {
     const source = compileGd(

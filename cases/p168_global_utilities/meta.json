@@ -1,0 +1,14 @@
+{
+  "id": "p168_global_utilities",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "Color8 integer RGBA conversion",
+    "rand_from_seed deterministic PCG state without mutating global RNG",
+    "error_string complete Godot Error enum mapping",
+    "print_verbose default silent varargs behavior"
+  ]
+}

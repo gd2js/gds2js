@@ -327,6 +327,20 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       return `gdPrints(host, [${args.map(emitValueArgument).join(", ")}])`;
     case "printt":
       return `gdPrintt(host, [${args.map(emitValueArgument).join(", ")}])`;
+    case "print_verbose":
+      return `(() => { ${args.map((argument) => `void (${emitExpression(argument)});`).join(" ")} })()`;
+    case "Color8":
+      return `GdColor.fromRgba8(${args.map((argument) => `Math.trunc(${emitExpression(argument)})`).join(", ")})`;
+    case "error_string": {
+      const argument = args[0];
+      if (argument === undefined) throw new UnsupportedError("error_string is missing its argument", expression.span);
+      return `$gdErrorString(${emitExpression(argument)})`;
+    }
+    case "rand_from_seed": {
+      const argument = args[0];
+      if (argument === undefined) throw new UnsupportedError("rand_from_seed is missing its argument", expression.span);
+      return `(() => { const $s = ${emitExpression(argument)}; return new GdPackedInt64Array([$gdRandFromSeed($s), $s]); })()`;
+    }
     case "assert": {
       const argument = args[0];
       if (argument === undefined) {

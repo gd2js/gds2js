@@ -48,6 +48,7 @@ export function checkCall(
           case "printraw":
           case "prints":
           case "printt":
+          case "print_verbose":
           case "str":
             if (expression.args.some((argument) => argument.type === "void")) {
               throw new UnsupportedError(`${expression.callee} cannot take a void value`, expression.span);
@@ -436,6 +437,24 @@ export function checkCall(
             }
             throw new UnsupportedError("Color takes zero to four arguments", expression.span);
           }
+          case "Color8":
+            if (
+              (expression.args.length !== 3 && expression.args.length !== 4) ||
+              expression.args.some((argument) => argument.type !== "int" && argument.type !== "float")
+            ) {
+              throw new UnsupportedError("Color8 expects three or four numeric arguments", expression.span);
+            }
+            break;
+          case "error_string":
+            if (expression.args.length !== 1 || expression.args[0]?.type !== "int") {
+              throw new UnsupportedError("error_string expects one int argument", expression.span);
+            }
+            break;
+          case "rand_from_seed":
+            if (expression.args.length !== 1 || expression.args[0]?.type !== "int") {
+              throw new UnsupportedError("rand_from_seed expects one int argument", expression.span);
+            }
+            break;
           case "Color.hex":
           case "Color.hex64":
             if (expression.args.length !== 1 || expression.args[0]?.type !== "int") {

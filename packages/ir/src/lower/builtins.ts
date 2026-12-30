@@ -17,6 +17,7 @@ export abstract class BuiltinsLowering extends TypeLowering {
       case "printraw":
       case "prints":
       case "printt":
+      case "print_verbose":
         return { type: "void", container: NO_CONTAINER };
       case "Vector2":
       case "Vector2i":
@@ -322,6 +323,22 @@ export abstract class BuiltinsLowering extends TypeLowering {
         }
         throw new UnsupportedError("Color takes zero to four arguments", span);
       }
+      case "Color8": {
+        if (args.length < 3 || args.length > 4 || args.some((argument) => !isNumeric(argument.type))) {
+          throw new UnsupportedError("Color8 expects three or four numeric arguments", span);
+        }
+        return { type: "math", container: mathContainer("color") };
+      }
+      case "error_string":
+        if (args.length !== 1 || args[0]?.type !== "int") {
+          throw new UnsupportedError("error_string expects one int argument", span);
+        }
+        return { type: "string", container: NO_CONTAINER };
+      case "rand_from_seed":
+        if (args.length !== 1 || args[0]?.type !== "int") {
+          throw new UnsupportedError("rand_from_seed expects one int argument", span);
+        }
+        return { type: "packed", container: packedContainer("int64") };
       case "PackedStringArray":
       case "PackedInt32Array":
       case "PackedFloat32Array":

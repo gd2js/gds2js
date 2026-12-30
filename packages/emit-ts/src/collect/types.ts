@@ -38,6 +38,8 @@ export interface ImportSets {
   packedDictKeyHelper: boolean;
   dictGetVariantHelper: boolean;
   padDecimalsHelper: boolean;
+  errorStringHelper: boolean;
+  randFromSeedHelper: boolean;
   variantIsTypedArrayHelper: boolean;
   variantIsTypedDictHelper: boolean;
   variantAsArrayHelper: boolean;
