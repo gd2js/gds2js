@@ -3319,6 +3319,8 @@ describe("P163 PackedByteArray compression compiler slices", () => {
     expect(source).toContain("function $gdFastlzCompress(");
     expect(source).toContain("function $gdInflateRaw(");
     expect(source).toContain("function $gdZstdCompress(");
+    expect(source).toContain("function $gdZstdDecompressRaw(");
+    expect(source).toContain("$gdZstdRfse = function");
   });
 
   it("defaults compression modes to zero", () => {
