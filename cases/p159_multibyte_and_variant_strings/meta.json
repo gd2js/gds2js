@@ -1,0 +1,12 @@
+{
+  "id": "p159_multibyte_and_variant_strings",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "features": [
+    "String.to_multibyte_char_buffer and PackedByteArray.get_string_from_multibyte_char",
+    "Variant dynamic String buffer, hash, format, join, pad and bigram methods",
+    "Variant dynamic PackedByteArray multibyte decoding"
+  ]
+}

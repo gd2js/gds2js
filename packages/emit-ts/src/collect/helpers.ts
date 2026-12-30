@@ -1256,6 +1256,7 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           split_floats: "gdStringSplitFloats",
           hex_decode: "gdStringHexDecode",
           to_utf8_buffer: "gdStringToUtf8Buffer",
+          to_multibyte_char_buffer: "gdStringToUtf8Buffer",
           uri_encode: "gdStringUriEncode",
           uri_decode: "gdStringUriDecode",
           md5_buffer: "gdStringMd5Bytes",

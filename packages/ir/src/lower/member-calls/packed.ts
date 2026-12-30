@@ -124,6 +124,7 @@ export function memberCallPacked(
           return { type: "packed", container: packedContainer("byte") };
         case "hex_encode":
         case "get_string_from_utf8":
+        case "get_string_from_multibyte_char":
           if (kind !== "byte") {
             throw new UnsupportedError(`packed array method '${method}' is only on PackedByteArray`, span);
           }

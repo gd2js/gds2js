@@ -331,6 +331,9 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
     return asType(`${object}.${emittedMethod}(${args.join(", ")})`, expression.type, expression.container);
   }
   if (expression.object.type === "packed") {
+    if (method === "get_string_from_multibyte_char" && expression.object.container.packedKind === "byte") {
+      return `(() => { const $b = ${object}; let $end = $b.size(); for (let $i = 0; $i < $b.size(); $i += 1) { if (Number($b.get($i)) === 0) { $end = $i; break; } } return $b.slice(0, $end).getStringFromUtf8(); })()`;
+    }
     if (method === "encode_var") {
       const offset = args[0];
       const valueExpression = expression.args[1];
@@ -367,6 +370,7 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
       to_byte_array: "toByteArray",
       hex_encode: "hexEncode",
       get_string_from_utf8: "getStringFromUtf8",
+      get_string_from_multibyte_char: "getStringFromUtf8",
       encode_u8: "encodeU8",
       encode_u16: "encodeU16",
       encode_u32: "encodeU32",
@@ -515,6 +519,8 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
         return `new GdPackedByteArray(gdStringHexDecode(${object}))`;
       case "to_utf8_buffer":
         return `new GdPackedByteArray(gdStringToUtf8Buffer(${object}))`;
+      case "to_multibyte_char_buffer":
+        return `new GdPackedByteArray([...gdStringToUtf8Buffer(${object}), 0])`;
       case "uri_encode":
         return `gdStringUriEncode(${object})`;
       case "uri_decode":

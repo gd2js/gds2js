@@ -144,6 +144,7 @@ export function memberCallString(
           return { type: "packed", container: packedContainer("float64") };
         case "hex_decode":
         case "to_utf8_buffer":
+        case "to_multibyte_char_buffer":
         case "to_ascii_buffer":
         case "to_utf16_buffer":
         case "to_utf32_buffer":

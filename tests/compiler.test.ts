@@ -3286,6 +3286,26 @@ describe("P125 Variant callables and dictionary boundary compiler slices", () =>
   });
 });
 
+describe("P159 multibyte and dynamic Variant String compiler slices", () => {
+  it("compiles multibyte conversion and remaining Variant String methods", () => {
+    const source = compileGd(
+      'print("Hello".to_multibyte_char_buffer())\nprint(PackedByteArray([104, 105, 0]).get_string_from_multibyte_char())\nvar v: Variant = "hello"\nprint(v.to_ascii_buffer(), v.to_utf8_buffer(), v.to_multibyte_char_buffer(), v.to_utf16_buffer(), v.to_wchar_buffer())\nprint(v.md5_text(), v.sha1_text(), v.sha256_text(), v.md5_buffer(), v.sha1_buffer(), v.sha256_buffer())\nprint(v.pad_decimals(2), v.pad_zeros(3), "616263".hex_decode(), "abc".bigrams())\nprint(v.format(["a", "b"]), v.join(PackedStringArray(["a", "b"])))\nvar pv: Variant = PackedByteArray([104, 105, 0])\nprint(pv.get_string_from_multibyte_char())\n',
+    );
+    expect(source).toContain("gdStringToUtf8Buffer(");
+    expect(source).toContain("getStringFromUtf8()");
+    expect(source).toContain("gdStringMd5Text(");
+    expect(source).toContain("gdStringFormat(");
+    expect(source).toContain("gdStringBigrams(");
+  });
+
+  it.each([
+    ["String.to_multibyte_char_buffer with args", 'print("a".to_multibyte_char_buffer(1))\n'],
+    ["PackedInt32Array.get_string_from_multibyte_char", "var p := PackedInt32Array([1])\nprint(p.get_string_from_multibyte_char())\n"],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
 describe("P158 Callable and Signal object metadata compiler slices", () => {
   it("compiles get_object and get_object_id for callables, signals and Variant receivers", () => {
     const source = compileGd(

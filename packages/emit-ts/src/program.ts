@@ -137,6 +137,8 @@ export function emitTypeScript(program: IrProgram): string {
   }
   if (sets.variantMemberCallHelper) {
     sets.containerValues.add("gdHashValue");
+    sets.containerValues.add("gdStringFormat");
+    sets.containerValues.add("GdPackedByteArray");
     sets.containerValues.add("GdPackedStringArray");
     sets.containerValues.add("GdPackedFloat64Array");
     for (const name of [
@@ -223,6 +225,22 @@ export function emitTypeScript(program: IrProgram): string {
       "gdStringNaturalCompare",
       "gdStringSplitFloats",
       "gdStringRsplit",
+      "gdStringToAsciiBuffer",
+      "gdStringToUtf8Buffer",
+      "gdStringToUtf16Buffer",
+      "gdStringToUtf32Buffer",
+      "gdStringToWcharBuffer",
+      "gdStringHexDecode",
+      "gdStringMd5Bytes",
+      "gdStringMd5Text",
+      "gdStringSha1Bytes",
+      "gdStringSha1Text",
+      "gdStringSha256Bytes",
+      "gdStringSha256Text",
+      "gdStringPadDecimals",
+      "gdStringPadZeros",
+      "gdStringJoin",
+      "gdStringBigrams",
     ]) {
       sets.runtimeValues.add(name);
     }
@@ -2009,8 +2027,29 @@ export function emitTypeScript(program: IrProgram): string {
         "    if (name === \"filenocasecmp_to\") return variantInt(gdStringNaturalCompare($text, String($rawArgs[0] ?? \"\"), true, true));",
         "    if (name === \"split_floats\") return ({ kind: \"packed\", packedKind: \"float64\", value: new GdPackedFloat64Array(gdStringSplitFloats($text, String($rawArgs[0] ?? \"\"), Boolean($rawArgs[1] ?? true))) } as never as Variant);",
         "    if (name === \"rsplit\") return ({ kind: \"packed\", packedKind: \"string\", value: new GdPackedStringArray(gdStringRsplit($text, String($rawArgs[0] ?? \"\"), Boolean($rawArgs[1] ?? true), Number($rawArgs[2] ?? 0))) } as never as Variant);",
+        "    if (name === \"to_ascii_buffer\") return ({ kind: \"packed\", packedKind: \"byte\", value: new GdPackedByteArray(gdStringToAsciiBuffer($text)) } as never as Variant);",
+        "    if (name === \"to_utf8_buffer\") return ({ kind: \"packed\", packedKind: \"byte\", value: new GdPackedByteArray(gdStringToUtf8Buffer($text)) } as never as Variant);",
+        "    if (name === \"to_multibyte_char_buffer\") return ({ kind: \"packed\", packedKind: \"byte\", value: new GdPackedByteArray([...gdStringToUtf8Buffer($text), 0]) } as never as Variant);",
+        "    if (name === \"to_utf16_buffer\") return ({ kind: \"packed\", packedKind: \"byte\", value: new GdPackedByteArray(gdStringToUtf16Buffer($text)) } as never as Variant);",
+        "    if (name === \"to_utf32_buffer\") return ({ kind: \"packed\", packedKind: \"byte\", value: new GdPackedByteArray(gdStringToUtf32Buffer($text)) } as never as Variant);",
+        "    if (name === \"to_wchar_buffer\") return ({ kind: \"packed\", packedKind: \"byte\", value: new GdPackedByteArray(gdStringToWcharBuffer($text)) } as never as Variant);",
+        "    if (name === \"hex_decode\") return ({ kind: \"packed\", packedKind: \"byte\", value: new GdPackedByteArray(gdStringHexDecode($text)) } as never as Variant);",
+        "    if (name === \"md5_buffer\") return ({ kind: \"packed\", packedKind: \"byte\", value: new GdPackedByteArray(gdStringMd5Bytes($text)) } as never as Variant);",
+        "    if (name === \"md5_text\") return variantString(gdStringMd5Text($text));",
+        "    if (name === \"sha1_buffer\") return ({ kind: \"packed\", packedKind: \"byte\", value: new GdPackedByteArray(gdStringSha1Bytes($text)) } as never as Variant);",
+        "    if (name === \"sha1_text\") return variantString(gdStringSha1Text($text));",
+        "    if (name === \"sha256_buffer\") return ({ kind: \"packed\", packedKind: \"byte\", value: new GdPackedByteArray(gdStringSha256Bytes($text)) } as never as Variant);",
+        "    if (name === \"sha256_text\") return variantString(gdStringSha256Text($text));",
+        "    if (name === \"pad_decimals\") return variantString(gdStringPadDecimals($text, Number($rawArgs[0] ?? 0)));",
+        "    if (name === \"pad_zeros\") return variantString(gdStringPadZeros($text, Number($rawArgs[0] ?? 0)));",
+        "    if (name === \"format\") return variantString(gdStringFormat($text, ($rawArgs[0] as never as GdArray | GdDict), String($rawArgs[1] ?? \"{_}\")));",
+        "    if (name === \"join\") return variantString(gdStringJoin($text, (($rawArgs[0] as never as { values(): readonly never[] }).values()).map((item) => String(item))));",
+        "    if (name === \"bigrams\") return ({ kind: \"packed\", packedKind: \"string\", value: new GdPackedStringArray(gdStringBigrams($text)) } as never as Variant);",
         "  }",
-        "  if (receiver.kind === \"packed\") return $callMath(receiver.value as never as object);",
+        "  if (receiver.kind === \"packed\") {",
+        "    if (name === \"get_string_from_multibyte_char\" && receiver.packedKind === \"byte\") { const $b = receiver.value as never as { size(): number; get(i: number): number; slice(a: number, b: number): { getStringFromUtf8(): string } }; let $end = $b.size(); for (let $i = 0; $i < $b.size(); $i += 1) { if (Number($b.get($i)) === 0) { $end = $i; break; } } return variantString($b.slice(0, $end).getStringFromUtf8()); }",
+        "    return $callMath(receiver.value as never as object);",
+        "  }",
         "  throw new Error(\"Invalid method '\" + name + \"' on Variant\");",
         "}",
         "",
