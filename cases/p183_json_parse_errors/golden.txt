@@ -1,0 +1,19 @@
+init:<null>|0|0||
+e1:0|{ "a": 1.0, "b": [true, "x"] }|0||
+e2:43|{ "a": 1.0, "b": [true, "x"] }|0|Expected key|
+e3:0|[1.0, 2.0]|0|Expected key|[1, 2]
+e4:43|[1.0, 2.0]|0|Expected 'true', 'false', or 'null', got 'not'|[1, 2]
+e5:43|[1.0, 2.0]|3|Expected value, got ''}''|[1, 2]
+e6:43|<null>|0|0|Expected 'EOF'|[1, 2]
+bad:<null>|0|Expected 'true', 'false', or 'null', got 'bad'|bad
+ok:[1.0]|0|Expected 'true', 'false', or 'null', got 'bad'|bad
+empty:[1.0]|0|Unknown error getting token|
+extra:43|<null>|0|0|Expected 'EOF'|
+set:[3]||Expected 'EOF'|0
+[1,] => 0|0||[1.0]
+{"a":1,} => 0|0||{ "a": 1.0 }
+"abc => 43|0|Unterminated string|<null>
+"\u12zz" => 43|0|Malformed hex constant in string|<null>
+"\uD83D" => 43|0|Invalid UTF-16 sequence in string, unpaired lead surrogate|<null>
+- => 43|0|Expected 'EOF'|<null>
+@ => 43|0|Unexpected character|<null>

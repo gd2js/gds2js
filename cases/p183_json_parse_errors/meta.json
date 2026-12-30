@@ -1,0 +1,14 @@
+{
+  "id": "p183_json_parse_errors",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "Godot JSON tokenizer and parser error messages with line numbers",
+    "JSON parsed text preservation and set_data clearing",
+    "trailing token EOF error and data reset semantics",
+    "trailing comma and unescaped string normalization"
+  ]
+}

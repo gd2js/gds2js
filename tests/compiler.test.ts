@@ -3320,7 +3320,8 @@ describe("P182 JSON instance API compiler slices", () => {
     );
     expect(source).toContain("let j: Variant = $gdJsonNew()");
     expect(source).toContain("function $gdJsonNew(): Variant {");
-    expect(source).toContain('const $parsed = gdJsonParse(text);');
+    expect(source).toContain("$gdJsonValidate(text, $state)");
+    expect(source).toContain('gdJsonParse($gdJsonNormalize(text))');
     expect(source).toContain("$variantMemberCall(host, j, \"parse\", \"[1, 2]\", true)");
     expect(source).toContain("$variantMemberCall(host, j, \"get_data\")");
     expect(source).toContain("$variantMemberRead(j, \"data\")");
@@ -3330,6 +3331,23 @@ describe("P182 JSON instance API compiler slices", () => {
     ["JSON.new with argument", "var j = JSON.new(1)\n"],
   ])("rejects %s", (_name, source) => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
+describe("P183 JSON parser diagnostics compiler slices", () => {
+  it("emits tokenizer, parser and normalization helpers for JSON errors", () => {
+    const source = compileGd('var j = JSON.new()\nprint(j.parse("[1,] extra", true))\n');
+    expect(source).toContain("function $gdJsonTokenName(type: string): string {");
+    expect(source).toContain("function $gdJsonReadToken(text: string");
+    expect(source).toContain("function $gdJsonParseValue(text: string");
+    expect(source).toContain("function $gdJsonParseArray(text: string");
+    expect(source).toContain("function $gdJsonParseObject(text: string");
+    expect(source).toContain("function $gdJsonValidate(text: string");
+    expect(source).toContain("function $gdJsonNormalize(text: string): string {");
+    expect(source).toContain("if ($state.error === \"Expected 'EOF'\") $wrapper.data = variantNull();");
+    expect(source).toContain("$wrapper.parsedText = text;");
+    expect(source).toContain("$wrapper.data = value;\n      $wrapper.parsedText = \"\";");
+    expect(source).toContain("return $state.error === \"JSON structure is too deep\" ? 6 : 43;");
   });
 });
 
