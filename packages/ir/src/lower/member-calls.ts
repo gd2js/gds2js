@@ -302,8 +302,18 @@ export abstract class MemberCallsLowering extends BuiltinsLowering {
         return { type: "variant", container: NO_CONTAINER };
       }
       if (method === "callv") {
-        if (args.length !== 1 || args[0]?.type !== "array") {
-          throw new UnsupportedError("Callable.callv expects one Array argument", span);
+        if (args.length === 1) {
+          if (args[0]?.type !== "array") {
+            throw new UnsupportedError("Callable.callv expects one Array argument", span);
+          }
+          return { type: "variant", container: NO_CONTAINER };
+        }
+        if (
+          args.length !== 2 ||
+          (args[0]?.type !== "string" && args[0]?.type !== "stringName") ||
+          args[1]?.type !== "array"
+        ) {
+          throw new UnsupportedError("Object.callv expects a method name and an Array argument", span);
         }
         return { type: "variant", container: NO_CONTAINER };
       }

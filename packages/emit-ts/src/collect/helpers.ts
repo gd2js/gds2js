@@ -1537,7 +1537,7 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
       }
       if (expression.object.type === "variant") {
         sets.containerTypes.add("Variant");
-        if (expression.method !== "call" && expression.method !== "callv" && expression.method !== "bind") {
+        if (expression.method !== "bind") {
           sets.variantMemberCallHelper = true;
         }
         if (expression.method === "put_var") {
@@ -1558,7 +1558,7 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           sets.containerValues.add("variantString");
           sets.containerValues.add("variantBool");
         }
-        if (expression.method === "call" || expression.method === "callv") {
+        if (expression.method === "call" || (expression.method === "callv" && expression.args.length === 1)) {
           sets.callableResultHelper = true;
           sets.containerValues.add("variantInt");
           sets.containerValues.add("variantFloat");

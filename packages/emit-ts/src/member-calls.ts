@@ -110,13 +110,18 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
     const extract = `(() => { const $v = (${object}) as never as { $variantType?: string; $callable?: object }; if ($v.$variantType === "callable" && $v.$callable !== undefined) return $v.$callable; throw new Error("Invalid call on non-Callable Variant"); })()`;
     if (method === "call") {
       const callArgs = expression.args.map((argument) => `(${emitExpression(argument)} as never)`).join(", ");
-      return `$boxCallableResult(((${extract}) as never as (...args: never[]) => object | number | string | boolean | null | undefined)(${callArgs}))`;
+      const memberArgs = args.length === 0 ? "" : `, ${args.join(", ")}`;
+      return `(() => { const $receiver = ${object}; const $v = $receiver as never as { $variantType?: string; $callable?: object }; if ($v.$variantType === "callable" && $v.$callable !== undefined) return $boxCallableResult((($v.$callable) as never as (...args: never[]) => object | number | string | boolean | null | undefined)(${callArgs})); return $variantMemberCall(host, $receiver, "call"${memberArgs}); })()`;
     }
     if (method === "callv") {
       if (expression.args[0] === undefined) {
         throw new UnsupportedError("Callable.callv is missing its arguments Array", expression.span);
       }
-      return `$boxCallableResult(((${extract}) as never as (...args: never[]) => object | number | string | boolean | null | undefined)(...(${first}.values() as never[])))`;
+      const memberArgs = args.length === 0 ? "" : `, ${args.join(", ")}`;
+      if (expression.args.length === 1) {
+        return `(() => { const $receiver = ${object}; const $v = $receiver as never as { $variantType?: string; $callable?: object }; if ($v.$variantType === "callable" && $v.$callable !== undefined) return $boxCallableResult((($v.$callable) as never as (...args: never[]) => object | number | string | boolean | null | undefined)(...(${first}.values() as never[]))); return $variantMemberCall(host, $receiver, "callv"${memberArgs}); })()`;
+      }
+      return `(() => { const $receiver = ${object}; const $v = $receiver as never as { $variantType?: string; $callable?: object }; if ($v.$variantType === "callable" && $v.$callable !== undefined) throw new Error("Callable.callv expects one Array argument"); return $variantMemberCall(host, $receiver, "callv"${memberArgs}); })()`;
     }
     if (method === "put_var" && expression.args.length >= 1 && expression.args.length <= 2) {
       const valueExpression = expression.args[0];

@@ -1,0 +1,8 @@
+ncall:A|true
+nset:true|X
+ncallv:true|5|5
+rcall:Resource|true
+rcall2:R|Resource
+deferred0:R|R
+has:true|true|true|true|true|true
+rdeferred:T|T

@@ -4992,7 +4992,7 @@ describe("P251 Node thread-safe and translation compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar n := Node.new()\n\tn.set_thread_safe("name", "B")\n\tn.call_thread_safe("set_name", "C")\n\tn.notify_thread_safe(0)\n\tn.set_translation_domain("dom")\n\tn.set_message_translation(false)\n\tprint(n.can_translate_messages(), n.get_translation_domain(), n.tr("hello"), n.tr_n("one", "many", 2), n.has_method("call_deferred_thread_group"))\n\tn.set_translation_domain_inherited()\n',
     );
-    expect(source).toContain("$invokeNodeMethod(_host: Host, name: string, args: (object | number | string | boolean | null | undefined)[]): void");
+    expect(source).toContain("$invokeNodeMethod(_host: Host, name: string, args: (object | number | string | boolean | null | undefined)[]): object | number | string | boolean | null | undefined");
     expect(source).toContain("call_thread_safe(_host: Host, method: string, ...args: (object | number | string | boolean | null | undefined)[]): void");
     expect(source).toContain("set_thread_safe(_host: Host, property: string, value: object | number | string | boolean | null | undefined): void");
     expect(source).toContain("call_deferred_thread_group(_host: Host, method: string, ...args: (object | number | string | boolean | null | undefined)[]): void");
@@ -5176,6 +5176,33 @@ describe("P260 PackedScene resource saver compiler slices", () => {
     expect(source).toContain('for (const $entry of $subEntries) $header += "[sub_resource type=\\""');
     expect(source).toContain("if ($record.instancePath !== \"\") { const $info = $resourceInfo($record.instance as never); if ($info !== null) $block += \" instance=\" + ($resourceRefs.get($info.obj) ?? \"\"); }");
     expect(source).toContain('$block += $key + " = " + $rendered + "\\n";');
+  });
+});
+
+describe("P270 Object call and deferred compiler slices", () => {
+  it("compiles Node and Resource call, callv and deferred helpers", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar n := Node.new()\n\tn.set_name("A")\n\tprint(n.call("get_name"), n.callv("get_process_priority", []))\n\tvar r := Resource.new()\n\tr.call("set_name", "R")\n\tprint(r.call("get_name"), r.callv("get_class", []))\n\tr.call_deferred("set_name", "S")\n\tr.set_deferred("resource_name", "T")\n\tvar cb := func() -> void: print(r.get_name())\n\tcb.call_deferred()\n',
+    );
+    expect(source).toContain("call(_host: Host, method: string, ...args: (object | number | string | boolean | null | undefined)[]): object | number | string | boolean | null | undefined { return this.$invokeNodeMethod");
+    expect(source).toContain("callv(_host: Host, method: string, argArray: object | number | string | boolean | null | undefined): object | number | string | boolean | null | undefined");
+    expect(source).toContain("$methods.call = (host: Host, method: string, ...args:");
+    expect(source).toContain("$methods.callv = (host: Host, method: string, argArray:");
+    expect(source).toContain("$methods.call_deferred = (host: Host, method: string, ...args:");
+    expect(source).toContain("$methods.set_deferred = (_host: Host, property: string, value:");
+    expect(source).toContain('return $variantMemberCall(host, $receiver, "call"');
+    expect(source).toContain('return $variantMemberCall(host, $receiver, "callv"');
+    expect(source).toContain('throw new Error("Callable.callv expects one Array argument")');
+    expect(source).toContain("function $gdDeferCall(callback: () => void): void");
+  });
+
+  it.each([
+    ["callv missing arguments", 'func run() -> void:\n\tvar n: Variant = Node.new()\n\tn.callv()\n'],
+    ["callv non-array second argument", 'func run() -> void:\n\tvar n: Variant = Node.new()\n\tn.callv("get_name", 1)\n'],
+    ["callv callable wrong argument", 'func run() -> void:\n\tvar cb: Variant = func() -> void: pass\n\tcb.callv("x")\n'],
+    ["callv object wrong method type", 'func run() -> void:\n\tvar n: Variant = Node.new()\n\tn.callv(1, [])\n'],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
   });
 });
 

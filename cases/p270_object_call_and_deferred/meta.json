@@ -1,0 +1,14 @@
+{
+  "id": "p270_object_call_and_deferred",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "Node call and callv dynamic method dispatch",
+    "Resource call and callv dynamic method dispatch",
+    "Resource call_deferred and set_deferred queue processing",
+    "Node and Resource call method availability queries"
+  ]
+}
