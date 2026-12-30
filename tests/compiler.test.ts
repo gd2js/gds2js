@@ -5181,6 +5181,38 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P285 auxiliary runtime class compiler slices", () => {
+  it("compiles XMLParser, ResourcePreloader, WeakRef, Mutex and Semaphore runtime classes", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar xml = XMLParser.new()\n\txml.open_buffer("<root/>".to_utf8_buffer())\n\tprint(xml.read(), xml.get_node_name(), xml.get_node_offset(), xml.seek(0))\n\tvar rp = ResourcePreloader.new()\n\trp.add_resource("a", Resource.new())\n\trp.rename_resource("a", "b")\n\tprint(rp.get_resource_list(), rp.resources)\n\tvar w = WeakRef.new()\n\tprint(w.get_ref(), w.get_class())\n\tvar m = Mutex.new()\n\tm.lock()\n\tm.unlock()\n\tvar s = Semaphore.new()\n\ts.post()\n\tprint(s.try_wait())\n\tvar p = ClassDB.instantiate("ResourcePreloader")\n\tprint(ClassDB.instantiate("XMLParser").get_class(), p.get_class())\n',
+    );
+    expect(source).toContain("class $GdAuxObject {");
+    expect(source).toContain("class $GdWeakRef extends $GdAuxObject {");
+    expect(source).toContain("class $GdMutex extends $GdAuxObject {");
+    expect(source).toContain("class $GdSemaphore extends $GdAuxObject {");
+    expect(source).toContain("class $GdResourcePreloader extends $GdSceneNode {");
+    expect(source).toContain("class $GdXmlParser extends $GdAuxObject {");
+    expect(source).toContain("function $gdXmlParserNew(): Variant { return $gdAuxWrapper(new $GdXmlParser(), \"XMLParser\"); }");
+    expect(source).toContain("$gdAuxClassNew(className: string): Variant");
+    expect(source).toContain('$gdAuxClassNew($className)');
+    expect(source).toContain("rename_resource(host: Host, from: string, to: string): void");
+    expect(source).toContain("seek(host: Host, position: number): number");
+    expect(source).toContain("$parseCurrent(): void");
+    expect(source).toContain("$setText(start: number, end: number): boolean");
+  });
+
+  it("emits runtime helper calls for auxiliary class constructors", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar w = WeakRef.new()\n\tvar x = XMLParser.new()\n\tvar r = ResourcePreloader.new()\n\tvar m = Mutex.new()\n\tvar s = Semaphore.new()\n\tprint(w, x, r, m, s)\n',
+    );
+    expect(source).toContain('$gdAuxClassNew("WeakRef")');
+    expect(source).toContain('$gdAuxClassNew("XMLParser")');
+    expect(source).toContain('$gdAuxClassNew("ResourcePreloader")');
+    expect(source).toContain('$gdAuxClassNew("Mutex")');
+    expect(source).toContain('$gdAuxClassNew("Semaphore")');
+  });
+});
+
 describe("P284 Node2D transform compiler slices", () => {
   it("compiles Node2D creation, transforms and CanvasItem methods", () => {
     const source = compileGd(

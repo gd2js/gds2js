@@ -1,0 +1,31 @@
+new:XMLParser|true|false|0
+openbuf:0
+n0:6:?xml version="1.0"?|line=0|off=0
+n1:4: note |line=1|off=21
+n2:1:root:a=1,b=two:false|line=2|off=35
+attrs:true|two|false|true|2
+n3:3:text:text|line=2|off=56
+n4:1:child:c=3,empty=yes:true|line=2|off=60
+n5:3:text:tail|line=2|off=86
+n6:5:raw<data>|line=2|off=90
+n7:2:root|line=2|off=111
+eof:18|false
+skip0:0|a
+skip1:0|b
+skip2:0|1|d
+fileOpen:0|0|1|root|0
+fileRead:0|1|item
+seek0:0|0
+seekRead:0|1|item
+rp:ResourcePreloader|true|true|[]|2|false
+rp1:true|true|["first", "second"]|2
+rp2:false|true|["second", "renamed"]|true
+rp3:false|["renamed"]|2
+rpclass:ResourcePreloader|true|0
+w:WeakRef|true|true|true
+w2:true|Target
+m:Mutex|true|true
+m2:true
+s:Semaphore|false|false
+s2:true|false
+classdb:XMLParser|false|WeakRef|Mutex|Semaphore

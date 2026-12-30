@@ -1,0 +1,15 @@
+{
+  "id": "p285_aux_runtime_classes",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "XMLParser buffer and file parsing with elements, text, comments, CDATA and declarations",
+    "XMLParser attributes, offsets, lines, skip_section and seek",
+    "ResourcePreloader resource storage, rename, removal and resource list queries",
+    "WeakRef, Mutex and Semaphore runtime class behavior",
+    "ClassDB instantiation of XMLParser, ResourcePreloader, WeakRef, Mutex and Semaphore"
+  ]
+}

@@ -1511,6 +1511,11 @@ export function checkCall(
             break;
           case "Node.new":
           case "Node2D.new":
+          case "WeakRef.new":
+          case "XMLParser.new":
+          case "ResourcePreloader.new":
+          case "Mutex.new":
+          case "Semaphore.new":
           case "PackedScene.new":
           case "Resource.new":
           case "RegExMatch.new":
