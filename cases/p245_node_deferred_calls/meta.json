@@ -1,0 +1,14 @@
+{
+  "id": "p245_node_deferred_calls",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "Node call_deferred method invocation with arguments",
+    "Node set_deferred property assignment",
+    "Deferred queue ordering with callable call_deferred callbacks",
+    "Node has_method reporting deferred methods"
+  ]
+}

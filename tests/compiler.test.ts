@@ -4863,7 +4863,7 @@ describe("P243 Node group persistence compiler slices", () => {
     expect(source).toContain("$plain.persistentGroups = $record.groups.slice();");
     expect(source).toContain("if (!$node.persistentGroups.includes($group)) $node.persistentGroups.push($group);");
     expect(source).toContain("groups: $current.persistentGroups.slice(), props: $props");
-    expect(source).toContain('"get_class", "is_class", "get_property_list", "get_signal_list", "get_name"');
+    expect(source).toContain('"call_deferred", "set_deferred", "get_class", "is_class", "get_property_list", "get_signal_list", "get_name"');
   });
 });
 
@@ -4882,7 +4882,22 @@ describe("P244 Node signal and property list compiler slices", () => {
     expect(source).toContain('this.$propertyEntry("process_mode", "", 2, 2, "Inherit,Pausable,When Paused,Always,Disabled", 6)');
     expect(source).toContain('this.$propertyEntry("multiplayer", "MultiplayerAPI", 24, 17, "MultiplayerAPI", 0)');
     expect(source).toContain('this.$propertyEntry("metadata/" + $key, "", this.$metaTypeCode(this.meta[$key]), 0, "", 6)');
-    expect(source).toContain('"get_class", "is_class", "get_property_list", "get_signal_list", "get_name"');
+    expect(source).toContain('"call_deferred", "set_deferred", "get_class", "is_class", "get_property_list", "get_signal_list", "get_name"');
+  });
+});
+
+describe("P245 Node deferred calls compiler slices", () => {
+  it("compiles Node call_deferred and set_deferred with deferred queue flushing", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar n := Node.new()\n\tn.set_name("A")\n\tn.call_deferred("set_name", "B")\n\tn.set_deferred("name", "C")\n\tvar cb := func() -> void: print(n.get_name())\n\tcb.call_deferred()\n\tprint(n.has_method("call_deferred"), n.has_method("set_deferred"), n.get_name())\n\tn.call_deferred("free")\nrun()\n',
+    );
+    expect(source).toContain("call_deferred(_host: Host, method: string, ...args: (object | number | string | boolean | null | undefined)[]): void");
+    expect(source).toContain('const $name = String(method); const $deferredArgs = args.slice(); $gdDeferCall(() => {');
+    expect(source).toContain("set_deferred(_host: Host, property: string, value: object | number | string | boolean | null | undefined): void { const $name = String(property); $gdDeferCall(() => { this.$gdSetProperty($name, value); }); }");
+    expect(source).toContain('"call_deferred", "set_deferred", "get_class"');
+    expect(source).toContain("function $gdDeferCall(callback: () => void): void {");
+    expect(source).toContain("function $gdFlushDeferred(): void {");
+    expect(source).toContain("  $gdFlushDeferred();");
   });
 });
 
