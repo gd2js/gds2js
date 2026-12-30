@@ -1,0 +1,14 @@
+{
+  "id": "p227_text_resource_math",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "Text resource parsing for Transform2D and Transform3D literals",
+    "Text resource parsing for Basis, AABB and Projection literals",
+    "Custom math property type codes in resource property lists",
+    "Parsed transform math member access and cache queries"
+  ]
+}

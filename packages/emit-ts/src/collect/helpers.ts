@@ -746,6 +746,7 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.containerValues.add("GdPlane");
             sets.containerValues.add("GdQuaternion");
             sets.containerValues.add("GdColor");
+            for (const kind of ["transform2d", "transform3d", "basis", "aabb", "projection"]) sets.customMathKinds.add(kind);
             break;
           case "ResourceLoader.load_threaded_request":
           case "ResourceLoader.load_threaded_get_status":
@@ -784,6 +785,7 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.containerValues.add("GdPlane");
             sets.containerValues.add("GdQuaternion");
             sets.containerValues.add("GdColor");
+            for (const kind of ["transform2d", "transform3d", "basis", "aabb", "projection"]) sets.customMathKinds.add(kind);
             break;
           case "ResourceUID.id_to_text":
           case "ResourceUID.text_to_id":

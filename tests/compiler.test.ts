@@ -4501,6 +4501,27 @@ describe("P226 text resource extended values compiler slices", () => {
   });
 });
 
+describe("P227 text resource math values compiler slices", () => {
+  it("compiles transform, basis, aabb and projection literal parsing", () => {
+    const source = compileGd('print(ResourceLoader.load("res://a.tres"))\n');
+    expect(source).toContain('if ($text.startsWith("Transform2D(") && $text.endsWith(")"))');
+    expect(source).toContain('if ($text.startsWith("Transform3D(") && $text.endsWith(")"))');
+    expect(source).toContain('if ($text.startsWith("Basis(") && $text.endsWith(")"))');
+    expect(source).toContain('if ($text.startsWith("AABB(") && $text.endsWith(")"))');
+    expect(source).toContain('if ($text.startsWith("Projection(") && $text.endsWith(")"))');
+    expect(source).toContain("new $GdBasis(new GdVector3($args[0] ?? 0, $args[3] ?? 0, $args[6] ?? 0)");
+    expect(source).toContain('$variantType: "transform2d", $typeCode: 11, $transform2d: $value');
+    expect(source).toContain('$variantType: "transform3d", $typeCode: 18, $mathValue: $value');
+    expect(source).toContain('$variantType: "basis", $typeCode: 17, $mathValue: $value');
+    expect(source).toContain('$variantType: "aabb", $typeCode: 16, $mathValue: $value');
+    expect(source).toContain('$variantType: "projection", $typeCode: 19, $mathValue: $value');
+    expect(source).toContain('if ($meta.$variantType === "transform2d") return 11;');
+    expect(source).toContain("class $GdTransform2D {");
+    expect(source).toContain("class $GdTransform3D {");
+    expect(source).toContain("class $GdProjection {");
+  });
+});
+
 describe("P181 RID type annotations compiler slices", () => {
   it("compiles RID typed variables, parameters, returns, is and as checks", () => {
     const source = compileGd(

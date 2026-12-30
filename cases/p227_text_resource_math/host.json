@@ -1,0 +1,6 @@
+{
+  "files": {
+    "res://tmp/p4-res/p227_text_resource_math/holder.gd": "extends Resource\n@export var t2: Transform2D\n@export var t3: Transform3D\n@export var basis: Basis\n@export var aabb: AABB\n@export var projection: Projection\n",
+    "res://tmp/p4-res/p227_text_resource_math/main.tres": "[gd_resource type=\"Resource\" script_class=\"Holder\" load_steps=2 format=3]\n\n[ext_resource type=\"Script\" path=\"res://tmp/p4-res/p227_text_resource_math/holder.gd\" id=\"1_script\"]\n\n[resource]\nscript = ExtResource(\"1_script\")\nt2 = Transform2D(1, 2, 3, 4, 5, 6)\nt3 = Transform3D(1, 4, 7, 2, 5, 8, 3, 6, 9, 10, 11, 12)\nbasis = Basis(1, 4, 7, 2, 5, 8, 3, 6, 9)\naabb = AABB(1, 2, 3, 4, 5, 6)\nprojection = Projection(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16)\n"
+  }
+}
