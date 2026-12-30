@@ -1226,10 +1226,43 @@ export function checkCall(
             }
             break;
           case "OS.get_name":
+          case "OS.is_userfs_persistent":
+          case "OS.is_stdout_verbose":
+          case "OS.is_sandboxed":
+          case "OS.is_in_low_processor_usage_mode":
+          case "OS.is_delta_smoothing_enabled":
+          case "OS.is_restart_on_exit_set":
+          case "OS.get_low_processor_usage_mode_sleep_usec":
+          case "OS.get_connected_midi_inputs":
+          case "OS.get_granted_permissions":
+          case "OS.get_cmdline_user_args":
+          case "OS.get_restart_on_exit_arguments":
           case "Time.get_ticks_msec":
           case "Time.get_unix_time_from_system":
             if (expression.args.length !== 0) {
               throw new UnsupportedError(`${expression.callee} takes no arguments`, expression.span);
+            }
+            break;
+          case "OS.set_low_processor_usage_mode":
+          case "OS.set_delta_smoothing":
+            if (expression.args.length !== 1 || expression.args[0]?.type !== "bool") {
+              throw new UnsupportedError(`${expression.callee} expects one bool argument`, expression.span);
+            }
+            break;
+          case "OS.set_low_processor_usage_mode_sleep_usec":
+            if (expression.args.length !== 1 || expression.args[0]?.type !== "int") {
+              throw new UnsupportedError("OS.set_low_processor_usage_mode_sleep_usec expects one int argument", expression.span);
+            }
+            break;
+          case "OS.set_restart_on_exit":
+            if (
+              expression.args.length < 1 ||
+              expression.args.length > 2 ||
+              expression.args[0]?.type !== "bool" ||
+              (expression.args[1] !== undefined &&
+                (expression.args[1].type !== "packed" || expression.args[1].container.packedKind !== "string"))
+            ) {
+              throw new UnsupportedError("OS.set_restart_on_exit expects a bool and an optional PackedStringArray", expression.span);
             }
             break;
           default:

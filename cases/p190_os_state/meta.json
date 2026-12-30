@@ -1,0 +1,14 @@
+{
+  "id": "p190_os_state",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "OS persistent userfs, stdout verbose and sandboxed queries",
+    "OS low processor usage mode, sleep usec and delta smoothing state",
+    "OS restart on exit flag and argument PackedStringArray state",
+    "OS connected MIDI inputs, granted permissions and user cmdline args"
+  ]
+}

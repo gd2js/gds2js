@@ -607,6 +607,23 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           case "FileAccess.open":
             sets.runtimeValues.add("gdFileMode");
             break;
+          case "OS.get_connected_midi_inputs":
+          case "OS.get_granted_permissions":
+          case "OS.get_cmdline_user_args":
+            sets.containerValues.add("GdPackedStringArray");
+            break;
+          case "OS.is_in_low_processor_usage_mode":
+          case "OS.set_low_processor_usage_mode":
+          case "OS.get_low_processor_usage_mode_sleep_usec":
+          case "OS.set_low_processor_usage_mode_sleep_usec":
+          case "OS.is_delta_smoothing_enabled":
+          case "OS.set_delta_smoothing":
+          case "OS.is_restart_on_exit_set":
+          case "OS.get_restart_on_exit_arguments":
+          case "OS.set_restart_on_exit":
+            sets.osStateHelper = true;
+            sets.containerValues.add("GdPackedStringArray");
+            break;
           case "FileAccess.get_file_as_bytes":
             sets.runtimeValues.add("gdStringToUtf8Buffer");
             sets.containerValues.add("GdPackedByteArray");

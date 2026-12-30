@@ -1,0 +1,11 @@
+flags:true|false|false
+lists:[]|[]|[]
+sleep:12345
+low-false:false
+low-true:true
+delta-false:false
+delta-true:true
+restart-args:true|["a", "b"]
+restart-off:false|[]
+restart-empty:true|[]
+restart-final:false

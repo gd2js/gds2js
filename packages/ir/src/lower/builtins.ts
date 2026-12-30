@@ -1059,6 +1059,47 @@ export abstract class BuiltinsLowering extends TypeLowering {
         requireCount(1);
         requireString();
         return { type: "bool", container: NO_CONTAINER };
+      case "OS.is_userfs_persistent":
+      case "OS.is_stdout_verbose":
+      case "OS.is_sandboxed":
+      case "OS.is_in_low_processor_usage_mode":
+      case "OS.is_delta_smoothing_enabled":
+      case "OS.is_restart_on_exit_set":
+        requireCount(0);
+        return { type: "bool", container: NO_CONTAINER };
+      case "OS.get_low_processor_usage_mode_sleep_usec":
+        requireCount(0);
+        return { type: "int", container: NO_CONTAINER };
+      case "OS.get_connected_midi_inputs":
+      case "OS.get_granted_permissions":
+      case "OS.get_cmdline_user_args":
+      case "OS.get_restart_on_exit_arguments":
+        requireCount(0);
+        return { type: "packed", container: packedContainer("string") };
+      case "OS.set_low_processor_usage_mode":
+      case "OS.set_delta_smoothing":
+        requireCount(1);
+        if (args[0]?.type !== "bool") {
+          throw new UnsupportedError(`${namespace}.${method} expects one bool argument`, span);
+        }
+        return { type: "void", container: NO_CONTAINER };
+      case "OS.set_low_processor_usage_mode_sleep_usec":
+        requireCount(1);
+        if (args[0]?.type !== "int") {
+          throw new UnsupportedError("OS.set_low_processor_usage_mode_sleep_usec expects one int argument", span);
+        }
+        return { type: "void", container: NO_CONTAINER };
+      case "OS.set_restart_on_exit":
+        if (
+          args.length < 1 ||
+          args.length > 2 ||
+          args[0]?.type !== "bool" ||
+          (args[1] !== undefined &&
+            (args[1].type !== "packed" || args[1].container.packedKind !== "string"))
+        ) {
+          throw new UnsupportedError("OS.set_restart_on_exit expects a bool and an optional PackedStringArray", span);
+        }
+        return { type: "void", container: NO_CONTAINER };
       case "Time.get_ticks_msec":
       case "Time.get_ticks_usec":
         requireCount(0);

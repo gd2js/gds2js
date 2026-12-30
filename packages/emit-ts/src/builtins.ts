@@ -1221,6 +1221,47 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       if (tag === undefined) throw new UnsupportedError("OS.has_feature is missing its tag", expression.span);
       return `host.os.hasFeature(${emitExpression(tag)})`;
     }
+    case "OS.is_userfs_persistent":
+      return '(host.os.getName() !== "Web")';
+    case "OS.is_stdout_verbose":
+      return "false";
+    case "OS.is_sandboxed":
+      return "false";
+    case "OS.get_connected_midi_inputs":
+    case "OS.get_granted_permissions":
+    case "OS.get_cmdline_user_args":
+      return "new GdPackedStringArray()";
+    case "OS.is_in_low_processor_usage_mode":
+      return "$gdOsIsLowProcessorUsageMode(host)";
+    case "OS.set_low_processor_usage_mode": {
+      const argument = args[0];
+      if (argument === undefined) throw new UnsupportedError("OS.set_low_processor_usage_mode is missing its bool", expression.span);
+      return `$gdOsSetLowProcessorUsageMode(host, ${emitExpression(argument)})`;
+    }
+    case "OS.get_low_processor_usage_mode_sleep_usec":
+      return "$gdOsGetLowProcessorSleepUsec(host)";
+    case "OS.set_low_processor_usage_mode_sleep_usec": {
+      const argument = args[0];
+      if (argument === undefined) throw new UnsupportedError("OS.set_low_processor_usage_mode_sleep_usec is missing its usec", expression.span);
+      return `$gdOsSetLowProcessorSleepUsec(host, ${emitExpression(argument)})`;
+    }
+    case "OS.is_delta_smoothing_enabled":
+      return "$gdOsIsDeltaSmoothing(host)";
+    case "OS.set_delta_smoothing": {
+      const argument = args[0];
+      if (argument === undefined) throw new UnsupportedError("OS.set_delta_smoothing is missing its bool", expression.span);
+      return `$gdOsSetDeltaSmoothing(host, ${emitExpression(argument)})`;
+    }
+    case "OS.is_restart_on_exit_set":
+      return "$gdOsIsRestartOnExit(host)";
+    case "OS.get_restart_on_exit_arguments":
+      return "$gdOsGetRestartArguments(host)";
+    case "OS.set_restart_on_exit": {
+      const restart = args[0];
+      if (restart === undefined) throw new UnsupportedError("OS.set_restart_on_exit is missing its bool", expression.span);
+      const restartArgs = args[1];
+      return `$gdOsSetRestartOnExit(host, ${emitExpression(restart)}, ${restartArgs === undefined ? "new GdPackedStringArray()" : emitExpression(restartArgs)})`;
+    }
     case "Time.get_ticks_usec":
       return "host.os.ticksUsec()";
     case "Time.get_unix_time_from_datetime_dict":

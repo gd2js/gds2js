@@ -3543,6 +3543,38 @@ describe("P189 FileAccess var and pascal compiler slices", () => {
   });
 });
 
+describe("P190 OS state compiler slices", () => {
+  it("compiles OS state, list and flag methods", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tprint(OS.is_userfs_persistent(), OS.is_stdout_verbose(), OS.is_sandboxed())\n\tprint(OS.get_connected_midi_inputs(), OS.get_granted_permissions(), OS.get_cmdline_user_args())\n\tOS.set_low_processor_usage_mode(false)\n\tprint(OS.is_in_low_processor_usage_mode(), OS.get_low_processor_usage_mode_sleep_usec())\n\tOS.set_low_processor_usage_mode_sleep_usec(100)\n\tOS.set_delta_smoothing(true)\n\tprint(OS.is_delta_smoothing_enabled())\n\tOS.set_restart_on_exit(true, PackedStringArray(["a"]))\n\tprint(OS.is_restart_on_exit_set(), OS.get_restart_on_exit_arguments())\n',
+    );
+    expect(source).toContain('(host.os.getName() !== "Web")');
+    expect(source).toContain("function $gdOsSetLowProcessorUsageMode(host: Host, enable: boolean): void {");
+    expect(source).toContain("function $gdOsSetLowProcessorSleepUsec(host: Host, usec: number): void {");
+    expect(source).toContain("function $gdOsSetDeltaSmoothing(host: Host, enable: boolean): void {");
+    expect(source).toContain("function $gdOsSetRestartOnExit(host: Host, restart: boolean, args: GdPackedStringArray): void {");
+    expect(source).toContain("new GdPackedStringArray()");
+    expect(source).toContain("$gdOsSetLowProcessorUsageMode(host, false)");
+    expect(source).toContain("$gdOsSetLowProcessorSleepUsec(host, 100)");
+    expect(source).toContain("$gdOsSetDeltaSmoothing(host, true)");
+    expect(source).toContain("$gdOsSetRestartOnExit(host, true,");
+    expect(source).toContain("$gdOsGetRestartArguments(host)");
+  });
+
+  it.each([
+    ["is_sandboxed argument", "print(OS.is_sandboxed(1))\n"],
+    ["get_granted_permissions argument", "print(OS.get_granted_permissions(1))\n"],
+    ["set_low_processor_usage_mode missing", "OS.set_low_processor_usage_mode()\n"],
+    ["set_low_processor_usage_mode_sleep_usec non-int", 'OS.set_low_processor_usage_mode_sleep_usec("a")\n'],
+    ["set_delta_smoothing non-bool", "OS.set_delta_smoothing(1)\n"],
+    ["set_restart_on_exit missing", "OS.set_restart_on_exit()\n"],
+    ["set_restart_on_exit non-bool", 'OS.set_restart_on_exit("a")\n'],
+    ["set_restart_on_exit non-packed args", 'OS.set_restart_on_exit(true, ["a"])\n'],
+  ])("rejects %s", (_name, source) => {
+    expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
 describe("P181 RID type annotations compiler slices", () => {
   it("compiles RID typed variables, parameters, returns, is and as checks", () => {
     const source = compileGd(
