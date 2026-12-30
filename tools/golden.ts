@@ -556,15 +556,17 @@ export async function runGenerate(): Promise<void> {
   }
 }
 
-export async function runCheck(): Promise<CheckSummary> {
+export async function runCheck(only?: readonly string[]): Promise<CheckSummary> {
   mkdirSync(buildRoot, { recursive: true });
   const godotBinary = readGodotBinary();
   if (godotBinary !== undefined) {
     verifyGodotVersion(godotBinary);
   }
 
+  const selected = only !== undefined && only.length > 0 ? new Set(only) : undefined;
   const checks: CaseCheck[] = [];
   for (const caseName of discoverCases()) {
+    if (selected !== undefined && !selected.has(caseName)) continue;
     const caseDir = path.join(casesRoot, caseName);
     const errors: string[] = [];
     let godot: "pass" | "skip" | "fail" = "skip";
@@ -674,7 +676,8 @@ if (isDirectInvocation()) {
   if (command === "generate") {
     await runGenerate();
   } else if (command === "check") {
-    const summary = await runCheck();
+    const only = process.argv.slice(3);
+    const summary = await runCheck(only.length > 0 ? only : undefined);
     console.log(JSON.stringify(summary, null, 2));
     if (!summary.allPass) {
       process.exitCode = 1;
