@@ -1,0 +1,14 @@
+{
+  "id": "p202_resource_deps",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "ResourceLoader.get_dependencies parses text resource ext_resource lines",
+    "ResourceLoader.get_dependencies preserves declaration order and duplicates",
+    "ResourceLoader.get_dependencies formats UID and fallback path pairs",
+    "ResourceLoader.get_dependencies ignores plain resources and non-resource files"
+  ]
+}

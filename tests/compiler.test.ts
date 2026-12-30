@@ -3911,6 +3911,20 @@ describe("P201 ResourceLoader cache and threaded compiler slices", () => {
   });
 });
 
+describe("P202 ResourceLoader dependency parser compiler slices", () => {
+  it("compiles text resource dependency extraction helpers", () => {
+    const source = compileGd('print(ResourceLoader.get_dependencies("res://a.tres"))\n');
+    expect(source).toContain("function $gdResourceLoaderHeaderAttribute(line: string, key: string): string {");
+    expect(source).toContain('const $needle = key + "=\\"";');
+    expect(source).toContain("function $gdResourceLoaderDependencies(host: Host, path: string): GdPackedStringArray {");
+    expect(source).toContain('if ($ext !== "tres" && $ext !== "tscn") return new GdPackedStringArray();');
+    expect(source).toContain("if (!$line.startsWith(\"[ext_resource\")) continue;");
+    expect(source).toContain("$dependencies.push($uid === \"\" ? $depPath : $uid + \"::::\" + $depPath);");
+    expect(source).toContain('$gdResourceLoaderDependencies(host, "res://a.tres")');
+    expect(source).not.toContain("function $gdResourceLoaderListDirectory");
+  });
+});
+
 describe("P181 RID type annotations compiler slices", () => {
   it("compiles RID typed variables, parameters, returns, is and as checks", () => {
     const source = compileGd(

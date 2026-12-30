@@ -1,0 +1,8 @@
+{
+  "files": {
+    "res://tmp/p4-res/p202_resource_deps/one.tres": "[gd_resource type=\"Resource\" format=3]\n\n[ext_resource type=\"Script\" uid=\"uid://cvevm0jtgbyfc\" path=\"res://deps/a.gd\" id=\"1\"]\n[ext_resource type=\"Script\" path=\"res://deps/b.gd\" id=\"2\"]\n\n[resource]\n",
+    "res://tmp/p4-res/p202_resource_deps/two.tscn": "[gd_scene format=3]\n\n[ext_resource type=\"Script\" path=\"res://deps/c.gd\" id=\"1\"]\n[ext_resource type=\"Script\" uid=\"uid://dc7lmwye2w8r2\" path=\"res://deps/d.gd\" id=\"2\"]\n[ext_resource type=\"Script\" uid=\"uid://cvevm0jtgbyfc\" path=\"res://deps/a.gd\" id=\"3\"]\n\n[node name=\"Root\" type=\"Node\"]\n",
+    "res://tmp/p4-res/p202_resource_deps/plain.tres": "[gd_resource type=\"Resource\" format=3]\n\n[resource]\n",
+    "res://tmp/p4-res/p202_resource_deps/note.txt": "ignored"
+  }
+}

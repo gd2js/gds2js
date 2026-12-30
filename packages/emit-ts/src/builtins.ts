@@ -1409,8 +1409,11 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
     }
     case "ResourceLoader.get_resource_uid":
       return "-1";
-    case "ResourceLoader.get_dependencies":
-      return "new GdPackedStringArray()";
+    case "ResourceLoader.get_dependencies": {
+      const path = args[0];
+      if (path === undefined) throw new UnsupportedError("ResourceLoader.get_dependencies is missing its path", expression.span);
+      return `$gdResourceLoaderDependencies(host, ${emitExpression(path)})`;
+    }
     case "ResourceLoader.list_directory": {
       const path = args[0];
       if (path === undefined) throw new UnsupportedError("ResourceLoader.list_directory is missing its path", expression.span);

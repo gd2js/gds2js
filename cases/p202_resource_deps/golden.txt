@@ -1,0 +1,5 @@
+tres:["uid://cvevm0jtgbyfc::::res://deps/a.gd", "res://deps/b.gd"]
+tscn:["res://deps/c.gd", "uid://dc7lmwye2w8r2::::res://deps/d.gd", "uid://cvevm0jtgbyfc::::res://deps/a.gd"]
+plain:[]
+other:[]
+uid:-1

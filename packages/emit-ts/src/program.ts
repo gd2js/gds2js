@@ -109,6 +109,7 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
     projectSettingsGlobalizeHelper: false,
     projectSettingsLocalizeHelper: false,
     resourceLoaderHelper: false,
+    resourceLoaderDependenciesHelper: false,
     resourceLoaderLoadHelper: false,
     resourceLoaderThreadHelper: false,
     osEnvHelper: false,
@@ -7997,6 +7998,41 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
         "",
       ]
     : [];
+  const resourceLoaderDependenciesHelper = sets.resourceLoaderDependenciesHelper
+    ? [
+        "function $gdResourceLoaderHeaderAttribute(line: string, key: string): string {",
+        "  const $needle = key + \"=\\\"\";",
+        "  const $start = line.indexOf($needle);",
+        "  if ($start < 0) return \"\";",
+        "  const $valueStart = $start + $needle.length;",
+        "  const $end = line.indexOf(\"\\\"\", $valueStart);",
+        "  if ($end < 0) return \"\";",
+        "  return line.slice($valueStart, $end);",
+        "}",
+        "function $gdResourceLoaderDependencies(host: Host, path: string): GdPackedStringArray {",
+        "  const $slash = path.lastIndexOf(\"/\");",
+        "  const $dot = path.lastIndexOf(\".\");",
+        "  const $ext = $dot <= $slash + 1 ? \"\" : path.slice($dot + 1).toLowerCase();",
+        "  if ($ext !== \"tres\" && $ext !== \"tscn\") return new GdPackedStringArray();",
+        "  if (!host.fs.exists(path)) return new GdPackedStringArray();",
+        "  const $handle = host.fs.open(path, \"read\");",
+        "  if ($handle === null) return new GdPackedStringArray();",
+        "  const $text = host.fs.readAll($handle);",
+        "  host.fs.close($handle);",
+        "  const $dependencies: string[] = [];",
+        "  for (const $rawLine of $text.split(\"\\n\")) {",
+        "    const $line = $rawLine.trim();",
+        "    if (!$line.startsWith(\"[ext_resource\")) continue;",
+        "    const $uid = $gdResourceLoaderHeaderAttribute($line, \"uid\");",
+        "    const $depPath = $gdResourceLoaderHeaderAttribute($line, \"path\");",
+        "    if ($depPath === \"\") continue;",
+        "    $dependencies.push($uid === \"\" ? $depPath : $uid + \"::::\" + $depPath);",
+        "  }",
+        "  return new GdPackedStringArray($dependencies);",
+        "}",
+        "",
+      ]
+    : [];
   const resourceLoaderLoadHelper = sets.resourceLoaderLoadHelper
     ? [
         "let $gdResourceLoaderCacheHost: Host | null = null;",
@@ -8894,6 +8930,7 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
     ...projectSettingsGlobalizeHelper,
     ...projectSettingsLocalizeHelper,
     ...resourceLoaderHelper,
+    ...resourceLoaderDependenciesHelper,
     ...resourceLoaderLoadHelper,
     ...resourceLoaderThreadHelper,
     ...osEnvHelper,
