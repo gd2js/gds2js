@@ -2,6 +2,16 @@ import { UnsupportedError } from "@gd2js/common";
 import type { ContainerTypeInfo, IrType } from "@gd2js/ir";
 export const COMPARISON_OPS: readonly string[] = ["==", "!=", "<", "<=", ">", ">="];
 
+let currentFunctionName = "_initialize";
+let currentFunctionOwner = "";
+export function setCurrentFunctionContext(name: string, owner = ""): void {
+  currentFunctionName = name;
+  currentFunctionOwner = owner;
+}
+export function currentFunctionSite(): { name: string; owner: string } {
+  return { name: currentFunctionName, owner: currentFunctionOwner };
+}
+
 export const EMPTY_CONTAINER: ContainerTypeInfo = { elementType: undefined, keyType: undefined, valueType: undefined };
 
 export const PACKED_CLASS_NAMES: Readonly<Record<string, string>> = {

@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { UnsupportedError } from "@gd2js/common";
 import { compileGd } from "@gd2js/cli";
+import { formatInvalidCastError } from "../packages/cli/src/cli/commands.ts";
 import { describe, expect, it } from "vitest";
 
 describe("compiler slices", () => {
@@ -2793,7 +2794,7 @@ describe("P114 Godot 4.6 expression precedence compiler slices", () => {
     const source = compileGd(
       'var v: Variant = "2"\nprint(v as int + 1)\nvar a := 2\nprint(-a ** 2)\nprint(-2 ** 2)\nprint(1 / 2 as float)\n',
     );
-    expect(source).toContain("gdIntAdd($variantAsInt(v), 1)");
+    expect(source).toContain('gdIntAdd($variantAsInt(v, 2, "_initialize", ""), 1)');
     expect(source).toContain("-gdIntFromFloat(Math.pow(a, 2))");
     expect(source).toContain("gdIntFromFloat(Math.pow((-2), 2))");
     expect(source).toContain("gdFloatFromInt(gdIntDiv(1, 2))");
@@ -3283,6 +3284,55 @@ describe("P125 Variant callables and dictionary boundary compiler slices", () =>
     ["Variant callv with non-array", "var cb: Variant = func() -> int: return 1\ncb.callv(1)\n"],
   ])("rejects %s", (_name, source) => {
     expect(() => compileGd(source)).toThrow(UnsupportedError);
+  });
+});
+
+describe("P165 invalid cast error reporting compiler slices", () => {
+  it("embeds cast line, function and owner metadata in variant cast helpers", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar v: Variant = "x"\n\tprint(v as Vector2)\nclass K:\n\tfunc fail() -> void:\n\t\tvar x: Variant = "y"\n\t\tprint(x as Vector2)\n',
+    );
+    expect(source).toContain('$variantAsMath_vector2(v, 3, "run", "")');
+    expect(source).toContain('$variantAsMath_vector2(x, 7, "fail", "K")');
+    expect(source).toContain("function $gdInvalidCast(target: string, line: number, fn: string, owner: string): Error {");
+    expect(source).toContain('$gdInvalidCast("GdVector2", line, fn, owner)');
+  });
+
+  it("embeds inline callable cast location and formats Godot-style cast errors", () => {
+    const source = compileGd('var v: Variant = "x"\nvar c := v as Callable\n');
+    expect(source).toContain('$gdInvalidCast("Callable", 2, "_initialize", "")');
+    const error = new Error("Invalid cast to GdVector2") as Error & {
+      $gdLine?: number;
+      $gdFunction?: string;
+      $gdOwner?: string;
+    };
+    error.$gdLine = 5;
+    error.$gdFunction = "_initialize";
+    error.$gdOwner = "";
+    expect(formatInvalidCastError(error, "cases/p165_as_math_bad/input.gd")).toBe(
+      [
+        "SCRIPT ERROR: Invalid cast: could not convert value to 'Vector2'.",
+        "   at: _initialize (res://cases/p165_as_math_bad/input.gd:5)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] _initialize (res://cases/p165_as_math_bad/input.gd:5)",
+      ].join("\r\n"),
+    );
+    const methodError = new Error("Invalid cast to GdVector2") as Error & {
+      $gdLine?: number;
+      $gdFunction?: string;
+      $gdOwner?: string;
+    };
+    methodError.$gdLine = 6;
+    methodError.$gdFunction = "fail";
+    methodError.$gdOwner = "K";
+    expect(formatInvalidCastError(methodError, "cases/p165_as_math_bad/input.gd")).toBe(
+      [
+        "SCRIPT ERROR: Invalid cast: could not convert value to 'Vector2'.",
+        "   at: K.fail (res://cases/p165_as_math_bad/input.gd:6)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] fail (res://cases/p165_as_math_bad/input.gd:6)",
+      ].join("\r\n"),
+    );
   });
 });
 

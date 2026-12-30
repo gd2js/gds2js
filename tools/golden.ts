@@ -24,6 +24,7 @@ interface CaseMeta {
   readonly expectedReject: boolean;
   readonly expectedExitCode: number;
   readonly expectedStderr: string;
+  readonly expectedRuntimeError: boolean;
   readonly features: readonly string[];
 }
 
@@ -77,6 +78,9 @@ function parseMeta(raw: string): CaseMeta {
   if (typeof record.expectedReject !== "boolean") throw new Error("meta.json.expectedReject must be a boolean");
   if (typeof record.expectedExitCode !== "number") throw new Error("meta.json.expectedExitCode must be a number");
   if (typeof record.expectedStderr !== "string") throw new Error("meta.json.expectedStderr must be a string");
+  if (record.expectedRuntimeError !== undefined && typeof record.expectedRuntimeError !== "boolean") {
+    throw new Error("meta.json.expectedRuntimeError must be a boolean when present");
+  }
   const features: unknown = record.features;
   if (!Array.isArray(features) || !features.every((item) => typeof item === "string")) {
     throw new Error("meta.json.features must be a string array");
@@ -87,6 +91,7 @@ function parseMeta(raw: string): CaseMeta {
     expectedReject: record.expectedReject,
     expectedExitCode: record.expectedExitCode,
     expectedStderr: record.expectedStderr,
+    expectedRuntimeError: record.expectedRuntimeError === true,
     features,
   };
 }
@@ -428,7 +433,7 @@ function runGodot(caseDir: string, config: HostConfig): GodotRun {
   const wrapperPath = path.join(genDir, "probe.gd");
   writeFileSync(wrapperPath, buildGodotWrapper(readGodotSource(caseDir)), "utf8");
 
-  const result = spawnSync(binary, ["--headless", "--script", wrapperPath], {
+  const result = spawnSync(binary, ["--headless", "--quit-after", "1", "--script", wrapperPath], {
     cwd: projectRoot,
     maxBuffer: 8 * 1024 * 1024,
     timeout: 30000,
@@ -504,7 +509,7 @@ function assertNoDynamicTypes(source: string): readonly string[] {
   return [];
 }
 
-async function executeGenerated(file: string, host: Host): Promise<Buffer> {
+async function executeGenerated(file: string, host: Host): Promise<{ stdout: Buffer; error: unknown }> {
   const collected: string[] = [];
   const module = (await import(pathToFileURL(file).href)) as { main?: (host: Host) => void };
   if (typeof module.main !== "function") {
@@ -524,8 +529,12 @@ async function executeGenerated(file: string, host: Host): Promise<Buffer> {
       host.eprint(line);
     },
   };
-  module.main(capturingHost);
-  return Buffer.from(collected.join(""), "utf8");
+  try {
+    module.main(capturingHost);
+  } catch (error: unknown) {
+    return { stdout: Buffer.from(collected.join(""), "utf8"), error };
+  }
+  return { stdout: Buffer.from(collected.join(""), "utf8"), error: undefined };
 }
 
 function adapterHost(factory: (config: HostConfig, sinks: { print: (line: string) => void; write: (text: string) => void; eprint: (line: string) => void }) => Host, config: HostConfig): Host {
@@ -623,7 +632,17 @@ export async function runCheck(only?: readonly string[]): Promise<CheckSummary> 
       const outputs: Buffer[] = [];
       for (const [name, factory] of adapterFactories) {
         try {
-          outputs.push(await executeGenerated(generatedPath, adapterHost(factory, config)));
+          const outcome = await executeGenerated(generatedPath, adapterHost(factory, config));
+          if (outcome.error !== undefined) {
+            const error = outcome.error;
+            if (!meta.expectedRuntimeError) throw error;
+            if (!(error instanceof Error) || !error.message.startsWith("Invalid cast to ")) {
+              throw error;
+            }
+          } else if (meta.expectedRuntimeError) {
+            throw new Error("expected runtime error was not raised");
+          }
+          outputs.push(outcome.stdout);
         } catch (error: unknown) {
           errors.push(`adapter ${name} failed: ${String(error)}`);
         }

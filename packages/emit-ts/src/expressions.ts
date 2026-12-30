@@ -3,7 +3,7 @@ import { emitDynamicStringFormat, emitStringFormat } from "./format.ts";
 import { emitMathBinary } from "./math.ts";
 import { emitMemberCall } from "./member-calls.ts";
 import { emitCondition, emitStatements } from "./statements.ts";
-import { COMPARISON_OPS, asType, deepComparableContainer, elementKind, emitFloat, emitType, godotTypeCode, tagArrayExpression, tagDictExpression } from "./type-mapping.ts";
+import { COMPARISON_OPS, asType, currentFunctionSite, deepComparableContainer, elementKind, emitFloat, emitType, godotTypeCode, tagArrayExpression, tagDictExpression } from "./type-mapping.ts";
 import { emitBox, emitVariantOperand } from "./values.ts";
 import { UnsupportedError } from "@gd2js/common";
 import type { ContainerTypeInfo, IrExpression, IrIndex, IrType } from "@gd2js/ir";
@@ -430,40 +430,43 @@ export function emitExpression(expression: IrExpression): string {
           return `($variantTypeCode(${value}) === ${String(code)})`;
         }
         if (expression.op === "as" && expression.left.type === "variant") {
+          const site = currentFunctionSite();
+          const line = String(expression.span.start.line);
+          const location = `, ${line}, ${JSON.stringify(site.name)}, ${JSON.stringify(site.owner)}`;
           switch (expression.right.type) {
             case "int":
-              return `$variantAsInt(${value})`;
+              return `$variantAsInt(${value}${location})`;
             case "float":
-              return `$variantAsFloat(${value})`;
+              return `$variantAsFloat(${value}${location})`;
             case "string":
-              return `$variantAsString(${value})`;
+              return `$variantAsString(${value}${location})`;
             case "stringName":
-              return `$variantAsStringName(${value})`;
+              return `$variantAsStringName(${value}${location})`;
             case "nodePath":
-              return `$variantAsNodePath(${value})`;
+              return `$variantAsNodePath(${value}${location})`;
             case "bool":
-              return `$variantAsBool(${value})`;
+              return `$variantAsBool(${value}${location})`;
             case "array":
-              return `$variantAsArray(${value})`;
+              return `$variantAsArray(${value}${location})`;
             case "dict":
-              return `$variantAsDictionary(${value})`;
+              return `$variantAsDictionary(${value}${location})`;
             case "callable":
-              return `(() => { const $v = (${value}) as never as { $variantType?: string; $callable?: object }; if ($v.$variantType === "callable" && $v.$callable !== undefined) return $v.$callable; throw new Error("Invalid cast to Callable"); })()`;
+              return `(() => { const $v = (${value}) as never as { $variantType?: string; $callable?: object }; if ($v.$variantType === "callable" && $v.$callable !== undefined) return $v.$callable; throw $gdInvalidCast("Callable", ${line}, ${JSON.stringify(site.name)}, ${JSON.stringify(site.owner)}); })()`;
             case "signal":
-              return `(() => { const $v = (${value}) as never as { $variantType?: string; $signal?: object }; if ($v.$variantType === "signal" && $v.$signal !== undefined) return $v.$signal as never as $GdSignal; throw new Error("Invalid cast to Signal"); })()`;
+              return `(() => { const $v = (${value}) as never as { $variantType?: string; $signal?: object }; if ($v.$variantType === "signal" && $v.$signal !== undefined) return $v.$signal as never as $GdSignal; throw $gdInvalidCast("Signal", ${line}, ${JSON.stringify(site.name)}, ${JSON.stringify(site.owner)}); })()`;
             case "math": {
               const kind = expression.right.container.mathKind;
               if (kind === undefined) {
                 throw new UnsupportedError("math cast is missing its kind", expression.span);
               }
-              return `$variantAsMath_${kind}(${value})`;
+              return `$variantAsMath_${kind}(${value}${location})`;
             }
             case "packed": {
               const kind = expression.right.container.packedKind;
               if (kind === undefined) {
                 throw new UnsupportedError("packed cast is missing its kind", expression.span);
               }
-              return `$variantAsPacked_${kind}(${value})`;
+              return `$variantAsPacked_${kind}(${value}${location})`;
             }
           }
         }

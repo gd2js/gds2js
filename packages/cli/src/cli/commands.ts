@@ -9,6 +9,31 @@ import { locateScriptc, makeHost, readConfig } from "./hosts.ts";
 import { type CliCommand, type CliOptions, parseOptions, usage } from "./options.ts";
 import { assertNoDynamicTypes, typeCheckGeneratedFromSource, writeGenerated } from "./typecheck.ts";
 import { collectSources, dependencySearchPaths, projectRoot, workRoot } from "./workspace.ts";
+export function formatInvalidCastError(error: unknown, inputPath: string): string | undefined {
+  const message = error instanceof Error ? error.message : String(error);
+  if (!message.startsWith("Invalid cast to ")) return undefined;
+  let target = message.slice("Invalid cast to ".length).replace(/^\$/, "");
+  if (target.startsWith("Gd")) target = target.slice(2);
+  const meta = error !== null && typeof error === "object" ? (error as { $gdLine?: unknown; $gdFunction?: unknown; $gdOwner?: unknown }) : undefined;
+  const rawLine = meta?.$gdLine;
+  const line = typeof rawLine === "number" && rawLine > 0 ? rawLine : 1;
+  const fn = typeof meta?.$gdFunction === "string" && meta.$gdFunction !== "" ? meta.$gdFunction : "_initialize";
+  const owner = typeof meta?.$gdOwner === "string" ? meta.$gdOwner : "";
+  const relative = path.relative(process.cwd(), inputPath).replace(/\\/g, "/");
+  const file =
+    relative !== "" && !relative.startsWith("..") && !path.isAbsolute(relative)
+      ? `res://${relative}`
+      : `res://${inputPath.replace(/\\/g, "/")}`;
+  const atName = owner !== "" ? `${owner}.${fn}` : fn;
+  const location = `${file}:${String(line)}`;
+  return [
+    `SCRIPT ERROR: Invalid cast: could not convert value to '${target}'.`,
+    `   at: ${atName} (${location})`,
+    "   GDScript backtrace (most recent call first):",
+    `       [0] ${fn} (${location})`,
+  ].join("\r\n");
+}
+
 export async function runCommand(command: CliCommand, inputPath: string, options: CliOptions): Promise<void> {
   if (command === "check") {
     const { source, dependencySources } = collectSources(inputPath, options.deps);
@@ -40,11 +65,9 @@ export async function runCommand(command: CliCommand, inputPath: string, options
     try {
       module.main(makeHost(options.host, readConfig(options.hostJson)));
     } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : String(error);
-      if (message.startsWith("Invalid cast to ")) {
-        let target = message.slice("Invalid cast to ".length).replace(/^\$/, "");
-        if (target.startsWith("Gd")) target = target.slice(2);
-        console.error(`SCRIPT ERROR: Invalid cast: could not convert value to '${target}'.`);
+      const formatted = formatInvalidCastError(error, inputPath);
+      if (formatted !== undefined) {
+        process.stderr.write(`${formatted}\r\n`);
         return;
       }
       throw error;

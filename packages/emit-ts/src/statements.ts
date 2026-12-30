@@ -1,7 +1,7 @@
 import { emitDictionaryKey, emitExpression } from "./expressions.ts";
 import { emitVariantOperand } from "./values.ts";
 import { rectSetterName } from "./math.ts";
-import { elementKind, emitType, markDictReadOnlyExpression, tagArrayExpression, tagDictExpression } from "./type-mapping.ts";
+import { elementKind, emitType, markDictReadOnlyExpression, setCurrentFunctionContext, tagArrayExpression, tagDictExpression } from "./type-mapping.ts";
 import { UnsupportedError } from "@gd2js/common";
 import type { IrClassDecl, IrEnumDecl, IrExpression, IrFunction, IrStatement } from "@gd2js/ir";
 export function emitCondition(expression: IrExpression): string {
@@ -212,7 +212,8 @@ export function emitStatements(statements: readonly IrStatement[], indent: strin
   return lines;
 }
 
-export function emitFunction(declaration: IrFunction, keyword = "function", indent = "", modifier = ""): string[] {
+export function emitFunction(declaration: IrFunction, keyword = "function", indent = "", modifier = "", owner = ""): string[] {
+  setCurrentFunctionContext(declaration.name, owner);
   const hasRest = declaration.params.length > 0 && declaration.params[declaration.params.length - 1]?.rest === true;
   const restParam = hasRest ? declaration.params[declaration.params.length - 1] : undefined;
   const fixed = hasRest ? declaration.params.slice(0, -1) : declaration.params;
@@ -245,6 +246,7 @@ export function emitEnum(declaration: IrEnumDecl, indent = "", modifiers = ""): 
 }
 
 export function emitClass(declaration: IrClassDecl): string[] {
+  setCurrentFunctionContext("_init", declaration.name);
   const classKeyword = declaration.abstract === true ? "abstract class" : "class";
   const header =
     declaration.extendsName === undefined
@@ -309,7 +311,7 @@ export function emitClass(declaration: IrClassDecl): string[] {
     const modifiers = [method.static === true ? "static" : "", method.override === true ? "override" : ""].filter(
       (item) => item !== "",
     );
-    const lines = emitFunction(method, "", "  ", modifiers.join(" "));
+    const lines = emitFunction(method, "", "  ", modifiers.join(" "), declaration.name);
     if (method.name === "_init" && declaration.extendsName !== undefined) {
       return ["  // @ts-ignore", ...lines];
     }

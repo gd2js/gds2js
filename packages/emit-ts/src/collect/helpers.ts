@@ -1589,6 +1589,7 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.containerValues.add("variantTypeCode");
           }
         } else {
+          sets.invalidCastHelper = true;
           const target = expression.right;
           if (target.type === "array") {
             sets.variantAsArrayHelper = true;

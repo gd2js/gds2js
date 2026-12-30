@@ -3,10 +3,11 @@ import { importClause } from "./collect/index.ts";
 import { collectStatementHelpers } from "./collect/statements.ts";
 import { emitExpression } from "./expressions.ts";
 import { emitClass, emitEnum, emitFunction, emitStatements } from "./statements.ts";
-import { customMathVariantInfo, dictObjectPrintHelperName, emitType, mathClass, packedClass } from "./type-mapping.ts";
+import { customMathVariantInfo, dictObjectPrintHelperName, emitType, mathClass, packedClass, setCurrentFunctionContext } from "./type-mapping.ts";
 import type { ImportSets } from "./collect/types.ts";
 import type { IrProgram } from "@gd2js/ir";
 export function emitTypeScript(program: IrProgram): string {
+  setCurrentFunctionContext("_initialize");
   const enums = program.enums.flatMap((declaration) => emitEnum(declaration));
   const classes = program.classes.flatMap(emitClass);
   const functions = program.functions.flatMap((declaration) => emitFunction(declaration));
@@ -17,6 +18,7 @@ export function emitTypeScript(program: IrProgram): string {
     containerTypes: new Set<string>(),
     nodePathHelpers: false,
     nodePathHashHelper: false,
+    invalidCastHelper: false,
     stringFormatHelpers: false,
     variantAsIntHelper: false,
     variantAsFloatHelper: false,
@@ -4633,20 +4635,45 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
         "",
       ]
     : [];
+  const includeInvalidCastHelper =
+    sets.invalidCastHelper ||
+    sets.variantAsArrayHelper ||
+    sets.variantAsDictionaryHelper ||
+    sets.variantAsStringNameHelper ||
+    sets.variantAsNodePathHelper ||
+    sets.variantAsIntHelper ||
+    sets.variantAsFloatHelper ||
+    sets.variantAsStringHelper ||
+    sets.variantAsBoolHelper ||
+    sets.variantAsMathKinds.size > 0 ||
+    sets.variantAsPackedKinds.size > 0;
+  const invalidCastHelper = includeInvalidCastHelper
+    ? [
+        "function $gdInvalidCast(target: string, line: number, fn: string, owner: string): Error {",
+        "  const $error = new Error(\"Invalid cast to \" + target);",
+        "  const $meta = $error as never as { $gdLine?: number; $gdFunction?: string; $gdOwner?: string };",
+        "  $meta.$gdLine = line;",
+        "  $meta.$gdFunction = fn;",
+        "  $meta.$gdOwner = owner;",
+        "  return $error;",
+        "}",
+        "",
+      ]
+    : [];
   const variantAsArrayHelper = sets.variantAsArrayHelper
     ? [
-        "function $variantAsArray(value: Variant): GdArray {",
+        "function $variantAsArray(value: Variant, line: number = 0, fn: string = \"_initialize\", owner: string = \"\"): GdArray {",
         "  if (value.kind === \"array\") return value.value;",
-        "  throw new Error(\"Invalid cast to Array\");",
+        "  throw $gdInvalidCast(\"Array\", line, fn, owner);",
         "}",
         "",
       ]
     : [];
   const variantAsDictionaryHelper = sets.variantAsDictionaryHelper
     ? [
-        "function $variantAsDictionary(value: Variant): GdDict {",
+        "function $variantAsDictionary(value: Variant, line: number = 0, fn: string = \"_initialize\", owner: string = \"\"): GdDict {",
         "  if (value.kind === \"dict\") return value.value;",
-        "  throw new Error(\"Invalid cast to Dictionary\");",
+        "  throw $gdInvalidCast(\"Dictionary\", line, fn, owner);",
         "}",
         "",
       ]
@@ -4685,18 +4712,18 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
     : [];
   const variantAsStringNameHelper = sets.variantAsStringNameHelper
     ? [
-        "function $variantAsStringName(value: Variant): string {",
+        "function $variantAsStringName(value: Variant, line: number = 0, fn: string = \"_initialize\", owner: string = \"\"): string {",
         "  if (value.kind === \"string\") return value.value;",
-        "  throw new Error(\"Invalid cast to StringName\");",
+        "  throw $gdInvalidCast(\"StringName\", line, fn, owner);",
         "}",
         "",
       ]
     : [];
   const variantAsNodePathHelper = sets.variantAsNodePathHelper
     ? [
-        "function $variantAsNodePath(value: Variant): string {",
+        "function $variantAsNodePath(value: Variant, line: number = 0, fn: string = \"_initialize\", owner: string = \"\"): string {",
         "  if (value.kind === \"string\") return value.value;",
-        "  throw new Error(\"Invalid cast to NodePath\");",
+        "  throw $gdInvalidCast(\"NodePath\", line, fn, owner);",
         "}",
         "",
       ]
@@ -5534,46 +5561,46 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
     : [];
   const variantAsIntHelper = sets.variantAsIntHelper
     ? [
-        "function $variantAsInt(value: Variant): number {",
+        "function $variantAsInt(value: Variant, line: number = 0, fn: string = \"_initialize\", owner: string = \"\"): number {",
         "  if (value.kind === \"int\" || value.kind === \"float\") return Math.trunc(value.value);",
         "  if (value.kind === \"bool\") return value.value ? 1 : 0;",
         "  if (value.kind === \"string\") {",
         "    const parsed = Number(value.value.trim());",
         "    return Number.isNaN(parsed) ? 0 : Math.trunc(parsed);",
         "  }",
-        "  throw new Error(\"Invalid cast to int\");",
+        "  throw $gdInvalidCast(\"int\", line, fn, owner);",
         "}",
         "",
       ]
     : [];
   const variantAsFloatHelper = sets.variantAsFloatHelper
     ? [
-        "function $variantAsFloat(value: Variant): number {",
+        "function $variantAsFloat(value: Variant, line: number = 0, fn: string = \"_initialize\", owner: string = \"\"): number {",
         "  if (value.kind === \"int\" || value.kind === \"float\") return value.value;",
         "  if (value.kind === \"bool\") return value.value ? 1 : 0;",
         "  if (value.kind === \"string\") {",
         "    const parsed = Number(value.value.trim());",
         "    return Number.isNaN(parsed) ? 0 : parsed;",
         "  }",
-        "  throw new Error(\"Invalid cast to float\");",
+        "  throw $gdInvalidCast(\"float\", line, fn, owner);",
         "}",
         "",
       ]
     : [];
   const variantAsStringHelper = sets.variantAsStringHelper
     ? [
-        "function $variantAsString(value: Variant): string {",
+        "function $variantAsString(value: Variant, line: number = 0, fn: string = \"_initialize\", owner: string = \"\"): string {",
         "  if (value.kind === \"string\") return value.value;",
-        "  throw new Error(\"Invalid cast to String\");",
+        "  throw $gdInvalidCast(\"String\", line, fn, owner);",
         "}",
         "",
       ]
     : [];
   const variantAsBoolHelper = sets.variantAsBoolHelper
     ? [
-        "function $variantAsBool(value: Variant): boolean {",
+        "function $variantAsBool(value: Variant, line: number = 0, fn: string = \"_initialize\", owner: string = \"\"): boolean {",
         "  if (value.kind === \"bool\") return value.value;",
-        "  throw new Error(\"Invalid cast to bool\");",
+        "  throw $gdInvalidCast(\"bool\", line, fn, owner);",
         "}",
         "",
       ]
@@ -5582,26 +5609,26 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
     const custom = customMathVariantInfo(kind);
     if (custom !== undefined) {
       return [
-        `function $variantAsMath_${kind}(value: Variant): ${mathClass(kind)} {`,
+        `function $variantAsMath_${kind}(value: Variant, line: number = 0, fn: string = "_initialize", owner: string = ""): ${mathClass(kind)} {`,
         `  const $v = value as never as { $variantType?: string; ${custom.field}?: ${mathClass(kind)} };`,
         `  if ($v.$variantType === ${JSON.stringify(custom.variantType)} && $v.${custom.field} !== undefined) return $v.${custom.field};`,
-        `  throw new Error("Invalid cast to ${mathClass(kind)}");`,
+        `  throw $gdInvalidCast("${mathClass(kind)}", line, fn, owner);`,
         "}",
         "",
       ];
     }
     return [
-      `function $variantAsMath_${kind}(value: Variant): ${mathClass(kind)} {`,
+      `function $variantAsMath_${kind}(value: Variant, line: number = 0, fn: string = "_initialize", owner: string = ""): ${mathClass(kind)} {`,
       `  if (value.kind === \"${kind}\") return value.value;`,
-      `  throw new Error(\"Invalid cast to ${mathClass(kind)}\");`,
+      `  throw $gdInvalidCast("${mathClass(kind)}", line, fn, owner);`,
       "}",
       "",
     ];
   });
   const variantAsPackedHelpers = [...sets.variantAsPackedKinds].flatMap((kind) => [
-    `function $variantAsPacked_${kind}(value: Variant): ${packedClass(kind)} {`,
+    `function $variantAsPacked_${kind}(value: Variant, line: number = 0, fn: string = "_initialize", owner: string = ""): ${packedClass(kind)} {`,
     `  if (value.kind === \"packed\" && value.packedKind === \"${kind}\") return value.value as ${packedClass(kind)};`,
-    `  throw new Error(\"Invalid cast to ${packedClass(kind)}\");`,
+    `  throw $gdInvalidCast("${packedClass(kind)}", line, fn, owner);`,
     "}",
     "",
   ]);
@@ -5991,6 +6018,7 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
   const scriptVarDeclarations = (program.scriptVars ?? []).map(
     (variable) => `let ${variable.name}: ${emitType(variable.type, variable.container)};`,
   );
+  setCurrentFunctionContext("_initialize");
   const scriptVarInitializers = (program.scriptVars ?? [])
     .filter((variable): variable is typeof variable & { initializer: NonNullable<typeof variable.initializer> } => variable.initializer !== undefined)
     .map((variable) => `  ${variable.name} = ${emitExpression(variable.initializer)};`);
@@ -6041,6 +6069,7 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
     ...variantOrderHelper,
     ...variantIsTypedArrayHelper,
     ...variantIsTypedDictHelper,
+    ...invalidCastHelper,
     ...variantAsArrayHelper,
     ...variantAsDictionaryHelper,
     ...variantTypeCodeHelper,

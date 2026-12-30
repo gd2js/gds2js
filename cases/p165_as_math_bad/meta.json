@@ -1,0 +1,13 @@
+{
+  "id": "p165_as_math_bad",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "SCRIPT ERROR: Invalid cast: could not convert value to 'Vector2'.\r\n   at: _initialize (res://cases/p165_as_math_bad/.gen/probe.gd:6)\r\n   GDScript backtrace (most recent call first):\r\n       [0] _initialize (res://cases/p165_as_math_bad/.gen/probe.gd:6)\r\n",
+  "expectedRuntimeError": true,
+  "features": [
+    "Godot-style invalid math cast script error with location and GDScript backtrace",
+    "CLI formatted runtime cast error and exit code 0",
+    "Variant as Vector2 failure preserves prior stdout"
+  ]
+}
