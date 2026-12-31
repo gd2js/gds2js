@@ -5181,6 +5181,38 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P325 PathFollow3D posture ShaderIncludeDB and expanded metadata compiler slices", () => {
+  it("compiles PathFollow3D correct_posture ShaderIncludeDB static dispatch and new metadata classes", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar t = Transform3D(Basis(), Vector3(1, 2, 3))\n\tprint(ClassDB.class_call_static("PathFollow3D", "correct_posture", t, 1))\n\tprint(ClassDB.class_call_static("ShaderIncludeDB", "list_built_in_include_files").size(), ClassDB.class_call_static("ShaderIncludeDB", "has_built_in_include_file", "x"), ClassDB.class_call_static("ShaderIncludeDB", "get_built_in_include_file", "x"))\n\tprint(ClassDB.class_get_property_list("AimModifier3D", true).size() > 0, ClassDB.class_get_method_list("TreeItem", true).size() > 0, ClassDB.class_get_property_list("UPNPDevice", true).size() > 0)\n',
+    );
+    const extraStart = source.indexOf("const $gdClassDbExtraJson = ");
+    const extraEnd = source.indexOf("let $gdClassDbParsed", extraStart);
+    const extraText = source.slice(extraStart, extraEnd);
+    expect(extraText).toContain('\\"AimModifier3D\\":{');
+    expect(extraText).toContain('\\"CSGPrimitive3D\\":{');
+    expect(extraText).toContain('\\"GDScript\\":{');
+    expect(extraText).toContain('\\"Lightmapper\\":{');
+    expect(extraText).toContain('\\"NativeMenu\\":{');
+    expect(extraText).toContain('\\"SkeletonModification2D\\":{');
+    expect(extraText).toContain('\\"TreeItem\\":{');
+    expect(extraText).toContain('\\"UPNP\\":{');
+    expect(extraText).toContain('\\"ShaderIncludeDB\\":{');
+    expect(source).toContain("function $gdPathFollowTransform(value: object | number | string | boolean | null | undefined): $GdTransform3D | null {");
+    expect(source).toContain("function $gdClassCallPathFollowCorrectPosture(transformArg: object | number | string | boolean | null | undefined, mode: number): Variant {");
+    expect(source).toContain('if (className === "PathFollow3D" && methodName === "correct_posture") return $gdClassCallPathFollowCorrectPosture($arg(0), $intArg(1, 0));');
+    expect(source).toContain('if (className === "ShaderIncludeDB") {');
+    expect(source).toContain('if (methodName === "list_built_in_include_files") return $packedString(new GdPackedStringArray([]));');
+    expect(source).toContain('if (methodName === "has_built_in_include_file") return variantBool(false);');
+    expect(source).toContain('if (methodName === "get_built_in_include_file") return variantString("");');
+    expect(source).toContain("void $gdPathFollowTransform;");
+    expect(source).toContain("void $gdClassCallPathFollowCorrectPosture;");
+    expect(source).toContain('$gdClassDbPropertyList("AimModifier3D", true)');
+    expect(source).toContain('$gdClassDbMethodList("TreeItem", true)');
+    expect(source).toContain('$gdClassDbPropertyList("UPNPDevice", true)');
+  });
+});
+
 describe("P324 TLS PortableCompressed Multiplayer static and expanded metadata compiler slices", () => {
   it("compiles TLSOptions PortableCompressedTexture2D MultiplayerAPI static dispatch and new metadata classes", () => {
     const source = compileGd(

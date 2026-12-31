@@ -1,0 +1,13 @@
+{
+  "id": "p325_pathfollow_metadata_static",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedRuntimeError": false,
+  "expectedStderr": "",
+  "features": [
+    "ClassDB PathFollow3D.correct_posture static dispatch implements none Y XY XYZ and oriented rotation modes",
+    "ClassDB ShaderIncludeDB static dispatch returns built-in include list membership and source queries",
+    "ClassDB metadata expands to 675 classes with skeleton modifiers IK bone constraints editor-free resources and networking classes"
+  ]
+}
