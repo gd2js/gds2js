@@ -1,0 +1,14 @@
+{
+  "id": "p334_crypto_contexts",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedRuntimeError": false,
+  "expectedStderr": "",
+  "features": [
+    "HashingContext provides incremental MD5 SHA1 and SHA256 digests over PackedByteArray chunks",
+    "HMACContext computes SHA1 and SHA256 HMAC digests with short long and empty keys and messages",
+    "AESContext encrypts and decrypts 128-bit and 256-bit keys in ECB and CBC modes with IV state tracking",
+    "Crypto provides instantiation hmac_digest constant_time_compare and generate_random_bytes"
+  ]
+}

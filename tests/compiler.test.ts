@@ -5181,6 +5181,42 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P334 crypto context compiler slices", () => {
+  it("compiles hashing hmac aes and crypto contexts with constants", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar h = HashingContext.new()\n\tvar kind = HashingContext.HASH_SHA256\n\th.start(kind)\n\th.update("abc".to_utf8_buffer())\n\tprint(h.finish().hex_encode())\n\tvar m = HMACContext.new()\n\tm.start(HashingContext.HASH_SHA1, "key".to_utf8_buffer())\n\tprint(m.finish().hex_encode())\n\tvar a = AESContext.new()\n\ta.start(AESContext.MODE_CBC_ENCRYPT, PackedByteArray([1, 2]), PackedByteArray([3, 4]))\n\tprint(a.update(PackedByteArray([5, 6])).hex_encode())\n\tvar c = Crypto.new()\n\tprint(c.hmac_digest(HashingContext.HASH_SHA256, PackedByteArray([1]), PackedByteArray([2])).hex_encode())\n\tprint(c.constant_time_compare(PackedByteArray([1]), PackedByteArray([1])))\n\tprint(c.generate_random_bytes(4).size())\n',
+    );
+    expect(source).toContain("function $gdHashingContextNew(): Variant {");
+    expect(source).toContain("function $gdHmacContextNew(): Variant {");
+    expect(source).toContain("function $gdAesContextNew(): Variant {");
+    expect(source).toContain("function $gdCryptoNew(): Variant {");
+    expect(source).toContain("class $GdHashingContext {");
+    expect(source).toContain("class $GdHMACContext {");
+    expect(source).toContain("class $GdAESContext {");
+    expect(source).toContain("class $GdCrypto {");
+    expect(source).toContain("function $gdEncSha1(input: readonly number[]): number[] {");
+    expect(source).toContain("function $gdEncSha256(input: readonly number[]): number[] {");
+    expect(source).toContain("function $gdCryptoHash(kind: number, input: readonly number[]): number[] {");
+    expect(source).toContain("function $gdCryptoHmac(kind: number, key: readonly number[], message: readonly number[]): number[] {");
+    expect(source).toContain("function $gdAesGeneralExpandKey(key: readonly number[]): number[] {");
+    expect(source).toContain("function $gdAesGeneralEncryptBlock(input: readonly number[], words: readonly number[]): number[] {");
+    expect(source).toContain("function $gdAesDecryptBlock(input: readonly number[], words: readonly number[]): number[] {");
+    expect(source).toContain('if (this.active) return 22;');
+    expect(source).toContain('const $type = Math.trunc(Number(hashType));');
+    expect(source).toContain('if ($type !== 1 && $type !== 2) return 31;');
+    expect(source).toContain('if ($mode < 0 || $mode > 3) return 31;');
+    expect(source).toContain('if ($keyBytes.length !== 16 && $keyBytes.length !== 32) return 31;');
+    expect(source).toContain('const $decrypt = this.mode === 1 || this.mode === 3;');
+    expect(source).toContain("for (let $i = 0; $i < $left.length; $i += 1) $diff |= ($left[$i] ?? 0) ^ ($right[$i] ?? 0);");
+    expect(source).toContain("$gdHashingContextNew()");
+    expect(source).toContain("$gdHmacContextNew()");
+    expect(source).toContain("$gdAesContextNew()");
+    expect(source).toContain("$gdCryptoNew()");
+    expect(source).not.toContain("HashingContext.HASH_SHA256");
+    expect(source).not.toContain("AESContext.MODE_CBC_ENCRYPT");
+  });
+});
+
 describe("P333 complex native RSRC PackedScene compiler slices", () => {
   it("compiles external resource subresource and connection scene bundles", () => {
     const source = compileGd(

@@ -1382,6 +1382,14 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.containerValues.add("variantNull");
             sets.containerValues.add("variantInt");
             break;
+          case "HashingContext.new":
+          case "HMACContext.new":
+          case "AESContext.new":
+          case "Crypto.new":
+            sets.cryptoContextHelper = true;
+            sets.containerTypes.add("Variant");
+            sets.containerValues.add("GdPackedByteArray");
+            break;
           case "ConfigFile.new":
             sets.configFileHelper = true;
             sets.fileBinaryHelper = true;

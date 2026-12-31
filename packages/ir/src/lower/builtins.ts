@@ -1374,6 +1374,10 @@ export abstract class BuiltinsLowering extends TypeLowering {
       case "PackedScene.new":
       case "Resource.new":
       case "RegExMatch.new":
+      case "HashingContext.new":
+      case "HMACContext.new":
+      case "AESContext.new":
+      case "Crypto.new":
         requireCount(0);
         return { type: "variant", container: NO_CONTAINER };
       case "Engine.get_version_info":

@@ -1347,6 +1347,14 @@ export function checkCall(
               throw new UnsupportedError("RegEx.new takes no arguments", expression.span);
             }
             break;
+          case "HashingContext.new":
+          case "HMACContext.new":
+          case "AESContext.new":
+          case "Crypto.new":
+            if (expression.args.length !== 0) {
+              throw new UnsupportedError(`${expression.callee} takes no arguments`, expression.span);
+            }
+            break;
           case "PackedDataContainer.new":
             if (expression.args.length !== 0) {
               throw new UnsupportedError("PackedDataContainer.new takes no arguments", expression.span);
