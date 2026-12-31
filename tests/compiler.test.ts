@@ -5181,6 +5181,36 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P289 Curve and Gradient resource compiler slices", () => {
+  it("compiles Curve, Curve2D, Curve3D and Gradient construction, constants and methods", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar c = Curve.new()\n\tc.add_point(Vector2(0, 0), 0.0, 0.0, Curve.TANGENT_FREE, Curve.TANGENT_LINEAR)\n\tprint(c.sample(0.5), c.sample_baked(0.5), c.get_min_domain())\n\tvar c2 = Curve2D.new()\n\tc2.add_point(Vector2(0, 0))\n\tprint(c2.samplef(0.5), c2.get_baked_points(), c2.get_closest_offset(Vector2(1, 0)))\n\tvar c3 = Curve3D.new()\n\tc3.add_point(Vector3(0, 0, 0))\n\tc3.set_point_tilt(0, 0.25)\n\tprint(c3.sample_baked(0.1), c3.get_baked_tilts())\n\tvar g = Gradient.new()\n\tg.set_interpolation_mode(Gradient.GRADIENT_INTERPOLATE_CUBIC)\n\tg.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_CONSTANT\n\tg.set_color(0, Color(1, 0, 0, 1))\n\tprint(g.sample(0.5), g.offsets, g.colors)\n\tprint(ClassDB.instantiate("Gradient").get_class())\n',
+    );
+    expect(source).toContain("class $GdCurveBase {");
+    expect(source).toContain("class $GdCurve extends $GdCurveBase {");
+    expect(source).toContain("class $GdCurve2D extends $GdCurveBase {");
+    expect(source).toContain("class $GdCurve3D extends $GdCurveBase {");
+    expect(source).toContain("class $GdGradient extends $GdCurveBase {");
+    expect(source).toContain("function $gdCurveClassNew(className: string): Variant {");
+    expect(source).toContain('$gdCurveClassNew("Curve")');
+    expect(source).toContain('$gdCurveClassNew("Curve2D")');
+    expect(source).toContain('$gdCurveClassNew("Curve3D")');
+    expect(source).toContain('$gdCurveClassNew("Gradient")');
+    expect(source).toContain("$bakeSegment2dEvenLength(map: Map<number, GdVector2>");
+    expect(source).toContain("$bakeSegment3dEvenLength(map: Map<number, GdVector3>");
+    expect(source).toContain("$sampleColor(offset: number): GdColor {");
+    expect(source).toContain('$variantMemberCall(host, c, "add_point", new GdVector2(0, 0), 0.0, 0.0, 0, 1)');
+    expect(source).toContain('$variantMemberCall(host, g, "set_interpolation_mode", 2)');
+    expect(source).toContain('$variantMemberWrite(g, "interpolation_mode"');
+    expect(source).toContain("const $curveClass = $gdCurveClassNew($className);");
+  });
+
+  it("rejects Curve and Gradient constructors with arguments", () => {
+    expect(() => compileGd("var c = Curve.new(1)\n")).toThrow(UnsupportedError);
+    expect(() => compileGd("var g = Gradient.new(1)\n")).toThrow(UnsupportedError);
+  });
+});
+
 describe("P288 Geometry2D and Geometry3D compiler slices", () => {
   it("compiles static Geometry2D polygon and query methods", () => {
     const source = compileGd(

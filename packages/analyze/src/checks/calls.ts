@@ -1523,6 +1523,10 @@ export function checkCall(
           case "AStar2D.new":
           case "AStar3D.new":
           case "AStarGrid2D.new":
+          case "Curve.new":
+          case "Curve2D.new":
+          case "Curve3D.new":
+          case "Gradient.new":
           case "PackedScene.new":
           case "Resource.new":
           case "RegExMatch.new":

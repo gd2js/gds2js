@@ -1,0 +1,15 @@
+{
+  "id": "p289_curve_gradient_resources",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "Curve point storage, tangents, limits, sampling, baking and duplicate cleaning",
+    "Curve2D point editing, Bezier sampling, baked length, samples, closest queries and tessellation",
+    "Curve3D point editing, tilts, closed and up-vector flags, sampling, baking and tessellation",
+    "Gradient point editing, sorting, reverse, raw offsets and colors, interpolation modes and color spaces",
+    "Curve, Curve2D, Curve3D and Gradient construction through ClassDB"
+  ]
+}

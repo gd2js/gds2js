@@ -1,5 +1,5 @@
 import type { IrMathKind, IrPackedKind } from "../types.ts";
-export const HOST_NAMESPACES: readonly string[] = ["FileAccess", "DirAccess", "OS", "Time", "JSON", "ConfigFile", "RegEx", "RegExMatch", "PackedDataContainer", "RandomNumberGenerator", "StreamPeerBuffer", "Node", "Node2D", "PackedScene", "Resource", "Marshalls", "Engine", "ProjectSettings", "ClassDB", "ResourceLoader", "ResourceSaver", "ResourceUID", "Translation", "TranslationDomain", "TranslationServer", "WeakRef", "XMLParser", "ResourcePreloader", "Mutex", "Semaphore", "AStar2D", "AStar3D", "AStarGrid2D", "Geometry2D", "Geometry3D"];
+export const HOST_NAMESPACES: readonly string[] = ["FileAccess", "DirAccess", "OS", "Time", "JSON", "ConfigFile", "RegEx", "RegExMatch", "PackedDataContainer", "RandomNumberGenerator", "StreamPeerBuffer", "Node", "Node2D", "PackedScene", "Resource", "Marshalls", "Engine", "ProjectSettings", "ClassDB", "ResourceLoader", "ResourceSaver", "ResourceUID", "Translation", "TranslationDomain", "TranslationServer", "WeakRef", "XMLParser", "ResourcePreloader", "Mutex", "Semaphore", "AStar2D", "AStar3D", "AStarGrid2D", "Geometry2D", "Geometry3D", "Curve", "Curve2D", "Curve3D", "Gradient"];
 export const PACKED_TYPE_NAMES: Readonly<Record<string, IrPackedKind>> = {
   PackedStringArray: "string",
   PackedInt32Array: "int32",
@@ -32,6 +32,19 @@ export const MATH_TYPE_NAMES: Readonly<Record<string, IrMathKind>> = {
 };
 export const FILE_MODE_VALUES: Readonly<Record<string, number>> = { READ: 1, WRITE: 2, READ_WRITE: 3 };
 export const RESOURCE_UID_CONSTANT_VALUES: Readonly<Record<string, number>> = { INVALID_ID: -1 };
+export const CURVE_CONSTANT_VALUES: Readonly<Record<string, number>> = {
+  TANGENT_FREE: 0,
+  TANGENT_LINEAR: 1,
+  TANGENT_MODE_COUNT: 2,
+};
+export const GRADIENT_CONSTANT_VALUES: Readonly<Record<string, number>> = {
+  GRADIENT_INTERPOLATE_LINEAR: 0,
+  GRADIENT_INTERPOLATE_CONSTANT: 1,
+  GRADIENT_INTERPOLATE_CUBIC: 2,
+  GRADIENT_COLOR_SPACE_SRGB: 0,
+  GRADIENT_COLOR_SPACE_LINEAR_SRGB: 1,
+  GRADIENT_COLOR_SPACE_OKLAB: 2,
+};
 export const ASTAR_GRID_CONSTANT_VALUES: Readonly<Record<string, number>> = {
   HEURISTIC_EUCLIDEAN: 0,
   HEURISTIC_MANHATTAN: 1,
