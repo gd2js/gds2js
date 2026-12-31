@@ -5181,6 +5181,35 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P349 dynamic recursive RegEx lookaround backreference conditional compiler slices", () => {
+  it("compiles conditionals lookaround assertions and backreferences into the dynamic RegEx VM", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar p = RegEx.create_from_string("(?<paren>\\\\\\\\((?:[^()]|(?&paren))*\\\\\\\\))(?(paren)!)")\n\tvar m = p.search("x((a))!y")\n\tvar q = RegEx.create_from_string("(?<paren>\\\\\\\\((?:[^()]|(?&paren))*\\\\\\\\))(?=(?<tail>!))\\\\k<tail>")\n\tprint(m.get_string(), q.search("x(a)!y").get_string("tail"))\n',
+    );
+    expect(source).toContain("class $GdDynInst {");
+    expect(source).toContain("c: number = 0;");
+    expect(source).toContain("condKind: number = 0;");
+    expect(source).toContain("condGroup: number = 0;");
+    expect(source).toContain("condNode: $GdDynNode | null = null;");
+    expect(source).toContain("lookBlocks: { inst: $GdDynInst; child: $GdDynNode }[] = [];");
+    expect(source).toContain("$parseLook(positive: boolean, behind: boolean): $GdDynNode | null {");
+    expect(source).toContain("$parseConditional(): $GdDynNode | null {");
+    expect(source).toContain("$captureSet(caps: number[], group: number): boolean {");
+    expect(source).toContain("$evalLook(subject: string, targetPc: number, mode: number, pos: number, caps: number[], rec: number): number[] | null {");
+    expect(source).toContain("$runSub(subject: string, startPc: number, startPos: number, initialCaps: number[], expectedEnd: number, initialRec: number = 0): number[] | null {");
+    expect(source).toContain('if (node.kind === "look") {');
+    expect(source).toContain('if (node.kind === "backref") {');
+    expect(source).toContain('if (node.kind === "cond") {');
+    expect(source).toContain('const $node = new $GdDynNode("backref");');
+    expect(source).toContain('if ($c === "k" && (this.$peek() === "<" || this.$peek() === "\'")) {');
+    expect(source).toContain('if ($c === "=") { this.pos += 1; return this.$parseLook(true, false); }');
+    expect(source).toContain("if ($op === 10) {");
+    expect(source).toContain("if ($op === 11) {");
+    expect(source).toContain("if ($op === 14) {");
+    expect(source).toContain("if ($op === 15) {");
+  });
+});
+
 describe("P348 generic Resource and Object runtime compiler slices", () => {
   it("compiles shared Object and Resource semantics into generic resource classes and specialized duplicates", () => {
     const source = compileGd(
@@ -5331,7 +5360,7 @@ describe("P342 dynamic recursive RegEx compiler slices", () => {
     expect(source).toContain("if (this.$dynamic !== null) return this.$dynamicSub(subject, replacement, all, offset, end);");
     expect(source).toContain("$dynamicMatch(subject: string, match: $GdDynMatch): Variant {");
     expect(source).toContain("$dynamicReplaceResult(match: $GdDynMatch):");
-    expect(source).toContain("this.code.push(new $GdDynInst(7, 0));");
+    expect(source).toContain("this.code.push(new $GdDynInst(7, 0, 1));");
     expect(source).toContain("this.pendingCalls.push({ inst: $call, group: node.targetGroup });");
   });
 });

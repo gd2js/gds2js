@@ -1,0 +1,14 @@
+{
+  "id": "p349_dynamic_regex_lookaround_backref_conditionals",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedRuntimeError": false,
+  "expectedStderr": "",
+  "features": [
+    "Dynamic recursive RegEx VM supports group-set and lookaround conditionals in recursive patterns beyond static expansion depth",
+    "Dynamic recursive RegEx VM supports positive and negative lookahead and lookbehind assertions",
+    "Dynamic recursive RegEx VM supports named and numeric backreferences with captures from lookahead",
+    "Recursive conditional lookaround backreference patterns match deeply nested inputs past depth 1024"
+  ]
+}
