@@ -5181,6 +5181,30 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P347 Animation runtime method compiler slices", () => {
+  it("compiles dedicated Animation and AnimationLibrary classes with tracks keys interpolation markers and constants", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar a = Animation.new()\n\tvar t = a.add_track(Animation.TYPE_VALUE)\n\ta.track_insert_key(t, 0.0, 1.0)\n\ta.set_length(2.0)\n\ta.set_loop_mode(Animation.LOOP_PINGPONG)\n\ta.add_marker("m", 0.0)\n\tvar lib = AnimationLibrary.new()\n\tlib.add_animation("run", a)\n\tprint(a.get_track_count(), a.length, a.loop_mode, a.has_marker("m"), lib.has_animation("run"), Animation.TYPE_METHOD, Animation.FIND_MODE_EXACT)\n',
+    );
+    expect(source).toContain("class $GdAnimation extends $GdGenericObject {");
+    expect(source).toContain("class $GdAnimationLibrary extends $GdGenericObject {");
+    expect(source).toContain("class $GdAnimationTrack {");
+    expect(source).toContain("class $GdAnimationKey {");
+    expect(source).toContain('const $object = $name === "Animation" ? new $GdAnimation($name) : $name === "AnimationLibrary" ? new $GdAnimationLibrary($name) : new $GdGenericObject($name);');
+    expect(source).toContain("add_track(_host: Host, type: number, atPosition: number = -1): number {");
+    expect(source).toContain("track_insert_key(_host: Host, trackIdx: number, time: number, key: object | number | string | boolean | null | undefined, transition: number = 1.0): number {");
+    expect(source).toContain("value_track_interpolate(_host: Host, trackIdx: number, timeSec: number, backward: boolean = false): Variant {");
+    expect(source).toContain("position_track_interpolate(_host: Host, trackIdx: number, timeSec: number, backward: boolean = false): GdVector3 {");
+    expect(source).toContain("add_marker(_host: Host, name: string, time: number): void {");
+    expect(source).toContain("clear(_host: Host): void { this.animationTracks = []; this.animationLength = 1.0; this.animationLoopMode = 0; }");
+    expect(source).toContain('if (name === "length") return variantFloat(this.animationLength);');
+    expect(source).toContain("get_animation_list(_host: Host): GdArray {");
+    expect(source).toContain('override has_method(_host: Host, name: string): boolean { return ["add_track"');
+    expect(source).not.toContain("Animation.TYPE_VALUE");
+    expect(source).not.toContain("Animation.FIND_MODE_EXACT");
+  });
+});
+
 describe("P346 Theme runtime method compiler slices", () => {
   it("compiles dedicated Theme class with item maps type variations defaults merge and constants", () => {
     const source = compileGd(

@@ -140,6 +140,7 @@ export interface ImportSets {
   plainObjectHelper: boolean;
   genericObjectHelper: boolean;
   themeHelper: boolean;
+  animationHelper: boolean;
   translationHelper: boolean;
   osEnvHelper: boolean;
   isSameHelper: boolean;

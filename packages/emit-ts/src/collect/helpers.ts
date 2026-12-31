@@ -307,6 +307,7 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           sets.containerTypes.add("Variant");
           sets.containerValues.add("GdArray");
           if (expression.callee === "Theme.new") sets.themeHelper = true;
+          if (expression.callee === "Animation.new" || expression.callee === "AnimationLibrary.new") sets.animationHelper = true;
         }
         if (expression.callee.startsWith("Variant.")) {
           sets.containerTypes.add("Variant");

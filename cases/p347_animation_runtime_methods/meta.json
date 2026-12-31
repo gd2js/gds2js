@@ -1,0 +1,14 @@
+{
+  "id": "p347_animation_runtime_methods",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedRuntimeError": false,
+  "expectedStderr": "",
+  "features": [
+    "Animation manages value position rotation scale blend shape method bezier audio and animation tracks",
+    "Animation supports key insertion lookup removal editing interpolation modes update modes and track reordering copying",
+    "Animation markers length loop mode step capture query clear and Animation TYPE INTERPOLATION UPDATE LOOP FIND_MODE constants",
+    "AnimationLibrary stores replaces looks up renames removes and lists animations"
+  ]
+}
