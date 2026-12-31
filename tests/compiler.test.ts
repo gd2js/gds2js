@@ -4858,7 +4858,7 @@ describe("P243 Node group persistence compiler slices", () => {
       'func run() -> void:\n\tvar root := Node.new()\n\troot.add_to_group("persist", true)\n\troot.remove_from_group("persist")\n\tprint(root.is_in_group("persist"), root.is_class("Node"), root.get_groups().size())\n\tvar copy := root.duplicate()\n\tvar ps := PackedScene.new()\n\tps.pack(root)\n\tvar st := ps.get_state()\n\tprint(st.get_node_groups(0), copy)\n',
     );
     expect(source).toContain("persistentGroups: string[] = [];");
-    expect(source).toContain("is_class(_host: Host, className: string): boolean { const $name = String(className); return $name === this.type || $name === \"Node\" || $name === \"Object\"; }");
+    expect(source).toContain("is_class(_host: Host, className: string): boolean { return $gdSceneNodeIsClass(this.type, String(className)); }");
     expect(source).toContain("if (persistent) this.persistentGroups.push($name);");
     expect(source).toContain("const $pindex = this.persistentGroups.indexOf($name); if ($pindex >= 0) this.persistentGroups.splice($pindex, 1);");
     expect(source).toContain("$copy.persistentGroups = $source.persistentGroups.slice();");
@@ -5178,6 +5178,31 @@ describe("P260 PackedScene resource saver compiler slices", () => {
     expect(source).toContain('for (const $entry of $subEntries) $header += "[sub_resource type=\\""');
     expect(source).toContain("if ($record.instancePath !== \"\") { const $info = $resourceInfo($record.instance as never); if ($info !== null) $block += \" instance=\" + ($resourceRefs.get($info.obj) ?? \"\"); }");
     expect(source).toContain('$block += $key + " = " + $rendered + "\\n";');
+  });
+});
+
+describe("P340 direct node constructor compiler slices", () => {
+  it("compiles common Node Control Node2D and Node3D direct constructors with hierarchy", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar timer = Timer.new()\n\tvar label = Label.new()\n\tvar button = Button.new()\n\tvar camera = Camera2D.new()\n\tvar area = Area3D.new()\n\tvar window = Window.new()\n\tvar stream = AudioStreamPlayer.new()\n\tprint(timer.get_class(), label.is_class("Control"), button.is_class("BaseButton"), camera.is_class("Node2D"), area.is_class("Node3D"), window.is_class("Viewport"), stream.get_class())\n',
+    );
+    expect(source).toContain('$gdSceneNodeNew("Timer")');
+    expect(source).toContain('$gdSceneNodeNew("Label")');
+    expect(source).toContain('$gdSceneNodeNew("Button")');
+    expect(source).toContain('$gdSceneNodeNew("Camera2D")');
+    expect(source).toContain('$gdSceneNodeNew("Area3D")');
+    expect(source).toContain('$gdSceneNodeNew("Window")');
+    expect(source).toContain('$gdSceneNodeNew("AudioStreamPlayer")');
+    expect(source).toContain("function $gdSceneNodeNew(className: string): Variant {");
+    expect(source).toContain("const $gdSceneNodeParents: { [key: string]: string } = {");
+    expect(source).toContain("function $gdSceneNodeIsClass(type: string, target: string): boolean {");
+    expect(source).toContain('if ($current === target) return true;');
+    expect(source).toContain('return $gdSceneNodeIsClass(this.type, String(className));');
+    expect(source).toContain('const $node: $GdSceneNode = $is2D ? new $GdNode2D("", $name, "") : new $GdSceneNode("", $name, "");');
+    expect(source).toContain("class $GdSceneNode {");
+    expect(source).toContain("class $GdNode2D extends $GdSceneNode {");
+    expect(source).not.toContain("new Timer()");
+    expect(source).not.toContain("new Label()");
   });
 });
 

@@ -1,0 +1,7 @@
+classes:Timer|Label|Button|Camera2D|Area3D|Window|SubViewport|HTTPRequest
+hierarchy:true|true|true|true|true|true|true|true|true|true|false
+names:true|true|true
+renamed:MyTimer|MyLabel|Timer
+tree:2|true|MyTimer|MyLabel
+props:Hello|(10.0, 20.0)|2.5|true
+process:false

@@ -3,7 +3,7 @@ import { emitCondition } from "./statements.ts";
 import { storageElementKind, int64LiteralEnabled, EMPTY_CONTAINER, MATH_TYPE_CODES, PACKED_TYPE_CODES, TYPE_CODES, elementKind, emitType, mathClass, packedClass, tagDictExpression } from "./type-mapping.ts";
 import { emitValueArgument, emitVariantOperand } from "./values.ts";
 import { UnsupportedError } from "@gd2js/common";
-import { AUDIO_EFFECT_CLASS_NAMES } from "@gd2js/ir";
+import { AUDIO_EFFECT_CLASS_NAMES, DIRECT_NODE_CLASS_NAMES } from "@gd2js/ir";
 import type { ContainerTypeInfo, IrExpression, IrType } from "@gd2js/ir";
 export function gdVarKindName(type: IrType | undefined, span: IrExpression["span"]): string {
   switch (type) {
@@ -187,6 +187,7 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
   if (expression.callee.endsWith(".new")) {
     const className = expression.callee.slice(0, -4);
     if (AUDIO_EFFECT_CLASS_NAMES.includes(className)) return `$gdAudioEffectNew(${JSON.stringify(className)})`;
+    if (DIRECT_NODE_CLASS_NAMES.includes(className)) return `$gdSceneNodeNew(${JSON.stringify(className)})`;
   }
   if (expression.callee.startsWith("Geometry2D.")) {
     const method = expression.callee.slice("Geometry2D.".length);
