@@ -1,0 +1,15 @@
+{
+  "id": "p350_animation_player_runtime",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedRuntimeError": false,
+  "expectedStderr": "",
+  "waitForProcessFrame": true,
+  "features": [
+    "AnimationPlayer manages animation libraries playback state current and assigned animations and queues",
+    "AnimationPlayer play play_backwards play_section advance seek pause stop and loop modes update playback positions",
+    "AnimationPlayer exposes blend times next animation sections autoplay speed scale capture and mixer settings",
+    "AnimationPlayer node class signals and direct node factory construction"
+  ]
+}

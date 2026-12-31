@@ -301,6 +301,11 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           sets.containerValues.add("GdColor");
           sets.containerValues.add("variantFloat");
           if (expression.callee === "Timer.new") sets.timerHelper = true;
+          if (expression.callee === "AnimationPlayer.new") {
+            sets.animationPlayerHelper = true;
+            sets.animationHelper = true;
+            sets.genericObjectHelper = true;
+          }
         }
         if (expression.callee.endsWith(".new") && GENERIC_DIRECT_CLASS_NAMES.includes(expression.callee.slice(0, -4))) {
           sets.genericObjectHelper = true;

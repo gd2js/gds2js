@@ -5181,6 +5181,30 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P350 AnimationPlayer runtime method compiler slices", () => {
+  it("compiles dedicated AnimationPlayer node class playback libraries playback modes and factory selection", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar p = AnimationPlayer.new()\n\tvar lib = AnimationLibrary.new()\n\tvar a = Animation.new()\n\ta.set_length(2.0)\n\tlib.add_animation("run", a)\n\tp.add_animation_library("", lib)\n\tp.play("run")\n\tp.advance(0.5)\n\tprint(p.get_class(), p.has_animation("run"), p.is_playing(), p.get_current_animation(), p.get_current_animation_length(), p.has_signal("animation_finished"))\n',
+    );
+    expect(source).toContain("class $GdAnimationPlayer extends $GdSceneNode {");
+    expect(source).toContain("class $GdAnimation extends $GdGenericObject {");
+    expect(source).toContain("class $GdAnimationLibrary extends $GdGenericObject {");
+    expect(source).toContain('$gdSceneNodeNew("AnimationPlayer")');
+    expect(source).toContain('$name === "AnimationPlayer" ? new $GdAnimationPlayer("", $name, "")');
+    expect(source).toContain("add_animation_library(_host: Host, name: string, library: object | number | string | boolean | null | undefined): number {");
+    expect(source).toContain("play(_host: Host, name: string, customBlend: number = -1.0, customSpeed: number = 1.0, fromEnd: boolean = false): void {");
+    expect(source).toContain("advance(_host: Host, delta: number): void {");
+    expect(source).toContain("queue(_host: Host, name: string): void { if (!this.playing) return; this.queuedAnimations.push(String(name)); }");
+    expect(source).toContain("get_animation_library_list(_host: Host): GdArray {");
+    expect(source).toContain("get_current_animation_position(_host: Host): Variant { return variantFloat(this.playbackPosition); }");
+    expect(source).toContain("override $gdGetProperty(name: string): object | number | string | boolean | null | undefined {");
+    expect(source).toContain('if (name === "current_animation_length") return variantFloat(this.$gdAnimPlayerCurrentLength());');
+    expect(source).toContain("override has_method(_host: Host, name: string): boolean {");
+    expect(source).toContain('return ["add_animation_library", "remove_animation_library"');
+    expect(source).toContain('animation_finished');
+  });
+});
+
 describe("P349 dynamic recursive RegEx lookaround backreference conditional compiler slices", () => {
   it("compiles conditionals lookaround assertions and backreferences into the dynamic RegEx VM", () => {
     const source = compileGd(

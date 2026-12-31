@@ -1,0 +1,35 @@
+new: curr=|assigned=|playing=false|active=false|pos=0.0|len=0.0|speed=1.0|pspeed=0.0|auto=
+defaults:0.0|true|-1.0|0|0|false|1|0|true|false|..|false
+signals:true|true|true|true
+add-lib:0|true|true|false|true|true|true
+lib-list:1|2|run|true
+before-play: curr=|assigned=|playing=false|active=false|pos=0.0|len=0.0|speed=1.0|pspeed=0.0|auto=
+autoplay:run|run
+after-play: curr=run|assigned=run|playing=true|active=true|pos=0.0|len=2.0|speed=1.0|pspeed=1.0|auto=run
+advance0.5: curr=run|assigned=run|playing=true|active=true|pos=0.5|len=2.0|speed=1.0|pspeed=1.0|auto=run
+seek: curr=run|assigned=run|playing=true|active=true|pos=1.25|len=2.0|speed=1.0|pspeed=1.0|auto=run
+speed2: curr=run|assigned=run|playing=true|active=true|pos=1.25|len=2.0|speed=2.0|pspeed=2.0|auto=run
+advance-speed: curr=run|assigned=run|playing=true|active=true|pos=1.75|len=2.0|speed=2.0|pspeed=2.0|auto=run
+pause: curr=|assigned=run|playing=false|active=true|pos=1.75|len=2.0|speed=2.0|pspeed=0.0|auto=run
+replay: curr=run|assigned=run|playing=true|active=true|pos=1.75|len=2.0|speed=2.0|pspeed=2.0|auto=run
+finish: curr=|assigned=run|playing=false|active=true|pos=2.0|len=2.0|speed=2.0|pspeed=0.0|auto=run
+play-loop: curr=loop|assigned=loop|playing=true|active=true|pos=0.0|len=3.0|speed=2.0|pspeed=2.0|auto=loop
+loop-adv: curr=loop|assigned=loop|playing=true|active=true|pos=1.0|len=3.0|speed=2.0|pspeed=2.0|auto=loop
+loop-adv2: curr=loop|assigned=loop|playing=true|active=true|pos=0.0|len=3.0|speed=2.0|pspeed=2.0|auto=loop
+stop: curr=|assigned=loop|playing=false|active=false|pos=0.0|len=0.0|speed=2.0|pspeed=0.0|auto=loop
+stop-keep: curr=|assigned=loop|playing=false|active=false|pos=0.0|len=0.0|speed=2.0|pspeed=0.0|auto=loop
+back: curr=run|assigned=run|playing=true|active=true|pos=2.0|len=2.0|speed=2.0|pspeed=-2.0|auto=loop
+back-seek: curr=run|assigned=run|playing=true|active=true|pos=1.0|len=2.0|speed=2.0|pspeed=-2.0|auto=loop
+back-adv: curr=|assigned=run|playing=false|active=true|pos=0.0|len=2.0|speed=2.0|pspeed=0.0|auto=loop
+queue:0|false
+queue2:0
+blend:0.75|0.0|0.25
+next:loop|true
+section:true|0.5|1.5
+section2:false|0.0|2.0
+play-section:true|run|0.25|1.75
+play-section-adv: curr=run|assigned=run|playing=true|active=true|pos=0.45|len=2.0|speed=2.0|pspeed=2.0|auto=loop
+remove-lib:false|false|0
+named-lib:true|true|1|true
+rename-lib:false|true|true
+misc:false|true|.|true|true|true|2.5|1|2|0|1
