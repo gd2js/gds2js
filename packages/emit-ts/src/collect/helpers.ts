@@ -803,6 +803,10 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.curveHelper = true;
             sets.textureHelper = true;
             sets.configFileHelper = true;
+            sets.fileBinaryHelper = true;
+            sets.runtimeTypes.add("GdFileHandle");
+            sets.runtimeValues.add("gdStringToUtf8Buffer");
+            sets.containerValues.add("GdPackedByteArray");
             sets.regexHelper = true;
             sets.rngHelper = true;
             sets.packedDataContainerHelper = true;
@@ -1356,6 +1360,10 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             break;
           case "ConfigFile.new":
             sets.configFileHelper = true;
+            sets.fileBinaryHelper = true;
+            sets.runtimeTypes.add("GdFileHandle");
+            sets.runtimeValues.add("gdStringToUtf8Buffer");
+            sets.containerValues.add("GdPackedByteArray");
             sets.containerTypes.add("Variant");
             sets.containerValues.add("GdArray");
             sets.containerValues.add("GdDict");

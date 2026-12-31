@@ -1,0 +1,20 @@
+keyw:60|47444543852e77b490fb4e8653fbc11f4c6f89c20b00000000000000fffefdfcfbfaf9f8f7f6f5f4f3f2f1f0508c545c2f816453732de10d11a56901|true
+keyr:11|11|alpha|beta
+empty:44|47444543d41d8cd98f00b204e9800998ecf8427e0000000000000000fffefdfcfbfaf9f8f7f6f5f4f3f2f1f0
+emptyr:0|0
+binw:60|47444543faf8e2f3d2f258ca49a0bc28f8da9e6f0800000000000000fffefdfcfbfaf9f8f7f6f5f4f3f2f1f031e1264bce75f977074ceb0d11a56901
+binr:0001027f80feff41|8
+passw:60|47444543852e77b490fb4e8653fbc11f4c6f89c20b00000000000000|true
+passr:11|11|alpha|beta
+pre godot_key:11|alpha|beta
+pre godot_pass:11|alpha|beta
+pre godot_empty:0|0
+pre godot_bin:8|0001027f80feff41
+pre godot_cfg_key:0|v
+pre godot_cfg_pass:0|v
+cfgkeysave:0|60|474445431bf5fe8bf9aa2dbb56b882639035aa650d00000000000000|true
+cfgkeyraw:13|true
+cfgkeyload:0|v
+cfgpasssave:0|60|474445431bf5fe8bf9aa2dbb56b882639035aa650d00000000000000|true
+cfgpassraw:13|true
+cfgpassload:0|v

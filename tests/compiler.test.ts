@@ -5181,6 +5181,36 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P329 FileAccess ConfigFile native GDEC encryption compiler slices", () => {
+  it("compiles native AES-256-CFB GDEC packaging and encrypted ConfigFile persistence", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar key = PackedByteArray()\n\tvar f = ClassDB.class_call_static("FileAccess", "open_encrypted", "res://a.enc", 2, key, PackedByteArray())\n\tf.store_string("hi")\n\tf.close()\n\tvar g = ClassDB.class_call_static("FileAccess", "open_encrypted_with_pass", "res://b.enc", 1, "pw")\n\tg.close()\n\tvar cf = ConfigFile.new()\n\tcf.set_value("s", "k", "v")\n\tcf.save_encrypted("res://c.cfg", key)\n\tcf.load_encrypted_pass("res://c.cfg", "pw")\n',
+    );
+    expect(source).toContain("const $gdAesSbox: readonly number[] = [");
+    expect(source).toContain("function $gdEncMd5(input: readonly number[]): number[] {");
+    expect(source).toContain("function $gdEncHex(bytes: readonly number[]): string {");
+    expect(source).toContain("function $gdEncPasswordKey(password: string): number[] {");
+    expect(source).toContain("function $gdAesExpandKey(key: readonly number[]): number[] {");
+    expect(source).toContain("function $gdAesEncryptBlock(input: readonly number[], words: readonly number[]): number[] {");
+    expect(source).toContain("function $gdEncCfb(data: readonly number[], key: readonly number[], iv: readonly number[], decrypt: boolean): number[] {");
+    expect(source).toContain("function $gdEncPackage(plain: readonly number[], key: readonly number[], iv: readonly number[]): number[] {");
+    expect(source).toContain("function $gdEncUnpackage(data: readonly number[], key: readonly number[]): number[] | null {");
+    expect(source).toContain("const $out: number[] = [0x47, 0x44, 0x45, 0x43];");
+    expect(source).toContain("const $encodedBytes = this.virtualKind === \"enc\" ? $gdEncPackage(this.virtualBytes, this.virtualKey, this.virtualIV) : $gdGcpfCompress(this.virtualBytes, this.virtualCompression);");
+    expect(source).toContain("const $nativeMagic = $rawBytes.length >= 4 && ($rawBytes[0] ?? 0) === 0x47");
+    expect(source).toContain("const $decrypted = $gdEncUnpackage($rawBytes, key);");
+    expect(source).toContain('if ($key.length !== 32) return variantNull(); return $gdClassCallCodedFileObject(host, $stringArg(0), $flag, "enc", $key, $iv, 0);');
+    expect(source).toContain("function $gdCodedPassKey(password: string): number[] {");
+    expect(source).toContain("return $gdEncPasswordKey(password);");
+    expect(source).toContain("$deriveKey(password: string): number[] { return $gdEncPasswordKey(String(password)); }");
+    expect(source).toContain("const $bytes = $gdEncPackage(gdStringToUtf8Buffer(this.encode_to_text(host)), key, []);");
+    expect(source).toContain("const $decrypted = $gdEncUnpackage($rawBytes, key);");
+    expect(source).toContain("$gdFileBytesByPath.set($target, $bytes.slice());");
+    expect(source).toContain("void $gdEncPackage;");
+    expect(source).toContain("void $gdEncUnpackage;");
+  });
+});
+
 describe("P328 FileAccess native GCPF compression compiler slices", () => {
   it("compiles native GCPF block compression decompression and virtual binary buffers", () => {
     const source = compileGd(
@@ -5192,8 +5222,7 @@ describe("P328 FileAccess native GCPF compression compiler slices", () => {
     expect(source).toContain("function $gdGcpfDecompress(bytes: readonly number[]): number[] | null {");
     expect(source).toContain("const $count = plain.length === 0 ? 1 : Math.ceil(plain.length / $blockSize);");
     expect(source).toContain("for (const $block of $blocks) $gdGcpfPushU32($out, $block.length);");
-    expect(source).toContain("if (this.virtualKind !== \"enc\") {");
-    expect(source).toContain("const $encodedBytes = $gdGcpfCompress(this.virtualBytes, this.virtualCompression);");
+    expect(source).toContain("const $encodedBytes = this.virtualKind === \"enc\" ? $gdEncPackage(this.virtualBytes, this.virtualKey, this.virtualIV) : $gdGcpfCompress(this.virtualBytes, this.virtualCompression);");
     expect(source).toContain("$gdFileBytesByPath.set(this.virtualPath, $encodedBytes.slice());");
     expect(source).toContain("const $native = $gdGcpfDecompress($rawBytes);");
     expect(source).toContain("function $gdCompressBytes(input: readonly number[], mode: number): number[] {");

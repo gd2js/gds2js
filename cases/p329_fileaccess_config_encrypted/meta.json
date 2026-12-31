@@ -1,0 +1,13 @@
+{
+  "id": "p329_fileaccess_config_encrypted",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedRuntimeError": false,
+  "expectedStderr": "",
+  "features": [
+    "FileAccess.open_encrypted reads and writes Godot native GDEC AES-256-CFB encrypted files with MD5 integrity headers",
+    "FileAccess.open_encrypted_with_pass derives the native MD5 password key and decrypts Godot encrypted files",
+    "ConfigFile save_encrypted and load_encrypted read and write native GDEC AES-256 encrypted configuration files for keys and passwords"
+  ]
+}
