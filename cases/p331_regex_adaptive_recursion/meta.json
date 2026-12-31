@@ -1,0 +1,12 @@
+{
+  "id": "p331_regex_adaptive_recursion",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedRuntimeError": false,
+  "expectedStderr": "",
+  "features": [
+    "RegEx recursion selects subject-adaptive expansion depth and budget beyond the fixed 128 depth and 4000 budget compile defaults",
+    "RegEx recursion caches subject depth translations and supports deep recursive backreferences balanced groups search all and substitution"
+  ]
+}
