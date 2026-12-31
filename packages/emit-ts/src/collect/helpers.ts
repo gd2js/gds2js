@@ -306,11 +306,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.animationHelper = true;
             sets.genericObjectHelper = true;
           }
-          if (expression.callee.startsWith("InputEvent") && expression.callee.endsWith(".new")) {
-            sets.inputEventHelper = true;
-            sets.genericObjectHelper = true;
-            sets.osKeycodeHelper = true;
-          }
         }
         if (expression.callee.endsWith(".new") && GENERIC_DIRECT_CLASS_NAMES.includes(expression.callee.slice(0, -4))) {
           sets.genericObjectHelper = true;
@@ -318,6 +313,13 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           sets.containerValues.add("GdArray");
           if (expression.callee === "Theme.new") sets.themeHelper = true;
           if (expression.callee === "Animation.new" || expression.callee === "AnimationLibrary.new") sets.animationHelper = true;
+          if (expression.callee.startsWith("InputEvent") && expression.callee.endsWith(".new")) {
+            sets.inputEventHelper = true;
+            sets.osKeycodeHelper = true;
+          }
+          if (["StyleBox", "StyleBoxFlat", "StyleBoxLine", "StyleBoxEmpty", "StyleBoxTexture"].includes(expression.callee.slice(0, -4))) {
+            sets.styleBoxHelper = true;
+          }
         }
         if (expression.callee.startsWith("Variant.")) {
           sets.containerTypes.add("Variant");

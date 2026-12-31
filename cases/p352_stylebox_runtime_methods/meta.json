@@ -1,0 +1,14 @@
+{
+  "id": "p352_stylebox_runtime_methods",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedRuntimeError": false,
+  "expectedStderr": "",
+  "features": [
+    "StyleBox content margins minimum size offset test_mask and Resource inheritance",
+    "StyleBoxFlat color border corner expand margin shadow skew anti-aliasing corner detail and duplicate APIs",
+    "StyleBoxLine color thickness grow offsets and vertical orientation",
+    "StyleBoxTexture texture margins expand margins region rect modulate stretch modes and StyleBoxEmpty queries"
+  ]
+}

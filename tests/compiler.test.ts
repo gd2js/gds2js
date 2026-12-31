@@ -5181,6 +5181,29 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P352 StyleBox family runtime compiler slices", () => {
+  it("compiles dedicated StyleBox classes with margins geometry flat line texture properties and duplicate", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar sb = StyleBoxFlat.new()\n\tsb.set_bg_color(Color(1, 0, 0, 1))\n\tsb.set_border_width_all(3)\n\tsb.set_content_margin_all(8.0)\n\tvar line = StyleBoxLine.new()\n\tline.thickness = 4\n\tvar tex = StyleBoxTexture.new()\n\ttex.set_region_rect(Rect2(1, 2, 3, 4))\n\tvar dup = sb.duplicate()\n\tprint(sb.get_minimum_size(), line.is_vertical(), tex.get_h_axis_stretch_mode(), dup.get_border_width_min())\n',
+    );
+    expect(source).toContain("class $GdStyleBox extends $GdGenericObject {");
+    expect(source).toContain('$name === "StyleBoxFlat" ? new $GdStyleBox("StyleBoxFlat")');
+    expect(source).toContain('$name === "StyleBoxTexture" ? new $GdStyleBox("StyleBoxTexture")');
+    expect(source).toContain('$name === "StyleBoxLine" ? new $GdStyleBox("StyleBoxLine")');
+    expect(source).toContain("set_content_margin(_host: Host, margin: number, offset: number): void {");
+    expect(source).toContain("get_minimum_size(_host: Host): GdVector2 {");
+    expect(source).toContain("set_border_width_all(_host: Host, width: number): void {");
+    expect(source).toContain("get_border_width_min(_host: Host): number {");
+    expect(source).toContain("set_skew(_host: Host, skew: object | number | string | boolean | null | undefined): void");
+    expect(source).toContain("set_region_rect(_host: Host, rect: object | number | string | boolean | null | undefined): void");
+    expect(source).toContain("set_h_axis_stretch_mode(_host: Host, mode: number): void");
+    expect(source).toContain("override duplicate(_host: Host, subresources: boolean = false): object {");
+    expect(source).toContain("override $gdCreateCopy(): $GdGenericObject { return new $GdStyleBox(this.className); }");
+    expect(source).toContain('if (name === "content_margin_left") return variantFloat(this.contentMargins[0] ?? -1.0);');
+    expect(source).toContain('if (name === "bg_color") { this.bgColor = this.$gdStyleBoxColor(value, this.bgColor); return; }');
+  });
+});
+
 describe("P351 InputEvent and InputMap runtime compiler slices", () => {
   it("compiles input event classes InputMap static actions and keycode constants", () => {
     const source = compileGd(

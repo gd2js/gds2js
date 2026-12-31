@@ -143,6 +143,7 @@ export interface ImportSets {
   animationHelper: boolean;
   animationPlayerHelper: boolean;
   inputEventHelper: boolean;
+  styleBoxHelper: boolean;
   translationHelper: boolean;
   osEnvHelper: boolean;
   isSameHelper: boolean;
