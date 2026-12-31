@@ -1,0 +1,15 @@
+{
+  "id": "p298_branch_reset",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "RegEx branch reset alternatives with shared capture numbering",
+    "RegEx branch reset capture groups after branches and unmatched groups",
+    "RegEx branch reset duplicate named groups and names mapping",
+    "RegEx branch reset repeated captures and possessive captures",
+    "RegEx branch reset sub replacements and nested branch reset groups"
+  ]
+}

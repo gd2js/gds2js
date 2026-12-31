@@ -5181,6 +5181,22 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P298 RegEx branch reset compiler slices", () => {
+  it("compiles branch reset alternatives, nested aliases and repeated capture groups", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar r = RegEx.new()\n\tr.compile("(?|(a)|(b))")\n\tvar m = r.search("b")\n\tprint(m.get_string(1))\n\tr.compile("(?|(?<x>a)|(?<x>b))(c)")\n\tprint(r.get_names(), r.sub("a b", "<$1>", true))\n\tr.compile("(?|(a)(b)|(c))(d)")\n\tprint(r.search("cd").get_group_count())\n',
+    );
+    expect(source).toContain("$splitBranchReset(pattern: string, start: number): { branches: string[]; end: number } | null {");
+    expect(source).toContain("$renameBranchAlias(alias: string, baseOffset: number, branchIndex: number): string {");
+    expect(source).toContain("$renameBranchSource(source: string, baseOffset: number, branchIndex: number): string {");
+    expect(source).toContain("repeatedGroups: number[] = [];");
+    expect(source).toContain("this.repeatedGroups = $result.repeatedGroups;");
+    expect(source).toContain("const $repeated = regex.repeatedGroups.includes($i);");
+    expect(source).toContain('$variantMemberCall(host, r, "compile", "(?|(a)|(b))")');
+    expect(source).toContain('$variantMemberCall(host, r, "sub", "a b", "<$1>", true)');
+  });
+});
+
 describe("P297 RegEx atomic groups and possessive quantifiers compiler slices", () => {
   it("compiles atomic groups, possessive quantifiers and internal backreferences", () => {
     const source = compileGd(
@@ -5191,8 +5207,8 @@ describe("P297 RegEx atomic groups and possessive quantifiers compiler slices", 
     expect(source).toContain("const $pushAtom = (text: string): void => {");
     expect(source).toContain("let $lastAtomStart = 0;");
     expect(source).toContain('const $atomText = $out.slice($lastAtomStart).join("");');
-    expect(source).toContain('const $value = $named["__gd_u" + $i];');
-    expect(source).toContain('$groups["__gd_u" + $index]');
+    expect(source).toContain('const $aliases = regex.groupAliases[$i] ?? [];');
+    expect(source).toContain('const $aliases = this.groupAliases[$index] ?? [];');
     expect(source).toContain('$variantMemberCall(host, r, "compile", "(?>a+)b")');
     expect(source).toContain('$variantMemberCall(host, r, "compile", "a++a")');
     expect(source).toContain('$variantMemberCall(host, r, "sub", "ab12 cd34", "<$1>", true)');
@@ -5204,7 +5220,7 @@ describe("P296 RegEx advanced PCRE syntax compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar r = RegEx.new()\n\tr.compile("(?i)HELLO(?P<w>[a-z]+)")\n\tvar m = r.search("helloWorld")\n\tprint(m.get_string(), m.get_string("w"), r.get_names())\n\tprint(r.sub("item-42 and x-7", "[$1:$2]", true))\n\tr.compile("[[:alpha:]]+\\\\h+\\\\Qa+b\\\\E")\n\tprint(r.search("abc \\ta+b").get_string())\n',
     );
-    expect(source).toContain("$translatePattern(pattern: string): { source: string; flags: string; captureCount: number; names: string[]; nameIndices: Map<string, number> } {");
+    expect(source).toContain("$translatePattern(pattern: string, initialExt: boolean = false): { source: string; flags: string; captureCount: number; names: string[]; nameIndices: Map<string, number>; groupAliases: string[][]; repeatedGroups: number[] } {");
     expect(source).toContain("$translateClass(pattern: string, start: number): { text: string; end: number } {");
     expect(source).toContain("$posixRange(name: string): string | null {");
     expect(source).toContain("$posixNegRange(name: string): string | null {");
