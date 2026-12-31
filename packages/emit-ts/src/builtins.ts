@@ -1,6 +1,6 @@
 import { emitExpression } from "./expressions.ts";
 import { emitCondition } from "./statements.ts";
-import { EMPTY_CONTAINER, MATH_TYPE_CODES, PACKED_TYPE_CODES, TYPE_CODES, elementKind, emitType, mathClass, packedClass, tagDictExpression } from "./type-mapping.ts";
+import { storageElementKind, int64LiteralEnabled, EMPTY_CONTAINER, MATH_TYPE_CODES, PACKED_TYPE_CODES, TYPE_CODES, elementKind, emitType, mathClass, packedClass, tagDictExpression } from "./type-mapping.ts";
 import { emitValueArgument, emitVariantOperand } from "./values.ts";
 import { UnsupportedError } from "@gd2js/common";
 import type { ContainerTypeInfo, IrExpression, IrType } from "@gd2js/ir";
@@ -441,7 +441,7 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       }
       const from = emitExpression(argument);
       const elementType = argument.container.elementType ?? "null";
-      return `new GdArray((${from}).values(), "${elementKind(elementType)}")`;
+      return `new GdArray((${from}).values(), "${storageElementKind(elementType)}")`;
     }
     case "Dictionary": {
       const argument = args[0];
@@ -451,7 +451,7 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       const from = emitExpression(argument);
       const valueType = argument.container.valueType ?? "null";
       return tagDictExpression(
-        `(() => { const $copy = new GdDict([], "${elementKind(valueType)}"); for (const $key of (${from}).keys()) { $copy.set($key, (${from}).get($key)); } return $copy; })()`,
+        `(() => { const $copy = new GdDict([], "${storageElementKind(valueType)}"); for (const $key of (${from}).keys()) { $copy.set($key, (${from}).get($key)); } return $copy; })()`,
         argument.container,
       );
     }
@@ -540,7 +540,7 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
         case "int":
           return value;
         case "float":
-          return `gdIntFromFloat(${value})`;
+          return int64LiteralEnabled() ? `$gdIntFromFloat(${value})` : `gdIntFromFloat(${value})`;
         case "string":
           return `$gdStringToInt(${value})`;
         case "bool":
@@ -557,7 +557,7 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       const value = emitExpression(argument);
       switch (argument.type) {
         case "int":
-          return `gdFloatFromInt(${value})`;
+          return int64LiteralEnabled() ? `$gdIntToFloat(${value})` : `gdFloatFromInt(${value})`;
         case "float":
           return value;
         case "string":
@@ -641,6 +641,8 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
         throw new UnsupportedError(`${expression.callee} is missing its argument`, expression.span);
       }
       const value = emitExpression(argument);
+      if (int64LiteralEnabled() && argument.type === "int" && expression.callee === "abs") return `$gdIntAbs(${value})`;
+      if (int64LiteralEnabled() && argument.type === "int" && expression.callee === "sign") return `$gdIntSign(${value})`;
       const methods: Record<string, string> = {
         abs: "Math.abs",
         sign: "Math.sign",
@@ -661,12 +663,18 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
     case "clamp": {
       const value = args.map(emitExpression);
       if (value.length !== 3) throw new UnsupportedError("clamp expects three arguments", expression.span);
+      if (int64LiteralEnabled() && args.every((arg) => arg.type === "int")) {
+        return `$gdIntClamp(${value[0]}, ${value[1]}, ${value[2]})`;
+      }
       return `Math.min(Math.max(${value[0]}, ${value[1]}), ${value[2]})`;
     }
     case "min":
     case "max": {
       const value = args.map(emitExpression);
       if (value.length !== 2) throw new UnsupportedError(`${expression.callee} expects two arguments`, expression.span);
+      if (int64LiteralEnabled() && args.every((arg) => arg.type === "int")) {
+        return expression.callee === "min" ? `$gdIntMin(${value[0]}, ${value[1]})` : `$gdIntMax(${value[0]}, ${value[1]})`;
+      }
       const method = expression.callee === "min" ? "Math.min" : "Math.max";
       return `${method}(${value[0]}, ${value[1]})`;
     }

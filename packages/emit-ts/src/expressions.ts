@@ -3,7 +3,7 @@ import { emitDynamicStringFormat, emitStringFormat } from "./format.ts";
 import { emitMathBinary } from "./math.ts";
 import { emitMemberCall } from "./member-calls.ts";
 import { emitCondition, emitStatements } from "./statements.ts";
-import { COMPARISON_OPS, asType, currentFunctionSite, deepComparableContainer, elementKind, emitFloat, emitType, godotTypeCode, tagArrayExpression, tagDictExpression } from "./type-mapping.ts";
+import { COMPARISON_OPS, asType, currentFunctionSite, deepComparableContainer, elementKind, emitFloat, emitType, godotTypeCode, int64LiteralEnabled, storageElementKind, tagArrayExpression, tagDictExpression } from "./type-mapping.ts";
 import { emitBox, emitVariantOperand } from "./values.ts";
 import { UnsupportedError } from "@gd2js/common";
 import type { ContainerTypeInfo, IrExpression, IrIndex, IrType } from "@gd2js/ir";
@@ -84,6 +84,7 @@ export function emitIndex(expression: IrIndex): string {
 export function emitExpression(expression: IrExpression): string {
   switch (expression.kind) {
     case "intLiteral":
+      if (expression.bigValue !== undefined) return `(${expression.bigValue}n as never as number)`;
       return String(expression.value);
     case "floatLiteral":
       return emitFloat(expression.value);
@@ -116,7 +117,7 @@ export function emitExpression(expression: IrExpression): string {
             ? expression.items.map(emitVariantOperand)
             : expression.items.map(emitExpression);
       return tagArrayExpression(
-        `new GdArray([${items.join(", ")}], "${elementKind(expression.container.elementType)}")`,
+        `new GdArray([${items.join(", ")}], "${storageElementKind(expression.container.elementType)}")`,
         expression.container,
       );
     }
@@ -144,7 +145,7 @@ export function emitExpression(expression: IrExpression): string {
         })
         .join(", ");
       return tagDictExpression(
-        `new GdDict([${entries}], "${elementKind(expression.container.valueType)}")`,
+        `new GdDict([${entries}], "${storageElementKind(expression.container.valueType)}")`,
         expression.container,
       );
     }
@@ -289,6 +290,7 @@ export function emitExpression(expression: IrExpression): string {
       return `${emitExpression(expression.value)}.copy()`;
     case "convert": {
       const converted = emitExpression(expression.value);
+      if (expression.type === "float" && int64LiteralEnabled()) return `$gdIntToFloat(${converted})`;
       return expression.type === "float" ? `gdFloatFromInt(${converted})` : `gdIntFromFloat(${converted})`;
     }
     case "unary": {
@@ -303,7 +305,11 @@ export function emitExpression(expression: IrExpression): string {
         return `(!${operand})`;
       }
       if (expression.op === "~" && expression.operand.type !== "variant") {
+        if (int64LiteralEnabled()) return `$gdIntBitNot(${operand})`;
         return `gdIntFromFloat(Number(~BigInt(${operand})))`;
+      }
+      if (int64LiteralEnabled() && expression.op === "-" && expression.operand.type === "int") {
+        return `$gdIntNeg(${operand})`;
       }
       if (expression.operand.type === "variant" && expression.op === "-") {
         return `$variantNeg(${operand})`;
@@ -368,6 +374,7 @@ export function emitExpression(expression: IrExpression): string {
         const left = emitExpression(expression.left);
         const right = emitExpression(expression.right);
         if (expression.left.type === "int" && expression.right.type === "int") {
+          if (int64LiteralEnabled()) return `$gdIntPow(${left}, ${right})`;
           return `gdIntFromFloat(Math.pow(${left}, ${right}))`;
         }
         return `Math.pow(${left}, ${right})`;
@@ -375,6 +382,7 @@ export function emitExpression(expression: IrExpression): string {
       if (["&", "|", "^", "<<", ">>"].includes(expression.op) && expression.type !== "variant") {
         const left = emitExpression(expression.left);
         const right = emitExpression(expression.right);
+        if (int64LiteralEnabled()) return `$gdIntBitwise(${left}, ${right}, "${expression.op}")`;
         return `gdIntFromFloat(Number(BigInt(${left}) ${expression.op} BigInt(${right})))`;
       }
       if (expression.op !== "is" && expression.op !== "as" && (expression.left.type === "math" || expression.right.type === "math")) {
@@ -476,10 +484,10 @@ export function emitExpression(expression: IrExpression): string {
         }
         if (expression.op === "as") {
           if (expression.left.type === "int" && expression.right.type === "float") {
-            return `gdFloatFromInt(${value})`;
+            return int64LiteralEnabled() ? `$gdIntToFloat(${value})` : `gdFloatFromInt(${value})`;
           }
           if (expression.left.type === "float" && expression.right.type === "int") {
-            return `gdIntFromFloat(${value})`;
+            return int64LiteralEnabled() ? `$gdIntFromFloat(${value})` : `gdIntFromFloat(${value})`;
           }
           if (
             ["string", "stringName", "nodePath"].includes(expression.left.type) &&
@@ -495,7 +503,7 @@ export function emitExpression(expression: IrExpression): string {
         const right = emitVariantOperand(expression.right);
         switch (expression.op) {
           case "+":
-            return `variantAdd(${left}, ${right})`;
+            return int64LiteralEnabled() ? `$gdVariantAdd(${left}, ${right})` : `variantAdd(${left}, ${right})`;
           case "-":
             return `$variantSub(${left}, ${right})`;
           case "*":
@@ -537,6 +545,17 @@ export function emitExpression(expression: IrExpression): string {
         const equals = `$variantDeepEquals(${emitVariantOperand(expression.left)}, ${emitVariantOperand(expression.right)}, 0)`;
         return expression.op === "==" ? equals : `(!${equals})`;
       }
+      if (int64LiteralEnabled() && COMPARISON_OPS.includes(expression.op) && expression.left.type === "int" && expression.right.type === "int") {
+        const left = emitExpression(expression.left);
+        const right = emitExpression(expression.right);
+        if (expression.op === "==") return `$gdIntEquals(${left}, ${right})`;
+        if (expression.op === "!=") return `(!$gdIntEquals(${left}, ${right}))`;
+        const compare = `$gdIntCompare(${left}, ${right})`;
+        if (expression.op === "<") return `(${compare} < 0)`;
+        if (expression.op === "<=") return `(${compare} <= 0)`;
+        if (expression.op === ">") return `(${compare} > 0)`;
+        return `(${compare} >= 0)`;
+      }
       if (COMPARISON_OPS.includes(expression.op)) {
         const left = emitComparand(expression.left);
         const right = emitComparand(expression.right);
@@ -546,6 +565,11 @@ export function emitExpression(expression: IrExpression): string {
       const left = emitExpression(expression.left);
       const right = emitExpression(expression.right);
       if (expression.left.type === "int" && expression.right.type === "int") {
+        if (int64LiteralEnabled()) {
+          const exactHelpers: Record<string, string> = { "+": "$gdIntAdd", "-": "$gdIntSub", "*": "$gdIntMul", "/": "$gdIntDiv", "%": "$gdIntMod" };
+          const exactHelper = exactHelpers[expression.op];
+          if (exactHelper !== undefined) return `${exactHelper}(${left}, ${right})`;
+        }
         const helpers: Record<string, string> = { "+": "gdIntAdd", "-": "gdIntSub", "*": "gdIntMul", "/": "gdIntDiv" };
         const helper = helpers[expression.op];
         if (helper !== undefined) {

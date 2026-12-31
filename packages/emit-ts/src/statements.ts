@@ -1,7 +1,7 @@
 import { emitDictionaryKey, emitExpression } from "./expressions.ts";
 import { emitVariantOperand } from "./values.ts";
 import { rectSetterName } from "./math.ts";
-import { callStackTrackingEnabled, elementKind, emitType, markDictReadOnlyExpression, setCurrentFunctionContext, tagArrayExpression, tagDictExpression } from "./type-mapping.ts";
+import { storageElementKind, callStackTrackingEnabled, emitType, markDictReadOnlyExpression, setCurrentFunctionContext, tagArrayExpression, tagDictExpression } from "./type-mapping.ts";
 import { UnsupportedError } from "@gd2js/common";
 import type { IrClassDecl, IrEnumDecl, IrExpression, IrFunction, IrStatement } from "@gd2js/ir";
 export function emitCondition(expression: IrExpression): string {
@@ -286,9 +286,9 @@ export function emitClass(declaration: IrClassDecl): string[] {
           : field.type === "string" || field.type === "stringName" || field.type === "nodePath"
             ? '""'
             : field.type === "array"
-              ? tagArrayExpression(`new GdArray([], "${elementKind(field.container.elementType)}")`, field.container)
+              ? tagArrayExpression(`new GdArray([], "${storageElementKind(field.container.elementType)}")`, field.container)
               : field.type === "dict"
-                ? tagDictExpression(`new GdDict([], "${elementKind(field.container.valueType)}")`, field.container)
+                ? tagDictExpression(`new GdDict([], "${storageElementKind(field.container.valueType)}")`, field.container)
                 : undefined;
     if (defaultValue === undefined) {
       return `  ${modifier}${field.name}!: ${type};`;

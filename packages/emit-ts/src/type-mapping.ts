@@ -3,6 +3,13 @@ import type { ContainerTypeInfo, IrType } from "@gd2js/ir";
 export const COMPARISON_OPS: readonly string[] = ["==", "!=", "<", "<=", ">", ">="];
 
 let currentFunctionName = "_initialize";
+let int64LiteralMode = false;
+export function setInt64LiteralMode(enabled: boolean): void {
+  int64LiteralMode = enabled;
+}
+export function int64LiteralEnabled(): boolean {
+  return int64LiteralMode;
+}
 let currentFunctionOwner = "";
 let callStackTracking = false;
 export function setCurrentFunctionContext(name: string, owner = ""): void {
@@ -316,6 +323,12 @@ export function dictTypingSpecs(container: ContainerTypeInfo): { key: string; va
   };
 }
 
+export function storageElementKind(type: IrType | undefined): string {
+  const kind = elementKind(type);
+  if (int64LiteralMode && kind === "int") return "Variant";
+  return kind;
+}
+
 export function tagArrayExpression(code: string, container: ContainerTypeInfo): string {
   if (container.arrayInferred === true) return code;
   const spec = dictTypeSpec(container.elementType, container.elementContainer);
@@ -388,8 +401,8 @@ function numericConversion(
   if (targetType === "int") {
     if (sourceType === "int" || sourceType === "enum") return raw;
     if (sourceType === "float") {
-      deps?.runtime("gdIntFromFloat");
-      return `gdIntFromFloat((${raw}) as never as number)`;
+      if (!int64LiteralEnabled()) deps?.runtime("gdIntFromFloat");
+      return int64LiteralEnabled() ? `$gdIntFromFloat((${raw}) as never as number)` : `gdIntFromFloat((${raw}) as never as number)`;
     }
     if (sourceType === "bool") {
       deps?.runtime("gdIntFromBool");
@@ -472,8 +485,8 @@ export function convertDictKeyArgument(
     return raw;
   }
   if ((targetType === "int" || targetType === "enum") && sourceType === "float") {
-    deps?.runtime("gdIntFromFloat");
-    return `gdIntFromFloat((${raw}) as never as number)`;
+    if (!int64LiteralEnabled()) deps?.runtime("gdIntFromFloat");
+    return int64LiteralEnabled() ? `$gdIntFromFloat((${raw}) as never as number)` : `gdIntFromFloat((${raw}) as never as number)`;
   }
   if (targetType === "bool" && (sourceType === "int" || sourceType === "float")) {
     return `Boolean((${raw}) as never)`;
@@ -644,9 +657,9 @@ export function convertDictKeyStorage(
   }
   if (sourceType === "variant") {
     if (targetType === "int" || targetType === "enum") {
-      deps?.runtime("gdIntFromFloat");
+      if (!int64LiteralEnabled()) deps?.runtime("gdIntFromFloat");
       deps?.runtime("gdIntFromString");
-      return `(typeof (${raw}) === "number" ? gdIntFromFloat((${raw}) as never as number) : gdIntFromString(String((${raw}) as never)))`;
+      return int64LiteralEnabled() ? `(typeof (${raw}) === "number" ? $gdIntFromFloat((${raw}) as never as number) : gdIntFromString(String((${raw}) as never)))` : `(typeof (${raw}) === "number" ? gdIntFromFloat((${raw}) as never as number) : gdIntFromString(String((${raw}) as never)))`;
     }
     if (targetType === "float") {
       return `Number((${raw}) as never)`;

@@ -2683,6 +2683,8 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
       collectExpressionHelpers(expression.whenFalse, sets);
       break;
     case "intLiteral":
+      if (expression.bigValue !== undefined) sets.int64Literal = true;
+      break;
     case "floatLiteral":
     case "stringLiteral":
     case "boolLiteral":

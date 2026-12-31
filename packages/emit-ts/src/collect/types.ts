@@ -42,6 +42,7 @@ export interface ImportSets {
   pushDiagnosticHelper: boolean;
   errorStringHelper: boolean;
   randFromSeedHelper: boolean;
+  int64Literal: boolean;
   stringToIntHelper: boolean;
   stringToFloatHelper: boolean;
   variantIsTypedArrayHelper: boolean;

@@ -99,7 +99,7 @@ describe("unsupported inputs", () => {
     ["mismatched ternary", 'print(1 if true else "x")\n'],
     ["float modulo", "print(1.0 % 2.0)\n"],
     ["type-changing assignment", 'var x = 1\nx = "s"\n'],
-    ["unsafe integer literal", "print(9007199254740992)\n"],
+    ["integer literal outside 64-bit range", "print(18446744073709551615)\n"],
     ["unknown packed array method", "var p := PackedInt32Array([1])\np.pop_back()\n"],
     ["packed array element type mismatch", 'var p := PackedInt32Array([1])\np.append("x")\n'],
     ["packed array constructor arity", "var p := PackedInt32Array([1], [2])\n"],
@@ -149,7 +149,7 @@ describe("unsupported inputs", () => {
     ["Color.lerp wrong weight", 'print(Color(1, 0, 0).lerp(Color(0, 0, 1), "x"))\n'],
     ["Color.to_html non-bool", "print(Color(1, 0, 0).to_html(1))\n"],
 
-    ["hex literal outside safe range", "print(0x20000000000000)\n"],
+    ["hex literal outside 64-bit range", "print(0x10000000000000000)\n"],
     ["hex literal without digits", "print(0x)\n"],
     ["FileAccess.get_size non-String", "print(FileAccess.get_size(1))\n"],
     ["FileAccess.seek non-int", 'var f = FileAccess.open("res://x", FileAccess.READ)\nf.seek("1")\n'],
@@ -5178,6 +5178,33 @@ describe("P260 PackedScene resource saver compiler slices", () => {
     expect(source).toContain('for (const $entry of $subEntries) $header += "[sub_resource type=\\""');
     expect(source).toContain("if ($record.instancePath !== \"\") { const $info = $resourceInfo($record.instance as never); if ($info !== null) $block += \" instance=\" + ($resourceRefs.get($info.obj) ?? \"\"); }");
     expect(source).toContain('$block += $key + " = " + $rendered + "\\n";');
+  });
+});
+
+describe("P304 int64 literal compiler slices", () => {
+  it("compiles exact int64 literals with bigint helpers and variant support", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar x = 9007199254740993\n\tvar y = 0x123456789abcdef0\n\tvar v: Variant = x\n\tprint(x + 1, x == 9007199254740993, abs(-x), v + 1, v == x, float(x), str(y))\n\tvar r = RandomNumberGenerator.new()\n\tr.seed = 1234567890123456789\n\tprint(r.seed, typeof(x))\n',
+    );
+    expect(source).toContain("let x: number = (9007199254740993n as never as number);");
+    expect(source).toContain("let y: number = (1311768467463790320n as never as number);");
+    expect(source).toContain("function $gdIntToBig(value: number): bigint {");
+    expect(source).toContain("function $gdIntFromBig(value: bigint): number {");
+    expect(source).toContain("function $gdIntAdd(left: number, right: number): number {");
+    expect(source).toContain("function $gdIntBitwise(left: number, right: number, operator: string): number {");
+    expect(source).toContain("function $gdIntCompare(left: number, right: number): number {");
+    expect(source).toContain("function $gdIntAbs(value: number): number {");
+    expect(source).toContain("function $gdIntToFloat(value: number): number {");
+    expect(source).toContain("function $gdVariantAdd(left: Variant, right: Variant): Variant {");
+    expect(source).toContain("function $gdExactValueToPrint(");
+    expect(source).toContain("return variantInt($gdIntAdd(left.value as never as number, right.value as never as number));");
+    expect(source).toContain("$gdIntAdd(x, 1)");
+    expect(source).toContain("$gdIntEquals(x, (9007199254740993n as never as number))");
+    expect(source).toContain("$gdIntAbs($gdIntNeg(x))");
+    expect(source).toContain("$gdVariantAdd(v, variantInt(1))");
+    expect(source).toContain("$gdIntToFloat(x)");
+    expect(source).toContain("void $gdIntAdd;");
+    expect(source).toContain('$variantMemberWrite(r, "seed", variantInt((1234567890123456789n as never as number)))');
   });
 });
 

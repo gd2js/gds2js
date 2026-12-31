@@ -3,7 +3,7 @@ import { importClause } from "./collect/index.ts";
 import { collectStatementHelpers } from "./collect/statements.ts";
 import { emitExpression } from "./expressions.ts";
 import { emitClass, emitEnum, emitFunction, emitStatements } from "./statements.ts";
-import { customMathVariantInfo, dictObjectPrintHelperName, emitType, mathClass, packedClass, setCallStackTracking, setCurrentFunctionContext } from "./type-mapping.ts";
+import { customMathVariantInfo, dictObjectPrintHelperName, emitType, mathClass, packedClass, setCallStackTracking, setCurrentFunctionContext, setInt64LiteralMode } from "./type-mapping.ts";
 import type { ImportSets } from "./collect/types.ts";
 import type { IrProgram } from "@gd2js/ir";
 const ENGINE_METADATA_AUTHORS_JSON = "{\"lead_developers\":[\"Juan Linietsky (reduz)\"],\"project_managers\":[\"Rémi Verschelde (akien-mga)\"],\"founders\":[\"Juan Linietsky (reduz)\",\"Ariel Manzur (punto-)\"],\"developers\":[\"Aaron Franke (aaronfranke)\",\"Aaron Pagano (aaronp64)\",\"Aaron Record (LightningAA)\",\"Adam Johnston (a-johnston)\",\"Adam Scott (adamscott)\",\"Æio Much (AeioMuch)\",\"Alex Drozd (brno32)\",\"Alexander Hartmann (Alex2782)\",\"Alexander Holland (AlexHolly)\",\"Alexey Khoroshavin (allkhor)\",\"Alfred Reinold Baudisch (alfredbaudisch)\",\"Alistair Leslie-Hughes (alesliehughes)\",\"Alket Rexhepi (alketii)\",\"Allen Pestaluky (allenwp)\",\"Alvin Wong (alvinhochun)\",\"Andrea Catania (AndreaCatania)\",\"Andreia Gaita (shana)\",\"Andrés Botero (0xafbf)\",\"Andrii Doroshenko (Xrayez)\",\"Andy Maloney (asmaloney)\",\"Andy Moss (MillionOstrich)\",\"Angad Kambli (angad-k)\",\"Anilforextra (AnilBK)\",\"Anish Bhobe (KidRigger)\",\"Anish Kumar (syntaxerror247)\",\"Anni Ryynänen (anniryynanen)\",\"Anton Yabchinskiy (a12n)\",\"Anutrix\",\"Aren Villanueva (kurikaesu)\",\"Ariel Manzur (punto-)\",\"arkology\",\"Arman Elgudzhyan (puchik)\",\"Arseny Kapoulkine (zeux)\",\"AThousandShips\",\"aXu-AP\",\"Bartłomiej T. Listwon (Listwon)\",\"Bastiaan Olij (BastiaanOlij)\",\"Ben Brookshire (sheepandshepherd)\",\"Benjamin Larsson (Nallebeorn)\",\"Bernat Arlandis (berarma)\",\"Bernhard Liebl (poke1024)\",\"Bhuvan Vemula (Bhu1-V)\",\"bitsawer\",\"Błażej Szczygieł (zaps166)\",\"BlueCube3310\",\"Bojidar Marinov (bojidar-bg)\",\"Brian Semrau (briansemrau)\",\"BrotherShort\",\"Bruno Lourenço (MadEqua)\",\"Cameron Reikes (creikey)\"," +
@@ -349,6 +349,7 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
     pushDiagnosticHelper: false,
     errorStringHelper: false,
     randFromSeedHelper: false,
+    int64Literal: false,
     stringToIntHelper: false,
     stringToFloatHelper: false,
     variantIsTypedArrayHelper: false,
@@ -769,6 +770,21 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
     sets.containerValues.add("GdArray");
     sets.containerValues.add("GdPackedStringArray");
     sets.containerValues.add("variantNull");
+  }
+  if (sets.int64Literal) {
+    sets.runtimeValues.add("gdFormatFloat");
+    for (const $name of ["gdIntAdd", "gdIntSub", "gdIntMul", "gdIntDiv", "gdIntFromFloat", "gdFloatFromInt"]) {
+      sets.runtimeValues.delete($name);
+    }
+    sets.containerValues.delete("gdValueToPrint");
+  }
+  const int64VariantAdd = sets.int64Literal && sets.containerValues.has("variantAdd");
+  if (int64VariantAdd) {
+    sets.containerValues.delete("variantAdd");
+    sets.containerValues.add("variantInt");
+    sets.containerValues.add("variantFloat");
+    sets.containerValues.add("variantString");
+    sets.containerTypes.add("Variant");
   }
   const runtimeImport = `import { ${importClause(sets.runtimeValues, sets.runtimeTypes)} } from "@gd2js/runtime";`;
   const containerClause = importClause(sets.containerValues, sets.containerTypes);
@@ -4735,10 +4751,18 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
     variantArithOps.has("sub") || variantArithOps.has("mul") || variantArithOps.has("div") || variantArithOps.has("pow");
   const variantArithHelpers = (() => {
     const lines: string[] = [];
+    const exactVariantArith = sets.int64Literal;
     if (variantArithNeedNumber) {
       lines.push(
         "function $variantNumber(value: Variant): number {",
-        "  if (value.kind === \"int\" || value.kind === \"float\") return value.value;",
+        ...(exactVariantArith
+          ? [
+              "  if (value.kind === \"int\" || value.kind === \"float\") {",
+              "    const $raw = value.value as never as number | bigint;",
+              "    return typeof $raw === \"bigint\" ? Number($raw) : $raw;",
+              "  }",
+            ]
+          : ["  if (value.kind === \"int\" || value.kind === \"float\") return value.value;"]),
         "  throw new Error(\"Variant arithmetic requires numeric operands\");",
         "}",
       );
@@ -4746,59 +4770,105 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
     if (variantArithOps.has("sub")) {
       lines.push(
         "function $variantSub(left: Variant, right: Variant): Variant {",
-        "  const result = $variantNumber(left) - $variantNumber(right);",
-        "  return left.kind === \"int\" && right.kind === \"int\" ? variantInt(result) : variantFloat(result);",
+        ...(exactVariantArith
+          ? [
+              "  if (left.kind === \"int\" && right.kind === \"int\") return variantInt($gdIntSub(left.value as never as number, right.value as never as number));",
+              "  const result = $variantNumber(left) - $variantNumber(right);",
+              "  return variantFloat(result);",
+            ]
+          : [
+              "  const result = $variantNumber(left) - $variantNumber(right);",
+              "  return left.kind === \"int\" && right.kind === \"int\" ? variantInt(result) : variantFloat(result);",
+            ]),
         "}",
       );
     }
     if (variantArithOps.has("mul")) {
       lines.push(
         "function $variantMul(left: Variant, right: Variant): Variant {",
-        "  const result = $variantNumber(left) * $variantNumber(right);",
-        "  return left.kind === \"int\" && right.kind === \"int\" ? variantInt(result) : variantFloat(result);",
+        ...(exactVariantArith
+          ? [
+              "  if (left.kind === \"int\" && right.kind === \"int\") return variantInt($gdIntMul(left.value as never as number, right.value as never as number));",
+              "  const result = $variantNumber(left) * $variantNumber(right);",
+              "  return variantFloat(result);",
+            ]
+          : [
+              "  const result = $variantNumber(left) * $variantNumber(right);",
+              "  return left.kind === \"int\" && right.kind === \"int\" ? variantInt(result) : variantFloat(result);",
+            ]),
         "}",
       );
     }
     if (variantArithOps.has("div")) {
       lines.push(
         "function $variantDiv(left: Variant, right: Variant): Variant {",
-        "  const dividend = $variantNumber(left);",
-        "  const divisor = $variantNumber(right);",
-        "  if (left.kind === \"int\" && right.kind === \"int\") {",
-        "    if (divisor === 0) throw new Error(\"Division by zero\");",
-        "    return variantInt(Math.trunc(dividend / divisor));",
-        "  }",
-        "  return variantFloat(dividend / divisor);",
+        ...(exactVariantArith
+          ? [
+              "  if (left.kind === \"int\" && right.kind === \"int\") return variantInt($gdIntDiv(left.value as never as number, right.value as never as number));",
+              "  return variantFloat($variantNumber(left) / $variantNumber(right));",
+            ]
+          : [
+              "  const dividend = $variantNumber(left);",
+              "  const divisor = $variantNumber(right);",
+              "  if (left.kind === \"int\" && right.kind === \"int\") {",
+              "    if (divisor === 0) throw new Error(\"Division by zero\");",
+              "    return variantInt(Math.trunc(dividend / divisor));",
+              "  }",
+              "  return variantFloat(dividend / divisor);",
+            ]),
         "}",
       );
     }
     if (variantArithOps.has("mod")) {
       lines.push(
         "function $variantMod(left: Variant, right: Variant): Variant {",
-        "  if (left.kind === \"int\" && right.kind === \"int\") {",
-        "    if (right.value === 0) throw new Error(\"Division by zero\");",
-        "    return variantInt(left.value % right.value);",
-        "  }",
-        "  throw new Error(\"Variant % requires int operands\");",
+        ...(exactVariantArith
+          ? [
+              "  if (left.kind === \"int\" && right.kind === \"int\") return variantInt($gdIntMod(left.value as never as number, right.value as never as number));",
+              "  throw new Error(\"Variant % requires int operands\");",
+            ]
+          : [
+              "  if (left.kind === \"int\" && right.kind === \"int\") {",
+              "    if (right.value === 0) throw new Error(\"Division by zero\");",
+              "    return variantInt(left.value % right.value);",
+              "  }",
+              "  throw new Error(\"Variant % requires int operands\");",
+            ]),
         "}",
       );
     }
     if (variantArithOps.has("neg")) {
       lines.push(
         "function $variantNeg(value: Variant): Variant {",
-        "  if (value.kind === \"int\") return variantInt(-value.value);",
-        "  if (value.kind === \"float\") return variantFloat(-value.value);",
-        "  throw new Error(\"Variant unary minus requires numeric operand\");",
+        ...(exactVariantArith
+          ? [
+              "  if (value.kind === \"int\") return variantInt($gdIntNeg(value.value as never as number));",
+              "  if (value.kind === \"float\") return variantFloat(-value.value);",
+              "  throw new Error(\"Variant unary minus requires numeric operand\");",
+            ]
+          : [
+              "  if (value.kind === \"int\") return variantInt(-value.value);",
+              "  if (value.kind === \"float\") return variantFloat(-value.value);",
+              "  throw new Error(\"Variant unary minus requires numeric operand\");",
+            ]),
         "}",
       );
     }
     if (variantArithOps.has("pow")) {
       lines.push(
         "function $variantPow(left: Variant, right: Variant): Variant {",
-        "  const base = $variantNumber(left);",
-        "  const exponent = $variantNumber(right);",
-        "  const result = Math.pow(base, exponent);",
-        "  return left.kind === \"int\" && right.kind === \"int\" ? variantInt(result) : variantFloat(result);",
+        ...(exactVariantArith
+          ? [
+              "  if (left.kind === \"int\" && right.kind === \"int\") return variantInt($gdIntPow(left.value as never as number, right.value as never as number));",
+              "  const result = Math.pow($variantNumber(left), $variantNumber(right));",
+              "  return variantFloat(result);",
+            ]
+          : [
+              "  const base = $variantNumber(left);",
+              "  const exponent = $variantNumber(right);",
+              "  const result = Math.pow(base, exponent);",
+              "  return left.kind === \"int\" && right.kind === \"int\" ? variantInt(result) : variantFloat(result);",
+            ]),
         "}",
       );
     }
@@ -4806,13 +4876,19 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
       lines.push(
         "function $variantBitwise(left: Variant, right: Variant, operator: string): Variant {",
         "  if (left.kind !== \"int\" || right.kind !== \"int\") throw new Error(\"Variant bitwise operators require int operands\");",
-        "  const first = BigInt(left.value);",
-        "  const second = BigInt(right.value);",
-        "  if (operator === \"&\") return variantInt(Number(first & second));",
-        "  if (operator === \"|\") return variantInt(Number(first | second));",
-        "  if (operator === \"^\") return variantInt(Number(first ^ second));",
-        "  if (operator === \"<<\") return variantInt(Number(first << second));",
-        "  return variantInt(Number(first >> second));",
+        ...(exactVariantArith
+          ? [
+              "  return variantInt($gdIntBitwise(left.value as never as number, right.value as never as number, operator));",
+            ]
+          : [
+              "  const first = BigInt(left.value);",
+              "  const second = BigInt(right.value);",
+              "  if (operator === \"&\") return variantInt(Number(first & second));",
+              "  if (operator === \"|\") return variantInt(Number(first | second));",
+              "  if (operator === \"^\") return variantInt(Number(first ^ second));",
+              "  if (operator === \"<<\") return variantInt(Number(first << second));",
+              "  return variantInt(Number(first >> second));",
+            ]),
         "}",
       );
     }
@@ -4820,7 +4896,9 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
       lines.push(
         "function $variantBitNot(value: Variant): Variant {",
         "  if (value.kind !== \"int\") throw new Error(\"Variant bitwise not requires an int operand\");",
-        "  return variantInt(Number(~BigInt(value.value)));",
+        exactVariantArith
+          ? "  return variantInt($gdIntBitNot(value.value as never as number));"
+          : "  return variantInt(Number(~BigInt(value.value)));",
         "}",
       );
     }
@@ -4964,6 +5042,14 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
         "    const leftValue = (leftMeta as never as { $mathValue?: { equals(other: never): boolean } }).$mathValue;",
         "    const rightValue = (rightMeta as never as { $mathValue?: { equals(other: never): boolean } }).$mathValue;",
         "    return leftValue !== undefined && rightValue !== undefined && leftValue.equals(rightValue as never);",
+        "  }",
+        "  if (left.kind === \"int\" && right.kind === \"int\") {",
+        "    const $leftInt = left.value as never as number | bigint;",
+        "    const $rightInt = right.value as never as number | bigint;",
+        "    if (typeof $leftInt === \"bigint\" || typeof $rightInt === \"bigint\") {",
+        "      return (typeof $leftInt === \"bigint\" ? $leftInt : BigInt($leftInt)) === (typeof $rightInt === \"bigint\" ? $rightInt : BigInt($rightInt));",
+        "    }",
+        "    return $leftInt === $rightInt;",
         "  }",
         "  if ((left.kind === \"int\" || left.kind === \"float\") && (right.kind === \"int\" || right.kind === \"float\")) {",
         "    return left.value === right.value;",
@@ -5133,6 +5219,7 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
     sets.variantAsPackedKinds.size > 0;
   const trackCallStack = includeInvalidCastHelper || sets.pushDiagnosticHelper;
   setCallStackTracking(trackCallStack);
+  setInt64LiteralMode(sets.int64Literal);
   classes = program.classes.flatMap(emitClass);
   functions = program.functions.flatMap((declaration) => emitFunction(declaration));
   const callStackHelper = trackCallStack
@@ -6550,7 +6637,10 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
   const variantAsIntHelper = sets.variantAsIntHelper
     ? [
         "function $variantAsInt(value: Variant, line: number = 0, fn: string = \"_initialize\", owner: string = \"\"): number {",
-        "  if (value.kind === \"int\" || value.kind === \"float\") return Math.trunc(value.value);",
+        sets.int64Literal
+          ? "  if (value.kind === \"int\") return value.value as never as number;"
+          : "  if (value.kind === \"int\") return Math.trunc(value.value);",
+        "  if (value.kind === \"float\") return Math.trunc(value.value);",
         "  if (value.kind === \"bool\") return value.value ? 1 : 0;",
         "  if (value.kind === \"string\") {",
         "    const parsed = Number(value.value.trim());",
@@ -6564,7 +6654,15 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
   const variantAsFloatHelper = sets.variantAsFloatHelper
     ? [
         "function $variantAsFloat(value: Variant, line: number = 0, fn: string = \"_initialize\", owner: string = \"\"): number {",
-        "  if (value.kind === \"int\" || value.kind === \"float\") return value.value;",
+        ...(sets.int64Literal
+          ? [
+              "  if (value.kind === \"int\") {",
+              "    const $raw = value.value as never as number | bigint;",
+              "    return typeof $raw === \"bigint\" ? Number($raw) : $raw;",
+              "  }",
+            ]
+          : ["  if (value.kind === \"int\") return value.value;"]),
+        "  if (value.kind === \"float\") return value.value;",
         "  if (value.kind === \"bool\") return value.value ? 1 : 0;",
         "  if (value.kind === \"string\") {",
         "    const parsed = Number(value.value.trim());",
@@ -17033,6 +17131,166 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
         "",
       ]
     : [];
+  const int64Helpers = sets.int64Literal
+    ? [
+        "function $gdExactQuote(value: string): string {",
+        "  return \"\\\"\" + value.replace(/\\\\/g, \"\\\\\\\\\").replace(/\\\"/g, \"\\\\\\\"\") + \"\\\"\";",
+        "}",
+        "function $gdExactElementPrint(value: object | number | string | boolean | bigint | null | undefined, quoteStrings: boolean, floatKind: boolean): string {",
+        "  if (typeof value === \"bigint\") return String(value);",
+        "  if (value === null || value === undefined) return \"null\";",
+        "  if (typeof value === \"number\") return floatKind ? gdFormatFloat(value) : String(value);",
+        "  if (typeof value === \"string\") return quoteStrings ? $gdExactQuote(value) : value;",
+        "  if (typeof value === \"boolean\") return value ? \"true\" : \"false\";",
+        "  if (typeof value === \"object\") {",
+        "    const $meta = value as never as { kind?: string; value?: object | number | string | boolean | bigint | null; elementKind?: string; valueKind?: string; values?: () => readonly (object | number | string | boolean | bigint | null)[]; keys?: () => readonly (string | number | bigint)[]; get?: (key: string | number | bigint) => object | number | string | boolean | bigint | null | undefined };",
+        "    if ($meta.kind === undefined) {",
+        "      if (typeof $meta.keys === \"function\" && typeof $meta.get === \"function\") {",
+        "        const $keys = $meta.keys();",
+        "        const $parts: string[] = [];",
+        "        for (const $key of $keys) {",
+        "          let $keyText: string;",
+        "          if (typeof $key === \"bigint\") $keyText = String($key);",
+        "          else if (typeof $key === \"string\") $keyText = $gdExactQuote($key);",
+        "          else $keyText = String($key);",
+        "          $parts.push($keyText + \": \" + $gdExactElementPrint($meta.get($key), true, $meta.valueKind === \"float\"));",
+        "        }",
+        "        return \"{ \" + $parts.join(\", \") + \" }\";",
+        "      }",
+        "      if (typeof $meta.values === \"function\") {",
+        "        const $items = $meta.values();",
+        "        const $parts: string[] = [];",
+        "        for (const $item of $items) $parts.push($gdExactElementPrint($item, true, $meta.elementKind === \"float\"));",
+        "        return \"[\" + $parts.join(\", \") + \"]\";",
+        "      }",
+        "    }",
+        "    if ($meta.kind === \"int\") return String($meta.value);",
+        "    if ($meta.kind === \"float\") return gdFormatFloat(Number($meta.value));",
+        "    if ($meta.kind === \"string\") return quoteStrings ? $gdExactQuote(String($meta.value)) : String($meta.value);",
+        "    if ($meta.kind === \"bool\") return $meta.value ? \"true\" : \"false\";",
+        "    if ($meta.kind === \"null\") return \"null\";",
+        "    if (($meta.kind === \"array\" || $meta.kind === \"dict\") && $meta.value !== undefined) return $gdExactElementPrint($meta.value, false, false);",
+        "  }",
+        "  return String(value);",
+        "}",
+        "function $gdExactValueToPrint(value: object | number | string | boolean | bigint | null | undefined): string {",
+        "  return $gdExactElementPrint(value, false, false);",
+        "}",
+        "function $gdIntToBig(value: number): bigint {",
+        "  if (typeof value === \"bigint\") return value as never as bigint;",
+        "  return BigInt(Math.trunc(value));",
+        "}",
+        "function $gdIntFromBig(value: bigint): number {",
+        "  const $wrapped = BigInt.asIntN(64, value);",
+        "  if ($wrapped >= -9007199254740991n && $wrapped <= 9007199254740991n) return Number($wrapped);",
+        "  return $wrapped as never as number;",
+        "}",
+        "function $gdIntAdd(left: number, right: number): number {",
+        "  if (typeof left === \"bigint\" || typeof right === \"bigint\") return $gdIntFromBig($gdIntToBig(left) + $gdIntToBig(right));",
+        "  const $sum = left + right;",
+        "  if (Number.isSafeInteger($sum)) return $sum;",
+        "  return $gdIntFromBig(BigInt(left) + BigInt(right));",
+        "}",
+        "function $gdIntSub(left: number, right: number): number {",
+        "  if (typeof left === \"bigint\" || typeof right === \"bigint\") return $gdIntFromBig($gdIntToBig(left) - $gdIntToBig(right));",
+        "  const $diff = left - right;",
+        "  if (Number.isSafeInteger($diff)) return $diff;",
+        "  return $gdIntFromBig(BigInt(left) - BigInt(right));",
+        "}",
+        "function $gdIntMul(left: number, right: number): number {",
+        "  if (typeof left === \"bigint\" || typeof right === \"bigint\") return $gdIntFromBig($gdIntToBig(left) * $gdIntToBig(right));",
+        "  const $product = left * right;",
+        "  if (Number.isSafeInteger($product)) return $product;",
+        "  return $gdIntFromBig(BigInt(left) * BigInt(right));",
+        "}",
+        "function $gdIntDiv(left: number, right: number): number {",
+        "  const $dividend = $gdIntToBig(left);",
+        "  const $divisor = $gdIntToBig(right);",
+        "  if ($divisor === 0n) throw new Error(\"Division by zero\");",
+        "  return $gdIntFromBig($dividend / $divisor);",
+        "}",
+        "function $gdIntMod(left: number, right: number): number {",
+        "  const $dividend = $gdIntToBig(left);",
+        "  const $divisor = $gdIntToBig(right);",
+        "  if ($divisor === 0n) throw new Error(\"Division by zero\");",
+        "  return $gdIntFromBig($dividend % $divisor);",
+        "}",
+        "function $gdIntPow(left: number, right: number): number {",
+        "  const $exponent = $gdIntToBig(right);",
+        "  if ($exponent < 0n) return 0;",
+        "  let $result = 1n;",
+        "  let $base = BigInt.asIntN(64, $gdIntToBig(left));",
+        "  let $exp = $exponent;",
+        "  while ($exp > 0n) {",
+        "    if (($exp & 1n) === 1n) $result = BigInt.asIntN(64, $result * $base);",
+        "    $base = BigInt.asIntN(64, $base * $base);",
+        "    $exp >>= 1n;",
+        "  }",
+        "  return $gdIntFromBig($result);",
+        "}",
+        "function $gdIntBitwise(left: number, right: number, operator: string): number {",
+        "  const $first = $gdIntToBig(left);",
+        "  const $second = $gdIntToBig(right);",
+        "  if (operator === \"&\") return $gdIntFromBig($first & $second);",
+        "  if (operator === \"|\") return $gdIntFromBig($first | $second);",
+        "  if (operator === \"^\") return $gdIntFromBig($first ^ $second);",
+        "  if (operator === \"<<\") return $gdIntFromBig($first << $second);",
+        "  return $gdIntFromBig($first >> $second);",
+        "}",
+        "function $gdIntBitNot(value: number): number {",
+        "  return $gdIntFromBig(~$gdIntToBig(value));",
+        "}",
+        "function $gdIntNeg(value: number): number {",
+        "  return $gdIntFromBig(-$gdIntToBig(value));",
+        "}",
+        "function $gdIntCompare(left: number, right: number): number {",
+        "  const $first = $gdIntToBig(left);",
+        "  const $second = $gdIntToBig(right);",
+        "  return $first < $second ? -1 : $first > $second ? 1 : 0;",
+        "}",
+        "function $gdIntEquals(left: number, right: number): boolean {",
+        "  return $gdIntCompare(left, right) === 0;",
+        "}",
+        "function $gdIntToFloat(value: number): number {",
+        "  return Number($gdIntToBig(value));",
+        "}",
+        "function $gdIntFromFloat(value: number): number {",
+        "  if (!Number.isFinite(value)) return 0;",
+        "  const $truncated = Math.trunc(value);",
+        "  if (Number.isSafeInteger($truncated)) return $truncated;",
+        "  return $gdIntFromBig(BigInt($truncated));",
+        "}",
+        "function $gdIntAbs(value: number): number {",
+        "  return $gdIntCompare(value, 0) < 0 ? $gdIntNeg(value) : value;",
+        "}",
+        "function $gdIntSign(value: number): number {",
+        "  return $gdIntCompare(value, 0);",
+        "}",
+        "function $gdIntMin(left: number, right: number): number {",
+        "  return $gdIntCompare(left, right) <= 0 ? left : right;",
+        "}",
+        "function $gdIntMax(left: number, right: number): number {",
+        "  return $gdIntCompare(left, right) >= 0 ? left : right;",
+        "}",
+        "function $gdIntClamp(value: number, minimum: number, maximum: number): number {",
+        "  return $gdIntMin($gdIntMax(value, minimum), maximum);",
+        "}",
+        ...(int64VariantAdd
+          ? [
+              "function $gdVariantAdd(left: Variant, right: Variant): Variant {",
+              "  if (left.kind === \"string\") {",
+              "    if (right.kind !== \"string\") throw new TypeError(\"cannot add string and non-string Variant\");",
+              "    return variantString(left.value + right.value);",
+              "  }",
+              "  if (left.kind === \"int\" && right.kind === \"int\") return variantInt($gdIntAdd(left.value as never as number, right.value as never as number));",
+              "  if ((left.kind === \"int\" || left.kind === \"float\") && (right.kind === \"int\" || right.kind === \"float\")) return variantFloat(Number(left.value) + Number(right.value));",
+              "  throw new TypeError(\"unsupported Variant addition\");",
+              "}",
+            ]
+          : []),
+        "",
+      ]
+    : [];
   const stringConversionHelpers = [
     ...(sets.stringToIntHelper
       ? [
@@ -17267,6 +17525,7 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
     ...ridFromInt64Helper,
     ...errorStringHelper,
     ...randFromSeedHelper,
+    ...int64Helpers,
     ...stringConversionHelpers,
     ...stringFormatHelpers,
     ...variantPackedBoxHelper,
@@ -17344,6 +17603,34 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
     ...statementsAfterStaticInit,
     ...(trackCallStack ? ["  } finally {", "    $gdPopFrame();", "  }"] : []),
     ...(sets.deferredCallHelper ? ["  $gdFlushDeferred();"] : []),
+    ...(sets.int64Literal
+      ? [
+          "  void $gdExactQuote;",
+          "  void $gdExactElementPrint;",
+          "  void $gdExactValueToPrint;",
+          "  void $gdIntToBig;",
+          "  void $gdIntFromBig;",
+          "  void $gdIntAdd;",
+          "  void $gdIntSub;",
+          "  void $gdIntMul;",
+          "  void $gdIntDiv;",
+          "  void $gdIntMod;",
+          "  void $gdIntPow;",
+          "  void $gdIntBitwise;",
+          "  void $gdIntBitNot;",
+          "  void $gdIntNeg;",
+          "  void $gdIntCompare;",
+          "  void $gdIntEquals;",
+          "  void $gdIntToFloat;",
+          "  void $gdIntFromFloat;",
+          "  void $gdIntAbs;",
+          "  void $gdIntSign;",
+          "  void $gdIntMin;",
+          "  void $gdIntMax;",
+          "  void $gdIntClamp;",
+          ...(int64VariantAdd ? ["  void $gdVariantAdd;"] : []),
+        ]
+      : []),
     "}",
     "",
   ].join("\n");

@@ -90,6 +90,7 @@ export interface IrIntLiteral extends IrExpressionBase {
   readonly kind: "intLiteral";
   readonly type: "int";
   readonly value: number;
+  readonly bigValue?: string;
 }
 export interface IrFloatLiteral extends IrExpressionBase {
   readonly kind: "floatLiteral";

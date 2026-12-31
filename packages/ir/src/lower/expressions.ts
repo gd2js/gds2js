@@ -356,11 +356,14 @@ export abstract class ExpressionLowering extends MemberCallsLowering {
   lowerExpression(expression: CstExpression): IrExpression {
     switch (expression.kind) {
       case "intLiteral": {
-        const value = Number(expression.value);
-        if (!Number.isSafeInteger(value)) {
-          throw new UnsupportedError("integer literal is outside the safe range", expression.span);
+        const exact = BigInt(expression.value);
+        if (exact < -9223372036854775808n || exact > 9223372036854775808n) {
+          throw new UnsupportedError("integer literal is outside the 64-bit signed range", expression.span);
         }
-        return { kind: "intLiteral", value, type: "int", container: NO_CONTAINER, span: expression.span };
+        if (exact >= -9007199254740991n && exact <= 9007199254740991n) {
+          return { kind: "intLiteral", value: Number(exact), type: "int", container: NO_CONTAINER, span: expression.span };
+        }
+        return { kind: "intLiteral", value: Number(exact), bigValue: exact.toString(), type: "int", container: NO_CONTAINER, span: expression.span };
       }
       case "floatLiteral":
         return { kind: "floatLiteral", value: Number(expression.value), type: "float", container: NO_CONTAINER, span: expression.span };

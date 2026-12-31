@@ -1,0 +1,16 @@
+{
+  "id": "p304_int64_literals",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "int64 decimal hex and binary literals preserve exact values",
+    "int64 literals support signed min max and unary minus",
+    "int64 arithmetic division modulo power and bitwise operations",
+    "int64 equality ordering and float conversion",
+    "int64 literals in arrays dictionaries and Variant values",
+    "int64 literals seed and state RandomNumberGenerator exactly"
+  ]
+}

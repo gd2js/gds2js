@@ -12,7 +12,9 @@ import {
   elementTypeSignature,
   emitType,
   godotTypeCode,
+  int64LiteralEnabled,
   sameDictStorageType,
+  storageElementKind,
   tagArrayExpression,
   tagDictExpression,
 } from "./type-mapping.ts";
@@ -742,10 +744,10 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
       }
       if (elementArgs !== undefined && elementArgs.includes(index)) {
         if (elementType === "float" && (argument.type === "int" || argument.type === "enum")) {
-          return `gdFloatFromInt(${emitExpression(argument)})`;
+          return int64LiteralEnabled() ? `$gdIntToFloat(${emitExpression(argument)})` : `gdFloatFromInt(${emitExpression(argument)})`;
         }
         if (elementType === "int" && argument.type === "float") {
-          return `gdIntFromFloat(${emitExpression(argument)})`;
+          return int64LiteralEnabled() ? `$gdIntFromFloat(${emitExpression(argument)})` : `gdIntFromFloat(${emitExpression(argument)})`;
         }
       }
       if (boxedElements && elementArgs !== undefined && elementArgs.includes(index) && argument.type !== "variant") {
@@ -1421,7 +1423,7 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
         if (keyType === "class" || keyType === "callable" || keyType === "signal") {
           return `new GdArray((${raw}) as never, "Variant")`;
         }
-        return `new GdArray(${raw}, "${elementKind(expression.container.elementType)}")`;
+        return `new GdArray(${raw}, "${storageElementKind(expression.container.elementType)}")`;
       }
       if (method === "find_key" && keyType === "math") {
         const kind = keyContainer?.mathKind ?? "";

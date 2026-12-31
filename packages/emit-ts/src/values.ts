@@ -1,5 +1,5 @@
 import { emitExpression } from "./expressions.ts";
-import { EMPTY_CONTAINER, customMathVariantInfo, dictKeyClassName, dictObjectPrintHelperName, dictValueFormatKind } from "./type-mapping.ts";
+import { EMPTY_CONTAINER, customMathVariantInfo, dictKeyClassName, dictObjectPrintHelperName, dictValueFormatKind, int64LiteralEnabled } from "./type-mapping.ts";
 import { UnsupportedError } from "@gd2js/common";
 import type { IrExpression } from "@gd2js/ir";
 export function emitBox(expression: IrExpression): string {
@@ -65,6 +65,9 @@ export function emitVariantOperand(expression: IrExpression): string {
 
 export function emitValueArgument(expression: IrExpression): string {
   const value = emitExpression(expression);
+  if (int64LiteralEnabled() && (expression.type === "array" || expression.type === "dict")) {
+    return `$gdExactValueToPrint(${value})`;
+  }
   if (expression.type === "dict" && expression.container.keyType === "float") {
     const formatKind = dictValueFormatKind(expression.container.valueType);
     return `$printFloatKeyDict_${formatKind}(${value})`;
