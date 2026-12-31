@@ -1,0 +1,13 @@
+{
+  "id": "p342_regex_dynamic_recursion",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedRuntimeError": false,
+  "expectedStderr": "",
+  "features": [
+    "Dynamic recursive RegEx matcher supports whole pattern recursion beyond static depth 1024",
+    "Dynamic recursive RegEx matcher supports named numeric and Python-style group subroutines at arbitrary depth",
+    "Dynamic recursive matches expose captures names search_all and sub replacement behavior"
+  ]
+}

@@ -5068,7 +5068,7 @@ describe("P255 RegEx compiler slices", () => {
     expect(source).toContain("get_names(_host: Host): GdPackedStringArray");
     expect(source).toContain("get_names(_host: Host): GdDict");
     expect(source).toContain("get_string(_host: Host, name: object | number | string | boolean | null | undefined = 0): string");
-    expect(source).toContain("clear(_host: Host): void { this.valid = false; this.captureCount = 0; this.names = []; this.nameIndices.clear(); this.$recursionUsed = false; this.$maxRecursionDepth = 128; this.$recursionCache.clear(); }");
+    expect(source).toContain("clear(_host: Host): void { this.valid = false; this.captureCount = 0; this.names = []; this.nameIndices.clear(); this.$recursionUsed = false; this.$maxRecursionDepth = 128; this.$recursionCache.clear(); this.$dynamic = null; }");
   });
 
   it.each([
@@ -5178,6 +5178,31 @@ describe("P260 PackedScene resource saver compiler slices", () => {
     expect(source).toContain('for (const $entry of $subEntries) $header += "[sub_resource type=\\""');
     expect(source).toContain("if ($record.instancePath !== \"\") { const $info = $resourceInfo($record.instance as never); if ($info !== null) $block += \" instance=\" + ($resourceRefs.get($info.obj) ?? \"\"); }");
     expect(source).toContain('$block += $key + " = " + $rendered + "\\n";');
+  });
+});
+
+describe("P342 dynamic recursive RegEx compiler slices", () => {
+  it("compiles dynamic recursive matcher classes for recursive RegEx patterns", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar r = RegEx.new()\n\tr.compile("a(?R)?b")\n\tvar m = r.search("aaabbb")\n\tprint(m.get_string(), m.get_start(), m.get_end())\n\tvar p = RegEx.create_from_string("(?<paren>\\\\((?:[^()]|(?&paren))*\\\\))")\n\tprint(p.search("x(a(b)c)y").get_string("paren"), p.sub("x(a)y", "OK", false), p.search_all("(a)-(b)").size())\n',
+    );
+    expect(source).toContain("class $GdDynInst {");
+    expect(source).toContain("class $GdDynNode {");
+    expect(source).toContain("class $GdDynMatch {");
+    expect(source).toContain("class $GdDynParser {");
+    expect(source).toContain("class $GdDynProgram {");
+    expect(source).toContain("compile(pattern: string): boolean {");
+    expect(source).toContain("$execAt(subject: string, start: number): $GdDynMatch | null {");
+    expect(source).toContain("search(subject: string, offset: number = 0): $GdDynMatch | null {");
+    expect(source).toContain("$dynamic: $GdDynProgram | null = null;");
+    expect(source).toContain("if ($dynProgram.compile(this.pattern) && $dynProgram.recursive) this.$dynamic = $dynProgram;");
+    expect(source).toContain("if (this.$dynamic !== null) return this.$dynamicSearch(subject, offset, end);");
+    expect(source).toContain("if (this.$dynamic !== null) return this.$dynamicSearchAll(subject, offset, end);");
+    expect(source).toContain("if (this.$dynamic !== null) return this.$dynamicSub(subject, replacement, all, offset, end);");
+    expect(source).toContain("$dynamicMatch(subject: string, match: $GdDynMatch): Variant {");
+    expect(source).toContain("$dynamicReplaceResult(match: $GdDynMatch):");
+    expect(source).toContain("this.code.push(new $GdDynInst(7, 0));");
+    expect(source).toContain("this.pendingCalls.push({ inst: $call, group: node.targetGroup });");
   });
 });
 
