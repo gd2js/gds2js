@@ -1,0 +1,13 @@
+{
+  "id": "p341_all_direct_class_constructors",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedRuntimeError": false,
+  "expectedStderr": "",
+  "features": [
+    "Direct zero-argument constructors cover the remaining instantiable Node classes and generic non-Node classes",
+    "Generic direct class instances report class names and full inheritance hierarchy through is_class",
+    "Generic direct class instances support dynamic properties metadata and basic object methods"
+  ]
+}

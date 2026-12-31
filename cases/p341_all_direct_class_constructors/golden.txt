@@ -1,0 +1,5 @@
+classes:StyleBoxFlat|ArrayMesh|InputEventKey|Theme|Animation|BaseButton|BoxContainer|RayCast2D|MeshInstance2D
+hierarchy:true|true|true|false|true|true|true|true|true|true|true|true|true
+props:(1.0, 0.0, 0.0, 1.0)|65|MeshRes|18
+meta:v|true|fallback
+object:true|true|true

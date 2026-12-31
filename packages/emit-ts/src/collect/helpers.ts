@@ -17,7 +17,7 @@ import type { DictConversionDeps } from "../type-mapping.ts";
 import { collectStatementHelpers } from "./statements.ts";
 import type { FormatSegment } from "../format.ts";
 import type { ImportSets } from "./types.ts";
-import { AUDIO_EFFECT_CLASS_NAMES, DIRECT_NODE_CLASS_NAMES } from "@gd2js/ir";
+import { AUDIO_EFFECT_CLASS_NAMES, DIRECT_NODE_CLASS_NAMES, GENERIC_DIRECT_CLASS_NAMES } from "@gd2js/ir";
 import type { ContainerTypeInfo, IrExpression, IrType } from "@gd2js/ir";
 export function addMathClassImport(kind: string | undefined, sets: ImportSets, asValue = false): void {
   if (kind === undefined) return;
@@ -300,6 +300,11 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           sets.containerValues.add("GdVector2");
           sets.containerValues.add("GdColor");
           sets.containerValues.add("variantFloat");
+        }
+        if (expression.callee.endsWith(".new") && GENERIC_DIRECT_CLASS_NAMES.includes(expression.callee.slice(0, -4))) {
+          sets.genericObjectHelper = true;
+          sets.containerTypes.add("Variant");
+          sets.containerValues.add("GdArray");
         }
         if (expression.callee.startsWith("Variant.")) {
           sets.containerTypes.add("Variant");

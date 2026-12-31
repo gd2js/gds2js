@@ -137,6 +137,7 @@ export interface ImportSets {
   resourceUidHelper: boolean;
   resourceUidPathHelper: boolean;
   plainObjectHelper: boolean;
+  genericObjectHelper: boolean;
   translationHelper: boolean;
   osEnvHelper: boolean;
   isSameHelper: boolean;

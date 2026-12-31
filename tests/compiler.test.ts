@@ -5181,6 +5181,29 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P341 full direct class constructor compiler slices", () => {
+  it("compiles all remaining generic class constructors and extra node classes", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar style = StyleBoxFlat.new()\n\tvar mesh = ArrayMesh.new()\n\tvar key = InputEventKey.new()\n\tvar theme = Theme.new()\n\tvar btn = BaseButton.new()\n\tvar box = BoxContainer.new()\n\tstyle.bg_color = Color(1, 0, 0, 1)\n\tprint(style.is_class("StyleBox"), mesh.is_class("Resource"), key.is_class("InputEvent"), theme.get_class(), btn.is_class("Control"), box.get_class())\n',
+    );
+    expect(source).toContain('$gdGenericObjectNew("StyleBoxFlat")');
+    expect(source).toContain('$gdGenericObjectNew("ArrayMesh")');
+    expect(source).toContain('$gdGenericObjectNew("InputEventKey")');
+    expect(source).toContain('$gdGenericObjectNew("Theme")');
+    expect(source).toContain('$gdSceneNodeNew("BaseButton")');
+    expect(source).toContain('$gdSceneNodeNew("BoxContainer")');
+    expect(source).toContain("class $GdGenericObject {");
+    expect(source).toContain("function $gdGenericObjectNew(className: string): Variant {");
+    expect(source).toContain("const $gdGenericParents: { [key: string]: string } = {");
+    expect(source).toContain("function $gdGenericClassIsClass(type: string, target: string): boolean {");
+    expect(source).toContain("is_class(_host: Host, className: string): boolean { return $gdGenericClassIsClass(this.className, String(className)); }");
+    expect(source).toContain("$gdGetProperty(name: string): object | number | string | boolean | null | undefined {");
+    expect(source).toContain("$gdSetProperty(name: string, value: object | number | string | boolean | null | undefined): void {");
+    expect(source).not.toContain("new StyleBoxFlat()");
+    expect(source).not.toContain("new BaseButton()");
+  });
+});
+
 describe("P340 direct node constructor compiler slices", () => {
   it("compiles common Node Control Node2D and Node3D direct constructors with hierarchy", () => {
     const source = compileGd(
