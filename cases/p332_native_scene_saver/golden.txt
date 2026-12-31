@@ -1,0 +1,9 @@
+scn:0|0|782|RSRC|RSRC|true
+scnhex:5253524300000000000000000400000006000000060000000c0000005061636b65645363656e6500000000000000000003000000ffffffffffffffff0000000000000000000000000000000000000000
+state:true|PackedScene|3|Root|Holder|Child|Node|editor_description|native scene|4|true
+inst:Root|1|Holder|Child|true|native scene|4
+res:0|782|RSRC|RSRC
+resstate:true|PackedScene|3|Root|Child
+resinst:Root|1|true
+pre:true|PackedScene|3|Root|Holder|Child|Node|editor_description|native scene|4|true
+preinst:Root|1|Holder|Child|true|native scene|4

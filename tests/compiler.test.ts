@@ -5181,6 +5181,29 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P332 native RSRC PackedScene binary compiler slices", () => {
+  it("compiles native scene bundle serialization and parsing", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar root = Node.new()\n\troot.set_name("Root")\n\troot.set_editor_description("native")\n\troot.add_to_group("root_group", true)\n\tvar ps = PackedScene.new()\n\tps.pack(root)\n\troot.free()\n\tvar err = ResourceSaver.save(ps, "res://scene.scn")\n\tvar loaded = ResourceLoader.load("res://scene.scn")\n\tprint(err, loaded.get_state().get_node_count())\n',
+    );
+    expect(source).toContain("get_native_scene_bundle: (host: Host) => Variant;");
+    expect(source).toContain("$methods.get_native_scene_bundle = (_host: Host): Variant => {");
+    expect(source).toContain('["names", ({ kind: "packed", packedKind: "string", value: new GdPackedStringArray($names) } as never as Variant)],');
+    expect(source).toContain('["nodes", ({ kind: "packed", packedKind: "int32", value: new GdPackedInt32Array($nodeInts) } as never as Variant)],');
+    expect(source).toContain('if ($sceneConnections.length > 0) return variantNull();');
+    expect(source).toContain('if ($resourceType === "PackedScene" && $name === "_bundled") { $nativeSceneBundle = $value; continue; }');
+    expect(source).toContain("function $gdResourceLoaderNativeSceneText(bundle: Variant): string | null {");
+    expect(source).toContain("if ($type === 32) {");
+    expect(source).toContain("if ($type === 34) {");
+    expect(source).toContain("if ($gdResourceSaverNativeResPath($sceneTarget)) {");
+    expect(source).toContain("const $nativeSceneBytes = $gdResourceSaverBuildNativeRes(host, $object, $className, \"\", false);");
+    expect(source).toContain("if ($isScene && $sceneBundle !== null) $properties.push({ name: \"_bundled\", bytes: $gdResourceSaverVariantBytes($sceneBundle as never) });");
+    expect(source).toContain("const $packedKind = String($variant.packedKind ?? \"byte\");");
+    expect(source).toContain('if ($packedKind === "int32") {');
+    expect(source).toContain('if ($packedKind === "string") {');
+  });
+});
+
 describe("P331 adaptive RegEx recursion compiler slices", () => {
   it("compiles subject-adaptive recursion depth and budget selection", () => {
     const source = compileGd(
