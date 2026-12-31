@@ -5181,6 +5181,27 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P346 Theme runtime method compiler slices", () => {
+  it("compiles dedicated Theme class with item maps type variations defaults merge and constants", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar th = Theme.new()\n\tth.set_color("font_color", "Label", Color(1, 0, 0, 1))\n\tth.set_type_variation("Header", "Label")\n\tth.set_theme_item(Theme.DATA_TYPE_CONSTANT, "c", "Label", 2)\n\tprint(th.has_color("font_color", "Label"), th.get_color("font_color", "Label"), th.get_type_variation_base("Header"), Theme.DATA_TYPE_COLOR, Theme.DATA_TYPE_STYLEBOX)\n',
+    );
+    expect(source).toContain("class $GdTheme extends $GdGenericObject {");
+    expect(source).toContain('const $object = $name === "Theme" ? new $GdTheme($name) : new $GdGenericObject($name);');
+    expect(source).toContain('$gdThemeDefaultFont = new $GdGenericObject("FontFile");');
+    expect(source).toContain("set_color(_host: Host, name: string, themeType: string, color: object | number | string | boolean | null | undefined): void { this.set_theme_item(_host, 0, name, themeType, color); }");
+    expect(source).toContain("get_color_list(_host: Host, themeType: string): GdPackedStringArray { return this.get_theme_item_list(_host, 0, themeType); }");
+    expect(source).toContain("set_type_variation(_host: Host, themeType: string, baseType: string): void { const $type = String(themeType); this.themeVariations.set($type, String(baseType)); this.$gdThemeEnsureType($type); }");
+    expect(source).toContain("merge_with(_host: Host, other: object | number | string | boolean | null | undefined): void { if (!(other instanceof $GdTheme)) return;");
+    expect(source).toContain("clear(_host: Host): void { this.themeTypes = []; this.themeVariations.clear(); this.themeItems.clear(); }");
+    expect(source).toContain("override has_method(_host: Host, name: string): boolean { return [\"set_icon\"");
+    expect(source).toContain('if (name === "default_base_scale") return variantFloat(this.themeDefaultBaseScale);');
+    expect(source).toContain('if (name === "default_font_size") { this.themeDefaultFontSize = Math.trunc(Number(value)); return; }');
+    expect(source).not.toContain("Theme.DATA_TYPE_COLOR");
+    expect(source).not.toContain("Theme.DATA_TYPE_STYLEBOX");
+  });
+});
+
 describe("P345 SceneTree root integration and in-tree Timer compiler slices", () => {
   it("compiles Engine.get_main_loop SceneTree root queries and in-tree Timer lifecycle", () => {
     const source = compileGd(

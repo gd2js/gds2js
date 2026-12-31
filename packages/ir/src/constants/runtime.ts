@@ -157,6 +157,15 @@ export const TIMER_CONSTANT_VALUES: Readonly<Record<string, number>> = {
   TIMER_PROCESS_PHYSICS: 0,
   TIMER_PROCESS_IDLE: 1,
 };
+export const THEME_DATA_TYPE_VALUES: Readonly<Record<string, number>> = {
+  DATA_TYPE_COLOR: 0,
+  DATA_TYPE_CONSTANT: 1,
+  DATA_TYPE_FONT: 2,
+  DATA_TYPE_FONT_SIZE: 3,
+  DATA_TYPE_ICON: 4,
+  DATA_TYPE_STYLEBOX: 5,
+  DATA_TYPE_MAX: 6,
+};
 export const HASHING_CONTEXT_CONSTANT_VALUES: Readonly<Record<string, number>> = {
   HASH_MD5: 0,
   HASH_SHA1: 1,

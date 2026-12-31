@@ -306,6 +306,7 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           sets.genericObjectHelper = true;
           sets.containerTypes.add("Variant");
           sets.containerValues.add("GdArray");
+          if (expression.callee === "Theme.new") sets.themeHelper = true;
         }
         if (expression.callee.startsWith("Variant.")) {
           sets.containerTypes.add("Variant");

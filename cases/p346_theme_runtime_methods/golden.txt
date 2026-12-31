@@ -1,0 +1,26 @@
+class:Theme|true|true|true|true
+defaults:0.0|true|-1|false|false|false
+empty:0|0|0|0|0|0|0
+has0:false|false|false|false|false|false
+miss:(0.0, 0.0, 0.0, 1.0)|0|FontFile|16|DPITexture|StyleBoxFlat
+colors:true|(0.1, 0.2, 0.3, 0.4)|2|true|true|2
+cleared-color:false|true|1|true
+constants:12|3|true|true
+cleared-const:false|0|0
+fonts:true|true|2|18|true
+cleared-font:false|false|true|16|false
+icons-styles:true|true|true|true|true|true
+renamed-icon-style:false|true|false|true
+cleared-icon-style:0|0
+variation:true|false|Label|true|true
+cleared-variation:false|true|true
+removed-type:false|false
+added-type:true
+renamed-type:true|false|true
+renamed-color:false|(0.5, 0.6, 0.7, 1.0)
+theme-item:0|1|2|3|4|5|6
+generic-item:true|(0.1, 0.2, 0.3, 0.4)|7|true|true
+cleared-generic:false|false
+merge:true|(0.0, 0.0, 1.0, 1.0)|9
+set-defaults:2.0|2.0|22|22|true|true|true|true
+cleared:0|false|2.0|22|true

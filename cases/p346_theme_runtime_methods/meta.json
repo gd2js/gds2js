@@ -1,0 +1,14 @@
+{
+  "id": "p346_theme_runtime_methods",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedRuntimeError": false,
+  "expectedStderr": "",
+  "features": [
+    "Theme stores and queries color constant font font_size icon and stylebox items with defaults",
+    "Theme item rename clear type variation type list and generic theme item APIs",
+    "Theme merge_with clear and default base scale font font_size properties",
+    "Theme DATA_TYPE constants lower to shared theme item data type IDs"
+  ]
+}
