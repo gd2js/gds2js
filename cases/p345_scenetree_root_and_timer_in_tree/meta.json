@@ -1,0 +1,15 @@
+{
+  "id": "p345_scenetree_root_and_timer_in_tree",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedRuntimeError": false,
+  "expectedStderr": "",
+  "waitForProcessFrame": true,
+  "features": [
+    "Engine.get_main_loop exposes a SceneTree object with class queries and an in-tree root Window",
+    "Adding a Timer under the SceneTree root enters the tree and autostart begins timing with the configured wait_time",
+    "Timer start updates wait_time and time_left inside the tree while preserving paused and process flags",
+    "Removing the Timer from the tree prevents subsequent start calls and stop clears autostart and time_left"
+  ]
+}

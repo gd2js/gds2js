@@ -1578,6 +1578,8 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       return '($gdEngineMetaGet("text") as never as string)';
     case "Engine.get_write_movie_path":
       return '""';
+    case "Engine.get_main_loop":
+      return "$gdSceneTreeGet()";
     case "Engine.is_in_physics_frame":
       return "false";
     case "Engine.get_physics_ticks_per_second":

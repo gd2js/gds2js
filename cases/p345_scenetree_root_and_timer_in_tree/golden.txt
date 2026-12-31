@@ -1,0 +1,8 @@
+tree:SceneTree|true|true|true|Window|root|true
+added:true|true|stopped=false|left=2.0|wait=2.0|paused=false|proc=false
+get_tree:true|true|true
+start:false|left=0.5|wait=0.5|auto=false|paused=false|proc=false
+start-paused:false|left=0.5|wait=0.5|paused=true
+stop:true|left=0.0|paused=true|auto=false
+remove:false|stopped=false|left=0.5|paused=true|auto=false
+start-after-remove:false|left=0.5|wait=0.5

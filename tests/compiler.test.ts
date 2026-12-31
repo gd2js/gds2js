@@ -5181,6 +5181,24 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P345 SceneTree root integration and in-tree Timer compiler slices", () => {
+  it("compiles Engine.get_main_loop SceneTree root queries and in-tree Timer lifecycle", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar tree = Engine.get_main_loop()\n\tvar root = tree.root\n\tvar t = Timer.new()\n\tt.autostart = true\n\troot.add_child(t)\n\tprint(tree.get_class(), tree.is_class("SceneTree"), root.get_tree() == tree, t.is_inside_tree(), t.is_stopped(), t.get_tree() == tree)\n\tt.start()\n\tt.stop()\n',
+    );
+    expect(source).toContain("$gdSceneTreeGet()");
+    expect(source).toContain("let $gdSceneTreeRoot: $GdSceneNode | null = null;");
+    expect(source).toContain("let $gdSceneTreeObject: object | null = null;");
+    expect(source).toContain("function $gdSceneTreeGet(): Variant {");
+    expect(source).toContain("$gdSceneTreeRoot.treeAttached = true;");
+    expect(source).toContain('get_class: (_host: Host): string => "SceneTree"');
+    expect(source).toContain("root: $root,");
+    expect(source).toContain('$gdGetProperty: (name: string): object | number | string | boolean | null | undefined => { if (name === "root") return $root; return undefined; },');
+    expect(source).toContain("get_tree(_host: Host): Variant { return this.is_inside_tree(_host) ? $gdSceneTreeGet() : variantNull(); }");
+    expect(source).toContain("override $gdOnEnterTree(): void { if (this.timerAutostart) { this.timerAutostart = false; this.$gdTimerStart(-1); } }");
+  });
+});
+
 describe("P344 Node scene tree state and Timer guard compiler slices", () => {
   it("compiles tree attachment propagation and Godot-compatible Timer start/stop guards", () => {
     const source = compileGd(
@@ -5196,7 +5214,7 @@ describe("P344 Node scene tree state and Timer guard compiler slices", () => {
     expect(source).toContain("if (!$wasInside && $nowInside) this.$gdEnterTree(); else if ($wasInside && !$nowInside) this.$gdExitTree();");
     expect(source).toContain("if (!$wasInside && $nowInside) sibling.$gdEnterTree(); else if ($wasInside && !$nowInside) sibling.$gdExitTree();");
     expect(source).toContain("$gdTimerStart(timeSec: number): void { const $time = Number(timeSec); if ($time > 0) this.timerWaitTime = $time; this.timerTimeLeft = $time > 0 ? $time : this.timerWaitTime; this.timerStopped = false; }");
-    expect(source).toContain("override $gdOnEnterTree(): void { if (this.timerAutostart) this.$gdTimerStart(-1); }");
+    expect(source).toContain("override $gdOnEnterTree(): void { if (this.timerAutostart) { this.timerAutostart = false; this.$gdTimerStart(-1); } }");
     expect(source).toContain("start(_host: Host, timeSec: number = -1): void { if (!this.is_inside_tree(_host)) return; this.$gdTimerStart(timeSec); }");
     expect(source).toContain("stop(_host: Host): void { this.timerStopped = true; this.timerAutostart = false; this.timerTimeLeft = 0.0; }");
   });

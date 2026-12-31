@@ -1578,6 +1578,7 @@ export function checkCall(
           case "Engine.get_license_info":
           case "Engine.get_license_text":
           case "Engine.get_write_movie_path":
+          case "Engine.get_main_loop":
           case "Engine.is_in_physics_frame":
           case "Engine.get_physics_ticks_per_second":
           case "Engine.get_max_physics_steps_per_frame":

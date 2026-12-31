@@ -26,6 +26,7 @@ interface CaseMeta {
   readonly expectedStderr: string;
   readonly expectedRuntimeError: boolean;
   readonly expectedAdapterStderr?: string;
+  readonly waitForProcessFrame: boolean;
   readonly features: readonly string[];
 }
 
@@ -85,6 +86,9 @@ function parseMeta(raw: string): CaseMeta {
   if (record.expectedAdapterStderr !== undefined && typeof record.expectedAdapterStderr !== "string") {
     throw new Error("meta.json.expectedAdapterStderr must be a string when present");
   }
+  if (record.waitForProcessFrame !== undefined && typeof record.waitForProcessFrame !== "boolean") {
+    throw new Error("meta.json.waitForProcessFrame must be a boolean when present");
+  }
   const features: unknown = record.features;
   if (!Array.isArray(features) || !features.every((item) => typeof item === "string")) {
     throw new Error("meta.json.features must be a string array");
@@ -97,6 +101,7 @@ function parseMeta(raw: string): CaseMeta {
     expectedStderr: record.expectedStderr,
     expectedRuntimeError: record.expectedRuntimeError === true,
     ...(record.expectedAdapterStderr === undefined ? {} : { expectedAdapterStderr: record.expectedAdapterStderr }),
+    waitForProcessFrame: record.waitForProcessFrame === true,
     features,
   };
 }
@@ -292,7 +297,7 @@ function readGodotSource(caseDir: string): string {
   ].join("\n");
 }
 
-function buildGodotWrapper(input: string): string {
+function buildGodotWrapper(input: string, waitForProcessFrame: boolean = false): string {
   const lines = input.replace(/\r\n?/g, "\n").split("\n");
   const enumBlocks: string[] = [];
   const signalBlocks: string[] = [];
@@ -427,20 +432,21 @@ function buildGodotWrapper(input: string): string {
     ...classBlocks,
     ...functionBlocks,
     "func _initialize() -> void:",
+    ...(waitForProcessFrame ? ["\tawait process_frame"] : []),
     ...bodyLines.map((line) => (line === "" ? "" : `\t${line}`)),
     "\tquit()",
     "",
   ].join("\n");
 }
 
-function runGodot(caseDir: string, config: HostConfig): GodotRun {
+function runGodot(caseDir: string, config: HostConfig, waitForProcessFrame: boolean = false): GodotRun {
   const binary = requireGodotBinary();
   const version = verifyGodotVersion(binary);
   const genDir = path.join(caseDir, ".gen");
   mkdirSync(genDir, { recursive: true });
   writeFixtures(path.basename(caseDir), config);
   const wrapperPath = path.join(genDir, "probe.gd");
-  writeFileSync(wrapperPath, buildGodotWrapper(readGodotSource(caseDir)), "utf8");
+  writeFileSync(wrapperPath, buildGodotWrapper(readGodotSource(caseDir), waitForProcessFrame), "utf8");
 
   const result = spawnSync(binary, ["--headless", "--quit-after", "1", "--script", wrapperPath], {
     cwd: projectRoot,
@@ -564,7 +570,7 @@ export async function runGenerate(): Promise<void> {
       throw new Error(`case id mismatch: directory ${caseName}, meta ${meta.id}`);
     }
     const config = readHostConfig(caseDir);
-    const run = runGodot(caseDir, config);
+    const run = runGodot(caseDir, config, meta.waitForProcessFrame);
     if (run.exitCode !== meta.expectedExitCode) {
       throw new Error(`${caseName}: Godot exit ${String(run.exitCode)}, expected ${String(meta.expectedExitCode)}`);
     }
@@ -607,7 +613,7 @@ export async function runCheck(only?: readonly string[]): Promise<CheckSummary> 
 
     if (godotBinary !== undefined && golden !== undefined) {
       try {
-        const godotRun = runGodot(caseDir, config);
+        const godotRun = runGodot(caseDir, config, meta.waitForProcessFrame);
         if (godotRun.exitCode !== meta.expectedExitCode) {
           errors.push(`Godot exit ${String(godotRun.exitCode)}, expected ${String(meta.expectedExitCode)}`);
         } else if (godotRun.stderr !== meta.expectedStderr) {

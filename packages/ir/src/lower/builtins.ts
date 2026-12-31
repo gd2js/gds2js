@@ -1414,6 +1414,9 @@ export abstract class BuiltinsLowering extends TypeLowering {
       case "Engine.get_write_movie_path":
         requireCount(0);
         return { type: "string", container: NO_CONTAINER };
+      case "Engine.get_main_loop":
+        requireCount(0);
+        return { type: "variant", container: NO_CONTAINER };
       case "Engine.is_in_physics_frame":
         requireCount(0);
         return { type: "bool", container: NO_CONTAINER };

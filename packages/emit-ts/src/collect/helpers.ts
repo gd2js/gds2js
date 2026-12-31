@@ -744,6 +744,19 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.engineStateHelper = true;
             sets.containerValues.add("GdPackedStringArray");
             break;
+          case "Engine.get_main_loop":
+            sets.sceneNodeHelper = true;
+            sets.containerTypes.add("Variant");
+            sets.containerValues.add("GdArray");
+            sets.containerValues.add("GdPackedStringArray");
+            sets.containerValues.add("GdVector2");
+            sets.containerValues.add("GdColor");
+            sets.containerValues.add("variantInt");
+            sets.containerValues.add("variantFloat");
+            sets.containerValues.add("variantNull");
+            sets.containerValues.add("variantString");
+            sets.containerValues.add("variantBool");
+            break;
           case "ProjectSettings.save":
           case "ProjectSettings.save_custom":
             sets.projectSettingsHelper = true;

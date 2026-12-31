@@ -12392,7 +12392,7 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
         "  can_process(_host: Host): boolean { return this.is_inside_tree(_host) && this.processMode !== 4; }",
         "  get_window(_host: Host): object | null { return null; }",
         "  get_last_exclusive_window(_host: Host): object | null { return null; }",
-        "  get_tree(_host: Host): object | null { return null; }",
+        "  get_tree(_host: Host): Variant { return this.is_inside_tree(_host) ? $gdSceneTreeGet() : variantNull(); }",
         "  get_viewport(_host: Host): object | null { return null; }",
         "  get_multiplayer(_host: Host): object | null { return null; }",
         "  create_tween(_host: Host): Variant { const $tween = { get_class: (_host: Host): string => \"Tween\", is_class: (_host: Host, className: string): boolean => String(className) === \"Tween\" || String(className) === \"RefCounted\" || String(className) === \"Object\", has_method: (_host: Host, name: string): boolean => [\"set_loops\", \"set_speed_scale\", \"set_trans\", \"set_ease\", \"tween_property\", \"tween_callback\", \"kill\", \"is_running\", \"get_class\", \"is_class\", \"has_method\"].includes(String(name)) }; return ({ kind: \"json\", printValue: \"<Tween#-1>\", jsonValue: \"null\", rawValue: null, $variantType: \"object\", $typeCode: 24, $object: $tween } as never as Variant); }",
@@ -12467,10 +12467,38 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
         "  is_stopped(_host: Host): boolean { return this.timerStopped; }",
         "  get_time_left(_host: Host): Variant { return variantFloat(this.timerTimeLeft); }",
         "  $gdTimerStart(timeSec: number): void { const $time = Number(timeSec); if ($time > 0) this.timerWaitTime = $time; this.timerTimeLeft = $time > 0 ? $time : this.timerWaitTime; this.timerStopped = false; }",
-        "  override $gdOnEnterTree(): void { if (this.timerAutostart) this.$gdTimerStart(-1); }",
+        "  override $gdOnEnterTree(): void { if (this.timerAutostart) { this.timerAutostart = false; this.$gdTimerStart(-1); } }",
         "  start(_host: Host, timeSec: number = -1): void { if (!this.is_inside_tree(_host)) return; this.$gdTimerStart(timeSec); }",
         "  stop(_host: Host): void { this.timerStopped = true; this.timerAutostart = false; this.timerTimeLeft = 0.0; }",
         "}",
+      ]
+    : [];
+
+  const sceneTreeHelper = sets.sceneNodeHelper
+    ? [
+        "let $gdSceneTreeRoot: $GdSceneNode | null = null;",
+        "let $gdSceneTreeObject: object | null = null;",
+        "function $gdSceneTreeGet(): Variant {",
+        "  if ($gdSceneTreeRoot === null) {",
+        "    $gdSceneTreeRoot = new $GdSceneNode(\"root\", \"Window\", \"\");",
+        "    $gdSceneTreeRoot.name = \"root\";",
+        "    $gdSceneTreeRoot.treeAttached = true;",
+        "  }",
+        "  const $root = $gdSceneTreeRoot as $GdSceneNode;",
+        "  if ($gdSceneTreeObject === null) {",
+        "    $gdSceneTreeObject = {",
+        "      root: $root,",
+        "      $gdGetProperty: (name: string): object | number | string | boolean | null | undefined => { if (name === \"root\") return $root; return undefined; },",
+        "      $gdSetProperty: (_name: string, _value: object | number | string | boolean | null | undefined): void => { void _name; void _value; },",
+        "      get_root: (_host: Host): $GdSceneNode => $root,",
+        "      get_class: (_host: Host): string => \"SceneTree\",",
+        "      is_class: (_host: Host, className: string): boolean => String(className) === \"SceneTree\" || String(className) === \"MainLoop\" || String(className) === \"Object\",",
+        "      has_method: (_host: Host, name: string): boolean => [\"get_root\", \"get_class\", \"is_class\", \"has_method\"].includes(String(name)),",
+        "    };",
+        "  }",
+        "  return ({ kind: \"json\", printValue: \"<SceneTree#1>\", jsonValue: \"null\", rawValue: null, $variantType: \"object\", $typeCode: 24, $object: $gdSceneTreeObject } as never as Variant);",
+        "}",
+        "",
       ]
     : [];
 
@@ -24167,6 +24195,7 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
     ...resourceMethodListHelper,
     ...sceneNodeHelper,
     ...timerHelper,
+    ...sceneTreeHelper,
     ...node2DHelper,
     ...auxClassHelper,
     ...astarHelper,
@@ -24331,6 +24360,7 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
     ...(sets.expressionHelper ? ["  void $gdExpressionNew;"] : []),
     ...(sets.genericObjectHelper ? ["  void $gdGenericObjectNew;", "  void $gdGenericClassIsClass;"] : []),
     ...(sets.node2DHelper ? ["  void $gdSceneNodeNew;"] : []),
+    ...(sets.sceneNodeHelper ? ["  void $gdSceneTreeGet;"] : []),
     ...(sets.classDbStaticHelper ? ["  void $gdCodedCompress;", "  void $gdCodedEncrypt;", "  void $gdCodedDecrypt;", "  void $gdTweenOutIn;", "  void $gdTweenBounceOut;", "  void $gdTweenSpringOut;", "  void $gdTweenEase;", "  void $gdTweenRound;", "  void $gdTweenIsIntArg;", "  void $gdTweenInterpolateValue;", "  void $gdClassCallRayQueryObject;", "  void $gdClassCallDPITextureObject;", "  void $gdFileDialogReset;", "  void $gdFileDialogPath;", "  void $gdFileDialogSetList;", "  void $gdFileDialogGetList;", "  void $gdClassCallImageLoadFile;", "  void $gdClassCallTLSOptionsObject;", "  void $gdPortableCompressedKeepReset;", "  void $gdMultiplayerDefaultReset;", "  void $gdClassCallSceneMultiplayerObject;", "  void $gdPathFollowTransform;", "  void $gdClassCallPathFollowCorrectPosture;"] : []),
     ...(sets.fileBinaryHelper
       ? [
