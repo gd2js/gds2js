@@ -1,0 +1,23 @@
+atomic1:0|aaab|0..4|0|
+atomic2:0|null
+atomic3:0|null
+atomic4:0|abcd|0..4|1|b
+poss1:0|null
+poss2:0|aaab|0..4|0|
+poss3:0|null
+poss4:0|aaab|0..4|0|
+poss5:0|aa|0..2|0|
+poss6:0|null
+poss7:0|null
+poss8:0|aaa|0..3|0|
+poss9:0|ababc|0..5|1|ab
+poss10:0|null
+nest1:0|aaabc|0..5|1|b
+nest2:0|aaab|0..4|0|
+bref1:abba|a|b|0..2
+bref2:abba|a|b|["x", "y"]|{ "x": 1, "y": 2 }
+cap1:aaa|1|a
+cap2:abbbc|1|a|
+sub:<ab> <cd>
+sub2:ab12|ab
+methods:0|true|a++

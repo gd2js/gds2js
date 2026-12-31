@@ -1,0 +1,15 @@
+{
+  "id": "p297_regex_atomic_possessive",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "RegEx atomic groups with captures and alternation",
+    "RegEx possessive quantifiers for star, plus, question and braced repeats",
+    "RegEx nested atomic groups and possessive atoms",
+    "RegEx numbered and named backreferences with atomic/possessive groups",
+    "RegEx sub replacements with possessive capture groups"
+  ]
+}

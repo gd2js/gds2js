@@ -5181,6 +5181,24 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P297 RegEx atomic groups and possessive quantifiers compiler slices", () => {
+  it("compiles atomic groups, possessive quantifiers and internal backreferences", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar r = RegEx.new()\n\tr.compile("(?>a+)b")\n\tr.compile("a++a")\n\tr.compile("(a)(b)\\\\2\\\\1")\n\tvar m = r.search("abba")\n\tprint(m.get_string(), m.get_string(1), m.get_string(2))\n\tr.compile("(?<w>[a-z]++)")\n\tprint(r.sub("ab12 cd34", "<$1>", true))\n',
+    );
+    expect(source).toContain("const $openCapture = (userName: string | undefined, len: number): void => {");
+    expect(source).toContain("const $openAtomic = (len: number): void => {");
+    expect(source).toContain("const $pushAtom = (text: string): void => {");
+    expect(source).toContain("let $lastAtomStart = 0;");
+    expect(source).toContain('const $atomText = $out.slice($lastAtomStart).join("");');
+    expect(source).toContain('const $value = $named["__gd_u" + $i];');
+    expect(source).toContain('$groups["__gd_u" + $index]');
+    expect(source).toContain('$variantMemberCall(host, r, "compile", "(?>a+)b")');
+    expect(source).toContain('$variantMemberCall(host, r, "compile", "a++a")');
+    expect(source).toContain('$variantMemberCall(host, r, "sub", "ab12 cd34", "<$1>", true)');
+  });
+});
+
 describe("P296 RegEx advanced PCRE syntax compiler slices", () => {
   it("compiles PCRE translation, POSIX classes, named groups and replacement expansion", () => {
     const source = compileGd(
