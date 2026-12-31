@@ -1,0 +1,16 @@
+{
+  "id": "p305_regex_recursion_depth",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "RegEx recursion supports nested depth beyond eight levels",
+    "RegEx named recursive parentheses match deeply nested input",
+    "RegEx numeric recursive parentheses match deeply nested input",
+    "RegEx Python named recursive parentheses match deeply nested input",
+    "RegEx recursive mismatch and unbalanced input fail correctly",
+    "RegEx recursive capture names and groups remain exact at depth"
+  ]
+}
