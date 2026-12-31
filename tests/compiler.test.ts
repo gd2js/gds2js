@@ -5181,6 +5181,33 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P309 ClassDB UI and 3D metadata compiler slices", () => {
+  it("compiles expanded UI container 3D physics light and material metadata", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tprint(ClassDB.class_get_property_list("Label", false).size())\n\tprint(ClassDB.class_get_method_list("Button", false).size())\n\tprint(ClassDB.class_get_enum_constants("LineEdit", "VirtualKeyboardType", true))\n\tprint(ClassDB.class_get_property_list("MeshInstance3D", false).size())\n\tprint(ClassDB.class_get_method_list("CharacterBody3D", false).size())\n\tprint(ClassDB.class_get_property_list("StandardMaterial3D", false).size())\n\tprint(ClassDB.class_get_property_getter("BaseMaterial3D", "albedo_color"))\n',
+    );
+    const extraStart = source.indexOf("const $gdClassDbExtraJson = ");
+    const extraEnd = source.indexOf("let $gdClassDbParsed", extraStart);
+    expect(extraStart).toBeGreaterThan(-1);
+    expect(extraEnd).toBeGreaterThan(extraStart);
+    const extraText = source.slice(extraStart, extraEnd);
+    expect(extraText).toContain('\\"Label\\":{\\"constants\\"');
+    expect(extraText).toContain('\\"Button\\":{\\"constants\\"');
+    expect(extraText).toContain('\\"LineEdit\\":{\\"constants\\"');
+    expect(extraText).toContain('\\"Container\\":{\\"constants\\"');
+    expect(extraText).toContain('\\"MeshInstance3D\\":{\\"constants\\"');
+    expect(extraText).toContain('\\"CharacterBody3D\\":{\\"constants\\"');
+    expect(extraText).toContain('\\"BaseMaterial3D\\":{\\"constants\\"');
+    expect(extraText).toContain('\\"StandardMaterial3D\\":{\\"constants\\"');
+    expect(source).toContain('$gdClassDbPropertyList("Label", false)');
+    expect(source).toContain('$gdClassDbMethodList("Button", false)');
+    expect(source).toContain('$gdClassDbEnumConstants("LineEdit", "VirtualKeyboardType", true)');
+    expect(source).toContain('$gdClassDbPropertyList("MeshInstance3D", false)');
+    expect(source).toContain('$gdClassDbMethodList("CharacterBody3D", false)');
+    expect(source).toContain('$gdClassDbPropertyMeta("BaseMaterial3D", "albedo_color", "getters")');
+  });
+});
+
 describe("P308 ClassDB high-use metadata compiler slices", () => {
   it("compiles expanded Node3D Sprite2D Camera2D metadata and float property defaults", () => {
     const source = compileGd(

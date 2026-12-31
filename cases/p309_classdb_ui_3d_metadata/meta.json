@@ -1,0 +1,15 @@
+{
+  "id": "p309_classdb_ui_3d_metadata",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "ClassDB metadata covers Label Button LineEdit ColorRect TextureRect and RichTextLabel",
+    "ClassDB metadata covers VBoxContainer HBoxContainer GridContainer and MarginContainer with inherited container metadata",
+    "ClassDB metadata covers MeshInstance3D StaticBody3D RigidBody3D CharacterBody3D Area3D CollisionShape3D and RayCast3D with inherited 3D physics metadata",
+    "ClassDB metadata covers DirectionalLight3D OmniLight3D and StandardMaterial3D with inherited visual and material metadata",
+    "ClassDB method property enum and default metadata match Godot for expanded UI and 3D classes"
+  ]
+}
