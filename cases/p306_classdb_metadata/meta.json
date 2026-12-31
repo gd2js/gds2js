@@ -1,0 +1,17 @@
+{
+  "id": "p306_classdb_metadata",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "ClassDB metadata APIs match Godot for valid classes",
+    "ClassDB metadata expands CanvasItem Node2D Control Image Gradient Curve and AStar classes",
+    "ClassDB method and property metadata respect no inheritance flags",
+    "ClassDB signal and constant metadata match Godot",
+    "ClassDB enum constant definition order and bitfield queries match Godot",
+    "ClassDB property getters setters defaults and api type match Godot",
+    "ClassDB instantiated node default property reads match Godot"
+  ]
+}

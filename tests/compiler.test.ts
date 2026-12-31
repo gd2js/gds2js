@@ -5181,6 +5181,22 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P306 ClassDB metadata compiler slices", () => {
+  it("compiles expanded ClassDB metadata, enum order overrides and default node properties", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tprint(ClassDB.class_get_property_list("Node2D", false).size())\n\tprint(ClassDB.class_get_enum_constants("Node", "ProcessMode", true))\n\tvar n = ClassDB.instantiate("Node")\n\tprint(ClassDB.class_get_property(n, "editor_description"))\n\tn.free()\nrun()\n',
+    );
+    expect(source).toContain("const $gdClassDbExtraJson = ");
+    expect(source).toContain("const $extraRoot = (gdJsonParse($gdClassDbExtraJson) as never as { rawValue: GdDict }).rawValue;");
+    expect(source).toContain("for (const $cls of $extraMeta.keys()) $meta.set(String($cls), $extraMeta.get($cls));");
+    expect(source).toContain('if ($entry instanceof GdDict) $entry.set("enums", $extraEnums.get($cls));');
+    expect(source).toContain('if (name === "editor_description") return this.editorDescription;');
+    expect(source).toContain('$gdClassDbPropertyList("Node2D", false)');
+    expect(source).toContain('$gdClassDbEnumConstants("Node", "ProcessMode", true)');
+    expect(source).toContain('$variantMemberRead(n, "editor_description")');
+  });
+});
+
 describe("P305 RegEx deep recursion compiler slices", () => {
   it("compiles deep recursive subroutines with a shared expansion budget", () => {
     const source = compileGd(
