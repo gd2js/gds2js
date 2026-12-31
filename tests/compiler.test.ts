@@ -5181,6 +5181,23 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P343 Timer node semantics compiler slices", () => {
+  it("compiles Timer state properties methods constants and timeout signal connectivity", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar t = Timer.new()\n\tt.wait_time = 2.5\n\tt.one_shot = true\n\tt.autostart = true\n\tt.ignore_time_scale = true\n\tt.process_callback = Timer.TIMER_PROCESS_PHYSICS\n\tt.stop()\n\tt.set_paused(true)\n\tprint(t.wait_time, t.is_one_shot(), t.has_autostart(), t.is_paused(), t.is_ignoring_time_scale(), t.get_timer_process_callback(), t.is_stopped(), t.time_left)\n\tvar cb = func(): pass\n\tt.timeout.connect(cb)\n\tprint(t.has_signal("timeout"), t.timeout.is_connected(cb), t.get_signal_connection_list("timeout").size(), Timer.TIMER_PROCESS_IDLE)\n\tt.timeout.disconnect(cb)\n\tt.free()\n',
+    );
+    expect(source).toContain("class $GdTimer extends $GdSceneNode {");
+    expect(source).toContain("override $gdClassSignals(): string[] { return [\"timeout\"]; }");
+    expect(source).toContain("set_wait_time(_host: Host, value: number): void { this.timerWaitTime = Number(value); }");
+    expect(source).toContain("is_stopped(_host: Host): boolean { return this.timerStopped; }");
+    expect(source).toContain("set_timer_process_callback(_host: Host, callback: number): void { this.timerProcessCallback = Math.trunc(Number(callback)); }");
+    expect(source).toContain("$gdSignalProperty(name: string): object | null {");
+    expect(source).toContain('$name === "Timer" ? new $GdTimer("", $name, "")');
+    expect(source).toContain("if (name === \"connect\") { const $cb = $rawArgs[0];");
+    expect(source).toContain("get_signal_connection_list");
+  });
+});
+
 describe("P342 dynamic recursive RegEx compiler slices", () => {
   it("compiles dynamic recursive matcher classes for recursive RegEx patterns", () => {
     const source = compileGd(
@@ -5246,7 +5263,7 @@ describe("P340 direct node constructor compiler slices", () => {
     expect(source).toContain("function $gdSceneNodeIsClass(type: string, target: string): boolean {");
     expect(source).toContain('if ($current === target) return true;');
     expect(source).toContain('return $gdSceneNodeIsClass(this.type, String(className));');
-    expect(source).toContain('const $node: $GdSceneNode = $is2D ? new $GdNode2D("", $name, "") : new $GdSceneNode("", $name, "");');
+    expect(source).toContain('const $node: $GdSceneNode = $name === "Timer" ? new $GdTimer("", $name, "") : ($is2D ? new $GdNode2D("", $name, "") : new $GdSceneNode("", $name, ""));');
     expect(source).toContain("class $GdSceneNode {");
     expect(source).toContain("class $GdNode2D extends $GdSceneNode {");
     expect(source).not.toContain("new Timer()");

@@ -1,0 +1,9 @@
+new:Timer|true|true|false|true
+defaults:1.0|false|false|false|false|1|true|0.0|false
+constants:0|1
+set:2.5|true|true|true|0|2.5|0|true|true|true
+stop:false|true|0.0|false|false
+methods:1.25|false|false|false|1|true|true
+pause:true|true
+signals:true|true|0|true|1
+disc:false

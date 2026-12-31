@@ -1,0 +1,13 @@
+{
+  "id": "p343_timer_node_semantics",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedRuntimeError": false,
+  "expectedStderr": "",
+  "features": [
+    "Timer exposes Godot-compatible wait_time one_shot autostart paused ignore_time_scale and process_callback properties",
+    "Timer methods provide getters setters stop reset behavior and process callback configuration",
+    "Timer declares timeout signal connectivity and TIMER_PROCESS_PHYSICS and TIMER_PROCESS_IDLE constants"
+  ]
+}

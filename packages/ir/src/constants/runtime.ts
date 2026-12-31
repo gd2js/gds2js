@@ -153,6 +153,10 @@ export const ASTAR_GRID_CONSTANT_VALUES: Readonly<Record<string, number>> = {
   CELL_SHAPE_ISOMETRIC_DOWN: 2,
   CELL_SHAPE_MAX: 3,
 };
+export const TIMER_CONSTANT_VALUES: Readonly<Record<string, number>> = {
+  TIMER_PROCESS_PHYSICS: 0,
+  TIMER_PROCESS_IDLE: 1,
+};
 export const HASHING_CONTEXT_CONSTANT_VALUES: Readonly<Record<string, number>> = {
   HASH_MD5: 0,
   HASH_SHA1: 1,
