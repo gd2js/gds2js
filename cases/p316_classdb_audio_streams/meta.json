@@ -1,0 +1,15 @@
+{
+  "id": "p316_classdb_audio_streams",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "ClassDB metadata expands to 135 classes including AudioStreamMP3 AudioStreamOggVorbis Window Viewport and SubViewport",
+    "ClassDB.class_call_static supports AudioStreamWAV AudioStreamMP3 and AudioStreamOggVorbis load_from_buffer",
+    "ClassDB.class_call_static supports audio stream load_from_file through binary-safe FileAccess storage",
+    "Audio streams expose class hierarchy length data format loop bpm beat count tags and packet sequence behavior",
+    "ClassDB FileAccess get_file_as_bytes and file_exists static dispatch matches direct binary file contents"
+  ]
+}

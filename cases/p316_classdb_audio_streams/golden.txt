@@ -1,0 +1,18 @@
+sizes:398|1197|2709
+files:true|false
+staticbytes:1197|4944330400000000|0
+wavbuf:AudioStreamWAV|true|true
+wavparse:0.02|320|00006b05320ac50d|1|8000|false|0|0|0
+wavset:1|22050|true|1|10|100|0.00362811791383|{ "k": "v" }
+mp3buf:AudioStreamMP3|true|true
+mp3state:1197|494433040000|false|0.0|0.0|0|4
+mp3set:true|0.05000000074506|120.0|3|4
+oggbuf:AudioStreamOggVorbis|true|true
+oggstate:0.01999999955297|false|0.0|0.0|0|4|true
+oggset:true|0.02|90.0|2|3|{ "x": 1 }
+fileload:true|true|true
+filedata:320|1197|0.02|0.01999999955297
+mp3prop:false|100.0|0.25|5|6
+oggprop:false|60.0|{ "a": "b" }
+wavprop:2|16000|{ "n": 2 }
+meta:true|true|2|true|true|true

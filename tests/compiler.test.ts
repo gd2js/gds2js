@@ -5181,6 +5181,36 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P316 ClassDB audio streams and FileAccess static compiler slices", () => {
+  it("compiles audio stream factories, FileAccess static bytes and expanded metadata", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar b = Marshalls.base64_to_raw("UklGRg==")\n\tvar w = ClassDB.class_call_static("AudioStreamWAV", "load_from_buffer", b)\n\tvar m = ClassDB.class_call_static("AudioStreamMP3", "load_from_file", "res://a.mp3")\n\tvar o = ClassDB.class_call_static("AudioStreamOggVorbis", "load_from_file", "res://a.ogg")\n\tprint(w.get_length(), m.get_bpm(), o.get_tags())\n\tprint(ClassDB.class_call_static("FileAccess", "get_file_as_bytes", "res://a.mp3"))\n\tprint(ClassDB.class_call_static("FileAccess", "file_exists", "res://a.mp3"))\n\tprint(ClassDB.class_has_method("AudioStreamMP3", "load_from_buffer", false), ClassDB.class_has_method("AudioStreamOggVorbis", "load_from_file", false), ClassDB.class_get_method_list("Window", false).size(), ClassDB.class_get_property_list("Viewport", true).size())\n',
+    );
+    const extraStart = source.indexOf("const $gdClassDbExtraJson = ");
+    const extraEnd = source.indexOf("let $gdClassDbParsed", extraStart);
+    const extraText = source.slice(extraStart, extraEnd);
+    expect(extraText).toContain('\\"AudioStreamMP3\\":{\\"constants\\"');
+    expect(extraText).toContain('\\"AudioStreamOggVorbis\\":{\\"constants\\"');
+    expect(extraText).toContain('\\"Window\\":{\\"constants\\"');
+    expect(extraText).toContain('\\"Viewport\\":{\\"constants\\"');
+    expect(extraText).toContain('\\"SubViewport\\":{\\"constants\\"');
+    expect(source).toContain("function $gdAudioWavData(bytes: GdPackedByteArray): { format: number; mixRate: number; stereo: boolean; data: GdPackedByteArray } | null {");
+    expect(source).toContain("function $gdAudioOggLength(bytes: GdPackedByteArray): number {");
+    expect(source).toContain("class $GdClassDbAudioStream {");
+    expect(source).toContain("function $gdClassCallAudioStreamObject(className: string, bytes: GdPackedByteArray): Variant {");
+    expect(source).toContain('if (className === "AudioStreamWAV" || className === "AudioStreamMP3" || className === "AudioStreamOggVorbis") {');
+    expect(source).toContain('if (methodName === "load_from_buffer") { const $raw = $gdClassCallRaw($arg(0)); const $bytes = $raw instanceof GdPackedByteArray ? $raw : new GdPackedByteArray([]); return $gdClassCallAudioStreamObject(className, $bytes); }');
+    expect(source).toContain('if (methodName === "load_from_file") return $gdClassCallAudioStreamObject(className, $gdFileStaticBytes(host, $stringArg(0)));');
+    expect(source).toContain('if (methodName === "get_file_as_bytes") return $packedByte($gdFileStaticBytes(host, $stringArg(0)));');
+    expect(source).toContain("function $gdFileStaticBytes(host: Host, path: string): GdPackedByteArray {");
+    expect(source).toContain('$variantMemberCall(host, w, "get_length")');
+    expect(source).toContain('$variantMemberCall(host, m, "get_bpm")');
+    expect(source).toContain('$variantMemberCall(host, o, "get_tags")');
+    expect(source).toContain('$gdClassDbMethodList("Window", false)');
+    expect(source).toContain('$gdClassDbPropertyList("Viewport", true)');
+  });
+});
+
 describe("P315 ClassDB extra metadata and ImageTexture compiler slices", () => {
   it("compiles expanded physics text navigation tile particle environment metadata and ImageTexture factory", () => {
     const source = compileGd(
