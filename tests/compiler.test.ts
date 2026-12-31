@@ -5181,6 +5181,32 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P313 ClassDB extra metadata and FileAccess temp compiler slices", () => {
+  it("compiles expanded audio animation UI path particle metadata and FileAccess temp arguments", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tprint(ClassDB.class_get_method_list("Animation", false).size())\n\tprint(ClassDB.class_get_property_list("AudioStreamPlayer2D", false).size())\n\tprint(ClassDB.class_get_property_list("TileMapLayer", false).size())\n\tprint(ClassDB.class_get_method_list("GPUParticles3D", false).size())\n\tvar t = ClassDB.class_call_static("FileAccess", "create_temp", 3, "pre_", "txt", true)\n\tvar d = FileAccess.create_temp(FileAccess.READ_WRITE, "dir_", "dat", false)\n\tprint(t != null, d != null)\n',
+    );
+    const extraStart = source.indexOf("const $gdClassDbExtraJson = ");
+    const extraEnd = source.indexOf("let $gdClassDbParsed", extraStart);
+    const extraText = source.slice(extraStart, extraEnd);
+    expect(extraText).toContain('\\"Animation\\":{\\"constants\\"');
+    expect(extraText).toContain('\\"AnimationTree\\":{\\"constants\\"');
+    expect(extraText).toContain('\\"AudioStreamPlayer2D\\":{\\"constants\\"');
+    expect(extraText).toContain('\\"ProgressBar\\":{\\"constants\\"');
+    expect(extraText).toContain('\\"TileMapLayer\\":{\\"constants\\"');
+    expect(extraText).toContain('\\"GPUParticles3D\\":{\\"constants\\"');
+    expect(extraText).toContain('\\"Slider\\":{\\"constants\\"');
+    expect(source).toContain('function $gdFileCreateTemp(host: Host, mode: number, prefix: string = "", extension: string = "", keep: boolean = false): number | null {');
+    expect(source).toContain('if (methodName === "create_temp") { const $flag = args.size() > 0 ? $intArg(0, 3) : 3;');
+    expect(source).toContain('$gdFileCreateTemp(host, $mode, $stringArg(1), $stringArg(2), $boolArg(3, false))');
+    expect(source).toContain('$gdFileCreateTemp(host, 3, "dir_", "dat", false)');
+    expect(source).toContain('$gdClassDbMethodList("Animation", false)');
+    expect(source).toContain('$gdClassDbPropertyList("AudioStreamPlayer2D", false)');
+    expect(source).toContain('$gdClassDbPropertyList("TileMapLayer", false)');
+    expect(source).toContain('$gdClassDbMethodList("GPUParticles3D", false)');
+  });
+});
+
 describe("P312 ConfigFile native text compiler slices", () => {
   it("compiles native ConfigFile key value encoding parsing and save validation", () => {
     const source = compileGd(
@@ -5229,7 +5255,7 @@ describe("P310 ClassDB FileAccess static call compiler slices", () => {
     expect(source).toContain('if (methodName === "open") { const $flag = args.size() > 1 ? $intArg(1, 1) : 1;');
     expect(source).toContain('if (methodName === "create_temp") { const $flag = args.size() > 0 ? $intArg(0, 3) : 3;');
     expect(source).toContain('return $gdClassCallFileObject($gdFileOpen(host, $stringArg(0), gdFileMode($mode)));');
-    expect(source).toContain('return $gdClassCallFileObject($gdFileCreateTemp(host, $mode));');
+    expect(source).toContain('return $gdClassCallFileObject($gdFileCreateTemp(host, $mode, $stringArg(1), $stringArg(2), $boolArg(3, false)));');
     expect(source).toContain("get_as_text(host: Host): string { return this.handle === null ? \"\" : host.fs.readAll(this.handle); }");
     expect(source).toContain("store_csv_line(host: Host, values: object | number | string | boolean | null | undefined, delim: string = \",\"): boolean");
     expect(source).toContain('$gdClassCallStatic(host, "FileAccess", "open", new GdArray([variantString("res://x.txt"), variantInt(2)], "Variant"))');
@@ -6334,8 +6360,8 @@ describe("P262 FileAccess extended attributes compiler slices", () => {
     expect(source).toContain("function $gdFileSetExtAttributeString(host: Host, path: string, name: string, value: string): number");
     expect(source).toContain("function $gdFileRemoveExtAttribute(host: Host, path: string, name: string): number");
     expect(source).toContain("let $gdFileTempHost: Host | null = null;");
-    expect(source).toContain("function $gdFileCreateTemp(host: Host, mode: number): number | null");
-    expect(source).toContain("$gdFileCreateTemp(host, 3)");
+    expect(source).toContain('function $gdFileCreateTemp(host: Host, mode: number, prefix: string = "", extension: string = "", keep: boolean = false): number | null');
+    expect(source).toContain('$gdFileCreateTemp(host, 3, "", "", false)');
   });
 
   it.each([

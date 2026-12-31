@@ -1,0 +1,15 @@
+{
+  "id": "p313_classdb_extra_metadata_temp",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "ClassDB metadata expands to 117 classes including audio animation UI tree path and particle classes",
+    "ClassDB metadata covers Range Slider and inherited UI and audio properties",
+    "FileAccess.create_temp supports mode prefix extension and keep arguments through ClassDB",
+    "FileAccess.create_temp direct static call supports prefix and extension arguments",
+    "FileAccess temp file arrows and text roundtrips match Godot"
+  ]
+}

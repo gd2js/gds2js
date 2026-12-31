@@ -1045,8 +1045,14 @@ export abstract class BuiltinsLowering extends TypeLowering {
         }
         return { type: "int", container: NO_CONTAINER };
       case "FileAccess.create_temp":
-        if (args.length > 1 || (args[0] !== undefined && args[0].type !== "int")) {
-          throw new UnsupportedError("FileAccess.create_temp expects an optional int mode", span);
+        if (
+          args.length > 4 ||
+          (args[0] !== undefined && args[0].type !== "int") ||
+          (args[1] !== undefined && args[1].type !== "string") ||
+          (args[2] !== undefined && args[2].type !== "string") ||
+          (args[3] !== undefined && args[3].type !== "bool")
+        ) {
+          throw new UnsupportedError("FileAccess.create_temp expects an optional int mode, String prefix, String extension and bool keep", span);
         }
         return { type: "file", container: NO_CONTAINER };
       case "FileAccess.get_file_as_string":

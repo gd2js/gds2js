@@ -1237,7 +1237,10 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
     }
     case "FileAccess.create_temp": {
       const mode = args[0] === undefined ? "3" : emitExpression(args[0]);
-      return `$gdFileCreateTemp(host, ${mode})`;
+      const prefix = args[1] === undefined ? '""' : emitExpression(args[1]);
+      const extension = args[2] === undefined ? '""' : emitExpression(args[2]);
+      const keep = args[3] === undefined ? "false" : emitExpression(args[3]);
+      return `$gdFileCreateTemp(host, ${mode}, ${prefix}, ${extension}, ${keep})`;
     }
     case "FileAccess.file_exists": {
       const path = args[0];

@@ -1079,8 +1079,14 @@ export function checkCall(
             }
             break;
           case "FileAccess.create_temp":
-            if (expression.args.length > 1 || (expression.args[0] !== undefined && expression.args[0].type !== "int")) {
-              throw new UnsupportedError("FileAccess.create_temp expects an optional int mode", expression.span);
+            if (
+              expression.args.length > 4 ||
+              (expression.args[0] !== undefined && expression.args[0].type !== "int") ||
+              (expression.args[1] !== undefined && expression.args[1].type !== "string") ||
+              (expression.args[2] !== undefined && expression.args[2].type !== "string") ||
+              (expression.args[3] !== undefined && expression.args[3].type !== "bool")
+            ) {
+              throw new UnsupportedError("FileAccess.create_temp expects an optional int mode, String prefix, String extension and bool keep", expression.span);
             }
             break;
           case "OS.set_environment":
