@@ -203,6 +203,7 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
   if (expression.callee === "HMACContext.new") return "$gdHmacContextNew()";
   if (expression.callee === "AESContext.new") return "$gdAesContextNew()";
   if (expression.callee === "Crypto.new") return "$gdCryptoNew()";
+  if (expression.callee === "CryptoKey.new") return "$gdCryptoKeyNew()";
   if (expression.callee === "Translation.new") return "$gdTranslationApi.newTranslation()";
   if (expression.callee === "TranslationDomain.new") return "$gdTranslationApi.newDomain()";
   if (expression.callee === "RegEx.new") return "$gdRegExNew()";
@@ -2181,6 +2182,8 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       return "$gdAesContextNew()";
     case "Crypto.new":
       return "$gdCryptoNew()";
+    case "CryptoKey.new":
+      return "$gdCryptoKeyNew()";
     case "RegEx.new":
       return "$gdRegExNew()";
     case "PackedDataContainer.new":

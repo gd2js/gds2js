@@ -1302,7 +1302,7 @@ export abstract class ExpressionLowering extends MemberCallsLowering {
             if (args.length !== 0) throw new UnsupportedError("RandomNumberGenerator.new takes no arguments", expression.span);
             return { kind: "call", callee: "RandomNumberGenerator.new", args, builtin: true, type: "variant", container: NO_CONTAINER, span: expression.span };
           }
-                    if ((namespace === "Expression" || namespace === "HashingContext" || namespace === "HMACContext" || namespace === "AESContext" || namespace === "Crypto") && expression.method === "new") {
+                    if ((namespace === "Expression" || namespace === "HashingContext" || namespace === "HMACContext" || namespace === "AESContext" || namespace === "Crypto" || namespace === "CryptoKey") && expression.method === "new") {
             if (args.length !== 0) throw new UnsupportedError(`${namespace}.new takes no arguments`, expression.span);
             return { kind: "call", callee: `${namespace}.new`, args, builtin: true, type: "variant", container: NO_CONTAINER, span: expression.span };
           }

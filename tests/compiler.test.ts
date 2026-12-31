@@ -5181,6 +5181,30 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P337 asymmetric crypto compiler slices", () => {
+  it("compiles CryptoKey pem loading and Crypto rsa operations", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar c = Crypto.new()\n\tvar k = CryptoKey.new()\n\tvar priv = "-----BEGIN RSA PRIVATE KEY-----\\nabc\\n-----END RSA PRIVATE KEY-----\\n"\n\tprint(k.load_from_string(priv, false), k.is_public_only(), k.save_to_string())\n\tvar plain = "hi".to_utf8_buffer()\n\tvar enc = c.encrypt(k, plain)\n\tvar sig = c.sign(HashingContext.HASH_SHA256, "hi".sha256_buffer(), k)\n\tprint(c.decrypt(k, enc).hex_encode(), c.verify(HashingContext.HASH_SHA256, "hi".sha256_buffer(), sig, k))\n',
+    );
+    expect(source).toContain('$gdCryptoKeyNew()');
+    expect(source).toContain("class $GdCryptoKey {");
+    expect(source).toContain("function $gdCryptoKeyNew(): Variant {");
+    expect(source).toContain("load_from_string(_host: Host, stringKey: string, publicOnlyArg: boolean = true): number {");
+    expect(source).toContain("save_to_string(_host: Host, publicOnlyArg: boolean = true): string {");
+    expect(source).toContain("sign(_host: Host, hashType: number, hash: object | number | string | boolean | null | undefined, key: object | number | string | boolean | null | undefined): GdPackedByteArray {");
+    expect(source).toContain("verify(_host: Host, hashType: number, hash: object | number | string | boolean | null | undefined, signature: object | number | string | boolean | null | undefined, key: object | number | string | boolean | null | undefined): boolean {");
+    expect(source).toContain("encrypt(_host: Host, key: object | number | string | boolean | null | undefined, plaintext: object | number | string | boolean | null | undefined): GdPackedByteArray {");
+    expect(source).toContain("decrypt(_host: Host, key: object | number | string | boolean | null | undefined, ciphertext: object | number | string | boolean | null | undefined): GdPackedByteArray {");
+    expect(source).toContain("function $gdCryptoModPow(base: bigint, exponent: bigint, modulus: bigint): bigint {");
+    expect(source).toContain("function $gdCryptoPemDecode(text: string): $GdCryptoPem | null {");
+    expect(source).toContain("function $gdCryptoPublicDerFromKey(n: bigint, e: bigint): number[] {");
+    expect(source).toContain("function $gdCryptoDigestInfo(type: number): number[] | null {");
+    expect(source).toContain('if ($label === "RSA PRIVATE KEY" || $label === "PRIVATE KEY") {');
+    expect(source).toContain("$gdCryptoModPow($gdCryptoBytesToBig($em), $k.d, $k.n)");
+    expect(source).toContain('return $gdCryptoPemEncode("PUBLIC KEY", $der);');
+  });
+});
+
 describe("P336 expression class compiler slices", () => {
   it("compiles Expression parsing execution and error reporting", () => {
     const source = compileGd(

@@ -1430,6 +1430,7 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           case "HMACContext.new":
           case "AESContext.new":
           case "Crypto.new":
+          case "CryptoKey.new":
             sets.cryptoContextHelper = true;
             sets.containerTypes.add("Variant");
             sets.containerValues.add("GdPackedByteArray");

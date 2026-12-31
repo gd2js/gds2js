@@ -1,0 +1,7 @@
+{
+  "files": {
+    "res://tmp/p4-res/p337_crypto_asymmetric/private.pem": "-----BEGIN RSA PRIVATE KEY-----\nMIICXQIBAAKBgQC2B26cP8OeIg+L1sW4/BznX98ecvf688P5iU7blEyhucQ4P6IZ\nonBKSFAXRX99xxGhnu08nT8HlFmqZMEUXSv7QRYpbQ3vwCEO6yrSN6WDf1nnynG0\njWln0lXVsIoIjtqn5s/nD70RFlG/dejfFtniPqkkhPETuy6/2JmBHAoGIwIDAQAB\nAoGABYCSAl0XD6ed6q8ySNYuFXxbZTM6dbZ6nQdef9qqulTALqcVwkqbtFMdQKbU\nJLwot0bzitqB9juwvirPf0sVsjRthQM+N4QxGCbwXXpJz95iNLgryiRBEaYZ9cAy\ncc7h6ifovj85OJA+04UFFfO7G5unr6vgGzuWO+bHQ3v0B5kCQQD0i+gtEqk74eQQ\nFZjFcuZ5gsRQn+JHWgNOCCaxzIxtxOeXsq/jsBMq17+Shot/mhlsVflW6pUb2r8P\nz+aNkGi3AkEAvo3yEGVnB3aPxz6F/l9OTEKDcXu3IVUPE0ehBKjOyu0KHuzdO+Kh\n+ou77zHeqdmmm1129r6hS4c+S4tpSvOp9QJBAMYikRPr2bhN9oVdqjDYPopW/A5C\n7IhZEvJnQkqua10Iu4e6XC5DW9RLh8kFQAM77LtNET9twzAVVNZP4QHz7hMCQQCG\n3Y/lat9wuMkqC2Zqkqmn76t4Nkd2n+z7iEa+NXumw/3VxW8PY2ehHCT3NiSRsino\n7E22dVVTT3UXoqPzGGHBAkBaOhcXp44hg/vNLApulLE8lGcJN1g0mDAAbc8VdsHk\nmoS32Wt/61aMCxk0W762Yybma2yPqJktNVpQHqzc6UMA\n-----END RSA PRIVATE KEY-----\n",
+    "res://tmp/p4-res/p337_crypto_asymmetric/public.pem": "-----BEGIN PUBLIC KEY-----\nMIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQC2B26cP8OeIg+L1sW4/BznX98e\ncvf688P5iU7blEyhucQ4P6IZonBKSFAXRX99xxGhnu08nT8HlFmqZMEUXSv7QRYp\nbQ3vwCEO6yrSN6WDf1nnynG0jWln0lXVsIoIjtqn5s/nD70RFlG/dejfFtniPqkk\nhPETuy6/2JmBHAoGIwIDAQAB\n-----END PUBLIC KEY-----\n",
+    "res://tmp/p4-res/p337_crypto_asymmetric/marker.txt": "ok"
+  }
+}

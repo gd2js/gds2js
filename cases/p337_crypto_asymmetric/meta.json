@@ -1,0 +1,13 @@
+{
+  "id": "p337_crypto_asymmetric",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedRuntimeError": false,
+  "expectedStderr": "",
+  "features": [
+    "CryptoKey loads and saves PKCS1 private and SPKI public PEM keys from strings and files",
+    "Crypto sign and verify produce and validate RSA PKCS1 v1.5 signatures for MD5 SHA1 and SHA256",
+    "Crypto encrypt and decrypt perform RSA PKCS1 v1.5 encryption and decryption including empty payloads"
+  ]
+}
