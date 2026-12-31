@@ -5181,6 +5181,29 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P296 RegEx advanced PCRE syntax compiler slices", () => {
+  it("compiles PCRE translation, POSIX classes, named groups and replacement expansion", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar r = RegEx.new()\n\tr.compile("(?i)HELLO(?P<w>[a-z]+)")\n\tvar m = r.search("helloWorld")\n\tprint(m.get_string(), m.get_string("w"), r.get_names())\n\tprint(r.sub("item-42 and x-7", "[$1:$2]", true))\n\tr.compile("[[:alpha:]]+\\\\h+\\\\Qa+b\\\\E")\n\tprint(r.search("abc \\ta+b").get_string())\n',
+    );
+    expect(source).toContain("$translatePattern(pattern: string): { source: string; flags: string; captureCount: number; names: string[]; nameIndices: Map<string, number> } {");
+    expect(source).toContain("$translateClass(pattern: string, start: number): { text: string; end: number } {");
+    expect(source).toContain("$posixRange(name: string): string | null {");
+    expect(source).toContain("$posixNegRange(name: string): string | null {");
+    expect(source).toContain("$modifierOf(flagText: string, allowed: string): string {");
+    expect(source).toContain("$applyFlags(flagText: string, currentExt: boolean): boolean {");
+    expect(source).toContain("$expandReplacement(replacement: string, result:");
+    expect(source).toContain("$replacementToken(token: string, result:");
+    expect(source).toContain('translated: string = "";');
+    expect(source).toContain('flags: string = "";');
+    expect(source).toContain("const $result = this.$translatePattern(this.pattern);");
+    expect(source).toContain('new RegExp(this.translated, this.flags + "g")');
+    expect(source).toContain("new GdPackedStringArray(this.names.slice().sort())");
+    expect(source).toContain('$variantMemberCall(host, r, "compile", "(?i)HELLO(?P<w>[a-z]+)")');
+    expect(source).toContain('$variantMemberCall(host, r, "sub", "item-42 and x-7", "[$1:$2]", true)');
+  });
+});
+
 describe("P295 RandomNumberGenerator precision compiler slices", () => {
   it("compiles precise PCG32 randf, range, weighted and randfn helpers", () => {
     const source = compileGd(

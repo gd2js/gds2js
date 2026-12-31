@@ -1,0 +1,36 @@
+anchors:0|true
+Z:true|abc|0..3
+z:true|true
+flagi:hello
+flagim:b|2..3
+flags:3
+flagx:abc
+scopei:ABCdef
+scopen:true|true
+scopex:abc
+groups:0|0
+h:1..4|3|true
+H:a
+v:1..3|2|true
+R:1..3|true
+N:abc
+Q:a+b*c
+posix1:abc|3..6
+posix2:12_
+posix3:123
+namedP:["num", "word"]|{ "num": 2, "word": 1 }|2|abc|123|abc|123
+namedQ:["word"]|abc|0..3
+look:bar|3
+comment:ab
+prop:abc
+match:0..4|5..7|item
+sub1:X and x-7
+sub2:[item:42] and x-7
+sub3:[item:42] and [x:7]
+sub4:\1 and \1
+sub5:<item|item-42|$> and x-7
+sub6:<item|item> and <x|x>
+sub7:item-42 and [x:7]
+sub8:[item:4]2 and x-7
+all:2|item-42|x|7
+unmatched:|-1|-1|b|0|1

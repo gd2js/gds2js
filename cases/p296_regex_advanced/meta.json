@@ -1,0 +1,17 @@
+{
+  "id": "p296_regex_advanced",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "RegEx PCRE anchors A, z and Z",
+    "RegEx inline and scoped i, m, s, x flags",
+    "RegEx horizontal, vertical, line break, non-newline and quoted literal escapes",
+    "RegEx POSIX character classes including negated classes",
+    "RegEx named group forms, sorted names and lookbehind",
+    "RegEx Unicode property escapes and inline comments",
+    "RegEx sub replacement group references, named references, literals and ranges"
+  ]
+}
