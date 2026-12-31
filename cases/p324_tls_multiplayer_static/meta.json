@@ -1,0 +1,14 @@
+{
+  "id": "p324_tls_multiplayer_static",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedRuntimeError": false,
+  "expectedStderr": "",
+  "features": [
+    "ClassDB TLSOptions client client_unsafe and server static factories create TLS option wrappers with accessors",
+    "ClassDB PortableCompressedTexture2D keep-all-compressed-buffers static flag round trips per host",
+    "ClassDB MultiplayerAPI default interface queries and create_default_interface return SceneMultiplayer wrappers",
+    "ClassDB metadata expands to 605 classes with animatable bodies physics shapes multiplayer extensions TLS compression and script classes"
+  ]
+}

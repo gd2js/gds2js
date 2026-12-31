@@ -5181,6 +5181,42 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P324 TLS PortableCompressed Multiplayer static and expanded metadata compiler slices", () => {
+  it("compiles TLSOptions PortableCompressedTexture2D MultiplayerAPI static dispatch and new metadata classes", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar c = ClassDB.class_call_static("TLSOptions", "client", null, "example.com")\n\tprint(c.get_common_name_override())\n\tvar u = ClassDB.class_call_static("TLSOptions", "client_unsafe")\n\tClassDB.class_call_static("PortableCompressedTexture2D", "set_keep_all_compressed_buffers", true)\n\tprint(ClassDB.class_call_static("PortableCompressedTexture2D", "is_keeping_all_compressed_buffers"), u.is_unsafe_client())\n\tvar m = ClassDB.class_call_static("MultiplayerAPI", "create_default_interface")\n\tprint(ClassDB.class_call_static("MultiplayerAPI", "get_default_interface"), m.get_class())\n\tprint(ClassDB.class_get_property_list("AnimatableBody2D", true).size() > 0, ClassDB.class_get_method_list("Shape3D", true).size() > 0, ClassDB.class_get_property_list("X509Certificate", true).size() > 0)\n',
+    );
+    const extraStart = source.indexOf("const $gdClassDbExtraJson = ");
+    const extraEnd = source.indexOf("let $gdClassDbParsed", extraStart);
+    const extraText = source.slice(extraStart, extraEnd);
+    expect(extraText).toContain('\\"TLSOptions\\":{');
+    expect(extraText).toContain('\\"AnimatableBody2D\\":{');
+    expect(extraText).toContain('\\"Shape3D\\":{');
+    expect(extraText).toContain('\\"X509Certificate\\":{');
+    expect(extraText).toContain('\\"GDScript\\":{');
+    expect(extraText).toContain('\\"StreamPeerTLS\\":{');
+    expect(extraText).toContain('\\"Compositor\\":{');
+    expect(source).toContain("class $GdTLSOptions {");
+    expect(source).toContain("function $gdClassCallTLSOptionsObject(options: $GdTLSOptions): Variant {");
+    expect(source).toContain("function $gdClassCallSceneMultiplayerObject(): Variant {");
+    expect(source).toContain("function $gdPortableCompressedKeepReset(host: Host): boolean {");
+    expect(source).toContain("function $gdMultiplayerDefaultReset(host: Host): string {");
+    expect(source).toContain('if (className === "TLSOptions") {');
+    expect(source).toContain('if (methodName === "client" || methodName === "client_unsafe") {');
+    expect(source).toContain('if (className === "PortableCompressedTexture2D") {');
+    expect(source).toContain('if (methodName === "is_keeping_all_compressed_buffers") return variantBool($gdPortableCompressedKeepReset(host));');
+    expect(source).toContain('if (className === "MultiplayerAPI") {');
+    expect(source).toContain('if (methodName === "create_default_interface") return $gdClassCallSceneMultiplayerObject();');
+    expect(source).toContain("void $gdClassCallTLSOptionsObject;");
+    expect(source).toContain("void $gdPortableCompressedKeepReset;");
+    expect(source).toContain("void $gdMultiplayerDefaultReset;");
+    expect(source).toContain("void $gdClassCallSceneMultiplayerObject;");
+    expect(source).toContain('$gdClassDbPropertyList("AnimatableBody2D", true)');
+    expect(source).toContain('$gdClassDbMethodList("Shape3D", true)');
+    expect(source).toContain('$gdClassDbPropertyList("X509Certificate", true)');
+  });
+});
+
 describe("P323 Image BMP Ogg importer static and expanded metadata compiler slices", () => {
   it("compiles Image.load_from_file ResourceImporterOggVorbis dispatch and new metadata classes", () => {
     const source = compileGd(

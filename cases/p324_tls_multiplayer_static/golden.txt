@@ -1,0 +1,10 @@
+keep0:false
+keep1:true
+keep2:false
+client:TLSOptions|true|false|false|false||true|true|true
+unsafe:TLSOptions|false|true||true
+client2:example.com|true
+mp:SceneMultiplayer
+mpcreate:true|SceneMultiplayer|true|true
+mpafter:SceneMultiplayer
+meta:true|true|true|true|false|true|true|false|true
