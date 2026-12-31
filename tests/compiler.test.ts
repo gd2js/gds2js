@@ -5181,6 +5181,28 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P328 FileAccess native GCPF compression compiler slices", () => {
+  it("compiles native GCPF block compression decompression and virtual binary buffers", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar f = ClassDB.class_call_static("FileAccess", "open_compressed", "res://a.cmp", 2, 1)\n\tf.store_buffer(PackedByteArray([1, 2, 3]))\n\tf.close()\n\tvar r = ClassDB.class_call_static("FileAccess", "open_compressed", "res://a.cmp", 1, 1)\n\tprint(r.get_buffer(3).hex_encode(), r.get_length())\n\tr.close()\n',
+    );
+    expect(source).toContain("function $gdGcpfU32(bytes: readonly number[], offset: number): number {");
+    expect(source).toContain("function $gdGcpfPushU32(out: number[], value: number): void {");
+    expect(source).toContain("function $gdGcpfCompress(plain: readonly number[], mode: number): number[] {");
+    expect(source).toContain("function $gdGcpfDecompress(bytes: readonly number[]): number[] | null {");
+    expect(source).toContain("const $count = plain.length === 0 ? 1 : Math.ceil(plain.length / $blockSize);");
+    expect(source).toContain("for (const $block of $blocks) $gdGcpfPushU32($out, $block.length);");
+    expect(source).toContain("if (this.virtualKind !== \"enc\") {");
+    expect(source).toContain("const $encodedBytes = $gdGcpfCompress(this.virtualBytes, this.virtualCompression);");
+    expect(source).toContain("$gdFileBytesByPath.set(this.virtualPath, $encodedBytes.slice());");
+    expect(source).toContain("const $native = $gdGcpfDecompress($rawBytes);");
+    expect(source).toContain("function $gdCompressBytes(input: readonly number[], mode: number): number[] {");
+    expect(source).toContain("store_buffer(_host: Host, buffer: object | number | string | boolean | null | undefined): boolean {");
+    expect(source).toContain("get_buffer(_host: Host, length: number): GdPackedByteArray {");
+    expect(source).toContain('if (methodName === "open_compressed") { const $flag = args.size() > 1 ? $intArg(1, 1) : 1; return $gdClassCallCodedFileObject(host, $stringArg(0), $flag, "cmp", [], [], $intArg(2, 0)); }');
+  });
+});
+
 describe("P327 SVG image loader and complete ClassDB metadata compiler slices", () => {
   it("compiles SVG Image.load_from_file rasterization and full metadata classes", () => {
     const source = compileGd(

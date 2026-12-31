@@ -1,0 +1,13 @@
+{
+  "id": "p328_fileaccess_gcpf_native",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedRuntimeError": false,
+  "expectedStderr": "",
+  "features": [
+    "FileAccess.open_compressed writes Godot native GCPF blocks for FastLZ Deflate Zstd and Gzip modes",
+    "FileAccess.open_compressed reads Godot native GCPF compressed files including multi-block payloads binary buffers and empty files",
+    "FileAccess.get_file_as_bytes and get_size expose native compressed bytes and compressed file size"
+  ]
+}
