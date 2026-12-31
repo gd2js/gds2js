@@ -858,6 +858,7 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             break;
           case "ClassDB.class_call_static":
             sets.classDbStaticHelper = true;
+            sets.textureHelper = true;
             sets.resourceUidPathHelper = true;
             sets.jsonStringifyHelper = true;
             sets.jsonNativeHelper = true;

@@ -1,0 +1,15 @@
+{
+  "id": "p307_class_call_static_image",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "ClassDB.class_call_static supports Image create and create_empty",
+    "ClassDB.class_call_static supports Image create_from_data with packed bytes",
+    "ClassDB.class_call_static Image results expose instance methods and properties",
+    "ClassDB.class_call_static Image pixel data and format handling matches Godot",
+    "ClassDB.class_call_static Image results work as Variant objects"
+  ]
+}

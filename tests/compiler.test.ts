@@ -5181,6 +5181,22 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P307 ClassDB Image static call compiler slices", () => {
+  it("compiles ClassDB.class_call_static Image creation dispatch and texture runtime", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar img = ClassDB.class_call_static("Image", "create", 2, 2, false, 5)\n\tprint(img.get_width(), img.get_height(), img.get_format())\n\tvar data = PackedByteArray([10, 20, 30, 40])\n\tvar img2 = ClassDB.class_call_static("Image", "create_from_data", 1, 1, false, 5, data)\n\tprint(img2.get_pixel(0, 0))\n',
+    );
+    expect(source).toContain('if (className === "Image") {');
+    expect(source).toContain('if (methodName === "new") return $gdTextureClassNew("Image");');
+    expect(source).toContain('if (methodName === "create" || methodName === "create_empty") { const $image = $GdImage.create(');
+    expect(source).toContain('if (methodName === "create_from_data") { const $rawData = $gdClassCallRaw($arg(4));');
+    expect(source).toContain("const $image = $GdImage.createFromData($intArg(0), $intArg(1), $boolArg(2, false), $intArg(3, 0), $bytes);");
+    expect(source).toContain('class $GdImage extends $GdTextureBase {');
+    expect(source).toContain('$gdClassCallStatic(host, "Image", "create", new GdArray([variantInt(2), variantInt(2), variantBool(false), variantInt(5)], "Variant"))');
+    expect(source).toContain('$gdClassCallStatic(host, "Image", "create_from_data", new GdArray([variantInt(1), variantInt(1), variantBool(false), variantInt(5)');
+  });
+});
+
 describe("P306 ClassDB metadata compiler slices", () => {
   it("compiles expanded ClassDB metadata, enum order overrides and default node properties", () => {
     const source = compileGd(

@@ -1,0 +1,16 @@
+func run() -> void:
+	var img = ClassDB.class_call_static("Image", "create", 2, 2, false, 5)
+	print("create:", img != null, "|", typeof(img), "|", img.get_class(), "|", img.get_width(), "|", img.get_height(), "|", img.has_mipmaps(), "|", img.get_format(), "|", img.get_data().size())
+	img.set_pixel(0, 0, Color(1.0, 0.0, 0.0, 1.0))
+	img.set_pixel(1, 1, Color(1.0, 0.5, 0.25, 1.0))
+	print("pixels:", img.get_pixel(0, 0), "|", img.get_pixel(1, 1), "|", img.get_pixel(1, 0))
+	var data = PackedByteArray([255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255, 255, 255, 255])
+	var img2 = ClassDB.class_call_static("Image", "create_from_data", 2, 2, false, 5, data)
+	print("fromdata:", img2 != null, "|", img2.get_class(), "|", img2.get_width(), "|", img2.get_height(), "|", img2.get_data().size(), "|", img2.get_pixel(0, 0), "|", img2.get_pixel(1, 0), "|", img2.get_pixel(0, 1), "|", img2.get_pixel(1, 1))
+	var img3 = ClassDB.class_call_static("Image", "create_empty", 3, 4, false, 5)
+	print("empty:", img3 != null, "|", img3.get_class(), "|", img3.get_width(), "|", img3.get_height(), "|", img3.has_mipmaps(), "|", img3.get_format(), "|", img3.get_data().size())
+	var img4 = ClassDB.class_call_static("Image", "create_from_data", 1, 1, false, 5, PackedByteArray([10, 20, 30, 40]))
+	print("tiny:", img4.get_size(), "|", img4.get_pixel(0, 0))
+	print("class:", img.is_class("Image"), "|", img.is_class("Resource"), "|", img.get_class())
+
+run()
