@@ -1,0 +1,14 @@
+{
+  "id": "p315_classdb_extra_metadata_image_texture",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "ClassDB metadata expands to 130 classes including TextEdit physics bodies navigation tile maps particles and Environment",
+    "ClassDB.class_call_static supports ImageTexture.create_from_image",
+    "ClassDB ImageTexture results expose width height size alpha and image accessors",
+    "ClassDB ImageTexture supports update and set_image with image variants"
+  ]
+}

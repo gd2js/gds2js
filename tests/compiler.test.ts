@@ -5181,6 +5181,35 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P315 ClassDB extra metadata and ImageTexture compiler slices", () => {
+  it("compiles expanded physics text navigation tile particle environment metadata and ImageTexture factory", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tprint(ClassDB.class_get_method_list("TextEdit", false).size())\n\tprint(ClassDB.class_get_property_list("RigidBody2D", false).size())\n\tvar img = ClassDB.class_call_static("Image", "create", 2, 3, false, 5)\n\tvar tex = ClassDB.class_call_static("ImageTexture", "create_from_image", img)\n\ttex.update(img)\n\ttex.set_image(img)\n\tprint(tex != null, tex.get_width(), tex.get_height(), tex.has_alpha())\n',
+    );
+    const extraStart = source.indexOf("const $gdClassDbExtraJson = ");
+    const extraEnd = source.indexOf("let $gdClassDbParsed", extraStart);
+    const extraText = source.slice(extraStart, extraEnd);
+    expect(extraText).toContain('\\"TextEdit\\":{\\"constants\\"');
+    expect(extraText).toContain('\\"RigidBody2D\\":{\\"constants\\"');
+    expect(extraText).toContain('\\"StaticBody2D\\":{\\"constants\\"');
+    expect(extraText).toContain('\\"NavigationAgent2D\\":{\\"constants\\"');
+    expect(extraText).toContain('\\"NavigationAgent3D\\":{\\"constants\\"');
+    expect(extraText).toContain('\\"TileMap\\":{\\"constants\\"');
+    expect(extraText).toContain('\\"TileSet\\":{\\"constants\\"');
+    expect(extraText).toContain('\\"CPUParticles2D\\":{\\"constants\\"');
+    expect(extraText).toContain('\\"CPUParticles3D\\":{\\"constants\\"');
+    expect(extraText).toContain('\\"Environment\\":{\\"constants\\"');
+    expect(source).toContain("class $GdClassDbImageTexture {");
+    expect(source).toContain("function $gdClassCallImageTextureObject(image: $GdImage | null): Variant {");
+    expect(source).toContain('if (className === "ImageTexture") {');
+    expect(source).toContain('if (methodName === "create_from_image") { const $raw = $gdClassCallRaw($arg(0)); return $gdClassCallImageTextureObject($raw instanceof $GdImage ? $raw : null); }');
+    expect(source).toContain('$variantMemberCall(host, tex, "update", img)');
+    expect(source).toContain('$variantMemberCall(host, tex, "set_image", img)');
+    expect(source).toContain('$gdClassDbMethodList("TextEdit", false)');
+    expect(source).toContain('$gdClassDbPropertyList("RigidBody2D", false)');
+  });
+});
+
 describe("P314 deep RegEx recursion compiler slices", () => {
   it("compiles recursion expansion up to one hundred and twenty-eight levels", () => {
     const source = compileGd(

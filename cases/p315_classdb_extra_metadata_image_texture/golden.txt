@@ -1,0 +1,24 @@
+m:TextEdit.set_text|false|1|0|1|0
+p:TextEdit.text|false|4|18||6
+m:RigidBody2D.apply_central_impulse|false|1|1|1|0
+p:RigidBody2D.mass|false|3|1|0.001,1000,0.001,or_greater,exp,suffix:kg|6
+m:StaticBody2D.set_constant_linear_velocity|false|1|0|1|0
+p:StaticBody2D.constant_linear_velocity|false|5|0|suffix:px/s|6
+m:NavigationAgent2D.set_target_position|false|1|0|1|0
+p:NavigationAgent2D.target_position|false|5|0||2
+m:NavigationAgent3D.set_target_position|false|1|0|1|0
+p:NavigationAgent3D.target_desired_distance|false|3|1|0.1,100,0.01,or_greater,suffix:m|6
+m:TileMap.set_cell|false|5|3|1|0
+p:TileMap.tile_set|false|24|17|TileSet|6
+m:TileSet.add_source|false|2|1|1|2
+p:TileSet.tile_size|false|6|0|suffix:px|6
+m:CPUParticles2D.restart|false|1|1|1|0
+p:CPUParticles2D.amount|false|2|1|1,1000000,1,exp|6
+m:CPUParticles3D.restart|false|1|1|1|0
+p:CPUParticles3D.amount|false|2|1|1,1000000,1,exp|6
+m:Environment.set_background|false|1|0|1|0
+p:Environment.background_mode|false|2|2|Clear Color,Custom Color,Sky,Canvas,Keep,Camera Feed|6
+tex:true|ImageTexture|true|true|true|2|3|(2.0, 3.0)|true
+img2:true|2|3|(1.0, 0.0, 0.0, 1.0)|(0.0, 0.0, 0.0, 0.0)
+tex2:2|3|true|(2.0, 3.0)
+tex3:2|3|false
