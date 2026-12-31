@@ -5181,6 +5181,32 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P293 Image operations compiler slices", () => {
+  it("compiles Image resize, transforms, blits, blends and mipmaps", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar img = Image.create(2, 2, false, Image.FORMAT_RGBA8)\n\timg.resize(4, 4, Image.INTERPOLATE_NEAREST)\n\timg.crop(1, 1)\n\timg.flip_x()\n\timg.flip_y()\n\timg.rotate_90(1)\n\timg.rotate_180()\n\timg.blit_rect(Image.create(1, 1, false, Image.FORMAT_RGBA8), Rect2i(0, 0, 1, 1), Vector2i(1, 1))\n\tvar mask = Image.create(1, 1, false, Image.FORMAT_RGBA8)\n\timg.blit_rect_mask(img, mask, Rect2i(0, 0, 1, 1), Vector2i(0, 0))\n\timg.blend_rect(img, Rect2i(0, 0, 1, 1), Vector2i(0, 0))\n\timg.blend_rect_mask(img, mask, Rect2i(0, 0, 1, 1), Vector2i(0, 0))\n\tprint(img.generate_mipmaps(), img.get_mipmap_count())\n',
+    );
+    expect(source).toContain("resize(_host: Host, width: number, height: number, interpolation: number = 1): void {");
+    expect(source).toContain("crop(_host: Host, width: number, height: number): void {");
+    expect(source).toContain("flip_x(_host: Host): void {");
+    expect(source).toContain("flip_y(_host: Host): void {");
+    expect(source).toContain("rotate_90(_host: Host, _direction: number): void {");
+    expect(source).toContain("rotate_180(_host: Host): void {");
+    expect(source).toContain("blit_rect(_host: Host, src: object | number | string | boolean | null | undefined, srcRect: GdRect2i, dst: GdVector2i): void {");
+    expect(source).toContain("blit_rect_mask(_host: Host, src: object | number | string | boolean | null | undefined, mask: object | number | string | boolean | null | undefined, srcRect: GdRect2i, dst: GdVector2i): void {");
+    expect(source).toContain("blend_rect(_host: Host, src: object | number | string | boolean | null | undefined, srcRect: GdRect2i, dst: GdVector2i): void {");
+    expect(source).toContain("blend_rect_mask(_host: Host, src: object | number | string | boolean | null | undefined, mask: object | number | string | boolean | null | undefined, srcRect: GdRect2i, dst: GdVector2i): void {");
+    expect(source).toContain("generate_mipmaps(_host: Host, _renormalize: boolean = false): number {");
+    expect(source).toContain("$setPixelAt(offset: number, format: number, color: GdColor): void {");
+    expect(source).toContain("$getPixelAt(offset: number, format: number): GdColor {");
+    expect(source).toContain("$blendPixel(dst: GdColor, src: GdColor): GdColor {");
+    expect(source).toContain("$mipmapOffset(target: number): number {");
+    expect(source).toContain('$variantMemberCall(host, img, "resize", 4, 4, 0)');
+    expect(source).toContain('$variantMemberCall(host, img, "generate_mipmaps")');
+    expect(source).toContain('"blend_rect_mask", "generate_mipmaps"');
+  });
+});
+
 describe("P292 Image pixels and texture image compiler slices", () => {
   it("compiles Image construction, pixels, mipmaps and texture get_image", () => {
     const source = compileGd(

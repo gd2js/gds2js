@@ -1,0 +1,15 @@
+{
+  "id": "p293_image_operations",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "Image nearest and bilinear resize with downscaling and non-square sizes",
+    "Image crop, horizontal and vertical flips, 90 and 180 degree rotations",
+    "Image blit_rect and blit_rect_mask with clipping and masks",
+    "Image blend_rect and blend_rect_mask alpha compositing",
+    "Image mipmap generation for byte and float formats with rounding"
+  ]
+}
