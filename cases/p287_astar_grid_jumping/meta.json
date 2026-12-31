@@ -1,0 +1,14 @@
+{
+  "id": "p287_astar_grid_jumping",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "AStarGrid2D jump point path compression on straight cardinal and diagonal routes",
+    "AStarGrid2D jumping with diagonal modes NEVER, ALWAYS and ONLY_IF_NO_OBSTACLES",
+    "AStarGrid2D forced neighbor jump points around walls and single obstacles",
+    "AStarGrid2D jumping path and point path output matching Godot"
+  ]
+}

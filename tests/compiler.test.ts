@@ -5181,6 +5181,19 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P287 AStarGrid2D jump point compiler slices", () => {
+  it("compiles jump point search helpers and jumping path queries", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar g = AStarGrid2D.new()\n\tg.set_region(Rect2i(0, 0, 4, 4))\n\tg.update()\n\tg.set_jumping_enabled(true)\n\tprint(g.get_id_path(Vector2i(0, 0), Vector2i(3, 0)), g.get_point_path(Vector2i(0, 0), Vector2i(3, 0)))\n',
+    );
+    expect(source).toContain("$jump(from: $GdAStarGridPoint, to: $GdAStarGridPoint): $GdAStarGridPoint | null {");
+    expect(source).toContain("$forcedSuccessor(x: number, y: number, dx: number, dy: number, inclusive: boolean = false): $GdAStarGridPoint | null {");
+    expect(source).toContain("$isWalkable(x: number, y: number): boolean { return this.$inBounds(x, y) && !this.$isSolid(x, y); }");
+    expect(source).toContain("const $e = this.jumping ? this.$jump($p, $candidate) : $candidate;");
+    expect(source).toContain("this.end = end;");
+  });
+});
+
 describe("P286 AStar pathfinding compiler slices", () => {
   it("compiles AStar2D, AStar3D and AStarGrid2D construction, properties, constants and paths", () => {
     const source = compileGd(
