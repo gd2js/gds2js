@@ -1,0 +1,13 @@
+{
+  "id": "p326_image_tga_static",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedRuntimeError": false,
+  "expectedStderr": "",
+  "features": [
+    "ClassDB Image.load_from_file decodes 24-bit and 32-bit TGA true-color images into RGBA8 data",
+    "TGA loader handles bottom-left default origin and top-left origin descriptors",
+    "ClassDB metadata expands to 714 classes with ENet WebRTC GLTF movie writers and resource importer and format classes"
+  ]
+}

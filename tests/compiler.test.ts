@@ -5181,6 +5181,35 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P326 Image TGA loader and expanded metadata compiler slices", () => {
+  it("compiles TGA Image.load_from_file decoding and new metadata classes", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar img = ClassDB.class_call_static("Image", "load_from_file", "res://a.tga")\n\tprint(img.get_width(), img.get_height(), img.get_format())\n\tprint(ClassDB.class_get_property_list("ENetConnection", true).size() > 0, ClassDB.class_get_method_list("GLTFDocument", true).size() > 0, ClassDB.class_has_method("ResourceImporterTexture", "import", false), ClassDB.class_get_method_list("MovieWriter", true).size() > 0)\n',
+    );
+    const extraStart = source.indexOf("const $gdClassDbExtraJson = ");
+    const extraEnd = source.indexOf("let $gdClassDbParsed", extraStart);
+    const extraText = source.slice(extraStart, extraEnd);
+    expect(extraText).toContain('\\"ENetConnection\\":{');
+    expect(extraText).toContain('\\"ENetMultiplayerPeer\\":{');
+    expect(extraText).toContain('\\"WebRTCPeerConnection\\":{');
+    expect(extraText).toContain('\\"GLTFDocument\\":{');
+    expect(extraText).toContain('\\"GLTFState\\":{');
+    expect(extraText).toContain('\\"ResourceImporterTexture\\":{');
+    expect(extraText).toContain('\\"ResourceFormatLoader\\":{');
+    expect(extraText).toContain('\\"MovieWriter\\":{');
+    expect(source).toContain("function $gdClassCallImageLoadFile(host: Host, path: string): Variant {");
+    expect(source).toContain("const $imageType = $raw[2] ?? 0;");
+    expect(source).toContain("if ($colorMapType !== 0 || ($imageType !== 2 && $imageType !== 3)) return variantNull();");
+    expect(source).toContain("const $topOrigin = ($descriptor & 0x20) !== 0;");
+    expect(source).toContain("const $rightOrigin = ($descriptor & 0x10) !== 0;");
+    expect(source).toContain('if (methodName === "load_from_file") return $gdClassCallImageLoadFile(host, $stringArg(0));');
+    expect(source).toContain('$gdClassDbPropertyList("ENetConnection", true)');
+    expect(source).toContain('$gdClassDbMethodList("GLTFDocument", true)');
+    expect(source).toContain('$gdClassDbHasMethod("ResourceImporterTexture", "import", false)');
+    expect(source).toContain('$gdClassDbMethodList("MovieWriter", true)');
+  });
+});
+
 describe("P325 PathFollow3D posture ShaderIncludeDB and expanded metadata compiler slices", () => {
   it("compiles PathFollow3D correct_posture ShaderIncludeDB static dispatch and new metadata classes", () => {
     const source = compileGd(
