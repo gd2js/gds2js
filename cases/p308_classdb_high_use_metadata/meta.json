@@ -1,0 +1,15 @@
+{
+  "id": "p308_classdb_high_use_metadata",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "ClassDB metadata covers Node3D Sprite2D Camera2D Camera3D and AudioStreamPlayer",
+    "ClassDB metadata covers Timer Tween SceneTree and AnimationPlayer",
+    "ClassDB metadata covers Area2D CharacterBody2D CollisionShape2D and CanvasLayer",
+    "ClassDB method property signal enum and default metadata match Godot for expanded high-use classes",
+    "ClassDB property accessors and enum constants match Godot for expanded classes"
+  ]
+}

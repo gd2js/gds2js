@@ -5181,6 +5181,30 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P308 ClassDB high-use metadata compiler slices", () => {
+  it("compiles expanded Node3D Sprite2D Camera2D metadata and float property defaults", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tprint(ClassDB.class_get_property_list("Node3D", false).size())\n\tprint(ClassDB.class_get_method_list("Sprite2D", false).size())\n\tprint(ClassDB.class_get_enum_constants("Camera2D", "AnchorMode", true))\n\tprint(ClassDB.class_get_property_default_value("Timer", "wait_time"))\n\tprint(ClassDB.class_get_property_getter("Node3D", "position"))\n',
+    );
+    const extraStart = source.indexOf("const $gdClassDbExtraJson = ");
+    const extraEnd = source.indexOf("let $gdClassDbParsed", extraStart);
+    expect(extraStart).toBeGreaterThan(-1);
+    expect(extraEnd).toBeGreaterThan(extraStart);
+    const extraText = source.slice(extraStart, extraEnd);
+    expect(extraText).toContain('\\"Node3D\\":{\\"constants\\"');
+    expect(extraText).toContain('\\"Sprite2D\\":{\\"constants\\"');
+    expect(extraText).toContain('\\"Camera2D\\":{\\"constants\\"');
+    expect(source).toContain("function $gdClassDbPropertyType(cls: string, property: string): number {");
+    expect(source).toContain("if ($gdClassDbPropertyType(cls, property) === 3) {");
+    expect(source).toContain('if (($meta.kind === "float" || $meta.kind === "int") && typeof $meta.value === "number") return variantFloat($meta.value);');
+    expect(source).toContain('$gdClassDbPropertyList("Node3D", false)');
+    expect(source).toContain('$gdClassDbMethodList("Sprite2D", false)');
+    expect(source).toContain('$gdClassDbEnumConstants("Camera2D", "AnchorMode", true)');
+    expect(source).toContain('$gdClassDbPropertyDefault("Timer", "wait_time")');
+    expect(source).toContain('$gdClassDbPropertyMeta("Node3D", "position", "getters")');
+  });
+});
+
 describe("P307 ClassDB Image static call compiler slices", () => {
   it("compiles ClassDB.class_call_static Image creation dispatch and texture runtime", () => {
     const source = compileGd(
