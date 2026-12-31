@@ -1,0 +1,16 @@
+{
+  "id": "p300_regex_recursion_conditionals",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "RegEx whole pattern recursion with (?R)",
+    "RegEx named subroutine calls with (?&name) and (?P>name)",
+    "RegEx numbered subroutine calls with (?1)",
+    "RegEx assertion conditional groups with lookahead and lookbehind",
+    "RegEx numbered and named capture conditional groups",
+    "RegEx subroutine calls for repeated labeled patterns"
+  ]
+}

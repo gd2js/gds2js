@@ -5181,6 +5181,25 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P300 RegEx recursion and conditional compiler slices", () => {
+  it("compiles recursion, subroutine calls and conditional groups", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar r = RegEx.new()\n\tr.compile("a(?R)?b")\n\tprint(r.search("aaabbb").get_string())\n\tr.compile("(?<paren>[(](?:[^()]|(?&paren))*[)])")\n\tprint(r.search("(a(b)c)").get_string("paren"))\n\tr.compile("([(](?:[^()]|(?1))*[)])")\n\tprint(r.get_group_count())\n\tr.compile("(?(?=a)a|b)")\n\tprint(r.search("a").get_string())\n\tr.compile("(a)?(?(1)b|c)")\n\tprint(r.search("ab").get_string())\n',
+    );
+    expect(source).toContain("$matchingParen(pattern: string, open: number): number {");
+    expect(source).toContain("$extractGroups(pattern: string): { bodies: Map<number, string>; names: Map<string, number> } {");
+    expect(source).toContain("$splitConditional(pattern: string, start: number): { condition: string; yes: string; no: string; end: number } | null {");
+    expect(source).toContain("$suffixInternalNames(source: string, suffix: string): string {");
+    expect(source).toContain("const $emitSubroutine = (target: string): void => {");
+    expect(source).toContain("if (callDepth >= 8) { $pushAtom(\"(?!)\"); return; }");
+    expect(source).toContain("const $root = rootPattern === \"\" ? pattern : rootPattern;");
+    expect(source).toContain("const $cond = this.$splitConditional(pattern, $i);");
+    expect(source).toContain('$variantMemberCall(host, r, "compile", "a(?R)?b")');
+    expect(source).toContain('$variantMemberCall(host, r, "compile", "(?(?=a)a|b)")');
+    expect(source).toContain('$variantMemberCall(host, r, "compile", "(a)?(?(1)b|c)")');
+  });
+});
+
 describe("P299 ResourceSaver binary resource compiler slices", () => {
   it("compiles binary res and scn serialization and loader decoding", () => {
     const source = compileGd(
@@ -5241,7 +5260,7 @@ describe("P296 RegEx advanced PCRE syntax compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar r = RegEx.new()\n\tr.compile("(?i)HELLO(?P<w>[a-z]+)")\n\tvar m = r.search("helloWorld")\n\tprint(m.get_string(), m.get_string("w"), r.get_names())\n\tprint(r.sub("item-42 and x-7", "[$1:$2]", true))\n\tr.compile("[[:alpha:]]+\\\\h+\\\\Qa+b\\\\E")\n\tprint(r.search("abc \\ta+b").get_string())\n',
     );
-    expect(source).toContain("$translatePattern(pattern: string, initialExt: boolean = false): { source: string; flags: string; captureCount: number; names: string[]; nameIndices: Map<string, number>; groupAliases: string[][]; repeatedGroups: number[] } {");
+    expect(source).toContain("$translatePattern(pattern: string, initialExt: boolean = false, callDepth: number = 0, rootPattern: string = \"\"): { source: string; flags: string; captureCount: number; names: string[]; nameIndices: Map<string, number>; groupAliases: string[][]; repeatedGroups: number[] } {");
     expect(source).toContain("$translateClass(pattern: string, start: number): { text: string; end: number } {");
     expect(source).toContain("$posixRange(name: string): string | null {");
     expect(source).toContain("$posixNegRange(name: string): string | null {");

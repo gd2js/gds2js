@@ -1,0 +1,36 @@
+func show(r, label: String, pattern: String, subject: String) -> void:
+	var err = r.compile(pattern)
+	var m = r.search(subject)
+	if m == null:
+		print(label, ":", err, "|null")
+	else:
+		print(label, ":", err, "|", m.get_string(), "|", m.get_start(), "..", m.get_end(), "|", m.get_group_count(), "|", m.get_string(1))
+
+func run() -> void:
+	var r := RegEx.new()
+	show(r, "rec1", "a(?R)?b", "aaabbb")
+	show(r, "rec2", "a(?R)?b", "ab")
+	show(r, "rec3", "a(?R)?b", "aab")
+	show(r, "rec4", "(?<paren>\\((?:[^()]|(?&paren))*\\))", "x(a(b)c)y")
+	print("names:", r.get_names(), "|", r.search("x(a(b)c)y").get_names())
+	show(r, "rec5", "(\\((?:[^()]|(?1))*\\))", "x(a(b)c)y")
+	show(r, "rec6", "(?P<paren>\\((?:[^()]|(?P>paren))*\\))", "(a(b)c)")
+	show(r, "cond1", "(?(?=a)a|b)", "a")
+	show(r, "cond2", "(?(?=a)a|b)", "b")
+	show(r, "cond3", "(?(?<=a)b|c)", "ab")
+	show(r, "cond4", "(?(?<=a)b|c)", "xc")
+	r.compile("(a)?(?(1)b|c)")
+	var m = r.search("ab")
+	print("gcond1:", m.get_string(), "|", m.get_string(1), "|", m.get_start(1), "..", m.get_end(1))
+	m = r.search("c")
+	print("gcond2:", m.get_string(), "|", m.get_string(1), "|", m.get_start(1), "..", m.get_end(1))
+	r.compile("(?<x>a)?(?(<x>)b|c)")
+	m = r.search("ab")
+	print("ncond1:", m.get_string(), "|", m.get_string("x"))
+	m = r.search("c")
+	print("ncond2:", m.get_string(), "|", m.get_string("x"))
+	r.compile("(?<word>[a-z]+)(?:\\s+(?&word))*")
+	m = r.search("one two three")
+	print("subcall:", m.get_string(), "|", m.get_group_count(), "|", m.get_string("word"))
+
+run()
