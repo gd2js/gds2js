@@ -5181,6 +5181,35 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P323 Image BMP Ogg importer static and expanded metadata compiler slices", () => {
+  it("compiles Image.load_from_file ResourceImporterOggVorbis dispatch and new metadata classes", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar img = ClassDB.class_call_static("Image", "load_from_file", "res://a.bmp")\n\tprint(img.get_width())\n\tvar b = Marshalls.base64_to_raw("T2dnUw==")\n\tvar s = ClassDB.class_call_static("ResourceImporterOggVorbis", "load_from_buffer", b)\n\tvar f = ClassDB.class_call_static("ResourceImporterOggVorbis", "load_from_file", "res://a.ogg")\n\tprint(s != null, f != null)\n\tprint(ClassDB.class_get_property_list("AnimationNode", true).size() > 0, ClassDB.class_get_method_list("Input", true).size() > 0, ClassDB.class_has_method("ZIPReader", "read_file", false))\n',
+    );
+    const extraStart = source.indexOf("const $gdClassDbExtraJson = ");
+    const extraEnd = source.indexOf("let $gdClassDbParsed", extraStart);
+    const extraText = source.slice(extraStart, extraEnd);
+    expect(extraText).toContain('\\"AnimationNode\\":{');
+    expect(extraText).toContain('\\"AudioEffect\\":{');
+    expect(extraText).toContain('\\"Geometry2D\\":{');
+    expect(extraText).toContain('\\"Input\\":{');
+    expect(extraText).toContain('\\"HTTPClient\\":{');
+    expect(extraText).toContain('\\"MultiplayerSpawner\\":{');
+    expect(extraText).toContain('\\"ZIPReader\\":{');
+    expect(extraText).toContain('\\"ResourceImporterOggVorbis\\":{');
+    expect(source).toContain("function $gdClassCallImageLoadFile(host: Host, path: string): Variant {");
+    expect(source).toContain('if (methodName === "load_from_file") return $gdClassCallImageLoadFile(host, $stringArg(0));');
+    expect(source).toContain('if (className === "ResourceImporterOggVorbis") {');
+    expect(source).toContain('if (methodName === "load_from_buffer") { const $raw = $gdClassCallRaw($arg(0)); const $bytes = $raw instanceof GdPackedByteArray ? $raw : new GdPackedByteArray([]); return $gdClassCallAudioStreamObject("AudioStreamOggVorbis", $bytes); }');
+    expect(source).toContain('if (methodName === "load_from_file") return $gdClassCallAudioStreamObject("AudioStreamOggVorbis", $gdFileStaticBytes(host, $stringArg(0)));');
+    expect(source).toContain("void $gdClassCallImageLoadFile;");
+    expect(source).toContain('$gdClassCallStatic(host, "Image", "load_from_file", new GdArray([variantString("res://a.bmp")], "Variant"))');
+    expect(source).toContain('$gdClassDbPropertyList("AnimationNode", true)');
+    expect(source).toContain('$gdClassDbMethodList("Input", true)');
+    expect(source).toContain('$gdClassDbHasMethod("ZIPReader", "read_file", false)');
+  });
+});
+
 describe("P322 DPITexture FileDialog and expanded metadata compiler slices", () => {
   it("compiles DPITexture create_from_string FileDialog lists and new metadata classes", () => {
     const source = compileGd(

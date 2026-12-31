@@ -1,0 +1,4 @@
+img:true|Image|true|2|2|5|16|(1.0, 0.0, 0.0, 1.0)|(0.0, 1.0, 0.0, 1.0)|(0.0, 0.0, 1.0, 1.0)|(1.0, 1.0, 1.0, 1.0)
+ogbuf:true|AudioStreamOggVorbis|true|true|0.01999999955297|false
+ogfile:true|AudioStreamOggVorbis|0.01999999955297|true
+meta:true|true|true|false|true|true|true|true|true|true

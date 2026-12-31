@@ -1,0 +1,14 @@
+{
+  "id": "p323_image_ogg_importer_static",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedRuntimeError": false,
+  "expectedStderr": "",
+  "features": [
+    "ClassDB Image.load_from_file decodes 24-bit BMP files into RGBA8 Image objects with exact pixel values",
+    "ClassDB ResourceImporterOggVorbis load_from_buffer returns AudioStreamOggVorbis streams with length and loop state",
+    "ClassDB ResourceImporterOggVorbis load_from_file reads binary Ogg files through FileAccess storage",
+    "ClassDB metadata expands to 520 classes with animation nodes audio playback tweeners joints networking input importers tools and multiplayer classes"
+  ]
+}
