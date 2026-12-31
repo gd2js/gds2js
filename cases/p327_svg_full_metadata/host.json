@@ -1,0 +1,8 @@
+{
+  "files": {
+    "res://tmp/p4-res/p327_svg_full_metadata/rects.svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"4\" height=\"3\"><rect x=\"0\" y=\"0\" width=\"4\" height=\"3\" fill=\"#102030\"/><rect x=\"1\" y=\"1\" width=\"2\" height=\"1\" fill=\"#ff8000\"/><rect x=\"3\" y=\"2\" width=\"1\" height=\"1\" fill=\"#00ff00\" fill-opacity=\"0.5\"/><rect x=\"0\" y=\"2\" width=\"1\" height=\"1\" style=\"fill: rgb(255, 255, 255); fill-opacity: 0.25\"/></svg>",
+    "res://tmp/p4-res/p327_svg_full_metadata/fraction.svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"2.6\" height=\"1.4\"><rect width=\"2.6\" height=\"1.4\" fill=\"red\"/></svg>",
+    "res://tmp/p4-res/p327_svg_full_metadata/viewbox.svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 4 2\" width=\"2\" height=\"1\"><rect width=\"4\" height=\"2\" fill=\"#336699\"/><rect x=\"2\" width=\"2\" height=\"2\" fill=\"white\"/></svg>",
+    "res://tmp/p4-res/p327_svg_full_metadata/alpha.svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"2\" height=\"1\"><rect width=\"1\" height=\"1\" fill=\"#ff0000\" fill-opacity=\"0.5\"/><rect x=\"1\" width=\"1\" height=\"1\" style=\"fill: rgb(0, 128, 255); fill-opacity: 0.25\"/></svg>"
+  }
+}

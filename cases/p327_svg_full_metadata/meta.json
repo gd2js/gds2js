@@ -1,0 +1,13 @@
+{
+  "id": "p327_svg_full_metadata",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedRuntimeError": false,
+  "expectedStderr": "",
+  "features": [
+    "ClassDB Image.load_from_file rasterizes SVG documents with solid rect fills alpha blending and basic color formats",
+    "SVG image loader supports rounded dimension scaling viewBox mapping inline style attributes and fill opacity",
+    "ClassDB metadata covers all 1053 Godot 4.6.3 classes including editor rendering text server XR visual shader and display classes"
+  ]
+}

@@ -5181,6 +5181,34 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P327 SVG image loader and complete ClassDB metadata compiler slices", () => {
+  it("compiles SVG Image.load_from_file rasterization and full metadata classes", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar img = ClassDB.class_call_static("Image", "load_from_file", "res://a.svg")\n\tprint(img.get_width(), img.get_height(), img.get_format())\n\tprint(ClassDB.class_has_method("DisplayServer", "window_set_title", false), ClassDB.class_get_property_list("VisualShader", true).size() > 0, ClassDB.class_get_method_list("OpenXRInterface", true).size() > 0, ClassDB.class_has_method("RenderingServer", "get_rendering_device", false), ClassDB.class_get_property_list("EditorInterface", true).size() > 0)\n',
+    );
+    const extraStart = source.indexOf("const $gdClassDbExtraJson = ");
+    const extraEnd = source.indexOf("let $gdClassDbParsed", extraStart);
+    const extraText = source.slice(extraStart, extraEnd);
+    expect(extraText).toContain('\\"DisplayServer\\":{');
+    expect(extraText).toContain('\\"VisualShader\\":{');
+    expect(extraText).toContain('\\"VisualShaderNodeFloatOp\\":{');
+    expect(extraText).toContain('\\"OpenXRInterface\\":{');
+    expect(extraText).toContain('\\"RenderingServer\\":{');
+    expect(extraText).toContain('\\"EditorInterface\\":{');
+    expect(extraText).toContain('\\"TextServerManager\\":{');
+    expect(extraText).toContain('\\"XRVRS\\":{');
+    expect(source).toContain("function $gdSvgParseColor(value: string | null): [number, number, number, number] | null {");
+    expect(source).toContain("function $gdSvgLoadImage($raw: readonly number[]): Variant | null {");
+    expect(source).toContain("const $svgImage = $gdSvgLoadImage($raw);");
+    expect(source).toContain('const $style = $parseStyle($attrs["style"] ?? "");');
+    expect(source).toContain('const $alpha = $color[3] * $parseOpacity($style["fill-opacity"] ?? $attrs["fill-opacity"], 1) * $parseOpacity($style["opacity"] ?? $attrs["opacity"], 1);');
+    expect(source).toContain("const $image = $GdImage.createFromData($outW, $outH, false, 5, new GdPackedByteArray($buf));");
+    expect(source).toContain('$gdClassDbHasMethod("DisplayServer", "window_set_title", false)');
+    expect(source).toContain('$gdClassDbPropertyList("VisualShader", true)');
+    expect(source).toContain('$gdClassDbMethodList("OpenXRInterface", true)');
+  });
+});
+
 describe("P326 Image TGA loader and expanded metadata compiler slices", () => {
   it("compiles TGA Image.load_from_file decoding and new metadata classes", () => {
     const source = compileGd(
