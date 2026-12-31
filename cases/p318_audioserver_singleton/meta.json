@@ -1,0 +1,15 @@
+{
+  "id": "p318_audioserver_singleton",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "AudioServer singleton bus count name index channels and send queries route through compiled runtime helpers",
+    "AudioServer volume dB and linear setters and getters perform float32-compatible conversions",
+    "AudioServer mute solo and bypass flags and bus add move remove set_bus_count dispatch",
+    "AudioServer effect add remove swap enable queries and AudioEffect constructors dispatch",
+    "AudioServer layout generation restoration playback speed device queries and lock unlock dispatch"
+  ]
+}

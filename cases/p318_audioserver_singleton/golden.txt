@@ -1,0 +1,24 @@
+init:1|Master|0|-1||1|0.0|1.0|false|false|false|0
+db:Master|-6.0|0.50118726491928
+lin:-6.02059984207153|0.5
+flags:true|true|true
+add0:2|New Bus|send=
+add1:3|names=Master,New Bus 2,New Bus
+bus1:1|Main|2.5|1.33352148532867
+move1:Master,Ambience,New Bus
+move2:Master,New Bus,Ambience
+remove:2|names=Master,Ambience|idx=1
+fxnew:AudioEffectAmplify|true|AudioEffectReverb
+fx:2|AudioEffectAmplify|AudioEffectReverb|true|true
+fxen:true|false
+fxswap:AudioEffectReverb|AudioEffectAmplify|false|true
+fxrm:1|AudioEffectAmplify
+misc:Dummy|44100.0|44100.0|0.0|0|Default|Default|1|1
+speed:1.5
+devs:Default|Default
+layout:AudioBusLayout|2
+layout2:3
+layout3:2|Master|Ambience
+cnt4:4|New Bus|New Bus 2
+cnt2:2|Master|Ambience
+locked

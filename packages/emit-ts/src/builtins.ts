@@ -3,6 +3,7 @@ import { emitCondition } from "./statements.ts";
 import { storageElementKind, int64LiteralEnabled, EMPTY_CONTAINER, MATH_TYPE_CODES, PACKED_TYPE_CODES, TYPE_CODES, elementKind, emitType, mathClass, packedClass, tagDictExpression } from "./type-mapping.ts";
 import { emitValueArgument, emitVariantOperand } from "./values.ts";
 import { UnsupportedError } from "@gd2js/common";
+import { AUDIO_EFFECT_CLASS_NAMES } from "@gd2js/ir";
 import type { ContainerTypeInfo, IrExpression, IrType } from "@gd2js/ir";
 export function gdVarKindName(type: IrType | undefined, span: IrExpression["span"]): string {
   switch (type) {
@@ -175,6 +176,18 @@ export function emitHashExpression(argument: IrExpression, span: IrExpression["s
 
 export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call" }>): string {
   const args = expression.args;
+  if (expression.callee.startsWith("AudioServer.")) {
+    const method = expression.callee.slice("AudioServer.".length);
+    const values = args.map((arg) => emitExpression(arg));
+    if (method === "add_bus" && values.length === 0) values.push("-1");
+    if (method === "add_bus_effect" && values.length === 2) values.push("-1");
+    if (method === "get_bus_effect_instance" && values.length === 2) values.push("0");
+    return `$gdAudioServerGet(host).${method}(${values.join(", ")})`;
+  }
+  if (expression.callee.endsWith(".new")) {
+    const className = expression.callee.slice(0, -4);
+    if (AUDIO_EFFECT_CLASS_NAMES.includes(className)) return `$gdAudioEffectNew(${JSON.stringify(className)})`;
+  }
   if (expression.callee.startsWith("Geometry2D.")) {
     const method = expression.callee.slice("Geometry2D.".length);
     return `$gdGeometry.g2.${method}(${args.map(emitExpression).join(", ")})`;

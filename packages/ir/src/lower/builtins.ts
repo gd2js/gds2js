@@ -2241,6 +2241,228 @@ export abstract class BuiltinsLowering extends TypeLowering {
           throw new UnsupportedError("ResourceSaver.get_resource_id_for_path expects a String path and optional bool", span);
         }
         return { type: "int", container: NO_CONTAINER };
+      case "AudioServer.get_bus_count":
+      case "AudioServer.get_bus_channels":
+      case "AudioServer.get_bus_effect_count":
+      case "AudioServer.get_speaker_mode":
+      case "AudioServer.get_input_device_active":
+      case "AudioServer.get_input_frames_available":
+      case "AudioServer.get_input_buffer_length_frames":
+        if (method !== "get_bus_count" && method !== "get_speaker_mode") {
+          requireCount(1);
+          if (args[0]?.type !== "int" && args[0]?.type !== "enum") {
+            throw new UnsupportedError(`${namespace}.${method} expects one int argument`, span);
+          }
+        } else {
+          requireCount(0);
+        }
+        return { type: "int", container: NO_CONTAINER };
+      case "AudioServer.set_bus_count":
+      case "AudioServer.remove_bus":
+      case "AudioServer.set_playback_speed_scale":
+        requireCount(1);
+        if (method === "set_playback_speed_scale") requireNumber(0);
+        else if (args[0]?.type !== "int" && args[0]?.type !== "enum") {
+          throw new UnsupportedError(`${namespace}.${method} expects one int argument`, span);
+        }
+        return { type: "void", container: NO_CONTAINER };
+      case "AudioServer.add_bus":
+        if (args.length > 1 || (args[0] !== undefined && args[0].type !== "int" && args[0].type !== "enum")) {
+          throw new UnsupportedError("AudioServer.add_bus expects an optional int position", span);
+        }
+        return { type: "void", container: NO_CONTAINER };
+      case "AudioServer.move_bus":
+        requireCount(2);
+        if ((args[0]?.type !== "int" && args[0]?.type !== "enum") || (args[1]?.type !== "int" && args[1]?.type !== "enum")) {
+          throw new UnsupportedError("AudioServer.move_bus expects two int arguments", span);
+        }
+        return { type: "void", container: NO_CONTAINER };
+      case "AudioServer.set_bus_name":
+      case "AudioServer.set_bus_send":
+        requireCount(2);
+        if ((args[0]?.type !== "int" && args[0]?.type !== "enum") || (args[1]?.type !== "string" && args[1]?.type !== "stringName")) {
+          throw new UnsupportedError(`${namespace}.${method} expects an int bus index and a String`, span);
+        }
+        return { type: "void", container: NO_CONTAINER };
+      case "AudioServer.get_bus_name":
+      case "AudioServer.get_bus_send":
+        requireCount(1);
+        if (args[0]?.type !== "int" && args[0]?.type !== "enum") {
+          throw new UnsupportedError(`${namespace}.${method} expects one int bus index`, span);
+        }
+        return { type: "string", container: NO_CONTAINER };
+      case "AudioServer.get_bus_index":
+        requireCount(1);
+        if (args[0]?.type !== "string" && args[0]?.type !== "stringName") {
+          throw new UnsupportedError("AudioServer.get_bus_index expects one String bus name", span);
+        }
+        return { type: "int", container: NO_CONTAINER };
+      case "AudioServer.set_bus_volume_db":
+      case "AudioServer.set_bus_volume_linear":
+        requireCount(2);
+        if (args[0]?.type !== "int" && args[0]?.type !== "enum") {
+          throw new UnsupportedError(`${namespace}.${method} expects an int bus index`, span);
+        }
+        requireNumber(1);
+        return { type: "void", container: NO_CONTAINER };
+      case "AudioServer.get_bus_volume_db":
+      case "AudioServer.get_bus_volume_linear":
+      case "AudioServer.get_bus_peak_volume_left_db":
+      case "AudioServer.get_bus_peak_volume_right_db":
+        if (method === "get_bus_volume_db" || method === "get_bus_volume_linear") {
+          requireCount(1);
+          if (args[0]?.type !== "int" && args[0]?.type !== "enum") {
+            throw new UnsupportedError(`${namespace}.${method} expects one int bus index`, span);
+          }
+        } else {
+          requireCount(2);
+          if ((args[0]?.type !== "int" && args[0]?.type !== "enum") || (args[1]?.type !== "int" && args[1]?.type !== "enum")) {
+            throw new UnsupportedError(`${namespace}.${method} expects two int arguments`, span);
+          }
+        }
+        return { type: "float", container: NO_CONTAINER };
+      case "AudioServer.set_bus_solo":
+      case "AudioServer.set_bus_mute":
+      case "AudioServer.set_bus_bypass_effects":
+        requireCount(2);
+        if ((args[0]?.type !== "int" && args[0]?.type !== "enum") || args[1]?.type !== "bool") {
+          throw new UnsupportedError(`${namespace}.${method} expects an int bus index and a bool`, span);
+        }
+        return { type: "void", container: NO_CONTAINER };
+      case "AudioServer.is_bus_solo":
+      case "AudioServer.is_bus_mute":
+      case "AudioServer.is_bus_bypassing_effects":
+        requireCount(1);
+        if (args[0]?.type !== "int" && args[0]?.type !== "enum") {
+          throw new UnsupportedError(`${namespace}.${method} expects one int bus index`, span);
+        }
+        return { type: "bool", container: NO_CONTAINER };
+      case "AudioServer.add_bus_effect":
+        if (
+          args.length < 2 ||
+          args.length > 3 ||
+          (args[0]?.type !== "int" && args[0]?.type !== "enum") ||
+          args[1] === undefined ||
+          args[1].type === "void" ||
+          (args[2] !== undefined && args[2].type !== "int" && args[2].type !== "enum")
+        ) {
+          throw new UnsupportedError("AudioServer.add_bus_effect expects a bus index an AudioEffect and an optional int position", span);
+        }
+        return { type: "void", container: NO_CONTAINER };
+      case "AudioServer.remove_bus_effect":
+      case "AudioServer.set_bus_effect_enabled":
+        if (method === "remove_bus_effect") {
+          requireCount(2);
+          if ((args[0]?.type !== "int" && args[0]?.type !== "enum") || (args[1]?.type !== "int" && args[1]?.type !== "enum")) {
+            throw new UnsupportedError("AudioServer.remove_bus_effect expects two int arguments", span);
+          }
+        } else {
+          requireCount(3);
+          if (
+            (args[0]?.type !== "int" && args[0]?.type !== "enum") ||
+            (args[1]?.type !== "int" && args[1]?.type !== "enum") ||
+            args[2]?.type !== "bool"
+          ) {
+            throw new UnsupportedError("AudioServer.set_bus_effect_enabled expects two ints and a bool", span);
+          }
+        }
+        return { type: "void", container: NO_CONTAINER };
+      case "AudioServer.is_bus_effect_enabled":
+        requireCount(2);
+        if ((args[0]?.type !== "int" && args[0]?.type !== "enum") || (args[1]?.type !== "int" && args[1]?.type !== "enum")) {
+          throw new UnsupportedError("AudioServer.is_bus_effect_enabled expects two int arguments", span);
+        }
+        return { type: "bool", container: NO_CONTAINER };
+      case "AudioServer.get_bus_effect":
+        requireCount(2);
+        if ((args[0]?.type !== "int" && args[0]?.type !== "enum") || (args[1]?.type !== "int" && args[1]?.type !== "enum")) {
+          throw new UnsupportedError("AudioServer.get_bus_effect expects two int arguments", span);
+        }
+        return { type: "variant", container: NO_CONTAINER };
+      case "AudioServer.get_bus_effect_instance":
+        if (
+          args.length < 2 ||
+          args.length > 3 ||
+          (args[0]?.type !== "int" && args[0]?.type !== "enum") ||
+          (args[1]?.type !== "int" && args[1]?.type !== "enum") ||
+          (args[2] !== undefined && args[2].type !== "int" && args[2].type !== "enum")
+        ) {
+          throw new UnsupportedError("AudioServer.get_bus_effect_instance expects two ints and an optional int channel", span);
+        }
+        return { type: "variant", container: NO_CONTAINER };
+      case "AudioServer.swap_bus_effects":
+        requireCount(3);
+        if (
+          (args[0]?.type !== "int" && args[0]?.type !== "enum") ||
+          (args[1]?.type !== "int" && args[1]?.type !== "enum") ||
+          (args[2]?.type !== "int" && args[2]?.type !== "enum")
+        ) {
+          throw new UnsupportedError("AudioServer.swap_bus_effects expects three int arguments", span);
+        }
+        return { type: "void", container: NO_CONTAINER };
+      case "AudioServer.get_playback_speed_scale":
+      case "AudioServer.get_mix_rate":
+      case "AudioServer.get_input_mix_rate":
+      case "AudioServer.get_time_to_next_mix":
+      case "AudioServer.get_time_since_last_mix":
+      case "AudioServer.get_output_latency":
+        requireCount(0);
+        return { type: "float", container: NO_CONTAINER };
+      case "AudioServer.lock":
+      case "AudioServer.unlock":
+        requireCount(0);
+        return { type: "void", container: NO_CONTAINER };
+      case "AudioServer.get_driver_name":
+      case "AudioServer.get_output_device":
+      case "AudioServer.get_input_device":
+        requireCount(0);
+        return { type: "string", container: NO_CONTAINER };
+      case "AudioServer.get_output_device_list":
+      case "AudioServer.get_input_device_list":
+        requireCount(0);
+        return { type: "packed", container: packedContainer("string") };
+      case "AudioServer.set_output_device":
+      case "AudioServer.set_input_device":
+        requireCount(1);
+        if (args[0]?.type !== "string" && args[0]?.type !== "stringName") {
+          throw new UnsupportedError(`${namespace}.${method} expects one String argument`, span);
+        }
+        return { type: "void", container: NO_CONTAINER };
+      case "AudioServer.set_input_device_active":
+        requireCount(1);
+        if (args[0]?.type !== "bool") {
+          throw new UnsupportedError("AudioServer.set_input_device_active expects one bool argument", span);
+        }
+        return { type: "int", container: NO_CONTAINER };
+      case "AudioServer.get_input_frames":
+        requireCount(1);
+        if (args[0]?.type !== "int" && args[0]?.type !== "enum") {
+          throw new UnsupportedError("AudioServer.get_input_frames expects one int argument", span);
+        }
+        return { type: "packed", container: packedContainer("vector2") };
+      case "AudioServer.set_bus_layout":
+        requireCount(1);
+        if (args[0] === undefined || args[0].type === "void") {
+          throw new UnsupportedError("AudioServer.set_bus_layout expects an AudioBusLayout", span);
+        }
+        return { type: "void", container: NO_CONTAINER };
+      case "AudioServer.generate_bus_layout":
+        requireCount(0);
+        return { type: "variant", container: NO_CONTAINER };
+      case "AudioServer.set_enable_tagging_used_audio_streams":
+        requireCount(1);
+        if (args[0]?.type !== "bool") {
+          throw new UnsupportedError("AudioServer.set_enable_tagging_used_audio_streams expects one bool argument", span);
+        }
+        return { type: "void", container: NO_CONTAINER };
+      case "AudioServer.is_stream_registered_as_sample":
+        requireCount(1);
+        if (args[0]?.type === "void") throw new UnsupportedError("AudioServer.is_stream_registered_as_sample expects a stream", span);
+        return { type: "bool", container: NO_CONTAINER };
+      case "AudioServer.register_stream_as_sample":
+        requireCount(1);
+        if (args[0]?.type === "void") throw new UnsupportedError("AudioServer.register_stream_as_sample expects a stream", span);
+        return { type: "void", container: NO_CONTAINER };
       default:
         throw new UnsupportedError(`static API '${namespace}.${method}' is outside P14`, span);
     }

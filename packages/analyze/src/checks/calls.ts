@@ -29,7 +29,7 @@ export function checkCall(
           for (const argument of expression.args) checkExpr(argument, program);
           return;
         }
-        if (expression.callee.startsWith("Geometry2D.") || expression.callee.startsWith("Geometry3D.") || expression.callee.startsWith("Image.")) {
+        if (expression.callee.startsWith("Geometry2D.") || expression.callee.startsWith("Geometry3D.") || expression.callee.startsWith("Image.") || expression.callee.startsWith("AudioServer.")) {
           for (const argument of expression.args) checkExpr(argument, program);
           return;
         }

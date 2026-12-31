@@ -17,6 +17,7 @@ import type { DictConversionDeps } from "../type-mapping.ts";
 import { collectStatementHelpers } from "./statements.ts";
 import type { FormatSegment } from "../format.ts";
 import type { ImportSets } from "./types.ts";
+import { AUDIO_EFFECT_CLASS_NAMES } from "@gd2js/ir";
 import type { ContainerTypeInfo, IrExpression, IrType } from "@gd2js/ir";
 export function addMathClassImport(kind: string | undefined, sets: ImportSets, asValue = false): void {
   if (kind === undefined) return;
@@ -283,6 +284,13 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
         }
       }
       if (expression.builtin) {
+        if (expression.callee.startsWith("AudioServer.") || (expression.callee.endsWith(".new") && AUDIO_EFFECT_CLASS_NAMES.includes(expression.callee.slice(0, -4)))) {
+          sets.audioServerHelper = true;
+          sets.containerTypes.add("Variant");
+          sets.containerValues.add("GdPackedStringArray");
+          sets.containerValues.add("GdPackedVector2Array");
+          sets.containerValues.add("variantNull");
+        }
         if (expression.callee.startsWith("Variant.")) {
           sets.containerTypes.add("Variant");
           if (expression.callee === "Variant.arraySize" || expression.callee === "Variant.arrayElement") {
