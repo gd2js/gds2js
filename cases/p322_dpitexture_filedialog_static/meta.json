@@ -1,0 +1,14 @@
+{
+  "id": "p322_dpitexture_filedialog_static",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedRuntimeError": false,
+  "expectedStderr": "",
+  "features": [
+    "ClassDB DPITexture.create_from_string parses SVG width height viewBox and scale into texture dimensions",
+    "DPITexture wrapper exposes class hierarchy size width height image and rid accessors",
+    "ClassDB FileDialog favorite and recent list static dispatch normalizes directory paths and round trips lists",
+    "ClassDB metadata expands to 440 classes with fonts noise textures styles sky materials particle meshes tile data query parameters crypto and tools"
+  ]
+}

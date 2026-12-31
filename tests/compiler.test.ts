@@ -5181,6 +5181,39 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P322 DPITexture FileDialog and expanded metadata compiler slices", () => {
+  it("compiles DPITexture create_from_string FileDialog lists and new metadata classes", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar t = ClassDB.class_call_static("DPITexture", "create_from_string", "<svg></svg>", 2.0)\n\tprint(t.get_size())\n\tClassDB.class_call_static("FileDialog", "set_favorite_list", PackedStringArray(["res://a"]))\n\tprint(ClassDB.class_call_static("FileDialog", "get_favorite_list"))\n\tClassDB.class_call_static("FileDialog", "set_recent_list", PackedStringArray(["res://b"]))\n\tprint(ClassDB.class_call_static("FileDialog", "get_recent_list"))\n\tprint(ClassDB.class_get_property_list("Font", true).size() > 0, ClassDB.class_get_method_list("SurfaceTool", true).size() > 0, ClassDB.class_has_method("Crypto", "generate_rsa", false))\n',
+    );
+    const extraStart = source.indexOf("const $gdClassDbExtraJson = ");
+    const extraEnd = source.indexOf("let $gdClassDbParsed", extraStart);
+    const extraText = source.slice(extraStart, extraEnd);
+    expect(extraText).toContain('\\"DPITexture\\":{');
+    expect(extraText).toContain('\\"Font\\":{');
+    expect(extraText).toContain('\\"FastNoiseLite\\":{');
+    expect(extraText).toContain('\\"StyleBoxEmpty\\":{');
+    expect(extraText).toContain('\\"SurfaceTool\\":{');
+    expect(extraText).toContain('\\"Crypto\\":{');
+    expect(extraText).toContain('\\"PhysicsShapeQueryParameters2D\\":{');
+    expect(extraText).toContain('\\"NavigationPathQueryParameters3D\\":{');
+    expect(source).toContain("class $GdDPITexture {");
+    expect(source).toContain("function $gdClassCallDPITextureObject(source: string, scale: number): Variant {");
+    expect(source).toContain("function $gdFileDialogSetList(host: Host, kind: string, value: object | number | string | boolean | null | undefined): void {");
+    expect(source).toContain("if (className === \"DPITexture\") {");
+    expect(source).toContain('if (methodName === "create_from_string") { const $scale = args.size() > 1 ? Number($gdClassCallRaw($arg(1)) ?? 1) : 1; return $gdClassCallDPITextureObject($stringArg(0), $scale); }');
+    expect(source).toContain('if (methodName === "set_favorite_list") { $gdFileDialogSetList(host, "fav", $arg(0)); return variantNull(); }');
+    expect(source).toContain('if (methodName === "get_favorite_list") return $packedString($gdFileDialogGetList(host, "fav"));');
+    expect(source).toContain('if (methodName === "set_recent_list") { $gdFileDialogSetList(host, "recent", $arg(0)); return variantNull(); }');
+    expect(source).toContain('if (methodName === "get_recent_list") return $packedString($gdFileDialogGetList(host, "recent"));');
+    expect(source).toContain("void $gdClassCallDPITextureObject;");
+    expect(source).toContain("void $gdFileDialogSetList;");
+    expect(source).toContain('$gdClassDbPropertyList("Font", true)');
+    expect(source).toContain('$gdClassDbMethodList("SurfaceTool", true)');
+    expect(source).toContain('$gdClassDbHasMethod("Crypto", "generate_rsa", false)');
+  });
+});
+
 describe("P321 Physics ray query static and expanded metadata compiler slices", () => {
   it("compiles PhysicsRayQueryParameters create dispatch Window focus and new metadata classes", () => {
     const source = compileGd(

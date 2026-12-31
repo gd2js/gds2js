@@ -1,0 +1,9 @@
+t1:DPITexture|true|true|true|(16.0, 8.0)|16|8
+t2:(32.0, 16.0)|32|16
+t3:(20.0, 10.0)|20|10
+t4:(32.0, 16.0)|32|16
+fav1:["res://a/", "res://b/", "/tmp/c/", "user://d/"]
+fav2:["res://x.txt/", "res://dir/"]
+rec1:["res://a/", "res://b.txt/"]
+rec2:[]
+meta:true|true|true|false|true|true|true|true
