@@ -1,5 +1,5 @@
 import type { IrMathKind, IrPackedKind } from "../types.ts";
-export const HOST_NAMESPACES: readonly string[] = ["FileAccess", "DirAccess", "OS", "Time", "JSON", "ConfigFile", "RegEx", "RegExMatch", "PackedDataContainer", "RandomNumberGenerator", "StreamPeerBuffer", "Node", "Node2D", "PackedScene", "Resource", "Marshalls", "Engine", "ProjectSettings", "ClassDB", "ResourceLoader", "ResourceSaver", "ResourceUID", "Translation", "TranslationDomain", "TranslationServer", "WeakRef", "XMLParser", "ResourcePreloader", "Mutex", "Semaphore", "AStar2D", "AStar3D", "AStarGrid2D"];
+export const HOST_NAMESPACES: readonly string[] = ["FileAccess", "DirAccess", "OS", "Time", "JSON", "ConfigFile", "RegEx", "RegExMatch", "PackedDataContainer", "RandomNumberGenerator", "StreamPeerBuffer", "Node", "Node2D", "PackedScene", "Resource", "Marshalls", "Engine", "ProjectSettings", "ClassDB", "ResourceLoader", "ResourceSaver", "ResourceUID", "Translation", "TranslationDomain", "TranslationServer", "WeakRef", "XMLParser", "ResourcePreloader", "Mutex", "Semaphore", "AStar2D", "AStar3D", "AStarGrid2D", "Geometry2D", "Geometry3D"];
 export const PACKED_TYPE_NAMES: Readonly<Record<string, IrPackedKind>> = {
   PackedStringArray: "string",
   PackedInt32Array: "int32",

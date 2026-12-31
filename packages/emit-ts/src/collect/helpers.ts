@@ -1194,6 +1194,29 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.stringToIntHelper = true;
             sets.containerValues.add("GdDict");
             break;
+          case "Geometry2D.is_point_in_circle":
+          case "Geometry2D.segment_intersects_circle":
+          case "Geometry2D.segment_intersects_segment":
+          case "Geometry2D.line_intersects_line":
+          case "Geometry2D.get_closest_points_between_segments":
+          case "Geometry2D.get_closest_point_to_segment":
+          case "Geometry2D.get_closest_point_to_segment_uncapped":
+          case "Geometry2D.point_is_inside_triangle":
+          case "Geometry2D.is_polygon_clockwise":
+          case "Geometry2D.is_point_in_polygon":
+          case "Geometry2D.triangulate_polygon":
+          case "Geometry2D.convex_hull":
+          case "Geometry2D.bresenham_line":
+          case "Geometry3D.get_closest_points_between_segments":
+          case "Geometry3D.get_closest_point_to_segment":
+          case "Geometry3D.get_closest_point_to_segment_uncapped":
+          case "Geometry3D.get_triangle_barycentric_coords":
+          case "Geometry3D.ray_intersects_triangle":
+          case "Geometry3D.segment_intersects_triangle":
+          case "Geometry3D.segment_intersects_sphere":
+          case "Geometry3D.build_box_planes":
+            sets.geometryHelper = true;
+            break;
           case "Marshalls.utf8_to_base64":
             sets.base64EncodeHelper = true;
             sets.runtimeValues.add("gdStringToUtf8Buffer");

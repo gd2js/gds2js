@@ -120,6 +120,7 @@ export interface ImportSets {
   node2DHelper: boolean;
   auxClassHelper: boolean;
   astarHelper: boolean;
+  geometryHelper: boolean;
   sceneMethodListHelper: boolean;
   resourceLoaderHelper: boolean;
   resourceLoaderDependenciesHelper: boolean;

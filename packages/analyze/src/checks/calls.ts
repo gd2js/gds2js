@@ -29,6 +29,10 @@ export function checkCall(
           for (const argument of expression.args) checkExpr(argument, program);
           return;
         }
+        if (expression.callee.startsWith("Geometry2D.") || expression.callee.startsWith("Geometry3D.")) {
+          for (const argument of expression.args) checkExpr(argument, program);
+          return;
+        }
         switch (expression.callee) {
           case "assert": {
             const argument = expression.args[0];

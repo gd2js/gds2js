@@ -5181,6 +5181,37 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P288 Geometry2D and Geometry3D compiler slices", () => {
+  it("compiles static Geometry2D polygon and query methods", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar poly := PackedVector2Array([Vector2(0, 0), Vector2(1, 0), Vector2(0, 1)])\n\tprint(Geometry2D.is_point_in_polygon(Vector2(0.2, 0.2), poly))\n\tprint(Geometry2D.triangulate_polygon(poly), Geometry2D.convex_hull(poly), Geometry2D.bresenham_line(Vector2i(0, 0), Vector2i(2, 1)))\n\tprint(Geometry2D.get_closest_point_to_segment(Vector2(2, 2), Vector2(0, 0), Vector2(1, 0)))\n',
+    );
+    expect(source).toContain("const $gdGeometry = {");
+    expect(source).toContain("g2: {");
+    expect(source).toContain("is_point_in_polygon: (point: GdVector2, polygon: GdPackedVector2Array): boolean => {");
+    expect(source).toContain("$triangulate: (polygon: GdPackedVector2Array): GdPackedInt32Array => {");
+    expect(source).toContain("$gdGeometry.g2.is_point_in_polygon(new GdVector2(0.2, 0.2), poly)");
+    expect(source).toContain("$gdGeometry.g2.bresenham_line(new GdVector2i(0, 0), new GdVector2i(2, 1))");
+  });
+
+  it("compiles static Geometry3D intersection and plane methods", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tprint(Geometry3D.ray_intersects_triangle(Vector3(0, 0, -1), Vector3(0, 0, 1), Vector3(0, 0, 0), Vector3(1, 0, 0), Vector3(0, 1, 0)))\n\tprint(Geometry3D.get_closest_points_between_segments(Vector3(0, 0, 0), Vector3(1, 0, 0), Vector3(0, 1, 0), Vector3(1, 1, 0)))\n\tprint(Geometry3D.build_box_planes(Vector3(1, 2, 3)))\n',
+    );
+    expect(source).toContain("g3: {");
+    expect(source).toContain("get_triangle_barycentric_coords: (point: GdVector3, a: GdVector3, b: GdVector3, c: GdVector3): GdVector3 => {");
+    expect(source).toContain("build_box_planes: (extents: GdVector3): GdArray => {");
+    expect(source).toContain("$gdGeometry.g3.ray_intersects_triangle(");
+    expect(source).toContain("$gdGeometry.g3.build_box_planes(new GdVector3(1, 2, 3))");
+  });
+
+  it("rejects geometry methods with wrong argument types or counts", () => {
+    expect(() => compileGd("func run() -> void:\n\tGeometry2D.is_point_in_circle(Vector2(0, 0), Vector2(0, 0))\n")).toThrow(UnsupportedError);
+    expect(() => compileGd("func run() -> void:\n\tGeometry3D.build_box_planes(Vector2(1, 2))\n")).toThrow(UnsupportedError);
+    expect(() => compileGd("func run() -> void:\n\tGeometry2D.triangulate_polygon(1)\n")).toThrow(UnsupportedError);
+  });
+});
+
 describe("P287 AStarGrid2D jump point compiler slices", () => {
   it("compiles jump point search helpers and jumping path queries", () => {
     const source = compileGd(

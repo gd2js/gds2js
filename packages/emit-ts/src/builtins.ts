@@ -175,6 +175,14 @@ export function emitHashExpression(argument: IrExpression, span: IrExpression["s
 
 export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call" }>): string {
   const args = expression.args;
+  if (expression.callee.startsWith("Geometry2D.")) {
+    const method = expression.callee.slice("Geometry2D.".length);
+    return `$gdGeometry.g2.${method}(${args.map(emitExpression).join(", ")})`;
+  }
+  if (expression.callee.startsWith("Geometry3D.")) {
+    const method = expression.callee.slice("Geometry3D.".length);
+    return `$gdGeometry.g3.${method}(${args.map(emitExpression).join(", ")})`;
+  }
   if (expression.callee === "JSON.new") return "$gdJsonNew()";
   if (expression.callee === "ConfigFile.new") return "$gdConfigFileNew()";
   if (expression.callee === "Translation.new") return "$gdTranslationApi.newTranslation()";

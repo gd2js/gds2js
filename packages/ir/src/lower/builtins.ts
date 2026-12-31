@@ -952,9 +952,31 @@ export abstract class BuiltinsLowering extends TypeLowering {
         throw new UnsupportedError(`${namespace}.${method} expects a bool argument`, span);
       }
     };
+    const requireMath = (index: number, kind: IrMathKind): void => {
+      const argument = args[index];
+      if (argument?.type !== "math" || argument.container.mathKind !== kind) {
+        throw new UnsupportedError(`${namespace}.${method} expects a ${kind} argument`, span);
+      }
+    };
+    const requirePacked = (index: number, kind: string): void => {
+      const argument = args[index];
+      if (argument?.type !== "packed" || argument.container.packedKind !== kind) {
+        throw new UnsupportedError(`${namespace}.${method} expects a Packed ${kind} array argument`, span);
+      }
+    };
+    const requireNumber = (index: number): void => {
+      const argument = args[index];
+      if (argument?.type !== "int" && argument?.type !== "float") {
+        throw new UnsupportedError(`${namespace}.${method} expects a numeric argument`, span);
+      }
+    };
     const intDict: ResolvedType = {
       type: "dict",
       container: { elementType: undefined, keyType: "string", valueType: "int" },
+    };
+    const variantArray: ResolvedType = {
+      type: "array",
+      container: { elementType: "variant", keyType: undefined, valueType: undefined },
     };
     switch (`${namespace}.${method}`) {
       case "FileAccess.open":
@@ -1919,6 +1941,95 @@ export abstract class BuiltinsLowering extends TypeLowering {
           type: "dict",
           container: { elementType: undefined, keyType: "string", valueType: "variant" },
         };
+      case "Geometry2D.is_point_in_circle":
+        requireCount(3);
+        requireMath(0, "vector2");
+        requireMath(1, "vector2");
+        requireNumber(2);
+        return { type: "bool", container: NO_CONTAINER };
+      case "Geometry2D.segment_intersects_circle":
+        requireCount(4);
+        requireMath(0, "vector2");
+        requireMath(1, "vector2");
+        requireMath(2, "vector2");
+        requireNumber(3);
+        return { type: "float", container: NO_CONTAINER };
+      case "Geometry2D.segment_intersects_segment":
+      case "Geometry2D.line_intersects_line":
+        requireCount(4);
+        requireMath(0, "vector2");
+        requireMath(1, "vector2");
+        requireMath(2, "vector2");
+        requireMath(3, "vector2");
+        return { type: "variant", container: NO_CONTAINER };
+      case "Geometry2D.get_closest_points_between_segments":
+        requireCount(4);
+        for (let index = 0; index < 4; index += 1) requireMath(index, "vector2");
+        return { type: "packed", container: packedContainer("vector2") };
+      case "Geometry2D.get_closest_point_to_segment":
+      case "Geometry2D.get_closest_point_to_segment_uncapped":
+        requireCount(3);
+        requireMath(0, "vector2");
+        requireMath(1, "vector2");
+        requireMath(2, "vector2");
+        return { type: "math", container: mathContainer("vector2") };
+      case "Geometry2D.point_is_inside_triangle":
+        requireCount(4);
+        for (let index = 0; index < 4; index += 1) requireMath(index, "vector2");
+        return { type: "bool", container: NO_CONTAINER };
+      case "Geometry2D.is_polygon_clockwise":
+        requireCount(1);
+        requirePacked(0, "vector2");
+        return { type: "bool", container: NO_CONTAINER };
+      case "Geometry2D.is_point_in_polygon":
+        requireCount(2);
+        requireMath(0, "vector2");
+        requirePacked(1, "vector2");
+        return { type: "bool", container: NO_CONTAINER };
+      case "Geometry2D.triangulate_polygon":
+        requireCount(1);
+        requirePacked(0, "vector2");
+        return { type: "packed", container: packedContainer("int32") };
+      case "Geometry2D.convex_hull":
+        requireCount(1);
+        requirePacked(0, "vector2");
+        return { type: "packed", container: packedContainer("vector2") };
+      case "Geometry2D.bresenham_line":
+        requireCount(2);
+        requireMath(0, "vector2i");
+        requireMath(1, "vector2i");
+        return variantArray;
+      case "Geometry3D.get_closest_points_between_segments":
+        requireCount(4);
+        for (let index = 0; index < 4; index += 1) requireMath(index, "vector3");
+        return { type: "packed", container: packedContainer("vector3") };
+      case "Geometry3D.get_closest_point_to_segment":
+      case "Geometry3D.get_closest_point_to_segment_uncapped":
+        requireCount(3);
+        requireMath(0, "vector3");
+        requireMath(1, "vector3");
+        requireMath(2, "vector3");
+        return { type: "math", container: mathContainer("vector3") };
+      case "Geometry3D.get_triangle_barycentric_coords":
+        requireCount(4);
+        for (let index = 0; index < 4; index += 1) requireMath(index, "vector3");
+        return { type: "math", container: mathContainer("vector3") };
+      case "Geometry3D.ray_intersects_triangle":
+      case "Geometry3D.segment_intersects_triangle":
+        requireCount(5);
+        for (let index = 0; index < 5; index += 1) requireMath(index, "vector3");
+        return { type: "variant", container: NO_CONTAINER };
+      case "Geometry3D.segment_intersects_sphere":
+        requireCount(4);
+        requireMath(0, "vector3");
+        requireMath(1, "vector3");
+        requireMath(2, "vector3");
+        requireNumber(3);
+        return { type: "packed", container: packedContainer("vector3") };
+      case "Geometry3D.build_box_planes":
+        requireCount(1);
+        requireMath(0, "vector3");
+        return variantArray;
       case "Marshalls.utf8_to_base64":
       case "Marshalls.base64_to_utf8":
       case "Marshalls.base64_to_raw":

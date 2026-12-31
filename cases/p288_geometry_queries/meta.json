@@ -1,0 +1,14 @@
+{
+  "id": "p288_geometry_queries",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "Geometry2D circle, segment, line and closest point queries",
+    "Geometry2D polygon orientation, point containment, triangulation, convex hull and Bresenham lines",
+    "Geometry3D closest segment queries, barycentric coordinates and triangle ray and segment intersections",
+    "Geometry3D sphere intersection output and box plane construction"
+  ]
+}
