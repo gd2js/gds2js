@@ -5181,6 +5181,35 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P321 Physics ray query static and expanded metadata compiler slices", () => {
+  it("compiles PhysicsRayQueryParameters create dispatch Window focus and new metadata classes", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar q = ClassDB.class_call_static("PhysicsRayQueryParameters2D", "create", Vector2(1, 2), Vector2(3, 4), 7)\n\tq.collision_mask = 5\n\tprint(q.get_class(), q.from, q.to, q.collision_mask, q.collide_with_areas, q.hit_from_inside)\n\tprint(ClassDB.class_call_static("PhysicsRayQueryParameters3D", "create", Vector3(0, 0, 0), Vector3(1, 1, 1)).get_class())\n\tprint(ClassDB.class_call_static("Window", "get_focused_window") == null)\n\tprint(ClassDB.class_get_property_list("BoxShape3D", true).size() > 0, ClassDB.class_has_method("InputEventKey", "is_pressed", false))\n',
+    );
+    const extraStart = source.indexOf("const $gdClassDbExtraJson = ");
+    const extraEnd = source.indexOf("let $gdClassDbParsed", extraStart);
+    const extraText = source.slice(extraStart, extraEnd);
+    expect(extraText).toContain('\\"PhysicsDirectSpaceState2D\\":{');
+    expect(extraText).toContain('\\"BoxShape3D\\":{');
+    expect(extraText).toContain('\\"SphereMesh\\":{');
+    expect(extraText).toContain('\\"StyleBoxFlat\\":{');
+    expect(extraText).toContain('\\"InputEvent\\":{');
+    expect(extraText).toContain('\\"InputEventWithModifiers\\":{');
+    expect(extraText).toContain('\\"InputEventKey\\":{');
+    expect(extraText).toContain('\\"ShaderMaterial\\":{');
+    expect(extraText).toContain('\\"Theme\\":{');
+    expect(source).toContain("class $GdPhysicsRayQuery {");
+    expect(source).toContain("function $gdClassCallRayQueryObject(className: string, from: object, to: object, collisionMask: number, exclude: GdArray): Variant {");
+    expect(source).toContain('if ((className === "PhysicsRayQueryParameters2D" || className === "PhysicsRayQueryParameters3D") && methodName === "create") {');
+    expect(source).toContain('return $gdClassCallRayQueryObject(className, $from, $to, $mask, $exclude);');
+    expect(source).toContain('if (className === "Window" && methodName === "get_focused_window") return variantNull();');
+    expect(source).toContain("void $gdClassCallRayQueryObject;");
+    expect(source).toContain('$variantMemberWrite(q, "collision_mask", variantInt(5))');
+    expect(source).toContain('$variantMemberCall(host, q, "get_class")');
+    expect(source).toContain('$gdClassDbHasMethod("InputEventKey", "is_pressed", false)');
+  });
+});
+
 describe("P320 Tween static interpolation and expanded metadata compiler slices", () => {
   it("compiles Tween interpolate_value easing dispatch Thread static methods and new metadata classes", () => {
     const source = compileGd(

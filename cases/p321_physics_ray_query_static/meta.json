@@ -1,0 +1,15 @@
+{
+  "id": "p321_physics_ray_query_static",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedRuntimeError": false,
+  "expectedStderr": "",
+  "features": [
+    "ClassDB PhysicsRayQueryParameters2D.create static dispatch returns query objects with defaults and custom collision masks",
+    "ClassDB PhysicsRayQueryParameters3D.create static dispatch returns 3D query objects with hit_back_faces support",
+    "Physics ray query wrappers support getters setters direct properties and class hierarchy queries",
+    "ClassDB Window.get_focused_window static dispatch returns null in headless mode",
+    "ClassDB metadata expands to 356 classes with 3D shapes physics spaces motion tests meshes styles complete input events shaders and themes"
+  ]
+}
