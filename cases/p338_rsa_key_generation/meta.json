@@ -1,0 +1,13 @@
+{
+  "id": "p338_rsa_key_generation",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedRuntimeError": false,
+  "expectedStderr": "",
+  "features": [
+    "Crypto.generate_rsa creates 1024-bit RSA CryptoKey instances with public and private key material",
+    "Generated RSA keys serialize to PEM and reload as private and public CryptoKey objects",
+    "Generated RSA keys support sign verify encrypt and decrypt roundtrips"
+  ]
+}

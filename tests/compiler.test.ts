@@ -5181,6 +5181,27 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P338 RSA key generation compiler slices", () => {
+  it("compiles Crypto.generate_rsa and key serialization helpers", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar c = Crypto.new()\n\tvar k = c.generate_rsa(1024)\n\tvar priv = k.save_to_string(false)\n\tvar pub = k.save_to_string(true)\n\tprint(k != null, k.is_public_only(), priv.begins_with("-----BEGIN"), pub.begins_with("-----BEGIN"))\n',
+    );
+    expect(source).toContain("generate_rsa(_host: Host, size: number): Variant {");
+    expect(source).toContain("if ($bits < 1024 || $bits % 8 !== 0) return variantNull();");
+    expect(source).toContain("const $key = $gdCryptoGenerateRsaKey($bits);");
+    expect(source).toContain("function $gdCryptoGenerateRsaKey(bits: number): $GdCryptoKey | null {");
+    expect(source).toContain("function $gdCryptoGenPrime(bits: number): bigint {");
+    expect(source).toContain("function $gdCryptoIsProbablePrime(n: bigint): boolean {");
+    expect(source).toContain("function $gdCryptoModInverse(a: bigint, modulus: bigint): bigint {");
+    expect(source).toContain("function $gdCryptoRandomBits(bits: number): bigint {");
+    expect(source).toContain("function $gdCryptoPrivateDer(n: bigint, e: bigint, d: bigint, p: bigint, q: bigint, dP: bigint, dQ: bigint, qInv: bigint): number[] {");
+    expect(source).toContain("const $e = 65537n;");
+    expect(source).toContain("if ($n.toString(2).length !== bits) continue;");
+    expect(source).toContain("$key.privateDer = $gdCryptoPrivateDer($n, $e, $d, $p, $q, $dP, $dQ, $qInv);");
+    expect(source).toContain('"generate_rsa"');
+  });
+});
+
 describe("P337 asymmetric crypto compiler slices", () => {
   it("compiles CryptoKey pem loading and Crypto rsa operations", () => {
     const source = compileGd(
