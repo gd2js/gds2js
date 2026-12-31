@@ -4963,8 +4963,8 @@ describe("P249 ConfigFile compiler slices", () => {
     expect(source).toContain("set_value(_host: Host, section: string, key: string, value: object | number | string | boolean | null | undefined): void");
     expect(source).toContain("get_value(_host: Host, section: string, key: string, defaultValue: object | number | string | boolean | null = null)");
     expect(source).toContain("encode_to_text(_host: Host): string");
-    expect(source).toContain("gdVarToStr($value, \"Variant\")");
-    expect(source).toContain("gdStrToVar($raw)");
+    expect(source).toContain("this.$encodeValue($value)");
+    expect(source).toContain("this.$decodeValue($raw)");
     expect(source).toMatch(/import \{[^}]*gdVarToStr[^}]*\} from "@gd2js\/containers";/);
     expect(source).toMatch(/import \{[^}]*gdStrToVar[^}]*\} from "@gd2js\/containers";/);
   });
@@ -5178,6 +5178,25 @@ describe("P260 PackedScene resource saver compiler slices", () => {
     expect(source).toContain('for (const $entry of $subEntries) $header += "[sub_resource type=\\""');
     expect(source).toContain("if ($record.instancePath !== \"\") { const $info = $resourceInfo($record.instance as never); if ($info !== null) $block += \" instance=\" + ($resourceRefs.get($info.obj) ?? \"\"); }");
     expect(source).toContain('$block += $key + " = " + $rendered + "\\n";');
+  });
+});
+
+describe("P312 ConfigFile native text compiler slices", () => {
+  it("compiles native ConfigFile key value encoding parsing and save validation", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar c = ConfigFile.new()\n\tc.set_value("s", "key with space", "v")\n\tc.set_value("s", "sn", StringName("name"))\n\tc.set_value("s", "np", NodePath("a/b:c"))\n\tvar err = c.save("res://tmp/x.cfg")\n\tprint(err, c.encode_to_text(), c.parse(c.encode_to_text()))\n',
+    );
+    expect(source).toContain("$decodeValue(raw: string): Variant {");
+    expect(source).toContain("$encodeKey(key: string): string {");
+    expect(source).toContain("$encodeValue(value: Variant): string {");
+    expect(source).toContain("$writeText(host: Host, path: string, text: string): number {");
+    expect(source).toContain('if ($marker.$cfStringKind === "stringName" || $marker.$cfStringKind === "nodePath")');
+    expect(source).toContain('if ($trimmed.startsWith("[")) {');
+    expect(source).toContain('if ($currentName === null) $currentName = "";');
+    expect(source).toContain('if ($parent !== "res://") {');
+    expect(source).toContain('return this.$writeText(host, path, this.encode_to_text(host));');
+    expect(source).toContain('$variantMemberCall(host, c, "set_value", "s", "sn", ({ $cfStringKind: "stringName", value: "name" } as never as object))');
+    expect(source).toContain('$variantMemberCall(host, c, "set_value", "s", "np", ({ $cfStringKind: "nodePath", value: "a/b:c" } as never as object))');
   });
 });
 

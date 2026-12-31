@@ -1,0 +1,77 @@
+save:0
+len:185
+TEXT_START
+[sec]
+
+int=7
+float=1.5
+str="hello"
+quoted="a\"b"
+multi="line1
+line2"
+arr=[1, 2, 3]
+dict={
+"a": 1,
+"b": "x"
+}
+vec=Vector2(1.5, 2.5)
+color=Color(1, 0.5, 0, 1)
+bool=true
+
+[other]
+
+key="v"
+
+TEXT_END
+load:0
+vals:7|[1, 2, 3]|(1.5, 2.5)|{ "a": 1, "b": "x" }|line1
+line2
+enc_equal:true
+rawload:0
+raw:["main"]|["a", "b", "c", "d", "e", "f"]|10|hello world|[1, 2, "x"]|{ "k": true }|(3.0, 4.0)|line1
+line2
+save4:0
+TEXT4_START
+[types]
+
+v2i=Vector2i(2, 3)
+rect=Rect2(1, 2, 3, 4)
+recti=Rect2i(1, 2, 3, 4)
+sn=&"name"
+np=NodePath("a/b:c")
+pi=PackedInt32Array(1, 2, 3)
+ps=PackedStringArray("a", "b")
+pba=PackedByteArray(1, 2, 255)
+pf=PackedFloat32Array(1.5, 2.5)
+nested=[{
+"a": [1, 2]
+}, "x"]
+esc="tab	here
+next\\slash\"quote"
+empty_arr=[]
+empty_dict={}
+bool=false
+
+[space sec]
+
+"key with space"="v"
+
+TEXT4_END
+load4:0
+has_nil:false|["types", "space sec"]|["v2i", "rect", "recti", "sn", "np", "pi", "ps", "pba", "pf", "nested", "esc", "empty_arr", "empty_dict", "bool"]
+types:(2, 3)|[P: (1.0, 2.0), S: (3.0, 4.0)]|[P: (1, 2), S: (3, 4)]|name|a/b:c
+packed:[1, 2, 3]|["a", "b"]|[1, 2, 255]|[1.5, 2.5]
+nested:[{ "a": [1, 2] }, "x"]|tab	here
+next\slash"quote|[]|{  }|v
+bad2:0|[]
+bad3:0|2
+native6:0|21|22|["sn", "np", "key with space", "a=b", "a"]|["s"]|[s]
+
+sn=&"name"
+np=NodePath("a/b:c")
+"key with space"=5
+"a=b"=6
+a=1
+
+missing:7|7
+empty:0

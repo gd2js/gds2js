@@ -1,0 +1,15 @@
+{
+  "id": "p312_configfile_native_text",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "ConfigFile save and encode_to_text match Godot native text format",
+    "ConfigFile encodes and parses StringName NodePath and quoted special keys natively",
+    "ConfigFile loads saved config with nested arrays dictionaries vectors and packed arrays",
+    "ConfigFile parses native Godot config comments multiline values and lazy empty sections",
+    "ConfigFile save returns file errors for missing parent directories and keeps native roundtrips"
+  ]
+}

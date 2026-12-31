@@ -104,10 +104,15 @@ function unboxVariantValue(raw: string, type: IrType, container: ContainerTypeIn
 }
 export function emitMemberCall(expression: Extract<IrExpression, { kind: "memberCall" }>): string {
   const object = emitExpression(expression.object);
-  const args = expression.args.map(emitExpression);
+  const method = expression.method;
+  const args = expression.args.map((argument, index) => {
+    if (method === "set_value" && index === 2 && (argument.type === "stringName" || argument.type === "nodePath")) {
+      return `({ $cfStringKind: ${JSON.stringify(argument.type)}, value: ${emitExpression(argument)} } as never as object)`;
+    }
+    return emitExpression(argument);
+  });
   const first = args[0] ?? "";
   const second = args[1] ?? "";
-  const method = expression.method;
   if (expression.object.type === "variant") {
     const extract = `(() => { const $v = (${object}) as never as { $variantType?: string; $callable?: object }; if ($v.$variantType === "callable" && $v.$callable !== undefined) return $v.$callable; throw new Error("Invalid call on non-Callable Variant"); })()`;
     if (method === "call") {
