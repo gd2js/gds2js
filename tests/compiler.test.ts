@@ -5181,6 +5181,26 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P290 Curve rotation posture and up vector compiler slices", () => {
+  it("compiles Curve2D and Curve3D rotation transforms and up vectors", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar c2 = Curve2D.new()\n\tc2.add_point(Vector2(0, 0))\n\tc2.add_point(Vector2(2, 0))\n\tvar t2 = c2.sample_baked_with_rotation(0.5, true)\n\tprint(t2.origin, t2.x, t2.get_rotation())\n\tvar c3 = Curve3D.new()\n\tc3.add_point(Vector3(0, 0, 0))\n\tc3.add_point(Vector3(2, 0, 0))\n\tvar t3 = c3.sample_baked_with_rotation(0.5, false, true)\n\tprint(t3.basis, t3.origin, c3.sample_baked_up_vector(0.5, true), c3.get_baked_up_vectors())\n',
+    );
+    expect(source).toContain("class $GdTransform2D {");
+    expect(source).toContain("class $GdBasis {");
+    expect(source).toContain("class $GdTransform3D {");
+    expect(source).toContain("sample_baked_with_rotation(_host: Host, offset: number, cubic: boolean = false): $GdTransform2D {");
+    expect(source).toContain("sample_baked_with_rotation(_host: Host, offset: number, cubic: boolean = false, applyTilt: boolean = false): $GdTransform3D {");
+    expect(source).toContain("sample_baked_up_vector(_host: Host, offset: number, applyTilt: boolean = false): GdVector3 {");
+    expect(source).toContain("$composePosture(index: number): $GdBasis {");
+    expect(source).toContain("return this.$cleanBasis($GdBasis.lookingAt($forward, $up, false));");
+    expect(source).toContain("this.bakedUpVectors = $ups;");
+    expect(source).toContain("$cleanVec3(v: GdVector3): GdVector3");
+    expect(source).toContain('$variantMemberCall(host, c2, "sample_baked_with_rotation", 0.5, true)');
+    expect(source).toContain('$variantMemberCall(host, c3, "sample_baked_with_rotation", 0.5, false, true)');
+  });
+});
+
 describe("P289 Curve and Gradient resource compiler slices", () => {
   it("compiles Curve, Curve2D, Curve3D and Gradient construction, constants and methods", () => {
     const source = compileGd(

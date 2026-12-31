@@ -1,0 +1,14 @@
+{
+  "id": "p290_curve_rotation_up_vectors",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "Curve2D sample_baked_with_rotation transform output and posture interpolation",
+    "Curve3D baked up vectors and sample_baked_up_vector with tilt",
+    "Curve3D sample_baked_with_rotation with tilt and up vector cache disable",
+    "Curve3D curved path parallel transport up vectors"
+  ]
+}
