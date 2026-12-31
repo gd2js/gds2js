@@ -5181,6 +5181,28 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P339 X509 certificate compiler slices", () => {
+  it("compiles self-signed certificate generation and X509Certificate PEM IO", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar c = Crypto.new()\n\tvar k = c.generate_rsa(1024)\n\tvar cert = c.generate_self_signed_certificate(k, "CN=Test, O=Example", "20231114221320", "20270101000000")\n\tvar x = X509Certificate.new()\n\tvar err = x.load_from_string(cert.save_to_string())\n\tprint(cert != null, x.get_class(), err)\n',
+    );
+    expect(source).toContain("generate_self_signed_certificate(_host: Host, key: object | number | string | boolean | null | undefined, issuerName: string = \"CN=myserver,O=myorganisation,C=IT\", notBefore: string = \"20140101000000\", notAfter: string = \"20340101000000\"): Variant {");
+    expect(source).toContain("class $GdX509Certificate {");
+    expect(source).toContain("function $gdX509CertificateNew(): Variant {");
+    expect(source).toContain("function $gdCryptoGenerateSelfSignedCertificate(key: $GdCryptoKey | null, issuerName: string, notBefore: string, notAfter: string): number[] | null {");
+    expect(source).toContain("function $gdCryptoEncodeName(text: string): number[] {");
+    expect(source).toContain("function $gdCryptoTimeTlv(text: string): number[] | null {");
+    expect(source).toContain("function $gdCryptoCertValid(der: readonly number[]): boolean {");
+    expect(source).toContain("save_to_string(_host: Host): string {");
+    expect(source).toContain("load_from_string(_host: Host, stringKey: string): number {");
+    expect(source).toContain('return $gdCryptoPemEncode("CERTIFICATE", this.der);');
+    expect(source).toContain("const $extensions = [0xa3, 0x16, 0x30, 0x14, 0x30, 0x12, 0x06, 0x03, 0x55, 0x1d, 0x13, 0x01, 0x01, 0xff, 0x04, 0x08, 0x30, 0x06, 0x01, 0x01, 0xff, 0x02, 0x01, 0x00];");
+    expect(source).toContain("const $hash = $gdEncSha256($tbs);");
+    expect(source).toContain("$gdX509CertificateNew()");
+    expect(source).toContain('"generate_self_signed_certificate"');
+  });
+});
+
 describe("P338 RSA key generation compiler slices", () => {
   it("compiles Crypto.generate_rsa and key serialization helpers", () => {
     const source = compileGd(

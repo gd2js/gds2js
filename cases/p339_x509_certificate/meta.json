@@ -1,0 +1,13 @@
+{
+  "id": "p339_x509_certificate",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedRuntimeError": false,
+  "expectedStderr": "",
+  "features": [
+    "Crypto.generate_self_signed_certificate creates X509Certificate resources signed by an RSA CryptoKey",
+    "X509Certificate save_to_string load_from_string save and load support PEM certificate roundtrips",
+    "Self-signed certificate generation supports custom subject issuer time range and default arguments"
+  ]
+}

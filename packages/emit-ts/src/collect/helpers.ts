@@ -1431,6 +1431,7 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           case "AESContext.new":
           case "Crypto.new":
           case "CryptoKey.new":
+          case "X509Certificate.new":
             sets.cryptoContextHelper = true;
             sets.containerTypes.add("Variant");
             sets.containerValues.add("GdPackedByteArray");

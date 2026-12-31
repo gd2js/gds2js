@@ -1,0 +1,6 @@
+cert:true|X509Certificate|true|true
+save:0
+file:true|true|true
+roundtrip:0|0|true|X509Certificate|true
+fixture:0|0|true|true
+defaults:true|X509Certificate|0|true|true
