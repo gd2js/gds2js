@@ -1,0 +1,15 @@
+{
+  "id": "p319_fileaccess_coded_static",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "ClassDB FileAccess open_encrypted static dispatch writes and reads keyed encrypted text",
+    "ClassDB FileAccess open_encrypted_with_pass static dispatch writes and reads password encrypted text",
+    "ClassDB FileAccess open_compressed static dispatch writes and reads compressed text with default and explicit modes",
+    "ClassDB FileAccess coded open failures update get_open_error",
+    "ClassDB metadata expands to 219 classes with UI dialog navigation graph animation and physics shape classes"
+  ]
+}

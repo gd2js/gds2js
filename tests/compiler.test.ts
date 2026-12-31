@@ -5181,6 +5181,38 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P319 FileAccess coded static and expanded metadata compiler slices", () => {
+  it("compiles encrypted compressed FileAccess static dispatch and new metadata classes", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar key = PackedByteArray()\n\tvar f = ClassDB.class_call_static("FileAccess", "open_encrypted", "res://a.enc", 2, key, PackedByteArray())\n\tf.store_string("hi")\n\tf.close()\n\tvar g = ClassDB.class_call_static("FileAccess", "open_encrypted_with_pass", "res://b.enc", 1, "pw")\n\tprint(g.get_as_text())\n\tvar h = ClassDB.class_call_static("FileAccess", "open_compressed", "res://c.dat", 2, 1)\n\th.close()\n\tprint(ClassDB.class_has_method("PopupMenu", "add_item", false), ClassDB.class_get_method_list("CodeEdit", true).size() > 0)\n',
+    );
+    const extraStart = source.indexOf("const $gdClassDbExtraJson = ");
+    const extraEnd = source.indexOf("let $gdClassDbParsed", extraStart);
+    const extraText = source.slice(extraStart, extraEnd);
+    expect(extraText).toContain('\\"PopupMenu\\":{\\"constants\\"');
+    expect(extraText).toContain('\\"FileDialog\\":{\\"constants\\"');
+    expect(extraText).toContain('\\"GraphEdit\\":{\\"constants\\"');
+    expect(extraText).toContain('\\"CodeEdit\\":{\\"constants\\"');
+    expect(extraText).toContain('\\"NavigationMesh\\":{\\"constants\\"');
+    expect(extraText).toContain('\\"RayCast2D\\":{\\"constants\\"');
+    expect(extraText).toContain('\\"CollisionPolygon2D\\":{\\"constants\\"');
+    expect(source).toContain("function $gdCodedEncrypt(text: string, key: readonly number[], iv: readonly number[]): string {");
+    expect(source).toContain("function $gdCodedDecrypt(raw: string, key: readonly number[], iv: readonly number[]): string {");
+    expect(source).toContain("function $gdCodedCompress(text: string, compressionMode: number): string {");
+    expect(source).toContain("function $gdCodedDecompress(raw: string): string {");
+    expect(source).toContain("function $gdClassCallCodedFileObject(host: Host, path: string, flag: number, kind: string, key: number[], iv: number[], compression: number): Variant {");
+    expect(source).toContain('if (methodName === "open_encrypted") { const $flag = args.size() > 1 ? $intArg(1, 1) : 1;');
+    expect(source).toContain('return $gdClassCallCodedFileObject(host, $stringArg(0), $flag, "enc", $key, $iv, 0);');
+    expect(source).toContain('return $gdClassCallCodedFileObject(host, $stringArg(0), $flag, "enc", $gdCodedPassKey($stringArg(2)), [], 0);');
+    expect(source).toContain('return $gdClassCallCodedFileObject(host, $stringArg(0), $flag, "cmp", [], [], $intArg(2, 0));');
+    expect(source).toContain('$variantMemberCall(host, f, "store_string", "hi")');
+    expect(source).toContain('$variantMemberCall(host, f, "close")');
+    expect(source).toContain('$variantMemberCall(host, g, "get_as_text")');
+    expect(source).toContain('$gdClassDbHasMethod("PopupMenu", "add_item", false)');
+    expect(source).toContain('$gdClassDbMethodList("CodeEdit", true)');
+  });
+});
+
 describe("P318 AudioServer singleton compiler slices", () => {
   it("compiles AudioServer bus volume effects layout dispatch and AudioEffect constructors", () => {
     const source = compileGd(
@@ -5381,7 +5413,8 @@ describe("P310 ClassDB FileAccess static call compiler slices", () => {
     expect(source).toContain('if (methodName === "create_temp") { const $flag = args.size() > 0 ? $intArg(0, 3) : 3;');
     expect(source).toContain('return $gdClassCallFileObject($gdFileOpen(host, $stringArg(0), gdFileMode($mode)));');
     expect(source).toContain('return $gdClassCallFileObject($gdFileCreateTemp(host, $mode, $stringArg(1), $stringArg(2), $boolArg(3, false)));');
-    expect(source).toContain("get_as_text(host: Host): string { return this.handle === null ? \"\" : host.fs.readAll(this.handle); }");
+    expect(source).toContain("get_as_text(host: Host): string {");
+    expect(source).toContain('return this.handle === null ? "" : host.fs.readAll(this.handle);');
     expect(source).toContain("store_csv_line(host: Host, values: object | number | string | boolean | null | undefined, delim: string = \",\"): boolean");
     expect(source).toContain('$gdClassCallStatic(host, "FileAccess", "open", new GdArray([variantString("res://x.txt"), variantInt(2)], "Variant"))');
     expect(source).toContain('$gdClassCallStatic(host, "FileAccess", "open", new GdArray([variantString("res://x.txt"), variantInt(1)], "Variant"))');

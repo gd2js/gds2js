@@ -1,0 +1,11 @@
+encw:true|true|true
+encw2:11|11
+encexists:true|true
+encr:true|true|11|0
+enctext:11|0|alpha|beta
+passw:true|true|true
+pass:12|hello|world
+cmp:compressed-content-123|22|0
+cmp2:zstd?|5
+miss:true|err=7
+meta:true|true|true|true|true|true|true
