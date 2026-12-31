@@ -1,0 +1,15 @@
+{
+  "id": "p292_image_pixels",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "Image creation, dimensions, format, data and empty state",
+    "Image pixel, pixelv, fill, fill_rect, region, used rect, duplicate, copy_from and convert",
+    "GradientTexture1D and GradientTexture2D generated queryable images",
+    "Image float formats bytes and byte formats quantization",
+    "Image constants and static factories"
+  ]
+}

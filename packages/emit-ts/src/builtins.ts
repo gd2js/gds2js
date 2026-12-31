@@ -214,6 +214,22 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
   if (expression.callee === "CurveXYZTexture.new") return '$gdTextureClassNew("CurveXYZTexture")';
   if (expression.callee === "GradientTexture1D.new") return '$gdTextureClassNew("GradientTexture1D")';
   if (expression.callee === "GradientTexture2D.new") return '$gdTextureClassNew("GradientTexture2D")';
+  if (expression.callee === "Image.new") return '$gdTextureClassNew("Image")';
+  if (expression.callee === "Image.create" || expression.callee === "Image.create_empty") {
+    const width = args[0] === undefined ? "0" : emitExpression(args[0]);
+    const height = args[1] === undefined ? "0" : emitExpression(args[1]);
+    const mipmaps = args[2] === undefined ? "false" : emitExpression(args[2]);
+    const format = args[3] === undefined ? "0" : emitExpression(args[3]);
+    return `(() => { const $img = $GdImage.create(${width}, ${height}, ${mipmaps}, ${format}); return ({ kind: "json", printValue: "<Image#-1>", jsonValue: "null", rawValue: null, $variantType: "object", $typeCode: 24, $object: $img } as never as Variant); })()`;
+  }
+  if (expression.callee === "Image.create_from_data") {
+    const width = args[0] === undefined ? "0" : emitExpression(args[0]);
+    const height = args[1] === undefined ? "0" : emitExpression(args[1]);
+    const mipmaps = args[2] === undefined ? "false" : emitExpression(args[2]);
+    const format = args[3] === undefined ? "0" : emitExpression(args[3]);
+    const data = args[4] === undefined ? "new GdPackedByteArray()" : emitExpression(args[4]);
+    return `(() => { const $img = $GdImage.createFromData(${width}, ${height}, ${mipmaps}, ${format}, ${data}); return ({ kind: "json", printValue: "<Image#-1>", jsonValue: "null", rawValue: null, $variantType: "object", $typeCode: 24, $object: $img } as never as Variant); })()`;
+  }
   if (expression.callee === "Node.new") {
     return '(() => { const $node = new $GdSceneNode("Node", "Node", ""); $node.name = "Node"; return ({ kind: "json", printValue: "<Node#-1>", jsonValue: "null", rawValue: null, $variantType: "object", $typeCode: 24, $object: $node } as never as Variant); })()';
   }

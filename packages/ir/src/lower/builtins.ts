@@ -1364,6 +1364,7 @@ export abstract class BuiltinsLowering extends TypeLowering {
       case "CurveXYZTexture.new":
       case "GradientTexture1D.new":
       case "GradientTexture2D.new":
+      case "Image.new":
       case "PackedScene.new":
       case "Resource.new":
       case "RegExMatch.new":
@@ -1949,6 +1950,22 @@ export abstract class BuiltinsLowering extends TypeLowering {
           type: "dict",
           container: { elementType: undefined, keyType: "string", valueType: "variant" },
         };
+      case "Image.create":
+      case "Image.create_empty":
+        requireCount(4);
+        if (args[0]?.type !== "int" || args[1]?.type !== "int" || args[2]?.type !== "bool" || args[3]?.type !== "int") {
+          throw new UnsupportedError("Image.create expects width int, height int, mipmaps bool and format int", span);
+        }
+        return { type: "variant", container: NO_CONTAINER };
+      case "Image.create_from_data":
+        requireCount(5);
+        if (args[0]?.type !== "int" || args[1]?.type !== "int" || args[2]?.type !== "bool" || args[3]?.type !== "int") {
+          throw new UnsupportedError("Image.create_from_data expects width int, height int, mipmaps bool, format int and data", span);
+        }
+        if (args[4]?.type !== "packed" || args[4]?.container.packedKind !== "byte") {
+          throw new UnsupportedError("Image.create_from_data expects a PackedByteArray argument", span);
+        }
+        return { type: "variant", container: NO_CONTAINER };
       case "Geometry2D.is_point_in_circle":
         requireCount(3);
         requireMath(0, "vector2");

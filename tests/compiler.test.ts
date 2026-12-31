@@ -5181,6 +5181,34 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P292 Image pixels and texture image compiler slices", () => {
+  it("compiles Image construction, pixels, mipmaps and texture get_image", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar img = Image.create(2, 2, false, Image.FORMAT_RGBA8)\n\timg.fill(Color(0, 0, 0, 1))\n\timg.set_pixel(1, 0, Color(1, 0.5, 0.25, 1))\n\tprint(img.get_size(), img.get_format(), img.get_pixelv(Vector2i(1, 0)), img.get_data().slice(0, 4))\n\tvar img2 = Image.create_empty(1, 1, false, Image.FORMAT_RF)\n\tvar img3 = Image.create_from_data(1, 1, false, Image.FORMAT_RGB8, PackedByteArray([1, 2, 3]))\n\timg3.convert(Image.FORMAT_RGBA8)\n\tprint(img2.get_class(), img3.get_mipmap_count())\n\tvar img4 = Image.new()\n\tprint(img4.is_empty(), ClassDB.instantiate("Image").get_class())\n\tvar g = GradientTexture1D.new()\n\tg.gradient = Gradient.new()\n\tprint(g.get_image().get_format())\n\tvar ct = CurveTexture.new()\n\tprint(ct.get_image() == null)\n\tprint(Image.FORMAT_RGBAF, Image.INTERPOLATE_BILINEAR)\n',
+    );
+    expect(source).toContain("class $GdImage extends $GdTextureBase {");
+    expect(source).toContain("static create(width: number, height: number, mipmaps: boolean, format: number): $GdImage");
+    expect(source).toContain("static createEmpty(width: number, height: number, mipmaps: boolean, format: number): $GdImage");
+    expect(source).toContain("static createFromData(width: number, height: number, mipmaps: boolean, format: number, data: GdPackedByteArray): $GdImage");
+    expect(source).toContain("$mipmapSizeFor(width: number, height: number, format: number, mipmaps: boolean): number");
+    expect(source).toContain("get_pixelv(_host: Host, pos: GdVector2i): GdColor");
+    expect(source).toContain("convert(_host: Host, format: number): void {");
+    expect(source).toContain("get_image(_host: Host): $GdImage | null { return null; }");
+    expect(source).toContain("this.useHdr ? 11 : 5");
+    expect(source).toContain('$gdTextureClassNew("Image")');
+    expect(source).toContain("$GdImage.create(2, 2, false, 5)");
+    expect(source).toContain("$GdImage.createFromData(1, 1, false, 4,");
+    expect(source).toContain("new GdVector2i(1, 0)");
+  });
+
+  it("rejects invalid Image constructors and factories", () => {
+    expect(() => compileGd("var img = Image.new(1)\n")).toThrow(UnsupportedError);
+    expect(() => compileGd("var img = Image.create(2, 2, false)\n")).toThrow(UnsupportedError);
+    expect(() => compileGd("var img = Image.create(2, 2, false, 5.0)\n")).toThrow(UnsupportedError);
+    expect(() => compileGd("var img = Image.create_from_data(1, 1, false, 5, [1, 2])\n")).toThrow(UnsupportedError);
+  });
+});
+
 describe("P291 texture resource compiler slices", () => {
   it("compiles CurveTexture, CurveXYZTexture and GradientTexture1D/2D properties and methods", () => {
     const source = compileGd(

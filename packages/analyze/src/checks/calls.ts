@@ -29,7 +29,7 @@ export function checkCall(
           for (const argument of expression.args) checkExpr(argument, program);
           return;
         }
-        if (expression.callee.startsWith("Geometry2D.") || expression.callee.startsWith("Geometry3D.")) {
+        if (expression.callee.startsWith("Geometry2D.") || expression.callee.startsWith("Geometry3D.") || expression.callee.startsWith("Image.")) {
           for (const argument of expression.args) checkExpr(argument, program);
           return;
         }
@@ -1531,6 +1531,7 @@ export function checkCall(
           case "CurveXYZTexture.new":
           case "GradientTexture1D.new":
           case "GradientTexture2D.new":
+          case "Image.new":
           case "PackedScene.new":
           case "Resource.new":
           case "RegExMatch.new":

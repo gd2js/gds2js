@@ -1069,6 +1069,10 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           case "CurveXYZTexture.new":
           case "GradientTexture1D.new":
           case "GradientTexture2D.new":
+          case "Image.new":
+          case "Image.create":
+          case "Image.create_empty":
+          case "Image.create_from_data":
             sets.textureHelper = true;
             break;
           case "Node2D.new":
