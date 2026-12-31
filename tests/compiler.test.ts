@@ -3937,8 +3937,8 @@ describe("P203 ResourceLoader text resource compiler slices", () => {
     expect(source).toContain("$methods.get_path = (_host: Host): string => $resourcePath;");
     expect(source).toContain("$methods.has_method = (_host: Host, name: string): boolean =>");
     expect(source).toContain("if (!$trimmed.startsWith(\"[gd_resource\") && !$trimmed.startsWith(\"[gd_scene\")) return 43;");
-    expect(source).toContain("if ($ext !== \"json\" && $ext !== \"tres\" && $ext !== \"tscn\" && $ext !== \"gd\") return variantNull();");
-    expect(source).toContain("const $wrapper = $gdResourceLoaderTextResource($localPath, $ext);");
+    expect(source).toContain("if ($ext !== \"json\" && $ext !== \"tres\" && $ext !== \"tscn\" && $ext !== \"res\" && $ext !== \"scn\" && $ext !== \"gd\") return variantNull();");
+    expect(source).toContain("const $wrapper = $gdResourceLoaderTextResource($localPath, $parseExt);");
     expect(source).toContain("const $wrapper = $gdJsonNew();");
   });
 });
@@ -5156,7 +5156,7 @@ describe("P259 PackedScene ResourceSaver compiler slices", () => {
     expect(source).toContain('return $header + $blocks.join("\\n") + ($connectionBlocks.length === 0 ? "" : "\\n" + $connectionBlocks.join("\\n") + "\\n");');
     expect(source).toContain('if ($className === "PackedScene") {');
     expect(source).toContain("const $serializeText = $object.serialize_text as never as ((host: Host) => string) | undefined;");
-    expect(source).toContain("host.fs.storeString($sceneHandle, $serializeText(host));");
+    expect(source).toContain("host.fs.storeString($sceneHandle, $sceneText);");
     expect(source).toContain('set_editor_description(_host: Host, text: string): void { this.$gdSetProperty("editor_description", String(text)); }');
     expect(source).toMatch(/import \{[^}]*gdVarToStr[^}]*\} from "@gd2js\/containers";/);
   });
@@ -5178,6 +5178,27 @@ describe("P260 PackedScene resource saver compiler slices", () => {
     expect(source).toContain('for (const $entry of $subEntries) $header += "[sub_resource type=\\""');
     expect(source).toContain("if ($record.instancePath !== \"\") { const $info = $resourceInfo($record.instance as never); if ($info !== null) $block += \" instance=\" + ($resourceRefs.get($info.obj) ?? \"\"); }");
     expect(source).toContain('$block += $key + " = " + $rendered + "\\n";');
+  });
+});
+
+describe("P299 ResourceSaver binary resource compiler slices", () => {
+  it("compiles binary res and scn serialization and loader decoding", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar r = Resource.new()\n\tr.set_meta("tag", "meta")\n\tvar path = "res://saved.res"\n\tprint(ResourceSaver.save(r, path), ResourceLoader.load(path).get_class())\n\tvar root = Node.new()\n\troot.set_name("Root")\n\tvar ps = PackedScene.new()\n\tps.pack(root)\n\troot.free()\n\tvar spath = "res://saved.scn"\n\tprint(ResourceSaver.save(ps, spath), ResourceLoader.load(spath).get_class())\n',
+    );
+    expect(source).toContain("function $gdResourceSaverBinary(text: string): string {");
+    expect(source).toContain("function $gdResourceSaverBinaryPath(path: string): boolean {");
+    expect(source).toContain("const $sceneText = $gdResourceSaverBinaryPath($sceneTarget) ? $gdResourceSaverBinary($serializeText(host)) : $serializeText(host);");
+    expect(source).toContain("host.fs.storeString($handle, $gdResourceSaverBinaryPath($target) ? $gdResourceSaverBinary($text) : $text);");
+    expect(source).toContain("function $gdResourceLoaderDecodeText(text: string): string {");
+    expect(source).toContain("let $text = host.fs.readAll($handle);");
+    expect(source).toContain("$text = $gdResourceLoaderDecodeText($text);");
+    expect(source).toContain('$ext !== "res" && $ext !== "scn"');
+    expect(source).toContain('const $parseExt = $trimmedText.startsWith("[gd_scene")');
+    expect(source).toContain('"RSRC" + String.fromCharCode(0, 0, 0, 0');
+    expect(source).toContain('$gdResourceSaverSave(host, r, path, 0)');
+    expect(source).toContain('$gdResourceLoaderLoad(host, path, "", 1)');
+    expect(source).toContain('$gdResourceSaverSave(host, ps, spath, 0)');
   });
 });
 

@@ -1,0 +1,11 @@
+res:0|true|true
+reshead:true|RSRC|[82, 83, 82, 67, 0, 0, 0, 0]
+resload:true|Resource|BinRes|meta|[1, 2, 3]|true|true
+flags:0|false|true|BinRes
+scn:0|0|true
+scnhead:true|RSRC|[82, 83, 82, 67, 0, 0, 0, 0]
+scnstate:true|PackedScene|2|BinRoot|BinChild|1
+scninst:BinRoot|1|BinChild|true|binary scene|4
+scenres:0|true|PackedScene|2
+scenresinst:BinRoot|1|BinChild
+queries:true|true|true|true|true

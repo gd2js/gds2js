@@ -1,0 +1,16 @@
+{
+  "id": "p299_resource_binary",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "ResourceSaver binary res serialization with RSRC header and hex payload",
+    "ResourceLoader binary res detection, decoding and resource metadata roundtrip",
+    "ResourceSaver binary scn serialization for packed scenes",
+    "ResourceLoader binary scn decoding, scene state and instantiation",
+    "ResourceSaver binary res support for packed scene resources",
+    "ResourceSaver change path flag for binary resources"
+  ]
+}
