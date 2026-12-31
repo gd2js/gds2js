@@ -5181,6 +5181,32 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P333 complex native RSRC PackedScene compiler slices", () => {
+  it("compiles external resource subresource and connection scene bundles", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar ps = ResourceLoader.load("res://main.tscn")\n\tvar err = ResourceSaver.save(ps, "res://out.scn")\n\tvar loaded = ResourceLoader.load("res://out.scn")\n\tprint(err, loaded.get_state().get_connection_count())\n',
+    );
+    expect(source).toContain("get_native_scene_package: (host: Host) => object | null;");
+    expect(source).toContain("$methods.get_native_scene_package = (_host: Host): object | null => {");
+    expect(source).toContain("const $externals: { type: string; path: string }[] = [];");
+    expect(source).toContain("const $subresources: { type: string; id: string; properties: [string, Variant][] }[] = [];");
+    expect(source).toContain("return { bundle: $bundle, externals: $externals, subresources: $subresources };");
+    expect(source).toContain("function $gdResourceSaverBuildNativeScene(host: Host, object: { [key: string]: object | number | string | boolean | null | undefined }, className: string, name: string, local: boolean): number[] {");
+    expect(source).toContain("function $gdResourceSaverPatchU64(out: number[], offset: number, value: number): void {");
+    expect(source).toContain('if ($kind === "objectRef") {');
+    expect(source).toContain("$gdResourceSaverPushU32($out, 24);");
+    expect(source).toContain("const $nativeSceneBytes = $gdResourceSaverBuildNativeScene(host, $object, $className, \"\", false);");
+    expect(source).toContain("function $gdResourceLoaderNativeSceneText(bundle: Variant, externals: readonly { type: string; path: string }[], subresources: readonly { id: string; type: string; properties: { name: string; value: Variant }[] }[]): string | null {");
+    expect(source).toContain("const $renderValue =");
+    expect(source).toContain("if ($type === 22) {");
+    expect(source).toContain("if ($type === 24) {");
+    expect(source).toContain("if ($objectType === 2 || $objectType === 3) {");
+    expect(source).toContain("const $resolveConnNode = ($rawValue: number): number => {");
+    expect(source).toContain('if ($root.type === "PackedScene") {');
+    expect(source).toContain("const $subresources: { id: string; type: string; properties: { name: string; value: Variant }[] }[] = [];");
+  });
+});
+
 describe("P332 native RSRC PackedScene binary compiler slices", () => {
   it("compiles native scene bundle serialization and parsing", () => {
     const source = compileGd(
@@ -5191,12 +5217,12 @@ describe("P332 native RSRC PackedScene binary compiler slices", () => {
     expect(source).toContain('["names", ({ kind: "packed", packedKind: "string", value: new GdPackedStringArray($names) } as never as Variant)],');
     expect(source).toContain('["nodes", ({ kind: "packed", packedKind: "int32", value: new GdPackedInt32Array($nodeInts) } as never as Variant)],');
     expect(source).toContain('if ($sceneConnections.length > 0) return variantNull();');
-    expect(source).toContain('if ($resourceType === "PackedScene" && $name === "_bundled") { $nativeSceneBundle = $value; continue; }');
-    expect(source).toContain("function $gdResourceLoaderNativeSceneText(bundle: Variant): string | null {");
+    expect(source).toContain('if ($root.type === "PackedScene") {');
+    expect(source).toContain("function $gdResourceLoaderNativeSceneText(bundle: Variant, externals: readonly { type: string; path: string }[], subresources: readonly { id: string; type: string; properties: { name: string; value: Variant }[] }[]): string | null {");
     expect(source).toContain("if ($type === 32) {");
     expect(source).toContain("if ($type === 34) {");
     expect(source).toContain("if ($gdResourceSaverNativeResPath($sceneTarget)) {");
-    expect(source).toContain("const $nativeSceneBytes = $gdResourceSaverBuildNativeRes(host, $object, $className, \"\", false);");
+    expect(source).toContain("const $nativeSceneBytes = $gdResourceSaverBuildNativeScene(host, $object, $className, \"\", false);");
     expect(source).toContain("if ($isScene && $sceneBundle !== null) $properties.push({ name: \"_bundled\", bytes: $gdResourceSaverVariantBytes($sceneBundle as never) });");
     expect(source).toContain("const $packedKind = String($variant.packedKind ?? \"byte\");");
     expect(source).toContain('if ($packedKind === "int32") {');
@@ -5237,7 +5263,7 @@ describe("P330 native binary RSRC resource saver and loader compiler slices", ()
     expect(source).toContain('if ($className === "Resource" && $gdResourceSaverNativeResPath($target)) {');
     expect(source).toContain("$gdFileBytesByPath.set($target, $nativeBytes.slice());");
     expect(source).toContain("function $gdResourceLoaderNativeString(bytes: readonly number[], state: { pos: number }): string | null {");
-    expect(source).toContain("function $gdResourceLoaderNativeVariant(bytes: readonly number[], state: { pos: number }, real64: boolean): Variant | null {");
+    expect(source).toContain("function $gdResourceLoaderNativeVariant(bytes: readonly number[], state: { pos: number }, real64: boolean, strings: readonly string[] = []): Variant | null {");
     expect(source).toContain("function $gdResourceLoaderDecodeNativeRes(bytes: readonly number[]): string | null {");
     expect(source).toContain("if (!$customResourceMagic) $nativeResText = $gdResourceLoaderDecodeNativeRes($resourceBytes);");
     expect(source).toContain("$text = $nativeResText !== null ? $nativeResText : $gdResourceLoaderDecodeText($text);");

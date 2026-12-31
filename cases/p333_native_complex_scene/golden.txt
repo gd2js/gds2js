@@ -1,0 +1,10 @@
+load:true|PackedScene
+scn:0|true|RSRC|RSRC|true
+scnhex:5253524300000000000000000400000006000000060000000c0000005061636b65645363656e6500000000000000000003000000ffffffffffffffff0000000000000000000000000000000000000000
+scnstate:true|PackedScene|4|Root|Instance||true|true|1|.|Holder|tree_entered|queue_free|3
+scninst:Root|1|7|hello|ItemRes|true|2|Instance|1|SubChild|true|true|from main|true
+res:0|true|RSRC|RSRC
+resstate:true|PackedScene|4|Root|Instance||true|true|1|.|Holder|tree_entered|queue_free|3
+resinst:Root|1|7|hello|ItemRes|true|2|Instance|1|SubChild|true|true|from main|true
+prestate:true|PackedScene|4|Root|Instance||true|true|1|.|Holder|tree_entered|queue_free|3
+preinst:Root|1|7|hello|ItemRes|true|2|Instance|1|SubChild|true|true|from main|true

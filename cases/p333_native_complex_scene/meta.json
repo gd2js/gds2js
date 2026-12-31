@@ -1,0 +1,13 @@
+{
+  "id": "p333_native_complex_scene",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedRuntimeError": false,
+  "expectedStderr": "",
+  "features": [
+    "ResourceSaver writes complex PackedScene scenes with external resources subresources and connections as native RSRC binary files",
+    "Native PackedScene _bundled dictionaries encode external and internal resource references and connection tables",
+    "ResourceLoader parses native RSRC complex PackedScene files including external resources subresources and connections"
+  ]
+}
