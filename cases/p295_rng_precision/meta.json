@@ -1,0 +1,17 @@
+{
+  "id": "p295_rng_precision",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "RandomNumberGenerator PCG32 randi and state sequence precision",
+    "RandomNumberGenerator randf float32 exponent and significand sampling",
+    "RandomNumberGenerator randf_range float32 range scaling",
+    "RandomNumberGenerator randi_range bounded sampling",
+    "RandomNumberGenerator rand_weighted float32 weight accumulation",
+    "RandomNumberGenerator randfn Box-Muller float32 output",
+    "RandomNumberGenerator seed repeatability and has_method reflection"
+  ]
+}

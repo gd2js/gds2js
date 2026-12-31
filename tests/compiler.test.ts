@@ -5181,6 +5181,25 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P295 RandomNumberGenerator precision compiler slices", () => {
+  it("compiles precise PCG32 randf, range, weighted and randfn helpers", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar r = RandomNumberGenerator.new()\n\tr.seed = 12345\n\tprint(r.randi(), r.randf(), r.randf_range(-5.0, 5.0), r.randi_range(0, 10), r.randfn(0.0, 1.0))\n\tvar weights = PackedFloat32Array([1.0, 2.0])\n\tprint(r.rand_weighted(weights))\n\tr.set_state(42)\n\tprint(r.get_state(), r.get_seed(), ClassDB.instantiate("RandomNumberGenerator").get_class())\n',
+    );
+    expect(source).toContain("$clz32(value: number): number {");
+    expect(source).toContain("$randfValue(): number { const $proto = this.$nextUint32();");
+    expect(source).toContain("Math.fround($significand) * Math.pow(2, -32 - this.$clz32($proto))");
+    expect(source).toContain("randf(_host: Host): Variant { return variantFloat(this.$randfValue()); }");
+    expect(source).toContain("randf_range(_host: Host, from: number, to: number): Variant {");
+    expect(source).toContain("randfn(_host: Host, mean: number = 0.0, deviation: number = 1.0): Variant {");
+    expect(source).toContain("rand_weighted(_host: Host, weights: object | number | string | boolean | null | undefined): number { if (!(weights instanceof GdPackedFloat32Array)) return -1;");
+    expect(source).toContain("Math.fround($remaining - Math.fround(Number($values[$i] ?? 0)))");
+    expect(source).toContain('$variantMemberCall(host, r, "randf")');
+    expect(source).toContain('$variantMemberCall(host, r, "randfn", 0.0, 1.0)');
+    expect(source).toContain('$variantMemberCall(host, r, "rand_weighted", weights)');
+  });
+});
+
 describe("P294 ConfigFile encrypted save and load compiler slices", () => {
   it("compiles ConfigFile encrypted key and password save and load methods", () => {
     const source = compileGd(
