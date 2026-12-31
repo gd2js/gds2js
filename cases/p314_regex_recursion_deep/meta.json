@@ -1,0 +1,15 @@
+{
+  "id": "p314_regex_recursion_deep",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "RegEx recursion supports nested depth beyond sixty-four levels",
+    "RegEx named recursive parentheses match one hundred nested levels",
+    "RegEx numeric and Python recursive subroutines match deep nesting",
+    "RegEx recursive capture names and groups remain exact at deep nesting",
+    "RegEx deep recursive failure paths return no match"
+  ]
+}

@@ -5181,6 +5181,20 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P314 deep RegEx recursion compiler slices", () => {
+  it("compiles recursion expansion up to one hundred and twenty-eight levels", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar r = RegEx.new()\n\tr.compile("a(?R)?b")\n\tprint(r.search("aaaaaaaaabbbbbbbbb").get_string())\n\tr.compile("(?<paren>\\\\((?:[^()]|(?&paren))*\\\\))")\n\tprint(r.search("x((((((((((a))))))))))y").get_string("paren"))\n',
+    );
+    expect(source).toContain("$recursionBudget: number = 4000;");
+    expect(source).toContain("this.$recursionBudget = 4000;");
+    expect(source).toContain("if (callDepth >= 128 || this.$recursionBudget <= 0) { $pushAtom(\"(?!)\"); return; }");
+    expect(source).toContain("this.$recursionBudget -= 1;");
+    expect(source).toContain('$variantMemberCall(host, r, "compile", "a(?R)?b")');
+    expect(source).toContain('$variantMemberCall(host, r, "compile", "(?<paren>\\\\((?:[^()]|(?&paren))*\\\\))"');
+  });
+});
+
 describe("P313 ClassDB extra metadata and FileAccess temp compiler slices", () => {
   it("compiles expanded audio animation UI path particle metadata and FileAccess temp arguments", () => {
     const source = compileGd(
@@ -5352,9 +5366,9 @@ describe("P305 RegEx deep recursion compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar r = RegEx.new()\n\tr.compile("a(?R)?b")\n\tprint(r.search("aaaaaaaaabbbbbbbbb").get_string())\n\tr.compile("(?<paren>\\\\((?:[^()]|(?&paren))*\\\\))")\n\tprint(r.search("x((((((((((a))))))))))y").get_string("paren"))\n\tr.compile("(\\\\((?:[^()]|(?1))*\\\\))")\n\tprint(r.search("((((((((((a))))))))))").get_string())\n',
     );
-    expect(source).toContain("$recursionBudget: number = 2000;");
-    expect(source).toContain("this.$recursionBudget = 2000;");
-    expect(source).toContain("if (callDepth >= 64 || this.$recursionBudget <= 0) { $pushAtom(\"(?!)\"); return; }");
+    expect(source).toContain("$recursionBudget: number = 4000;");
+    expect(source).toContain("this.$recursionBudget = 4000;");
+    expect(source).toContain("if (callDepth >= 128 || this.$recursionBudget <= 0) { $pushAtom(\"(?!)\"); return; }");
     expect(source).toContain("this.$recursionBudget -= 1;");
     expect(source).toContain('$variantMemberCall(host, r, "compile", "a(?R)?b")');
     expect(source).toContain('$variantMemberCall(host, r, "compile", "(?<paren>\\\\((?:[^()]|(?&paren))*\\\\))"');
@@ -5449,7 +5463,7 @@ describe("P300 RegEx recursion and conditional compiler slices", () => {
     expect(source).toContain("$splitConditional(pattern: string, start: number): { condition: string; yes: string; no: string; end: number } | null {");
     expect(source).toContain("$suffixInternalNames(source: string, suffix: string): string {");
     expect(source).toContain("const $emitSubroutine = (target: string): void => {");
-    expect(source).toContain("if (callDepth >= 64 || this.$recursionBudget <= 0) { $pushAtom(\"(?!)\"); return; }");
+    expect(source).toContain("if (callDepth >= 128 || this.$recursionBudget <= 0) { $pushAtom(\"(?!)\"); return; }");
     expect(source).toContain("const $root = rootPattern === \"\" ? pattern : rootPattern;");
     expect(source).toContain("const $cond = this.$splitConditional(pattern, $i);");
     expect(source).toContain('$variantMemberCall(host, r, "compile", "a(?R)?b")');
