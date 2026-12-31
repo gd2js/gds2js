@@ -5181,6 +5181,25 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P311 ClassDB DirAccess static call compiler slices", () => {
+  it("compiles DirAccess open and create_temp static dispatch with a directory object wrapper", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar d = ClassDB.class_call_static("DirAccess", "open", "res://tmp")\n\tprint(d.get_current_dir(), d.get_files(), d.get_directories())\n\td.list_dir_begin()\n\tprint(d.get_next(), d.current_is_dir())\n\td.list_dir_end()\n\tprint(d.dir_exists("sub"), d.make_dir("x"), d.remove("x"))\n\td.change_dir("sub")\n\tvar t = ClassDB.class_call_static("DirAccess", "create_temp", "tmp_", false)\n\tprint(t != null)\n',
+    );
+    expect(source).toContain("class $GdClassDbDir {");
+    expect(source).toContain("function $gdClassCallDirObject(handle: number | null): Variant {");
+    expect(source).toContain('if (methodName === "open") return $gdClassCallDirObject(host.fs.openDir($stringArg(0)));');
+    expect(source).toContain('if (methodName === "create_temp") return $gdClassCallDirObject($gdDirCreateTemp(host, $stringArg(0), $boolArg(1, false)));');
+    expect(source).toContain("change_dir(host: Host, toDir: string): number { return $gdDirChangeDir(host, this.handle, String(toDir)); }");
+    expect(source).toContain("get_files(host: Host): GdPackedStringArray { return new GdPackedStringArray($gdDirFiles(host, this.handle)); }");
+    expect(source).toContain("list_dir_begin(host: Host): number { return $gdDirListBegin(host, this.handle); }");
+    expect(source).toContain("current_is_dir(host: Host): boolean { return $gdDirCurrentIsDir(host, this.handle); }");
+    expect(source).toContain("copy(host: Host, from: string, to: string): number { return $gdDirCopy(host, String(from), String(to)); }");
+    expect(source).toContain('$gdClassCallStatic(host, "DirAccess", "open", new GdArray([variantString("res://tmp")], "Variant"))');
+    expect(source).toContain('$gdClassCallStatic(host, "DirAccess", "create_temp", new GdArray([variantString("tmp_"), variantBool(false)], "Variant"))');
+  });
+});
+
 describe("P310 ClassDB FileAccess static call compiler slices", () => {
   it("compiles FileAccess open and create_temp static dispatch with a file object wrapper", () => {
     const source = compileGd(

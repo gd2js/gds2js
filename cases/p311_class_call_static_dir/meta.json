@@ -1,0 +1,15 @@
+{
+  "id": "p311_class_call_static_dir",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "ClassDB.class_call_static supports DirAccess.open and create_temp",
+    "ClassDB.class_call_static DirAccess results expose instance methods through Variant dispatch",
+    "ClassDB.class_call_static DirAccess supports listing files directories navigation and change_dir",
+    "ClassDB.class_call_static DirAccess supports make_dir remove copy and rename",
+    "ClassDB.class_call_static DirAccess missing directory and open error behavior matches Godot"
+  ]
+}

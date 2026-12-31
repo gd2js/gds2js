@@ -1,0 +1,9 @@
+open:true|DirAccess|true|true|res://tmp/p311_classdb_dir|2|true|true|true
+dirs:true|false|true|false
+list:0|["a.txt:false", "b.txt:false", "sub:true"]
+make:0|true|0|false
+change:0|res://tmp/p311_classdb_dir/sub|true|0|res://tmp/p311_classdb_dir
+nav:[".", ".."]|true|true
+copy:0|true|0|false|true
+missing:true|31
+temp:true|DirAccess|0

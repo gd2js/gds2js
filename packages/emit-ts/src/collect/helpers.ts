@@ -865,6 +865,11 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.regexHelper = true;
             sets.regexCreateHelper = true;
             sets.dirAccessHelper = true;
+            sets.dirTempHelper = true;
+            sets.dirIterationHelper = true;
+            sets.dirHandleHelper = true;
+            sets.dirChangeHelper = true;
+            sets.runtimeTypes.add("GdDirHandle");
             sets.fileAttrHelper = true;
             sets.fileExtendedAttrHelper = true;
             sets.fileGetOpenErrorHelper = true;
