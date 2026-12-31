@@ -1,0 +1,38 @@
+func run() -> void:
+	var base := "res://tmp/p4-res/p317_audio_mp3_length_wav_save/"
+	var wav_bytes := Marshalls.base64_to_raw(FileAccess.get_file_as_string(base + "tone.wav.b64"))
+	var tone_bytes := Marshalls.base64_to_raw(FileAccess.get_file_as_string(base + "tone.mp3.b64"))
+	var cbr_bytes := Marshalls.base64_to_raw(FileAccess.get_file_as_string(base + "cbr.mp3.b64"))
+	var vbr_bytes := Marshalls.base64_to_raw(FileAccess.get_file_as_string(base + "vbr.mp3.b64"))
+	var tone = ClassDB.class_call_static("AudioStreamMP3", "load_from_buffer", tone_bytes)
+	var cbr = ClassDB.class_call_static("AudioStreamMP3", "load_from_buffer", cbr_bytes)
+	var vbr = ClassDB.class_call_static("AudioStreamMP3", "load_from_buffer", vbr_bytes)
+	print("mp3len:", tone.get_length(), "|", cbr.get_length(), "|", vbr.get_length())
+	print("mp3data:", tone.get_data().size(), "|", cbr.get_data().size(), "|", vbr.get_data().size())
+	var wav = ClassDB.class_call_static("AudioStreamWAV", "load_from_buffer", wav_bytes)
+	wav.set_mix_rate(22050)
+	wav.set_stereo(true)
+	wav.set_loop_mode(1)
+	wav.set_tags({"k": "v"})
+	var save_path := base + "saved.wav"
+	var err = wav.save_to_wav(save_path)
+	var saved = ClassDB.class_call_static("FileAccess", "get_file_as_bytes", save_path)
+	print("save:", err, "|", saved.size(), "|", saved.slice(0, 44).hex_encode(), "|", saved.slice(44, 52).hex_encode())
+	var reloaded = ClassDB.class_call_static("AudioStreamWAV", "load_from_file", save_path)
+	print("reload:", reloaded != null, "|", reloaded.get_class(), "|", reloaded.get_format(), "|", reloaded.get_mix_rate(), "|", reloaded.is_stereo(), "|", reloaded.get_length(), "|", reloaded.get_data().size(), "|", reloaded.get_data().hex_encode().substr(0, 24))
+	var wav8 = ClassDB.class_call_static("AudioStreamWAV", "load_from_buffer", wav_bytes)
+	wav8.set_format(0)
+	wav8.set_mix_rate(11025)
+	wav8.set_data(PackedByteArray([1, 2, 3, 4, 5]))
+	var save8 := base + "saved8.wav"
+	var err8 = wav8.save_to_wav(save8)
+	var saved8 = ClassDB.class_call_static("FileAccess", "get_file_as_bytes", save8)
+	print("save8:", err8, "|", saved8.size(), "|", saved8.hex_encode())
+	var empty = ClassDB.class_call_static("AudioStreamWAV", "load_from_buffer", wav_bytes)
+	empty.set_data(PackedByteArray())
+	var save_empty := base + "empty.wav"
+	print("saveempty:", empty.save_to_wav(save_empty), "|", ClassDB.class_call_static("FileAccess", "get_file_as_bytes", save_empty).size())
+	print("ids:", ClassDB.class_call_static("AudioStreamWAV", "generate_scene_unique_id").length() > 0, "|", ClassDB.class_call_static("AudioStreamMP3", "generate_scene_unique_id").length() > 0, "|", ClassDB.class_call_static("AudioStreamOggVorbis", "generate_scene_unique_id").length() > 0, "|", ClassDB.class_call_static("AudioStream", "generate_scene_unique_id").length() > 0)
+	print("meta:", ClassDB.class_has_method("AudioServer", "set_bus_volume_db", false), "|", ClassDB.class_get_property_list("AudioServer", true).size(), "|", ClassDB.class_get_method_list("AudioEffectCompressor", true).size() > 0, "|", ClassDB.class_get_property_list("AudioEffectReverb", true).size() > 0, "|", ClassDB.class_get_property_list("AudioStreamGenerator", true).size() > 0, "|", ClassDB.class_get_property_list("AudioStreamRandomizer", true).size() > 0)
+
+run()

@@ -859,6 +859,8 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           case "ClassDB.class_call_static":
             sets.classDbStaticHelper = true;
             sets.fileStaticBytesHelper = true;
+            sets.fileBinaryHelper = true;
+            sets.runtimeTypes.add("GdFileHandle");
             sets.textureHelper = true;
             sets.resourceUidPathHelper = true;
             sets.jsonStringifyHelper = true;

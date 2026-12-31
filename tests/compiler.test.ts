@@ -5181,6 +5181,32 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P317 AudioStream MP3 length WAV save and AudioServer metadata compiler slices", () => {
+  it("compiles MP3 duration parsing, canonical WAV saving, audio unique IDs and expanded audio metadata", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar m = ClassDB.class_call_static("AudioStreamMP3", "load_from_buffer", Marshalls.base64_to_raw("SUQz"))\n\tprint(m.get_length())\n\tvar w = ClassDB.class_call_static("AudioStreamWAV", "load_from_buffer", PackedByteArray())\n\tprint(w.save_to_wav("res://x.wav"))\n\tprint(ClassDB.class_call_static("AudioStreamWAV", "generate_scene_unique_id"))\n\tprint(ClassDB.class_has_method("AudioServer", "set_bus_volume_db", false), ClassDB.class_get_property_list("AudioEffectReverb", true).size())\n',
+    );
+    const extraStart = source.indexOf("const $gdClassDbExtraJson = ");
+    const extraEnd = source.indexOf("let $gdClassDbParsed", extraStart);
+    const extraText = source.slice(extraStart, extraEnd);
+    expect(extraText).toContain('\\"AudioServer\\":{\\"constants\\"');
+    expect(extraText).toContain('\\"AudioEffectCompressor\\":{\\"constants\\"');
+    expect(extraText).toContain('\\"AudioEffectReverb\\":{\\"constants\\"');
+    expect(extraText).toContain('\\"AudioStreamGenerator\\":{\\"constants\\"');
+    expect(extraText).toContain('\\"AudioStreamRandomizer\\":{\\"constants\\"');
+    expect(source).toContain("function $gdAudioMp3Header(bytes: readonly number[], offset: number): { sampleRate: number; frameLength: number; samples: number; sideLen: number } | null {");
+    expect(source).toContain("function $gdAudioMp3Length(bytes: GdPackedByteArray): number {");
+    expect(source).toContain("function $gdAudioEncodeWav(data: GdPackedByteArray, format: number, mixRate: number, stereo: boolean): number[] {");
+    expect(source).toContain("save_to_wav(host: Host, path: string): number {");
+    expect(source).toContain("const $bytes = $gdAudioEncodeWav(this.data, this.format, this.mixRate, this.stereo);");
+    expect(source).toContain('if (methodName === "generate_scene_unique_id" && (className === "AudioStream" || className === "AudioStreamWAV" || className === "AudioStreamMP3" || className === "AudioStreamOggVorbis"))');
+    expect(source).toContain('$variantMemberCall(host, m, "get_length")');
+    expect(source).toContain('$variantMemberCall(host, w, "save_to_wav", "res://x.wav")');
+    expect(source).toContain('$gdClassDbHasMethod("AudioServer", "set_bus_volume_db", false)');
+    expect(source).toContain('$gdClassDbPropertyList("AudioEffectReverb", true)');
+  });
+});
+
 describe("P316 ClassDB audio streams and FileAccess static compiler slices", () => {
   it("compiles audio stream factories, FileAccess static bytes and expanded metadata", () => {
     const source = compileGd(

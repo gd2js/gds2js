@@ -1,0 +1,16 @@
+{
+  "id": "p317_audio_mp3_length_wav_save",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "AudioStreamMP3 get_length parses Xing Info frames and LAME delay and padding across MPEG1 MPEG2 and MPEG2.5 samples",
+    "AudioStreamWAV save_to_wav writes canonical 8-bit and 16-bit PCM WAV headers and data",
+    "AudioStreamWAV save_to_wav round trips through ClassDB file bytes and load_from_file",
+    "AudioStreamWAV save_to_wav handles empty data with a valid header",
+    "ClassDB static dispatch handles generate_scene_unique_id on AudioStream classes",
+    "ClassDB metadata expands to 169 classes including AudioServer audio effects and audio stream generators"
+  ]
+}
