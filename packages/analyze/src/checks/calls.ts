@@ -2071,6 +2071,67 @@ export function checkCall(
               throw new UnsupportedError(`${expression.callee} expects one int argument`, expression.span);
             }
             break;
+          case "InputMap.get_actions":
+          case "InputMap.load_from_project_settings":
+            if (expression.args.length !== 0) {
+              throw new UnsupportedError(`${expression.callee} takes no arguments`, expression.span);
+            }
+            break;
+          case "InputMap.erase_action":
+          case "InputMap.has_action":
+          case "InputMap.action_erase_events":
+          case "InputMap.action_get_events":
+          case "InputMap.action_get_deadzone":
+            if (
+              expression.args.length !== 1 ||
+              (expression.args[0]?.type !== "string" && expression.args[0]?.type !== "stringName")
+            ) {
+              throw new UnsupportedError(`${expression.callee} expects one String action`, expression.span);
+            }
+            break;
+          case "InputMap.add_action":
+            if (
+              expression.args.length < 1 ||
+              expression.args.length > 2 ||
+              (expression.args[0]?.type !== "string" && expression.args[0]?.type !== "stringName") ||
+              (expression.args[1] !== undefined && expression.args[1].type !== "int" && expression.args[1].type !== "float")
+            ) {
+              throw new UnsupportedError("InputMap.add_action expects a String action and optional numeric deadzone", expression.span);
+            }
+            break;
+          case "InputMap.action_add_event":
+          case "InputMap.action_erase_event":
+          case "InputMap.action_has_event":
+            if (
+              expression.args.length !== 2 ||
+              (expression.args[0]?.type !== "string" && expression.args[0]?.type !== "stringName") ||
+              expression.args[1] === undefined ||
+              expression.args[1].type === "void"
+            ) {
+              throw new UnsupportedError(`${expression.callee} expects a String action and an InputEvent`, expression.span);
+            }
+            break;
+          case "InputMap.action_set_deadzone":
+            if (
+              expression.args.length !== 2 ||
+              (expression.args[0]?.type !== "string" && expression.args[0]?.type !== "stringName") ||
+              (expression.args[1]?.type !== "int" && expression.args[1]?.type !== "float")
+            ) {
+              throw new UnsupportedError("InputMap.action_set_deadzone expects a String action and numeric deadzone", expression.span);
+            }
+            break;
+          case "InputMap.event_is_action":
+            if (
+              expression.args.length < 2 ||
+              expression.args.length > 3 ||
+              expression.args[0] === undefined ||
+              expression.args[0].type === "void" ||
+              (expression.args[1]?.type !== "string" && expression.args[1]?.type !== "stringName") ||
+              (expression.args[2] !== undefined && expression.args[2].type !== "bool")
+            ) {
+              throw new UnsupportedError("InputMap.event_is_action expects an InputEvent String action and optional bool exact_match", expression.span);
+            }
+            break;
           default:
             throw new UnsupportedError(`builtin '${expression.callee}' is not on the P4 whitelist`, expression.span);
         }

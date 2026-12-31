@@ -5181,6 +5181,29 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P351 InputEvent and InputMap runtime compiler slices", () => {
+  it("compiles input event classes InputMap static actions and keycode constants", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tInputMap.add_action("jump", 0.25)\n\tvar k = InputEventKey.new()\n\tk.keycode = KEY_A\n\tk.pressed = true\n\tInputMap.action_add_event("jump", k)\n\tvar mb = InputEventMouseButton.new()\n\tmb.button_index = MOUSE_BUTTON_LEFT\n\tprint(k.as_text(), k.is_action("jump"), mb.is_pressed(), KEY_A, InputMap.has_action("jump"))\n',
+    );
+    expect(source).toContain("class $GdInputEvent extends $GdGenericObject {");
+    expect(source).toContain('$name === "InputEventKey" ? new $GdInputEvent("InputEventKey")');
+    expect(source).toContain('$name === "InputEventMouseButton" ? new $GdInputEvent("InputEventMouseButton")');
+    expect(source).toContain("function $gdInputMapAddAction(name: string, deadzone: number = 0.5): void {");
+    expect(source).toContain("is_action(_host: Host, action: string, exactMatch: boolean = false): boolean");
+    expect(source).toContain("is_action_pressed(_host: Host, action: string, allowEcho: boolean = false, exactMatch: boolean = false): boolean {");
+    expect(source).toContain("as_text_keycode(_host: Host): string");
+    expect(source).toContain("get_modifiers_mask(_host: Host): number { return this.$gdInputEventMask(); }");
+    expect(source).toContain("set_canceled(_host: Host, canceled: boolean): void { this.canceledFlag = Boolean(canceled); if (this.canceledFlag) this.pressedFlag = false; }");
+    expect(source).toContain("is_released(_host: Host): boolean { return !this.canceledFlag && !this.is_pressed(_host); }");
+    expect(source).toContain('$gdInputMapAddAction(String("jump"), Number(0.25))');
+    expect(source).toContain('$gdInputMapActionAddEvent(String("jump"), k)');
+    expect(source).toContain("$gdInputMapHasAction");
+    expect(source).not.toContain("KEY_A");
+    expect(source).toContain("$gdOsKeycodeName");
+  });
+});
+
 describe("P350 AnimationPlayer runtime method compiler slices", () => {
   it("compiles dedicated AnimationPlayer node class playback libraries playback modes and factory selection", () => {
     const source = compileGd(

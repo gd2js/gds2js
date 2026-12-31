@@ -1,0 +1,14 @@
+{
+  "id": "p351_input_events_and_input_map",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedRuntimeError": false,
+  "expectedStderr": "",
+  "features": [
+    "InputEventKey and InputEventMouseButton InputEventMouseMotion InputEventAction InputEventJoypad events expose Godot properties and methods",
+    "InputEvent key text modifier queries matching device properties and input event type queries",
+    "InputMap static action registry add remove event mapping deadzone actions list and event action queries",
+    "Global input key mouse button joypad and modifier mask constants lower to integer values"
+  ]
+}

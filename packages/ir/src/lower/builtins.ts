@@ -2485,6 +2485,68 @@ export abstract class BuiltinsLowering extends TypeLowering {
         requireCount(1);
         if (args[0]?.type === "void") throw new UnsupportedError("AudioServer.register_stream_as_sample expects a stream", span);
         return { type: "void", container: NO_CONTAINER };
+      case "InputMap.add_action":
+        if (
+          args.length < 1 ||
+          args.length > 2 ||
+          (args[0]?.type !== "string" && args[0]?.type !== "stringName") ||
+          (args[1] !== undefined && args[1].type !== "int" && args[1].type !== "float")
+        ) {
+          throw new UnsupportedError("InputMap.add_action expects a String action and an optional numeric deadzone", span);
+        }
+        return { type: "void", container: NO_CONTAINER };
+      case "InputMap.erase_action":
+      case "InputMap.has_action":
+        requireCount(1);
+        if (args[0]?.type !== "string" && args[0]?.type !== "stringName") {
+          throw new UnsupportedError(`${namespace}.${method} expects a String action`, span);
+        }
+        return { type: method === "has_action" ? "bool" : "void", container: NO_CONTAINER };
+      case "InputMap.get_actions":
+      case "InputMap.load_from_project_settings":
+        requireCount(0);
+        return method === "get_actions"
+          ? { type: "packed", container: packedContainer("string") }
+          : { type: "void", container: NO_CONTAINER };
+      case "InputMap.action_add_event":
+      case "InputMap.action_erase_event":
+      case "InputMap.action_has_event":
+        requireCount(2);
+        if (args[0]?.type !== "string" && args[0]?.type !== "stringName") {
+          throw new UnsupportedError(`${namespace}.${method} expects a String action`, span);
+        }
+        if (args[1] === undefined || args[1].type === "void") {
+          throw new UnsupportedError(`${namespace}.${method} expects an InputEvent`, span);
+        }
+        return { type: method === "action_has_event" ? "bool" : "void", container: NO_CONTAINER };
+      case "InputMap.action_erase_events":
+      case "InputMap.action_get_events":
+      case "InputMap.action_get_deadzone":
+        requireCount(1);
+        if (args[0]?.type !== "string" && args[0]?.type !== "stringName") {
+          throw new UnsupportedError(`${namespace}.${method} expects a String action`, span);
+        }
+        if (method === "action_get_events") return { type: "array", container: { elementType: "variant", keyType: undefined, valueType: undefined } };
+        if (method === "action_get_deadzone") return { type: "float", container: NO_CONTAINER };
+        return { type: "void", container: NO_CONTAINER };
+      case "InputMap.action_set_deadzone":
+        requireCount(2);
+        if ((args[0]?.type !== "string" && args[0]?.type !== "stringName") || (args[1]?.type !== "int" && args[1]?.type !== "float")) {
+          throw new UnsupportedError("InputMap.action_set_deadzone expects a String action and a numeric deadzone", span);
+        }
+        return { type: "void", container: NO_CONTAINER };
+      case "InputMap.event_is_action":
+        if (
+          args.length < 2 ||
+          args.length > 3 ||
+          args[0] === undefined ||
+          args[0].type === "void" ||
+          (args[1]?.type !== "string" && args[1]?.type !== "stringName") ||
+          (args[2] !== undefined && args[2].type !== "bool")
+        ) {
+          throw new UnsupportedError("InputMap.event_is_action expects an InputEvent String action and optional bool exact_match", span);
+        }
+        return { type: "bool", container: NO_CONTAINER };
       default:
         throw new UnsupportedError(`static API '${namespace}.${method}' is outside P14`, span);
     }

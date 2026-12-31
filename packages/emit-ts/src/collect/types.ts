@@ -142,6 +142,7 @@ export interface ImportSets {
   themeHelper: boolean;
   animationHelper: boolean;
   animationPlayerHelper: boolean;
+  inputEventHelper: boolean;
   translationHelper: boolean;
   osEnvHelper: boolean;
   isSameHelper: boolean;

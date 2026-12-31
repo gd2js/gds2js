@@ -1,0 +1,103 @@
+func run() -> void:
+	Engine.set_print_error_messages(false)
+	var k = InputEventKey.new()
+	print("k-class:", k.get_class(), "|", k.is_class("InputEventKey"), "|", k.is_class("InputEventWithModifiers"), "|", k.is_class("InputEvent"), "|", k.is_class("Resource"), "|", k.resource_name == "")
+	print("k-defaults:", k.device, "|", k.keycode, "|", k.physical_keycode, "|", k.key_label, "|", k.unicode, "|", k.location, "|", k.pressed, "|", k.echo, "|", k.ctrl_pressed, "|", k.shift_pressed, "|", k.alt_pressed, "|", k.meta_pressed, "|", k.command_or_control_autoremap)
+	print("k-query0:", k.is_pressed(), "|", k.is_released(), "|", k.is_echo(), "|", k.is_canceled(), "|", k.is_action_type(), "|", k.get_keycode(), "|", k.get_physical_keycode(), "|", k.get_key_label(), "|", k.get_unicode(), "|", k.get_location(), "|", k.get_modifiers_mask(), "|", k.is_ctrl_pressed(), "|", k.is_command_or_control_pressed())
+	k.set_keycode(KEY_A)
+	k.set_physical_keycode(KEY_B)
+	k.set_key_label(KEY_ENTER)
+	k.set_unicode(65)
+	k.set_location(1)
+	k.set_pressed(true)
+	k.set_echo(true)
+	k.set_shift_pressed(true)
+	k.set_ctrl_pressed(true)
+	k.set_alt_pressed(true)
+	k.set_meta_pressed(true)
+	print("k-set:", k.keycode, "|", k.physical_keycode, "|", k.key_label, "|", k.unicode, "|", k.location, "|", k.pressed, "|", k.echo, "|", k.shift_pressed, "|", k.ctrl_pressed, "|", k.alt_pressed, "|", k.meta_pressed, "|", k.get_modifiers_mask(), "|", k.is_command_or_control_pressed())
+	print("k-with:", k.get_keycode_with_modifiers(), "|", k.get_physical_keycode_with_modifiers(), "|", k.get_key_label_with_modifiers())
+	print("k-text:", k.as_text(), "|", k.as_text_keycode(), "|", k.as_text_physical_keycode(), "|", k.as_text_key_label(), "|", k.as_text_location())
+	k.set_location(0)
+	print("k-loc:", k.as_text_location())
+	var m0 = InputEventKey.new()
+	m0.keycode = KEY_A
+	m0.pressed = true
+	var m1 = InputEventKey.new()
+	m1.keycode = KEY_A
+	m1.pressed = false
+	var m2 = InputEventKey.new()
+	m2.keycode = KEY_A
+	m2.shift_pressed = true
+	print("k-match:", m0.is_match(m1), "|", m0.is_match(m1, true), "|", m0.is_match(m2), "|", m0.is_match(m2, true))
+	var mb = InputEventMouseButton.new()
+	print("mb-defaults:", mb.button_index, "|", mb.factor, "|", mb.pressed, "|", mb.canceled, "|", mb.double_click, "|", mb.position, "|", mb.global_position, "|", mb.button_mask, "|", mb.is_pressed(), "|", mb.is_released(), "|", mb.is_action_type(), "|", mb.is_canceled())
+	mb.set_button_index(MOUSE_BUTTON_LEFT)
+	mb.set_factor(2.5)
+	mb.set_pressed(true)
+	mb.set_canceled(true)
+	mb.set_double_click(true)
+	mb.position = Vector2(10, 20)
+	mb.global_position = Vector2(30, 40)
+	mb.button_mask = 5
+	print("mb-set:", mb.button_index, "|", mb.factor, "|", mb.pressed, "|", mb.canceled, "|", mb.is_canceled(), "|", mb.is_pressed(), "|", mb.is_released(), "|", mb.is_double_click(), "|", mb.position, "|", mb.global_position, "|", mb.get_button_mask())
+	mb.set_pressed(false)
+	print("mb-rel:", mb.is_released(), "|", mb.is_pressed())
+	var mm = InputEventMouseMotion.new()
+	print("mm-defaults:", mm.relative, "|", mm.screen_relative, "|", mm.velocity, "|", mm.screen_velocity, "|", mm.tilt, "|", mm.pressure, "|", mm.pen_inverted, "|", mm.position, "|", mm.global_position, "|", mm.button_mask)
+	mm.relative = Vector2(1, 2)
+	mm.screen_relative = Vector2(3, 4)
+	mm.velocity = Vector2(5, 6)
+	mm.screen_velocity = Vector2(7, 8)
+	mm.tilt = Vector2(0.1, 0.2)
+	mm.pressure = 0.5
+	mm.pen_inverted = true
+	mm.position = Vector2(9, 10)
+	mm.global_position = Vector2(11, 12)
+	mm.button_mask = 3
+	print("mm-set:", mm.relative, "|", mm.screen_relative, "|", mm.velocity, "|", mm.screen_velocity, "|", mm.tilt, "|", mm.pressure, "|", mm.pen_inverted, "|", mm.position, "|", mm.global_position, "|", mm.get_button_mask())
+	print("mm-methods:", mm.get_relative(), "|", mm.get_screen_relative(), "|", mm.get_velocity(), "|", mm.get_screen_velocity(), "|", mm.get_tilt(), "|", mm.get_pressure(), "|", mm.get_pen_inverted(), "|", mm.get_position(), "|", mm.get_global_position())
+	var act = InputEventAction.new()
+	print("act-defaults:", act.action, "|", act.pressed, "|", act.strength, "|", act.event_index, "|", act.is_pressed(), "|", act.is_released(), "|", act.is_action_type(), "|", act.as_text() == "")
+	act.set_action("jump")
+	act.set_pressed(true)
+	act.set_strength(0.75)
+	act.set_event_index(3)
+	print("act-set:", act.action, "|", act.get_action(), "|", act.pressed, "|", act.get_strength(), "|", act.get_event_index())
+	print("map0:", InputMap.has_action("jump"), "|", InputMap.has_action("other"))
+	InputMap.add_action("jump", 0.25)
+	InputMap.action_add_event("jump", m0)
+	print("map1:", InputMap.has_action("jump"), "|", InputMap.get_actions().has("jump"), "|", InputMap.action_get_deadzone("jump"), "|", InputMap.action_has_event("jump", m0), "|", InputMap.action_get_events("jump").size(), "|", InputMap.event_is_action(m0, "jump"))
+	print("act-query:", act.is_action("jump"), "|", act.is_action_pressed("jump"), "|", act.is_action_released("jump"), "|", act.get_action_strength("jump"))
+	act.set_pressed(false)
+	print("act-rel:", act.is_action("jump"), "|", act.is_action_released("jump"), "|", act.get_action_strength("jump"))
+	print("key-action:", m0.is_action("jump"), "|", m0.is_action("jump", true), "|", m0.is_action_pressed("jump"), "|", m0.is_action_released("jump"), "|", m0.get_action_strength("jump"))
+	print("key-action-mod:", m2.is_action("jump"), "|", m2.is_action("jump", true), "|", m2.is_action_pressed("jump"), "|", m2.get_action_strength("jump"))
+	print("key-action-rel:", m1.is_action("jump"), "|", m1.is_action_released("jump"), "|", m1.get_action_strength("jump"))
+	InputMap.action_set_deadzone("jump", 0.5)
+	print("map-dead:", InputMap.action_get_deadzone("jump"))
+	InputMap.action_erase_event("jump", m0)
+	print("map-erased:", InputMap.action_has_event("jump", m0), "|", m0.is_action("jump"), "|", InputMap.action_get_events("jump").size())
+	InputMap.action_add_event("jump", m1)
+	InputMap.action_erase_events("jump")
+	print("map-erased-all:", InputMap.action_get_events("jump").size())
+	InputMap.erase_action("jump")
+	print("map-removed:", InputMap.has_action("jump"), "|", InputMap.get_actions().has("jump"), "|", InputMap.event_is_action(m0, "jump"))
+	var jb = InputEventJoypadButton.new()
+	print("jb-defaults:", jb.button_index, "|", jb.pressure, "|", jb.pressed, "|", jb.is_pressed(), "|", jb.is_released(), "|", jb.is_action_type())
+	jb.button_index = JOY_BUTTON_X
+	jb.pressure = 0.5
+	jb.pressed = true
+	print("jb-set:", jb.button_index, "|", jb.pressure, "|", jb.pressed, "|", jb.is_pressed())
+	var jm = InputEventJoypadMotion.new()
+	print("jm-defaults:", jm.axis, "|", jm.axis_value, "|", jm.is_pressed(), "|", jm.is_released(), "|", jm.is_action_type())
+	jm.axis = JOY_AXIS_LEFT_Y
+	jm.axis_value = 0.75
+	print("jm-set:", jm.axis, "|", jm.axis_value, "|", jm.is_pressed(), "|", jm.is_released())
+	var ev = InputEventKey.new()
+	ev.device = 7
+	ev.resource_name = "Ev"
+	print("misc:", ev.device, "|", ev.get_device(), "|", ev.resource_name)
+	Engine.set_print_error_messages(true)
+
+run()

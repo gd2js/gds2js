@@ -306,6 +306,11 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.animationHelper = true;
             sets.genericObjectHelper = true;
           }
+          if (expression.callee.startsWith("InputEvent") && expression.callee.endsWith(".new")) {
+            sets.inputEventHelper = true;
+            sets.genericObjectHelper = true;
+            sets.osKeycodeHelper = true;
+          }
         }
         if (expression.callee.endsWith(".new") && GENERIC_DIRECT_CLASS_NAMES.includes(expression.callee.slice(0, -4))) {
           sets.genericObjectHelper = true;
@@ -750,6 +755,23 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           case "Engine.get_singleton_list":
             sets.engineStateHelper = true;
             sets.containerValues.add("GdPackedStringArray");
+            break;
+          case "InputMap.add_action":
+          case "InputMap.erase_action":
+          case "InputMap.has_action":
+          case "InputMap.get_actions":
+          case "InputMap.action_add_event":
+          case "InputMap.action_erase_event":
+          case "InputMap.action_has_event":
+          case "InputMap.action_erase_events":
+          case "InputMap.action_get_events":
+          case "InputMap.action_set_deadzone":
+          case "InputMap.action_get_deadzone":
+          case "InputMap.event_is_action":
+          case "InputMap.load_from_project_settings":
+            sets.inputEventHelper = true;
+            sets.genericObjectHelper = true;
+            sets.osKeycodeHelper = true;
             break;
           case "Engine.get_main_loop":
             sets.sceneNodeHelper = true;
