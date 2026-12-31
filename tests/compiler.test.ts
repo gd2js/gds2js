@@ -5181,18 +5181,33 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P303 RegEx non-adjacent capture conditional compiler slices", () => {
+  it("compiles non-adjacent capture conditionals with intermediate captures and branch aliases", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar r = RegEx.new()\n\tr.compile("(a)?x(?(1)b|c)")\n\tprint(r.search("axb").get_string(), r.search("xc").get_string())\n\tr.compile("(a)?(d)(?(1)b|c)")\n\tprint(r.search("dc").get_string(2))\n\tr.compile("(?<g>a)?x(?(<g>)b|c)")\n\tprint(r.search("xc").get_string())\n\tr.compile("(a)?x(?(1)b|c)y")\n\tprint(r.search("axcy").get_start())\n',
+    );
+    expect(source).toContain("const $atomRecords: { start: number; end: number; captures: number[]; quantifier: string; depth: number }[] = [];");
+    expect(source).toContain("let $condAltCount = 0;");
+    expect(source).toContain("const $renamedMiddle: string[] = [];");
+    expect(source).toContain('const $combined = "(?:" + $yesSource + "|" + $noSource + ")";');
+    expect(source).toContain('$pushAtom("(?:" + $yes + "|" + $no + ")");');
+    expect(source).toContain("if (!$aliases.includes($target)) $aliases.push($target);");
+    expect(source).toContain('$variantMemberCall(host, r, "compile", "(a)?x(?(1)b|c)")');
+    expect(source).toContain('$variantMemberCall(host, r, "compile", "(a)?(d)(?(1)b|c)")');
+  });
+});
+
 describe("P302 RegEx capture conditional compiler slices", () => {
   it("compiles exact optional and mandatory capture conditional rewrites", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar r = RegEx.new()\n\tr.compile("(a)?(?(1)b|c)")\n\tvar m = r.search("ac")\n\tprint(m.get_string(), m.get_start(), m.get_string(1))\n\tr.compile("(?<x>a)?(?(<x>)b|c)")\n\tprint(r.search("ab").get_string("x"))\n\tr.compile("(a)*(?(1)b|c)")\n\tprint(r.search("aab").get_string())\n\tr.compile("x(a)?(?(1)b|c)y")\n\tprint(r.search("xcy").get_string())\n',
     );
-    expect(source).toContain("let $lastQuantifierToken = \"\";");
     expect(source).toContain("const $baseQuant = $quant;");
-    expect(source).toContain("$lastQuantifierToken = $baseQuant;");
     expect(source).toContain("const $inner = $condText.slice(1, -1).trim();");
-    expect(source).toContain('const $required = $lastQuantifierToken === "*" ? $atomText + "+" : $atomText;');
-    expect(source).toContain('$out.push("(?:" + $required + $yes + "|" + $no + ")");');
-    expect(source).toContain("$groupCond > 0 && $lastAtomCaptures.includes($groupCond)");
+    expect(source).toContain("const $recQuant = $rec.quantifier;");
+    expect(source).toContain('let $requiredSource = $bodyTokens.join("");');
+    expect(source).toContain('const $combined = "(?:" + $yesSource + "|" + $noSource + ")";');
+    expect(source).toContain("const $atomRecords: { start: number; end: number; captures: number[]; quantifier: string; depth: number }[] = [];");
     expect(source).toContain('$variantMemberCall(host, r, "compile", "(a)?(?(1)b|c)")');
     expect(source).toContain('$variantMemberCall(host, r, "compile", "x(a)?(?(1)b|c)y")');
   });

@@ -1,0 +1,16 @@
+{
+  "id": "p303_regex_conditional_nonadjacent",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "RegEx non-adjacent optional capture conditional matching",
+    "RegEx capture conditional with intermediate capturing groups",
+    "RegEx nested capture conditional after non-adjacent optional group",
+    "RegEx starred non-adjacent capture conditional matching",
+    "RegEx named non-adjacent capture conditional matching",
+    "RegEx non-adjacent conditional with suffix and failure paths"
+  ]
+}
