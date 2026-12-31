@@ -5133,8 +5133,8 @@ describe("P258 RandomNumberGenerator compiler slices", () => {
     expect(source).toContain("class $GdRandomNumberGenerator {");
     expect(source).toContain("function $gdRandomNumberGeneratorNew(): Variant {");
     expect(source).toContain("$gdSetProperty(name: string, value: object | number | string | boolean | null | undefined): void");
-    expect(source).toContain("$applySeed(value: number): void");
-    expect(source).toContain("set_seed(_host: Host, value: number): void { this.$applySeed(value); }");
+    expect(source).toContain("$applySeed(value: object | number | string | boolean | null | undefined): void");
+    expect(source).toContain("set_seed(_host: Host, value: object | number | string | boolean | null | undefined): void { this.$applySeed(value); }");
     expect(source).toContain("randi(_host: Host): number { return this.$nextUint32(); }");
     expect(source).toContain("randi_range(_host: Host, from: number, to: number): number");
     expect(source).toContain("rand_weighted(_host: Host, weights: object | number | string | boolean | null | undefined): number");
@@ -5178,6 +5178,25 @@ describe("P260 PackedScene resource saver compiler slices", () => {
     expect(source).toContain('for (const $entry of $subEntries) $header += "[sub_resource type=\\""');
     expect(source).toContain("if ($record.instancePath !== \"\") { const $info = $resourceInfo($record.instance as never); if ($info !== null) $block += \" instance=\" + ($resourceRefs.get($info.obj) ?? \"\"); }");
     expect(source).toContain('$block += $key + " = " + $rendered + "\\n";');
+  });
+});
+
+describe("P301 RandomNumberGenerator int64 state compiler slices", () => {
+  it("compiles exact int64 RNG seed and state variants and comparisons", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar r = RandomNumberGenerator.new()\n\tr.seed = 12345\n\tvar s = r.state\n\tprint(s, r.get_state(), r.state == s, typeof(s), str(s))\n\tr.set_state(s)\n\tr.seed = r.get_state()\n\tprint(r.seed, r.get_seed())\n',
+    );
+    expect(source).toContain("seedBig: bigint = 0n;");
+    expect(source).toContain("$toBigInt(value: object | number | string | boolean | null | undefined): bigint {");
+    expect(source).toContain("$intVariant(value: bigint): Variant {");
+    expect(source).toContain('$variantType: "int64"');
+    expect(source).toContain("get_seed(_host: Host): Variant { return this.$intVariant(this.seedBig); }");
+    expect(source).toContain("get_state(_host: Host): Variant { return this.$intVariant(this.pcgState); }");
+    expect(source).toContain('$gdGetProperty(name: string): object | number | string | boolean | null | undefined { if (name === "seed")');
+    expect(source).toContain('if ($meta.$variantType === "int64") return value;');
+    expect(source).toContain("const leftBig = leftMeta.$int64;");
+    expect(source).toContain('$variantMemberCall(host, r, "get_state")');
+    expect(source).toContain('$variantMemberCall(host, r, "set_state", s)');
   });
 });
 
@@ -5764,7 +5783,7 @@ describe("P274 lightweight object call and property compiler slices", () => {
     expect(source).toContain("function $gdLightCallArg(value: object | number | string | boolean | null | undefined):");
     expect(source).toContain("const $args: (object | number | string | boolean | null | undefined)[] = [];");
     expect(source).toContain("$args.push($gdLightCallArg($item) as never);");
-    expect(source).toContain('if ($key === "seed") return this.seed;');
+    expect(source).toContain('if ($key === "seed") return this.$intVariant(this.seedBig) as never as object;');
     expect(source).toContain('if (String(name) === "data") return $wrapper.data;');
     expect(source).toContain("if (String(name) === 'big_endian') $state.big = Boolean(value);");
     expect(source).toContain("if ($meta.rawValue instanceof GdArray) return $variantBoxRaw($meta.rawValue.get(Number($rawIndex)) as never);");

@@ -1,0 +1,15 @@
+{
+  "id": "p301_rng_int64",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "RandomNumberGenerator exact int64 state property and get_state output",
+    "RandomNumberGenerator exact int64 state roundtrip via set_state and property assignment",
+    "RandomNumberGenerator exact signed seed output and seed assignment from int64 state",
+    "RandomNumberGenerator typeof and str conversions for large int64 variants",
+    "RandomNumberGenerator state equality with large int64 values"
+  ]
+}
