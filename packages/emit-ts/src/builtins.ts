@@ -198,6 +198,7 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
   }
   if (expression.callee === "JSON.new") return "$gdJsonNew()";
   if (expression.callee === "ConfigFile.new") return "$gdConfigFileNew()";
+  if (expression.callee === "Expression.new") return "$gdExpressionNew()";
   if (expression.callee === "HashingContext.new") return "$gdHashingContextNew()";
   if (expression.callee === "HMACContext.new") return "$gdHmacContextNew()";
   if (expression.callee === "AESContext.new") return "$gdAesContextNew()";
@@ -2170,6 +2171,8 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       return "$gdJsonNew()";
     case "ConfigFile.new":
       return "$gdConfigFileNew()";
+    case "Expression.new":
+      return "$gdExpressionNew()";
     case "HashingContext.new":
       return "$gdHashingContextNew()";
     case "HMACContext.new":

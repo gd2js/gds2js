@@ -5181,6 +5181,33 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P336 expression class compiler slices", () => {
+  it("compiles Expression parsing execution and error reporting", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar e = Expression.new()\n\tvar err = e.parse("a * 2 + b", PackedStringArray(["a", "b"]))\n\tvar result = e.execute([3, 4], null, false)\n\tprint(err, result, e.has_execute_failed(), e.get_error_text(), e.get_class())\n',
+    );
+    expect(source).toContain('$gdExpressionNew()');
+    expect(source).toContain("class $GdExprNode {");
+    expect(source).toContain("class $GdExprParser {");
+    expect(source).toContain("class $GdExpression {");
+    expect(source).toContain("function $gdExpressionNew(): Variant {");
+    expect(source).toContain("parse(_host: Host, expression: string, inputNames: object | number | string | boolean | null | undefined = null): number {");
+    expect(source).toContain("execute(_host: Host, inputs: object | number | string | boolean | null | undefined = null, baseInstance: object | number | string | boolean | null | undefined = null, showError: boolean = true, constCallsOnly: boolean = false): Variant {");
+    expect(source).toContain("has_execute_failed(_host: Host): boolean { return this.executeFailed; }");
+    expect(source).toContain("get_error_text(_host: Host): string { return this.errorText; }");
+    expect(source).toContain("$parseOr(): $GdExprNode | null {");
+    expect(source).toContain("$evalBinary(op: string, left: Variant, right: Variant): Variant {");
+    expect(source).toContain("$evalCall(name: string, args: Variant[]): Variant {");
+    expect(source).toContain("$evalMethod(target: Variant, name: string, args: Variant[]): Variant {");
+    expect(source).toContain('if (node.name === "PI") return variantFloat(Math.PI);');
+    expect(source).toContain('if (name === "Vector2" || name === "Vector2i" || name === "Vector3" || name === "Vector3i" || name === "Vector4" || name === "Vector4i") {');
+    expect(source).toContain('const $env = new Map<string, Variant>();');
+    expect(source).toContain('return ({ kind: "array", value: new GdArray($items, "Variant") } as never as Variant);');
+    expect(source).toContain('return ({ kind: "dict", value: new GdDict($entries, "Variant") } as never as Variant);');
+    expect(source).not.toContain("Expression.new()");
+  });
+});
+
 describe("P335 direct audio stream compiler slices", () => {
   it("compiles direct audio stream constructors static loaders constants and properties", () => {
     const source = compileGd(

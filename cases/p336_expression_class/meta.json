@@ -1,0 +1,13 @@
+{
+  "id": "p336_expression_class",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedRuntimeError": false,
+  "expectedStderr": "",
+  "features": [
+    "Expression resource parses and executes arithmetic comparison logical bitwise string and input expressions",
+    "Expression evaluates builtin math conversion constructors arrays dictionaries indexing and methods",
+    "Expression reports parse errors execute_failed state and error text"
+  ]
+}

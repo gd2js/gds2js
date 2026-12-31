@@ -1,0 +1,54 @@
+int_add:0|false|3|2
+float_add:0|false|3.5|3
+int_div:0|false|3|2
+float_div:0|false|2.5|3
+mod:0|false|1|2
+pow:0|false|1024|2
+pow_float:0|false|8.0|3
+unary:0|false|-3|2
+not:0|false|true|1
+and_or:0|false|true|1
+cmp:0|false|true|1
+bitwise:0|false|11|2
+shift:0|false|262144|2
+string:0|false|abcd12|4
+inputs:0|false|10|2
+inputs2:0|false|16|2
+builtin1:0|false|22|2
+builtin2:0|false|11.0|3
+builtin3:0|false|12.0|3
+builtin4:0|false|44.5|3
+builtin5:0|false|185.64159265359|3
+builtin6:0|false|0.0|3
+builtin_bool:0|false|false|1
+builtin_typeof:0|false|2|2
+builtin7:0|false|true<null>|4
+array_lit:0|false|[1, 2, 3]|28
+dict_lit:0|false|{ "a": 1, "b": 2 }|27
+index:0|false|20|2
+nested_index:0|false|3|2
+dict_index:0|false|5|2
+vector2:0|false|(3.0, 4.0)|5
+vector2i:0|false|(3, 4)|6
+vector3:0|false|(1.0, 2.0, 3.0)|9
+color:0|false|(1.0, 0.0, 0.0, 1.0)|20
+rect2:0|false|[P: (1.0, 2.0), S: (3.0, 4.0)]|7
+packed:0|false|[1, 2]|29
+const_pi:0|false|3.14159265358979|3
+const_tau:0|false|true|1
+in_op:0|false|true|1
+string_cmp:0|false|true|1
+float_eq:0|false|true|1
+null_eq:0|false|true|1
+arr_len_method:0|false|3|2
+arr_has_method:0|false|true|1
+str_method:0|false|3|2
+str_upper:0|false|ABC|4
+str_substr:0|false|bcd|4
+v2_method:0|false|5.0|3
+v2_dot:0|false|11.0|3
+member:0|false|4.0|3
+parse_err:31|false|true
+reset_bad:true|true
+reset_ok:0|5|false|true
+classes:Expression|true|true|true

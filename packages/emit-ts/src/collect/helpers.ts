@@ -1402,6 +1402,30 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.containerValues.add("GdDict");
             sets.containerValues.add("variantNull");
             break;
+          case "Expression.new":
+            sets.expressionHelper = true;
+            sets.containerTypes.add("Variant");
+            for (const $name of [
+              "GdArray",
+              "GdDict",
+              "GdVector2",
+              "GdVector2i",
+              "GdVector3",
+              "GdVector3i",
+              "GdVector4",
+              "GdVector4i",
+              "GdRect2",
+              "GdColor",
+              "GdPackedByteArray",
+              "variantNull",
+              "variantInt",
+              "variantFloat",
+              "variantString",
+              "variantBool",
+            ]) {
+              sets.containerValues.add($name);
+            }
+            break;
           case "HashingContext.new":
           case "HMACContext.new":
           case "AESContext.new":

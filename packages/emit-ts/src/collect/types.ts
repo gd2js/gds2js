@@ -83,6 +83,7 @@ export interface ImportSets {
   jsonClassHelper: boolean;
   configFileHelper: boolean;
   cryptoContextHelper: boolean;
+  expressionHelper: boolean;
   regexHelper: boolean;
   regexCreateHelper: boolean;
   resourceSaverHelper: boolean;
