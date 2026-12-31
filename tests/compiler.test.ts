@@ -5181,6 +5181,32 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P320 Tween static interpolation and expanded metadata compiler slices", () => {
+  it("compiles Tween interpolate_value easing dispatch Thread static methods and new metadata classes", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tprint(ClassDB.class_call_static("Tween", "interpolate_value", 0.0, 10.0, 0.25, 1.0, 2, 2))\n\tprint(ClassDB.class_call_static("Tween", "interpolate_value", Vector2(0, 0), Vector2(1, 1), 0.5, 1.0, 1, 1))\n\tprint(ClassDB.class_call_static("Thread", "is_main_thread"))\n\tprint(ClassDB.class_has_method("Thread", "is_main_thread", false), ClassDB.class_get_method_list("GridMap", true).size() > 0)\n',
+    );
+    const extraStart = source.indexOf("const $gdClassDbExtraJson = ");
+    const extraEnd = source.indexOf("let $gdClassDbParsed", extraStart);
+    const extraText = source.slice(extraStart, extraEnd);
+    expect(extraText).toContain('\\"Thread\\":{');
+    expect(extraText).toContain('\\"PhysicsRayQueryParameters2D\\":{\\"constants\\"');
+    expect(extraText).toContain('\\"CSGBox3D\\":{\\"constants\\"');
+    expect(extraText).toContain('\\"NavigationLink3D\\":{\\"constants\\"');
+    expect(extraText).toContain('\\"AnimationNodeBlendSpace2D\\":{\\"constants\\"');
+    expect(extraText).toContain('\\"VehicleWheel3D\\":{\\"constants\\"');
+    expect(extraText).toContain('\\"GridMap\\":{\\"constants\\"');
+    expect(source).toContain("function $gdTweenEase(trans: number, ease: number, time: number, b: number, c: number, d: number): number {");
+    expect(source).toContain("function $gdTweenInterpolateValue(initialArg: object | number | string | boolean | null | undefined, deltaArg: object | number | string | boolean | null | undefined, elapsed: number, duration: number, trans: number, ease: number): Variant {");
+    expect(source).toContain('if (className === "Tween" && methodName === "interpolate_value") return $gdTweenInterpolateValue($arg(0), $arg(1), Number($gdClassCallRaw($arg(2)) ?? 0), Number($gdClassCallRaw($arg(3)) ?? 0), $intArg(4, 0), $intArg(5, 0));');
+    expect(source).toContain('if (className === "Thread" && methodName === "is_main_thread") return variantBool(true);');
+    expect(source).toContain("void $gdTweenInterpolateValue;");
+    expect(source).toContain("void $gdTweenEase;");
+    expect(source).toContain('$gdClassDbHasMethod("Thread", "is_main_thread", false)');
+    expect(source).toContain('$gdClassDbMethodList("GridMap", true)');
+  });
+});
+
 describe("P319 FileAccess coded static and expanded metadata compiler slices", () => {
   it("compiles encrypted compressed FileAccess static dispatch and new metadata classes", () => {
     const source = compileGd(

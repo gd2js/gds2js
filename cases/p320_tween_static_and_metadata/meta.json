@@ -1,0 +1,15 @@
+{
+  "id": "p320_tween_static_and_metadata",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedRuntimeError": false,
+  "expectedStderr": "",
+  "features": [
+    "ClassDB Tween.interpolate_value static dispatch supports linear sine quint quart quad expo elastic cubic circ bounce back and spring transitions",
+    "Tween interpolation supports all four ease modes with float32-compatible easing formulas",
+    "Tween interpolation handles numeric int and float variants duration zero vectors colors and integer vectors",
+    "ClassDB Thread static dispatch supports is_main_thread and thread safety checks toggle",
+    "ClassDB metadata expands to 291 classes with physics queries joints navigation CSG containers animation graph and vehicle classes"
+  ]
+}
