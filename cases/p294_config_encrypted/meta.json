@@ -1,0 +1,15 @@
+{
+  "id": "p294_config_encrypted",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "ConfigFile save_encrypted and load_encrypted with 32-byte keys",
+    "ConfigFile encrypted overwrite and round-trip values",
+    "ConfigFile save_encrypted_pass and load_encrypted_pass with passwords",
+    "ConfigFile encrypted load missing file error and section preservation",
+    "ConfigFile encrypted methods reflected via has_method"
+  ]
+}

@@ -5181,6 +5181,27 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P294 ConfigFile encrypted save and load compiler slices", () => {
+  it("compiles ConfigFile encrypted key and password save and load methods", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar key = "0123456789abcdef0123456789abcdef".to_utf8_buffer()\n\tvar cfg = ConfigFile.new()\n\tcfg.set_value("a", "b", 1)\n\tvar path = "res://saved.cfg"\n\tprint(cfg.save_encrypted(path, key), cfg.load_encrypted(path, key))\n\tprint(cfg.save_encrypted_pass(path, "pw"), cfg.load_encrypted_pass(path, "pw"))\n\tprint(cfg.has_method("save_encrypted"), cfg.has_method("load_encrypted_pass"))\n',
+    );
+    expect(source).toContain("$configKeyBytes(key: object | number | string | boolean | null | undefined): number[] | null {");
+    expect(source).toContain("$deriveKey(password: string): number[] {");
+    expect(source).toContain("$encryptText(text: string, key: number[]): string {");
+    expect(source).toContain("$decryptText(text: string, key: number[]): string | null {");
+    expect(source).toContain("$saveEncryptedKey(host: Host, path: string, key: number[]): number {");
+    expect(source).toContain("$loadEncryptedKey(host: Host, path: string, key: number[]): number {");
+    expect(source).toContain("load_encrypted(host: Host, path: string, key: object | number | string | boolean | null | undefined): number {");
+    expect(source).toContain("load_encrypted_pass(host: Host, path: string, password: string): number {");
+    expect(source).toContain("save_encrypted(host: Host, path: string, key: object | number | string | boolean | null | undefined): number {");
+    expect(source).toContain("save_encrypted_pass(host: Host, path: string, password: string): number {");
+    expect(source).toContain('"load_encrypted", "load_encrypted_pass", "save_encrypted", "save_encrypted_pass"');
+    expect(source).toContain('$variantMemberCall(host, cfg, "save_encrypted", path, key)');
+    expect(source).toContain('$variantMemberCall(host, cfg, "load_encrypted_pass", path, "pw")');
+  });
+});
+
 describe("P293 Image operations compiler slices", () => {
   it("compiles Image resize, transforms, blits, blends and mipmaps", () => {
     const source = compileGd(

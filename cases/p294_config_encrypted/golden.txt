@@ -1,0 +1,8 @@
+keysize:32
+enc:0|0|Alice|42|1.5|true|[1, "x", true]|(3.0, 4.0)|["general", "extra"]|["name", "score", "ratio", "enabled", "items"]
+reenc:0|0|Bob|(3.0, 4.0)
+savepw:0
+loadpw:0|Alice|42|(3.0, 4.0)|true
+missing:7|true|1
+missingpw:7|true
+methods:true|true|true|true
