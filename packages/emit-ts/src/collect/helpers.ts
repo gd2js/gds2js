@@ -793,6 +793,7 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.auxClassHelper = true;
             sets.astarHelper = true;
             sets.curveHelper = true;
+            sets.textureHelper = true;
             sets.configFileHelper = true;
             sets.regexHelper = true;
             sets.rngHelper = true;
@@ -1063,6 +1064,12 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           case "Curve3D.new":
           case "Gradient.new":
             sets.curveHelper = true;
+            break;
+          case "CurveTexture.new":
+          case "CurveXYZTexture.new":
+          case "GradientTexture1D.new":
+          case "GradientTexture2D.new":
+            sets.textureHelper = true;
             break;
           case "Node2D.new":
             sets.sceneNodeHelper = true;

@@ -122,6 +122,7 @@ export interface ImportSets {
   astarHelper: boolean;
   geometryHelper: boolean;
   curveHelper: boolean;
+  textureHelper: boolean;
   sceneMethodListHelper: boolean;
   resourceLoaderHelper: boolean;
   resourceLoaderDependenciesHelper: boolean;

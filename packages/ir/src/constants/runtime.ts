@@ -1,5 +1,5 @@
 import type { IrMathKind, IrPackedKind } from "../types.ts";
-export const HOST_NAMESPACES: readonly string[] = ["FileAccess", "DirAccess", "OS", "Time", "JSON", "ConfigFile", "RegEx", "RegExMatch", "PackedDataContainer", "RandomNumberGenerator", "StreamPeerBuffer", "Node", "Node2D", "PackedScene", "Resource", "Marshalls", "Engine", "ProjectSettings", "ClassDB", "ResourceLoader", "ResourceSaver", "ResourceUID", "Translation", "TranslationDomain", "TranslationServer", "WeakRef", "XMLParser", "ResourcePreloader", "Mutex", "Semaphore", "AStar2D", "AStar3D", "AStarGrid2D", "Geometry2D", "Geometry3D", "Curve", "Curve2D", "Curve3D", "Gradient"];
+export const HOST_NAMESPACES: readonly string[] = ["FileAccess", "DirAccess", "OS", "Time", "JSON", "ConfigFile", "RegEx", "RegExMatch", "PackedDataContainer", "RandomNumberGenerator", "StreamPeerBuffer", "Node", "Node2D", "PackedScene", "Resource", "Marshalls", "Engine", "ProjectSettings", "ClassDB", "ResourceLoader", "ResourceSaver", "ResourceUID", "Translation", "TranslationDomain", "TranslationServer", "WeakRef", "XMLParser", "ResourcePreloader", "Mutex", "Semaphore", "AStar2D", "AStar3D", "AStarGrid2D", "Geometry2D", "Geometry3D", "Curve", "Curve2D", "Curve3D", "Gradient", "CurveTexture", "CurveXYZTexture", "GradientTexture1D", "GradientTexture2D"];
 export const PACKED_TYPE_NAMES: Readonly<Record<string, IrPackedKind>> = {
   PackedStringArray: "string",
   PackedInt32Array: "int32",
@@ -44,6 +44,18 @@ export const GRADIENT_CONSTANT_VALUES: Readonly<Record<string, number>> = {
   GRADIENT_COLOR_SPACE_SRGB: 0,
   GRADIENT_COLOR_SPACE_LINEAR_SRGB: 1,
   GRADIENT_COLOR_SPACE_OKLAB: 2,
+};
+export const CURVE_TEXTURE_CONSTANT_VALUES: Readonly<Record<string, number>> = {
+  TEXTURE_MODE_RGB: 0,
+  TEXTURE_MODE_RED: 1,
+};
+export const GRADIENT_TEXTURE_2D_CONSTANT_VALUES: Readonly<Record<string, number>> = {
+  FILL_LINEAR: 0,
+  FILL_RADIAL: 1,
+  FILL_SQUARE: 2,
+  REPEAT_NONE: 0,
+  REPEAT: 1,
+  REPEAT_MIRROR: 2,
 };
 export const ASTAR_GRID_CONSTANT_VALUES: Readonly<Record<string, number>> = {
   HEURISTIC_EUCLIDEAN: 0,

@@ -1,0 +1,15 @@
+{
+  "id": "p291_texture_resources",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "CurveTexture width, height, size, texture mode and curve resource properties",
+    "CurveXYZTexture width and XYZ curve resource properties",
+    "GradientTexture1D width, HDR flag and gradient resource properties",
+    "GradientTexture2D dimensions, fill and repeat modes, fill vectors, HDR and gradient properties",
+    "Texture resource ClassDB instantiation, constants and typed object access"
+  ]
+}

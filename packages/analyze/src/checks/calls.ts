@@ -1527,6 +1527,10 @@ export function checkCall(
           case "Curve2D.new":
           case "Curve3D.new":
           case "Gradient.new":
+          case "CurveTexture.new":
+          case "CurveXYZTexture.new":
+          case "GradientTexture1D.new":
+          case "GradientTexture2D.new":
           case "PackedScene.new":
           case "Resource.new":
           case "RegExMatch.new":

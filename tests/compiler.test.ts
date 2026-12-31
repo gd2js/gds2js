@@ -5181,6 +5181,36 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P291 texture resource compiler slices", () => {
+  it("compiles CurveTexture, CurveXYZTexture and GradientTexture1D/2D properties and methods", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar curve = Curve.new()\n\tvar gradient = Gradient.new()\n\tvar ct = CurveTexture.new()\n\tct.width = 128\n\tct.texture_mode = CurveTexture.TEXTURE_MODE_RED\n\tct.curve = curve\n\tprint(ct.get_width(), ct.get_size(), ct.curve == curve, ct.get_curve().get_class())\n\tvar cxyz = CurveXYZTexture.new()\n\tcxyz.curve_x = curve\n\tprint(cxyz.width, cxyz.get_curve_y() == null)\n\tvar g1 = GradientTexture1D.new()\n\tg1.gradient = gradient\n\tg1.use_hdr = true\n\tprint(g1.get_size(), g1.get_gradient() == gradient, g1.is_using_hdr())\n\tvar g2 = GradientTexture2D.new()\n\tg2.width = 32\n\tg2.height = 16\n\tg2.fill = GradientTexture2D.FILL_RADIAL\n\tg2.repeat = GradientTexture2D.REPEAT_MIRROR\n\tg2.fill_from = Vector2(0.1, 0.2)\n\tg2.gradient = gradient\n\tprint(g2.get_size(), g2.fill, g2.get_repeat(), g2.fill_from, g2.get_gradient() == gradient)\n\tprint(ClassDB.instantiate("GradientTexture2D").get_class())\n',
+    );
+    expect(source).toContain("class $GdTextureBase {");
+    expect(source).toContain("class $GdCurveTexture extends $GdTextureBase {");
+    expect(source).toContain("class $GdCurveXYZTexture extends $GdTextureBase {");
+    expect(source).toContain("class $GdGradientTexture1D extends $GdTextureBase {");
+    expect(source).toContain("class $GdGradientTexture2D extends $GdTextureBase {");
+    expect(source).toContain("function $gdTextureClassNew(className: string): Variant {");
+    expect(source).toContain('$gdTextureClassNew("CurveTexture")');
+    expect(source).toContain('$gdTextureClassNew("CurveXYZTexture")');
+    expect(source).toContain('$gdTextureClassNew("GradientTexture1D")');
+    expect(source).toContain('$gdTextureClassNew("GradientTexture2D")');
+    expect(source).toContain('$variantMemberWrite(ct, "width", variantInt(128))');
+    expect(source).toContain('$variantMemberWrite(ct, "texture_mode", variantInt(1))');
+    expect(source).toContain('$variantMemberWrite(ct, "curve", curve)');
+    expect(source).toContain('$variantMemberWrite(g2, "fill", variantInt(1))');
+    expect(source).toContain('$variantMemberWrite(g2, "repeat", variantInt(2))');
+    expect(source).toContain('$variantMemberWrite(g2, "fill_from", ({ kind: "vector2" as const, value: new GdVector2(0.1, 0.2) }))');
+    expect(source).toContain("const $textureClass = $gdTextureClassNew($className);");
+  });
+
+  it("rejects texture resource constructors with arguments", () => {
+    expect(() => compileGd("var t = CurveTexture.new(1)\n")).toThrow(UnsupportedError);
+    expect(() => compileGd("var t = GradientTexture2D.new(1)\n")).toThrow(UnsupportedError);
+  });
+});
+
 describe("P290 Curve rotation posture and up vector compiler slices", () => {
   it("compiles Curve2D and Curve3D rotation transforms and up vectors", () => {
     const source = compileGd(

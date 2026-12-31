@@ -1,0 +1,17 @@
+ctcls:CurveTexture|true|true|true|true|true
+ctinit:256|1|(256.0, 1.0)|false|0|true|true|true
+ctedit:128|128|1|(128.0, 1.0)|1|1|true|2|Curve
+ctset:64|0|true|true
+ctnull:true|true
+cxyzcls:CurveXYZTexture|true|256|1|(256.0, 1.0)|false
+cxyzedit:128|true|true|true|Curve
+g1cls:GradientTexture1D|true|256|1|(256.0, 1.0)|true|false|true
+g1edit:512|512|1|(512.0, 1.0)|true|Gradient|true|true
+g1set:128|false|true|true
+g1null:true|true
+g2cls:GradientTexture2D|true|64|64|(64.0, 64.0)|true|false|true
+g2props:0|0|(0.0, 0.0)|(1.0, 0.0)|0|0|(0.0, 0.0)|(1.0, 0.0)
+g2edit:128|128|64|64|(128.0, 64.0)|true|Gradient|1|2|(0.1, 0.2)|(0.9, 0.8)|true|true
+g2set:256|32|2|2|1|1|(0.25, 0.25)|(0.75, 0.75)|true|false
+enums:0|1|0|1|2|0|1|2
+classdb:CurveTexture|CurveXYZTexture|GradientTexture1D|GradientTexture2D
