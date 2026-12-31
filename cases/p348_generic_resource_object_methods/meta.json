@@ -1,0 +1,14 @@
+{
+  "id": "p348_generic_resource_object_methods",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedRuntimeError": false,
+  "expectedStderr": "",
+  "features": [
+    "Generic objects expose Object and Resource properties resource_name resource_path resource_local_to_scene resource_scene_unique_id and script",
+    "Resource path name local scene duplicate emit_changed setup_local_to_scene and signal connect disconnect emit APIs",
+    "Object call callv property and method and signal lists and script access on generic resources",
+    "Generic resource duplicate copies properties and metadata into the same specialized class"
+  ]
+}

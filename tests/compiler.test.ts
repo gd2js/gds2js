@@ -5181,6 +5181,35 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P348 generic Resource and Object runtime compiler slices", () => {
+  it("compiles shared Object and Resource semantics into generic resource classes and specialized duplicates", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar sb = StyleBoxFlat.new()\n\tsb.resource_name = "R"\n\tsb.bg_color = Color(1, 0, 0, 1)\n\tvar d = sb.duplicate()\n\tvar th = Theme.new()\n\tth.resource_name = "T"\n\tvar td = th.duplicate()\n\tprint(sb.get_path(), d.get_name(), th.get_name(), td.has_color("x", "Y"), sb.has_signal("changed"), sb.call("get_class"))\n',
+    );
+    expect(source).toContain("class $GdGenericObject {");
+    expect(source).toContain("resourceName: string = \"\";");
+    expect(source).toContain("resourcePath: string = \"\";");
+    expect(source).toContain("resourceLocalToScene: boolean = false;");
+    expect(source).toContain("resourceSceneUniqueId: string = \"\";");
+    expect(source).toContain("scriptValue: object | number | string | boolean | null | undefined = undefined;");
+    expect(source).toContain("genericSignals: Map<string, { listeners: { callback: (...args: never[]) => void; flags: number }[] }> = new Map();");
+    expect(source).toContain('if (name === "resource_name") return this.resourceName;');
+    expect(source).toContain('if (name === "resource_local_to_scene") { this.resourceLocalToScene = Boolean(value); return; }');
+    expect(source).toContain("get_path(_host: Host): string { return this.resourcePath; }");
+    expect(source).toContain("set_path(_host: Host, path: string): void { this.resourcePath = String(path); }");
+    expect(source).toContain("emit_changed(_host: Host): void { this.$gdGenericEmit(\"changed\", []); }");
+    expect(source).toContain("duplicate(_host: Host, subresources: boolean = false): object { const $copy = this.$gdCreateCopy();");
+    expect(source).toContain("call(_host: Host, method: string, ...args: (object | number | string | boolean | null | undefined)[]): object | number | string | boolean | null | undefined {");
+    expect(source).toContain("callv(_host: Host, method: string, argArray: object | number | string | boolean | null | undefined): object | number | string | boolean | null | undefined {");
+    expect(source).toContain("get_property_list(_host: Host): GdArray {");
+    expect(source).toContain("get_method_list(_host: Host): GdArray {");
+    expect(source).toContain("get_signal_list(_host: Host): GdArray {");
+    expect(source).toContain("connect(_host: Host, signalName: string, callable: object | number | string | boolean | null | undefined, flags: number = 0): number {");
+    expect(source).toContain("override duplicate(_host: Host, subresources: boolean = false): object {");
+    expect(source).toContain("const $copy = new $GdTheme(this.className);");
+  });
+});
+
 describe("P347 Animation runtime method compiler slices", () => {
   it("compiles dedicated Animation and AnimationLibrary classes with tracks keys interpolation markers and constants", () => {
     const source = compileGd(
