@@ -813,6 +813,9 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.jsonClassHelper = true;
             sets.plainObjectHelper = true;
             sets.resourceLoaderLoadHelper = true;
+            sets.fileBinaryHelper = true;
+            sets.runtimeTypes.add("GdFileHandle");
+            sets.runtimeValues.add("gdStringToUtf8Buffer");
             sets.streamPeerBufferHelper = true;
             sets.containerValues.add("gdBytesToVar");
             sets.containerTypes.add("Variant");
@@ -993,6 +996,9 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.sceneNodeHelper = true;
             sets.resourceLoaderHelper = true;
             sets.resourceLoaderLoadHelper = true;
+            sets.fileBinaryHelper = true;
+            sets.runtimeTypes.add("GdFileHandle");
+            sets.runtimeValues.add("gdStringToUtf8Buffer");
             sets.jsonClassHelper = true;
             sets.containerTypes.add("Variant");
             sets.containerValues.add("gdJsonParse");
@@ -1032,6 +1038,9 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.sceneNodeHelper = true;
             sets.resourceLoaderHelper = true;
             sets.resourceLoaderLoadHelper = true;
+            sets.fileBinaryHelper = true;
+            sets.runtimeTypes.add("GdFileHandle");
+            sets.runtimeValues.add("gdStringToUtf8Buffer");
             sets.resourceLoaderThreadHelper = true;
             sets.jsonClassHelper = true;
             sets.containerTypes.add("Variant");
@@ -1115,6 +1124,9 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           case "Resource.new":
             sets.sceneNodeHelper = true;
             sets.resourceLoaderLoadHelper = true;
+            sets.fileBinaryHelper = true;
+            sets.runtimeTypes.add("GdFileHandle");
+            sets.runtimeValues.add("gdStringToUtf8Buffer");
             sets.jsonClassHelper = true;
             sets.containerTypes.add("Variant");
             sets.containerValues.add("gdJsonParse");
@@ -1335,6 +1347,18 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           case "ResourceSaver.get_recognized_extensions":
           case "ResourceSaver.get_resource_id_for_path":
             sets.resourceSaverHelper = true;
+            sets.fileBinaryHelper = true;
+            sets.runtimeTypes.add("GdFileHandle");
+            sets.runtimeValues.add("gdStringToUtf8Buffer");
+            sets.containerValues.add("GdPackedByteArray");
+            sets.containerValues.add("GdVector2");
+            sets.containerValues.add("GdVector2i");
+            sets.containerValues.add("GdVector3");
+            sets.containerValues.add("GdVector3i");
+            sets.containerValues.add("GdVector4");
+            sets.containerValues.add("GdVector4i");
+            sets.containerValues.add("GdRect2");
+            sets.containerValues.add("GdColor");
             sets.containerTypes.add("Variant");
             sets.containerValues.add("GdArray");
             sets.containerValues.add("GdDict");

@@ -1,0 +1,12 @@
+{
+  "id": "p330_native_resource_saver",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedRuntimeError": false,
+  "expectedStderr": "",
+  "features": [
+    "ResourceSaver writes Godot native binary RSRC version 6 resource files with string tables internal resource offsets and variant properties",
+    "ResourceLoader parses native binary RSRC resource files including resource names metadata arrays dictionaries vectors colors floats and primitives"
+  ]
+}

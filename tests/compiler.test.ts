@@ -5181,6 +5181,28 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P330 native binary RSRC resource saver and loader compiler slices", () => {
+  it("compiles native RSRC resource saving and parsing", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar r = Resource.new()\n\tr.resource_name = "BinRes"\n\tr.set_scene_unique_id("fixed123")\n\tr.set_meta("tag", "meta")\n\tvar err = ResourceSaver.save(r, "res://a.res")\n\tvar r2 = ResourceLoader.load("res://a.res")\n\tprint(err, r2.resource_name, r2.get_meta("tag"))\n',
+    );
+    expect(source).toContain("function $gdResourceSaverPushU32(out: number[], value: number): void {");
+    expect(source).toContain("function $gdResourceSaverPushUnicode(out: number[], text: string): void {");
+    expect(source).toContain("function $gdResourceSaverVariantBytes(value: object | number | string | boolean | null | undefined): number[] {");
+    expect(source).toContain("function $gdResourceSaverNativeResPath(path: string): boolean {");
+    expect(source).toContain("function $gdResourceSaverBuildNativeRes(host: Host, object: { [key: string]: object | number | string | boolean | null | undefined }, className: string, name: string, local: boolean): number[] {");
+    expect(source).toContain("const $out: number[] = [0x52, 0x53, 0x52, 0x43];");
+    expect(source).toContain('if ($className === "Resource" && $gdResourceSaverNativeResPath($target)) {');
+    expect(source).toContain("$gdFileBytesByPath.set($target, $nativeBytes.slice());");
+    expect(source).toContain("function $gdResourceLoaderNativeString(bytes: readonly number[], state: { pos: number }): string | null {");
+    expect(source).toContain("function $gdResourceLoaderNativeVariant(bytes: readonly number[], state: { pos: number }, real64: boolean): Variant | null {");
+    expect(source).toContain("function $gdResourceLoaderDecodeNativeRes(bytes: readonly number[]): string | null {");
+    expect(source).toContain("if (!$customResourceMagic) $nativeResText = $gdResourceLoaderDecodeNativeRes($resourceBytes);");
+    expect(source).toContain("$text = $nativeResText !== null ? $nativeResText : $gdResourceLoaderDecodeText($text);");
+    expect(source).toContain("$gdResourceLoaderNativeU32(bytes, $state)");
+  });
+});
+
 describe("P329 FileAccess ConfigFile native GDEC encryption compiler slices", () => {
   it("compiles native AES-256-CFB GDEC packaging and encrypted ConfigFile persistence", () => {
     const source = compileGd(
@@ -5920,7 +5942,7 @@ describe("P299 ResourceSaver binary resource compiler slices", () => {
     expect(source).toContain("host.fs.storeString($handle, $gdResourceSaverBinaryPath($target) ? $gdResourceSaverBinary($text) : $text);");
     expect(source).toContain("function $gdResourceLoaderDecodeText(text: string): string {");
     expect(source).toContain("let $text = host.fs.readAll($handle);");
-    expect(source).toContain("$text = $gdResourceLoaderDecodeText($text);");
+    expect(source).toContain("$text = $nativeResText !== null ? $nativeResText : $gdResourceLoaderDecodeText($text);");
     expect(source).toContain('$ext !== "res" && $ext !== "scn"');
     expect(source).toContain('const $parseExt = $trimmedText.startsWith("[gd_scene")');
     expect(source).toContain('"RSRC" + String.fromCharCode(0, 0, 0, 0');
