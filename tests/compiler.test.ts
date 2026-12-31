@@ -4661,7 +4661,7 @@ describe("P233 PackedScene pack and Node queries compiler slices", () => {
     expect(source).toContain("get_index(_host: Host, includeInternal: boolean = false): number");
     expect(source).toContain("find_child(_host: Host, pattern: string, recursive: boolean = true, owned: boolean = true): $GdSceneNode | null");
     expect(source).toContain("is_ancestor_of(_host: Host, node: $GdSceneNode | null): boolean");
-    expect(source).toContain("is_inside_tree(_host: Host): boolean { return false; }");
+    expect(source).toContain("is_inside_tree(_host: Host): boolean { let $current: $GdSceneNode | null = this; while ($current !== null) { if ($current.treeAttached) return true; $current = $current.parent; } return false; }");
     expect(source).toContain("remove_child(_host: Host, node: $GdSceneNode | null): void");
     expect(source).toContain("add_child(_host: Host, node: $GdSceneNode | null");
   });
@@ -5178,6 +5178,27 @@ describe("P260 PackedScene resource saver compiler slices", () => {
     expect(source).toContain('for (const $entry of $subEntries) $header += "[sub_resource type=\\""');
     expect(source).toContain("if ($record.instancePath !== \"\") { const $info = $resourceInfo($record.instance as never); if ($info !== null) $block += \" instance=\" + ($resourceRefs.get($info.obj) ?? \"\"); }");
     expect(source).toContain('$block += $key + " = " + $rendered + "\\n";');
+  });
+});
+
+describe("P344 Node scene tree state and Timer guard compiler slices", () => {
+  it("compiles tree attachment propagation and Godot-compatible Timer start/stop guards", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tEngine.set_print_error_messages(false)\n\tvar root = Node.new()\n\tvar child = Node.new()\n\troot.add_child(child)\n\tchild.reparent(root, true)\n\tchild.add_sibling(Node.new())\n\troot.remove_child(child)\n\tvar t = Timer.new()\n\tt.autostart = true\n\tt.start(0.5)\n\tt.paused = true\n\tt.stop()\n\tprint(root.is_inside_tree(), child.is_inside_tree(), t.is_stopped(), t.time_left, t.is_paused(), t.has_autostart())\n',
+    );
+    expect(source).toContain("treeAttached: boolean = false;");
+    expect(source).toContain("if ($current.treeAttached) return true;");
+    expect(source).toContain("$gdSetTreeAttached(_host: Host, attached: boolean): void { const $wasInside = this.is_inside_tree(_host); this.treeAttached = Boolean(attached); const $nowInside = this.is_inside_tree(_host); if ($wasInside === $nowInside) return; if ($nowInside) this.$gdEnterTree(); else this.$gdExitTree(); }");
+    expect(source).toContain("$gdEnterTree(): void { this.$gdOnEnterTree(); for (const $child of this.children) $child.$gdEnterTree(); }");
+    expect(source).toContain("$gdExitTree(): void { this.$gdOnExitTree(); for (const $child of this.children) $child.$gdExitTree(); }");
+    expect(source).toContain("if (!$wasInside && $nowInside) node.$gdEnterTree(); else if ($wasInside && !$nowInside) node.$gdExitTree();");
+    expect(source).toContain("if ($wasInside && !node.is_inside_tree(_host)) node.$gdExitTree();");
+    expect(source).toContain("if (!$wasInside && $nowInside) this.$gdEnterTree(); else if ($wasInside && !$nowInside) this.$gdExitTree();");
+    expect(source).toContain("if (!$wasInside && $nowInside) sibling.$gdEnterTree(); else if ($wasInside && !$nowInside) sibling.$gdExitTree();");
+    expect(source).toContain("$gdTimerStart(timeSec: number): void { const $time = Number(timeSec); if ($time > 0) this.timerWaitTime = $time; this.timerTimeLeft = $time > 0 ? $time : this.timerWaitTime; this.timerStopped = false; }");
+    expect(source).toContain("override $gdOnEnterTree(): void { if (this.timerAutostart) this.$gdTimerStart(-1); }");
+    expect(source).toContain("start(_host: Host, timeSec: number = -1): void { if (!this.is_inside_tree(_host)) return; this.$gdTimerStart(timeSec); }");
+    expect(source).toContain("stop(_host: Host): void { this.timerStopped = true; this.timerAutostart = false; this.timerTimeLeft = 0.0; }");
   });
 });
 

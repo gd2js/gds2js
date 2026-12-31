@@ -1,0 +1,9 @@
+initial:false|false|true
+connected:false|false|false|true|true|1|1
+removed:false|false|true|0|1
+sibling:true|2|true|true
+reparent:true|true|1|1|false
+timer-out:false|stopped=true|left=0.0|wait=2.0|proc=false
+timer-start-out:true|left=0.0|wait=2.0|auto=true|proc=false
+timer-stop-out:true|left=0.0|wait=2.0|paused=true|auto=false
+timer-removed:false|true|true

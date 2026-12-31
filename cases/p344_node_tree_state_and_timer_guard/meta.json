@@ -1,0 +1,13 @@
+{
+  "id": "p344_node_tree_state_and_timer_guard",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedRuntimeError": false,
+  "expectedStderr": "",
+  "features": [
+    "Node tracks scene tree attachment through parent chains and add_child remove_child reparent add_sibling operations",
+    "Timer start outside the scene tree does not mutate wait_time time_left or stopped state",
+    "Timer stop clears autostart and time_left while preserving paused state"
+  ]
+}
