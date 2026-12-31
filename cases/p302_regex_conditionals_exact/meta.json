@@ -1,0 +1,16 @@
+{
+  "id": "p302_regex_conditionals_exact",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "RegEx optional capture conditional exact yes and no branch matching",
+    "RegEx optional capture conditional search advancement behavior",
+    "RegEx named capture optional conditional exact matching",
+    "RegEx starred capture conditional and mandatory named capture conditional",
+    "RegEx conditional without no branch empty fallback",
+    "RegEx conditional with surrounding literals and nested captures"
+  ]
+}

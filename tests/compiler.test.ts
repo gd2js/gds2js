@@ -5181,6 +5181,23 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P302 RegEx capture conditional compiler slices", () => {
+  it("compiles exact optional and mandatory capture conditional rewrites", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar r = RegEx.new()\n\tr.compile("(a)?(?(1)b|c)")\n\tvar m = r.search("ac")\n\tprint(m.get_string(), m.get_start(), m.get_string(1))\n\tr.compile("(?<x>a)?(?(<x>)b|c)")\n\tprint(r.search("ab").get_string("x"))\n\tr.compile("(a)*(?(1)b|c)")\n\tprint(r.search("aab").get_string())\n\tr.compile("x(a)?(?(1)b|c)y")\n\tprint(r.search("xcy").get_string())\n',
+    );
+    expect(source).toContain("let $lastQuantifierToken = \"\";");
+    expect(source).toContain("const $baseQuant = $quant;");
+    expect(source).toContain("$lastQuantifierToken = $baseQuant;");
+    expect(source).toContain("const $inner = $condText.slice(1, -1).trim();");
+    expect(source).toContain('const $required = $lastQuantifierToken === "*" ? $atomText + "+" : $atomText;');
+    expect(source).toContain('$out.push("(?:" + $required + $yes + "|" + $no + ")");');
+    expect(source).toContain("$groupCond > 0 && $lastAtomCaptures.includes($groupCond)");
+    expect(source).toContain('$variantMemberCall(host, r, "compile", "(a)?(?(1)b|c)")');
+    expect(source).toContain('$variantMemberCall(host, r, "compile", "x(a)?(?(1)b|c)y")');
+  });
+});
+
 describe("P301 RandomNumberGenerator int64 state compiler slices", () => {
   it("compiles exact int64 RNG seed and state variants and comparisons", () => {
     const source = compileGd(
