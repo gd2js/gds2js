@@ -1,0 +1,15 @@
+{
+  "id": "p310_class_call_static_file",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedStderr": "",
+  "expectedRuntimeError": false,
+  "features": [
+    "ClassDB.class_call_static supports FileAccess.open write read read_write and missing files",
+    "ClassDB.class_call_static FileAccess results expose instance methods through Variant dispatch",
+    "ClassDB.class_call_static FileAccess supports line reads seeks lengths errors and close",
+    "ClassDB.class_call_static FileAccess supports CSV line read and write",
+    "ClassDB.class_call_static supports FileAccess.create_temp"
+  ]
+}

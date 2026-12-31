@@ -5181,6 +5181,25 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P310 ClassDB FileAccess static call compiler slices", () => {
+  it("compiles FileAccess open and create_temp static dispatch with a file object wrapper", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar w = ClassDB.class_call_static("FileAccess", "open", "res://x.txt", 2)\n\tw.store_string("hi")\n\tw.close()\n\tvar r = ClassDB.class_call_static("FileAccess", "open", "res://x.txt", 1)\n\tprint(r.get_as_text())\n\tr.close()\n\tvar t = ClassDB.class_call_static("FileAccess", "create_temp", 3)\n\tt.close()\n',
+    );
+    expect(source).toContain("class $GdClassDbFile {");
+    expect(source).toContain("function $gdClassCallFileObject(handle: number | null): Variant {");
+    expect(source).toContain('if (methodName === "open") { const $flag = args.size() > 1 ? $intArg(1, 1) : 1;');
+    expect(source).toContain('if (methodName === "create_temp") { const $flag = args.size() > 0 ? $intArg(0, 3) : 3;');
+    expect(source).toContain('return $gdClassCallFileObject($gdFileOpen(host, $stringArg(0), gdFileMode($mode)));');
+    expect(source).toContain('return $gdClassCallFileObject($gdFileCreateTemp(host, $mode));');
+    expect(source).toContain("get_as_text(host: Host): string { return this.handle === null ? \"\" : host.fs.readAll(this.handle); }");
+    expect(source).toContain("store_csv_line(host: Host, values: object | number | string | boolean | null | undefined, delim: string = \",\"): boolean");
+    expect(source).toContain('$gdClassCallStatic(host, "FileAccess", "open", new GdArray([variantString("res://x.txt"), variantInt(2)], "Variant"))');
+    expect(source).toContain('$gdClassCallStatic(host, "FileAccess", "open", new GdArray([variantString("res://x.txt"), variantInt(1)], "Variant"))');
+    expect(source).toContain('$gdClassCallStatic(host, "FileAccess", "create_temp", new GdArray([variantInt(3)], "Variant"))');
+  });
+});
+
 describe("P309 ClassDB UI and 3D metadata compiler slices", () => {
   it("compiles expanded UI container 3D physics light and material metadata", () => {
     const source = compileGd(

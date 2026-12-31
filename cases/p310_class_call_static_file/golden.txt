@@ -1,0 +1,24 @@
+write:true|true|res://tmp/p310_classdb_file.txt|FileAccess|true|true
+write2:17|0
+closed:false
+read:true|true|17|0|false
+line1:alpha|6|false
+line2:beta|11|false
+text:alpha
+beta
+gamma
+|false
+tail:alpha
+beta
+gamma
+
+rw:alpha
+beta
+gamma
+delta
+
+csvw:true
+csvr:["a", "b c", "d"]
+missing:true|7
+temp:true|true|true
+tempval:temporary data

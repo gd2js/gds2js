@@ -868,6 +868,9 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.fileAttrHelper = true;
             sets.fileExtendedAttrHelper = true;
             sets.fileGetOpenErrorHelper = true;
+            sets.fileOpenHelper = true;
+            sets.fileCreateTempHelper = true;
+            sets.runtimeValues.add("gdFileMode");
             sets.containerTypes.add("Variant");
             sets.containerTypes.add("GdElement");
             sets.stringToIntHelper = true;
