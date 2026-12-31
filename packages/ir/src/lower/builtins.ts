@@ -1378,6 +1378,9 @@ export abstract class BuiltinsLowering extends TypeLowering {
       case "HMACContext.new":
       case "AESContext.new":
       case "Crypto.new":
+      case "AudioStreamWAV.new":
+      case "AudioStreamMP3.new":
+      case "AudioStreamOggVorbis.new":
         requireCount(0);
         return { type: "variant", container: NO_CONTAINER };
       case "Engine.get_version_info":
@@ -1760,6 +1763,18 @@ export abstract class BuiltinsLowering extends TypeLowering {
         requireString();
         return { type: "packed", container: packedContainer("string") };
       case "ResourceLoader.get_cached_ref":
+        requireCount(1);
+        requireString();
+        return { type: "variant", container: NO_CONTAINER };
+      case "AudioStreamWAV.load_from_buffer":
+      case "AudioStreamMP3.load_from_buffer":
+      case "AudioStreamOggVorbis.load_from_buffer":
+        requireCount(1);
+        requirePacked(0, "byte");
+        return { type: "variant", container: NO_CONTAINER };
+      case "AudioStreamWAV.load_from_file":
+      case "AudioStreamMP3.load_from_file":
+      case "AudioStreamOggVorbis.load_from_file":
         requireCount(1);
         requireString();
         return { type: "variant", container: NO_CONTAINER };

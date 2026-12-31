@@ -1370,6 +1370,24 @@ export function checkCall(
               throw new UnsupportedError("RegEx.create_from_string expects one String argument", expression.span);
             }
             break;
+          case "AudioStreamWAV.load_from_buffer":
+          case "AudioStreamMP3.load_from_buffer":
+          case "AudioStreamOggVorbis.load_from_buffer":
+            if (
+              expression.args.length !== 1 ||
+              expression.args[0]?.type !== "packed" ||
+              expression.args[0].container.packedKind !== "byte"
+            ) {
+              throw new UnsupportedError(`${expression.callee} expects one PackedByteArray argument`, expression.span);
+            }
+            break;
+          case "AudioStreamWAV.load_from_file":
+          case "AudioStreamMP3.load_from_file":
+          case "AudioStreamOggVorbis.load_from_file":
+            if (expression.args.length !== 1 || expression.args[0]?.type !== "string") {
+              throw new UnsupportedError(`${expression.callee} expects one String argument`, expression.span);
+            }
+            break;
           case "ResourceSaver.save":
             if (
               expression.args.length < 1 ||

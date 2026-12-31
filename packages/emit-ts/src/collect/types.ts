@@ -110,6 +110,7 @@ export interface ImportSets {
   osStateHelper: boolean;
   engineStateHelper: boolean;
   audioServerHelper: boolean;
+  audioStreamHelper: boolean;
   engineMetadataHelper: boolean;
   osMemoryHelper: boolean;
   osKeycodeHelper: boolean;

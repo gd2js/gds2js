@@ -1,6 +1,6 @@
 import type { IrMathKind, IrPackedKind } from "../types.ts";
 export const AUDIO_EFFECT_CLASS_NAMES: readonly string[] = ["AudioEffectAmplify", "AudioEffectBandLimitFilter", "AudioEffectBandPassFilter", "AudioEffectCapture", "AudioEffectChorus", "AudioEffectCompressor", "AudioEffectDelay", "AudioEffectDistortion", "AudioEffectEQ", "AudioEffectEQ6", "AudioEffectEQ10", "AudioEffectEQ21", "AudioEffectFilter", "AudioEffectHardLimiter", "AudioEffectHighPassFilter", "AudioEffectHighShelfFilter", "AudioEffectLimiter", "AudioEffectLowPassFilter", "AudioEffectLowShelfFilter", "AudioEffectNotchFilter", "AudioEffectPanner", "AudioEffectPhaser", "AudioEffectPitchShift", "AudioEffectRecord", "AudioEffectReverb", "AudioEffectSpectrumAnalyzer", "AudioEffectStereoEnhance"];
-export const HOST_NAMESPACES: readonly string[] = ["FileAccess", "DirAccess", "OS", "Time", "JSON", "ConfigFile", "RegEx", "RegExMatch", "HashingContext", "HMACContext", "AESContext", "Crypto", "PackedDataContainer", "RandomNumberGenerator", "StreamPeerBuffer", "Node", "Node2D", "PackedScene", "Resource", "Marshalls", "Engine", "ProjectSettings", "ClassDB", "ResourceLoader", "ResourceSaver", "ResourceUID", "Translation", "TranslationDomain", "TranslationServer", "WeakRef", "XMLParser", "ResourcePreloader", "Mutex", "Semaphore", "AStar2D", "AStar3D", "AStarGrid2D", "Geometry2D", "Geometry3D", "Curve", "Curve2D", "Curve3D", "Gradient", "CurveTexture", "CurveXYZTexture", "GradientTexture1D", "GradientTexture2D", "Image", "AudioServer", ...AUDIO_EFFECT_CLASS_NAMES];
+export const HOST_NAMESPACES: readonly string[] = ["FileAccess", "DirAccess", "OS", "Time", "JSON", "ConfigFile", "RegEx", "RegExMatch", "HashingContext", "HMACContext", "AESContext", "Crypto", "PackedDataContainer", "RandomNumberGenerator", "StreamPeerBuffer", "Node", "Node2D", "PackedScene", "Resource", "Marshalls", "Engine", "ProjectSettings", "ClassDB", "ResourceLoader", "ResourceSaver", "ResourceUID", "Translation", "TranslationDomain", "TranslationServer", "WeakRef", "XMLParser", "ResourcePreloader", "Mutex", "Semaphore", "AStar2D", "AStar3D", "AStarGrid2D", "Geometry2D", "Geometry3D", "Curve", "Curve2D", "Curve3D", "Gradient", "CurveTexture", "CurveXYZTexture", "GradientTexture1D", "GradientTexture2D", "Image", "AudioServer", "AudioStreamWAV", "AudioStreamMP3", "AudioStreamOggVorbis", ...AUDIO_EFFECT_CLASS_NAMES];
 export const PACKED_TYPE_NAMES: Readonly<Record<string, IrPackedKind>> = {
   PackedStringArray: "string",
   PackedInt32Array: "int32",
@@ -155,6 +155,16 @@ export const HASHING_CONTEXT_CONSTANT_VALUES: Readonly<Record<string, number>> =
   HASH_MD5: 0,
   HASH_SHA1: 1,
   HASH_SHA256: 2,
+};
+export const AUDIO_STREAM_WAV_CONSTANT_VALUES: Readonly<Record<string, number>> = {
+  FORMAT_8_BITS: 0,
+  FORMAT_16_BITS: 1,
+  FORMAT_IMA_ADPCM: 2,
+  FORMAT_QOA: 3,
+  LOOP_DISABLED: 0,
+  LOOP_FORWARD: 1,
+  LOOP_PINGPONG: 2,
+  LOOP_BACKWARD: 3,
 };
 export const AES_CONTEXT_CONSTANT_VALUES: Readonly<Record<string, number>> = {
   MODE_ECB_ENCRYPT: 0,

@@ -5181,6 +5181,28 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P335 direct audio stream compiler slices", () => {
+  it("compiles direct audio stream constructors static loaders constants and properties", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar wav = AudioStreamWAV.new()\n\twav.format = AudioStreamWAV.FORMAT_16_BITS\n\twav.mix_rate = 22050\n\tvar bytes = PackedByteArray([1, 2])\n\tvar wav2 = AudioStreamWAV.load_from_buffer(bytes)\n\tvar mp3 = AudioStreamMP3.load_from_file("res://tone.mp3")\n\tvar ogg = AudioStreamOggVorbis.new()\n\tprint(wav2.get_class(), mp3.get_class(), ogg.get_class(), wav.get_length())\n',
+    );
+    expect(source).toContain("function $gdAudioStreamNew(className: string): Variant {");
+    expect(source).toContain("function $gdAudioStreamArgBytes(value: object | number | string | boolean | null | undefined): GdPackedByteArray {");
+    expect(source).toContain("function $gdAudioStreamLoadFromBytes(className: string, value: object | number | string | boolean | null | undefined): Variant {");
+    expect(source).toContain("function $gdAudioStreamLoadFromFile(host: Host, className: string, path: string): Variant {");
+    expect(source).toContain("class $GdClassDbAudioStream {");
+    expect(source).toContain('$gdAudioStreamNew("AudioStreamWAV")');
+    expect(source).toContain('$gdAudioStreamNew("AudioStreamOggVorbis")');
+    expect(source).toContain('$gdAudioStreamLoadFromBytes("AudioStreamWAV", bytes)');
+    expect(source).toContain('$gdAudioStreamLoadFromFile(host, "AudioStreamMP3", "res://tone.mp3")');
+    expect(source).toContain('if (data.values().length > 0) {');
+    expect(source).toContain("get_packet_sequence(_host: Host): object | null { return this.packetSequence; }");
+    expect(source).not.toContain("AudioStreamWAV.FORMAT_16_BITS");
+    expect(source).toContain("$variantMemberWrite(wav, \"format\", variantInt(1));");
+    expect(source).toContain('$variantMemberWrite(wav, "mix_rate", variantInt(22050));');
+  });
+});
+
 describe("P334 crypto context compiler slices", () => {
   it("compiles hashing hmac aes and crypto contexts with constants", () => {
     const source = compileGd(

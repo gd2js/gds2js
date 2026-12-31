@@ -1,0 +1,13 @@
+{
+  "id": "p335_audio_stream_direct",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedRuntimeError": false,
+  "expectedStderr": "",
+  "features": [
+    "AudioStreamWAV AudioStreamMP3 and AudioStreamOggVorbis direct zero-argument constructors",
+    "AudioStreamWAV AudioStreamMP3 and AudioStreamOggVorbis static load_from_buffer and load_from_file methods",
+    "AudioStreamWAV format and loop constants plus direct stream methods and properties"
+  ]
+}

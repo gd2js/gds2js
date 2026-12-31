@@ -1382,6 +1382,26 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.containerValues.add("variantNull");
             sets.containerValues.add("variantInt");
             break;
+          case "AudioStreamWAV.new":
+          case "AudioStreamMP3.new":
+          case "AudioStreamOggVorbis.new":
+          case "AudioStreamWAV.load_from_buffer":
+          case "AudioStreamMP3.load_from_buffer":
+          case "AudioStreamOggVorbis.load_from_buffer":
+          case "AudioStreamWAV.load_from_file":
+          case "AudioStreamMP3.load_from_file":
+          case "AudioStreamOggVorbis.load_from_file":
+            sets.audioStreamHelper = true;
+            sets.fileBinaryHelper = true;
+            sets.fileStaticBytesHelper = true;
+            sets.fileOpenHelper = true;
+            sets.runtimeTypes.add("GdFileHandle");
+            sets.runtimeValues.add("gdStringToUtf8Buffer");
+            sets.containerTypes.add("Variant");
+            sets.containerValues.add("GdPackedByteArray");
+            sets.containerValues.add("GdDict");
+            sets.containerValues.add("variantNull");
+            break;
           case "HashingContext.new":
           case "HMACContext.new":
           case "AESContext.new":
