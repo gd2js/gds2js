@@ -1,0 +1,97 @@
+tween:Tween|true|true|true|true|0.0|1
+prop:PropertyTweener|true|true|true|true|false
+start:(0.0, 0.0)|true|0.0
+step:0|true|(2.5, 0.0)|0.25|true|true
+step:1|true|(5.0, 0.0)|0.5|true|true
+step:2|true|(7.5, 0.0)|0.75|true|true
+step:3|true|(10.0, 0.0)|1.0|false|true
+--- sequential ease
+seq:0|true|(1.25, 0.0)|0.0|0.25|true
+seq:1|true|(5.0, 0.0)|0.0|0.5|true
+seq:2|true|(11.25, 0.0)|0.0|0.75|true
+seq:3|true|(20.0, 0.0)|0.0|1.0|true
+seq:4|true|(20.0, 0.0)|0.25|1.25|true
+seq:5|true|(20.0, 0.0)|0.5|1.5|true
+seq:6|true|(20.0, 0.0)|0.75|1.75|true
+seq:7|true|(20.0, 0.0)|1.0|2.0|false
+--- parallel color chain
+par:0|(2.0, 1.0)|(1.5, 1.5)|(0.75, 1.0, 0.75, 0.875)|0.0|0.25|true
+par:1|(4.0, 2.0)|(2.0, 2.0)|(0.5, 1.0, 0.5, 0.75)|0.0|0.5|true
+par:2|(6.0, 3.0)|(2.5, 2.5)|(0.25, 1.0, 0.25, 0.625)|0.0|0.75|true
+par:3|(8.0, 4.0)|(3.0, 3.0)|(0.0, 1.0, 0.0, 0.5)|0.0|1.0|true
+par:4|(8.0, 4.0)|(3.0, 3.0)|(0.0, 1.0, 0.0, 0.5)|0.5|1.25|true
+par:5|(8.0, 4.0)|(3.0, 3.0)|(0.0, 1.0, 0.0, 0.5)|1.0|1.5|true
+par:6|(8.0, 4.0)|(3.0, 3.0)|(0.0, 1.0, 0.0, 0.5)|1.5|1.75|true
+par:7|(8.0, 4.0)|(3.0, 3.0)|(0.0, 1.0, 0.0, 0.5)|2.0|2.0|false
+--- delay quint
+delay:0|(0.0, 0.0)|0.25|true
+delay:1|(0.0, 0.0)|0.5|true
+delay:2|(7.626953, 0.0)|0.75|true
+delay:3|(9.6875, 0.0)|1.0|true
+delay:4|(9.990234, 0.0)|1.25|true
+delay:5|(10.0, 0.0)|1.5|false
+--- relative from
+rel:(4.0, 1.0)|0.5|true
+rel-end:(6.0, 2.0)|1.0|false
+from:(1.464466, 0.0)|0.25
+--- method float int vector
+mf:2.5
+mf-step:0|true|0.25|true
+mf:5.0
+mf-step:1|true|0.5|true
+mf:7.5
+mf-step:2|true|0.75|true
+mf:10.0
+mf-step:3|true|1.0|false
+mi:3
+mi-step:0|0.25|true
+mi:5
+mi-step:1|0.5|true
+mi:8
+mi-step:2|0.75|true
+mi:10
+mi-step:3|1.0|false
+mv:(2.0, 2.0)
+mv-step:0.5|true
+--- interval callback delay
+cb0
+int:0|true|0.25|true
+int:1|true|0.5|true
+cb1
+int:2|true|0.75|false
+int:3|false|0.75|false
+cbdelay:0|true|0.25|true
+delayed-cb
+cbdelay:1|true|0.5|false
+cbdelay:2|false|0.5|false
+cbdelay:3|false|0.5|false
+--- loops
+loop:0|true|(4.0, 0.0)|2|0.25|true
+loop:1|true|(6.0, 0.0)|2|0.5|true
+loop:2|true|(8.0, 0.0)|2|0.75|true
+loop:3|true|(10.0, 0.0)|1|1.0|true
+loop:4|true|(4.0, 0.0)|1|1.25|true
+loop:5|true|(6.0, 0.0)|1|1.5|true
+loop:6|true|(8.0, 0.0)|1|1.75|true
+loop:7|true|(10.0, 0.0)|0|2.0|false
+lrel:0|(0.5, 0.0)|2|0.25|true
+lrel:1|(1.0, 0.0)|2|0.5|true
+lrel:2|(1.5, 0.0)|2|0.75|true
+lrel:3|(2.0, 0.0)|1|1.0|true
+lrel:4|(2.5, 0.0)|1|1.25|true
+lrel:5|(3.0, 0.0)|1|1.5|true
+lrel:6|(3.5, 0.0)|1|1.75|true
+lrel:7|(4.0, 0.0)|0|2.0|false
+--- speed and control
+speed:(5.0, 0.0)|0.5|true
+speed2:(10.0, 0.0)|1.0|false
+ctrl:(2.5, 0.0)|true|true|0.25
+paused:false|true|true|(5.0, 0.0)|0.5
+played:true|true|(7.5, 0.0)|0.75
+stopped:false|true|0.0|1
+restep:true|(8.125, 0.0)|0.25
+killed:false|false|false
+--- custom interpolator and modes
+custom:10.0|0.5|true
+custom-end:20.0|1.0|false
+modes:true|true|true|true

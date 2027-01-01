@@ -5181,6 +5181,34 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P353 Tween runtime compiler slices", () => {
+  it("compiles dedicated Tween and Tweener runtime with boxed variant arguments chaining and constants", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar n = Node2D.new()\n\tvar t = n.create_tween()\n\tt.set_loops(2)\n\tt.tween_property(n, "position", Vector2(10, 0), 1.0).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)\n\tt.tween_method(func(v): print(v), 0.0, 10.0, 1.0)\n\tt.tween_callback(func(): print("done"))\n\tt.custom_step(0.25)\n\tvar p = t.tween_property(n, "scale", Vector2(2, 2), 1.0).from_current().as_relative()\n\tp.set_delay(0.5)\n\tp.set_custom_interpolator(func(w): return w * 2.0)\n\tprint(t.get_total_elapsed_time(), t.get_loops_left(), Tween.TWEEN_PROCESS_IDLE)\n',
+    );
+    expect(source).toContain("class $GdTween {");
+    expect(source).toContain("class $GdTweener {");
+    expect(source).toContain("create_tween(_host: Host): Variant { return $gdTweenCreate(this); }");
+    expect(source).toContain("const $keepArgs = ($meta.$object as never as { $gdKeepVariantArgs?: boolean }).$gdKeepVariantArgs === true;");
+    expect(source).toContain("tween_property(_host: Host, objectArg: object | number | string | boolean | null | undefined, propertyArg: object | number | string | boolean | null | undefined, finalArg: object | number | string | boolean | null | undefined, durationArg: object | number | string | boolean | null | undefined): Variant {");
+    expect(source).toContain("tween_callback(_host: Host, callbackArg: object | number | string | boolean | null | undefined): Variant {");
+    expect(source).toContain("tween_method(_host: Host, methodArg: object | number | string | boolean | null | undefined, fromArg: object | number | string | boolean | null | undefined, toArg: object | number | string | boolean | null | undefined, durationArg: object | number | string | boolean | null | undefined): Variant {");
+    expect(source).toContain("custom_step(_host: Host, deltaArg: object | number | string | boolean | null | undefined): boolean {");
+    expect(source).toContain("set_delay(_host: Host, delay: object | number | string | boolean | null | undefined): Variant {");
+    expect(source).toContain("from_current(_host: Host): Variant {");
+    expect(source).toContain("as_relative(_host: Host): Variant {");
+    expect(source).toContain("set_custom_interpolator(_host: Host, callable: object | number | string | boolean | null | undefined): Variant {");
+    expect(source).toContain("function $gdTweenInterpolateRaw(");
+    expect(source).toContain("function $gdTweenApplyEase(");
+    expect(source).toContain("function $gdTweenCreate(boundNode: object | null): Variant {");
+    expect(source).toContain('$variantMemberCall(host, t, "set_loops", variantInt(2));');
+    expect(source).toContain('$variantMemberCall(host, $variantMemberCall(host, $variantMemberCall(host, t, "tween_property", n, variantString("position"), ({ kind: "vector2" as const, value: new GdVector2(10, 0) }), variantFloat(1.0)), "set_trans", variantInt(7)), "set_ease", variantInt(1));');
+    expect(source).toContain('$variantMemberCall(host, t, "custom_step", variantFloat(0.25));');
+    expect(source).toContain('$variantMemberCall(host, p, "set_delay", variantFloat(0.5));');
+    expect(source).toContain('$variantMemberCall(host, $variantMemberCall(host, $variantMemberCall(host, t, "tween_property", n, variantString("scale"), ({ kind: "vector2" as const, value: new GdVector2(2, 2) }), variantFloat(1.0)), "from_current"), "as_relative");');
+  });
+});
+
 describe("P352 StyleBox family runtime compiler slices", () => {
   it("compiles dedicated StyleBox classes with margins geometry flat line texture properties and duplicate", () => {
     const source = compileGd(

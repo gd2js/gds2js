@@ -1,0 +1,15 @@
+{
+  "id": "p353_tween_runtime",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedRuntimeError": false,
+  "expectedStderr": "",
+  "waitForProcessFrame": true,
+  "features": [
+    "Tween creation through Node.create_tween with class queries, elapsed time, loops, pause stop play and kill controls",
+    "PropertyTweener sequencing, parallel and chain modes, delays, transition and easing curves, from current relative offsets and custom interpolation",
+    "MethodTweener scalar float int and vector interpolation with callbacks, CallbackTweener delays and IntervalTweener timing",
+    "Looped property tweens with explicit and relative origins plus speed scaling and process mode setters"
+  ]
+}

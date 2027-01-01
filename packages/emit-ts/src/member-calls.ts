@@ -105,10 +105,29 @@ function unboxVariantValue(raw: string, type: IrType, container: ContainerTypeIn
 export function emitMemberCall(expression: Extract<IrExpression, { kind: "memberCall" }>): string {
   const object = emitExpression(expression.object);
   const method = expression.method;
+  const tweenArgMethod =
+    method.startsWith("tween_") ||
+    [
+      "custom_step",
+      "bind_node",
+      "set_process_mode",
+      "set_pause_mode",
+      "set_ignore_time_scale",
+      "set_parallel",
+      "set_loops",
+      "set_speed_scale",
+      "set_trans",
+      "set_ease",
+      "from",
+      "set_delay",
+      "set_custom_interpolator",
+      "interpolate_value",
+    ].includes(method);
   const args = expression.args.map((argument, index) => {
     if (method === "set_value" && index === 2 && (argument.type === "stringName" || argument.type === "nodePath")) {
       return `({ $cfStringKind: ${JSON.stringify(argument.type)}, value: ${emitExpression(argument)} } as never as object)`;
     }
+    if (tweenArgMethod) return emitVariantOperand(argument);
     return emitExpression(argument);
   });
   const first = args[0] ?? "";

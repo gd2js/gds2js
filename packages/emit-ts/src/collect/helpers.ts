@@ -1803,6 +1803,7 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
       for (const argument of expression.args) {
         collectExpressionHelpers(argument, sets);
       }
+      if (expression.method === "create_tween") sets.tweenHelper = true;
       if (expression.object.type === "variant") {
         sets.containerTypes.add("Variant");
         if (expression.method !== "bind") {
