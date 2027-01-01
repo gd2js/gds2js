@@ -5181,6 +5181,28 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P365 BitMap opaque polygon runtime compiler slices", () => {
+  it("compiles BitMap opaque_to_polygons with marching squares RDP reduction and rect clipping", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar bm = BitMap.new()\n\tbm.create(Vector2i(4, 4))\n\tbm.set_bit(1, 1, true)\n\tprint(bm.opaque_to_polygons(Rect2i(0, 0, 4, 4), 1.0))\n',
+    );
+    expect(source).toContain('let bm: Variant = $gdGenericObjectNew("BitMap");');
+    expect(source).toContain('$variantMemberCall(host, bm, "opaque_to_polygons", new GdRect2i(0, 0, 4, 4), 1.0)');
+    expect(source).toContain("$gdBitmapPerpendicular(point: { x: number; y: number }, start: { x: number; y: number }, end: { x: number; y: number }): number {");
+    expect(source).toContain("$gdBitmapRdp(points: { x: number; y: number }[], optimization: number): { x: number; y: number }[] {");
+    expect(source).toContain("$gdBitmapReduce(points: { x: number; y: number }[], rect: { x: number; y: number; w: number; h: number }, epsilon: number): { x: number; y: number }[] {");
+    expect(source).toContain("$gdBitmapMarchSquare(rect: { x: number; y: number; w: number; h: number }, start: { x: number; y: number }): { x: number; y: number }[][] {");
+    expect(source).toContain("if (points.length < 9) return points.slice();");
+    expect(source).toContain("const $ep = Math.max(0, Math.min(epsilon, $maxEp / 2));");
+    expect(source).toContain("if ($last.y > $first.y && Math.hypot($last.x - $first.x, $last.y - $first.y) < $ep * 0.5) {");
+    expect(source).toContain("if ($sv === 6 || $sv === 9) {");
+    expect(source).toContain("switch ($sv) {");
+    expect(source).toContain("return [$points].concat($extra);");
+    expect(source).toContain("if ($count > 2 * (this.bitmapWidth * this.bitmapHeight + 1)) return [];");
+    expect(source).toContain("$reduced = this.$gdBitmapReduce($polygon, $r, epsilon);");
+  });
+});
+
 describe("P364 GPU particle runtime compiler slices", () => {
   it("compiles GPUParticles2D and GPUParticles3D specializations properties methods draw passes skin materials trails and constants", () => {
     const source = compileGd(

@@ -1,0 +1,13 @@
+{
+  "id": "p365_bitmap_polygons",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedRuntimeError": false,
+  "expectedStderr": "",
+  "features": [
+    "BitMap opaque_to_polygons marching squares contour tracing and polygon ordering",
+    "BitMap RDP simplification with epsilon clamping size threshold and endpoint reduction",
+    "BitMap polygon clipping to rect intersections and multiple connected pattern handling"
+  ]
+}
