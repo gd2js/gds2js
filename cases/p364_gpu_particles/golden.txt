@@ -1,0 +1,48 @@
+=== GPUParticles2D
+g2-consts:0|1|2|1|2|4|8|16
+g2-class:GPUParticles2D|true|true|true|true|true|true|false
+g2-sig:true|false
+g2-sig1:0|true|true
+g2-sig2:1|false|false
+g2-defaults1:true|8|1.0||true|1.0|0.0|false|0.0|1.0|0.0|0.0|false|30|true|true|1.0|[P: (-100.0, -100.0), S: (200.0, 200.0)]|false|1|false|0.3|8|4|true|[P: (0.0, 0.0), S: (0.0, 0.0)]
+g2-defaults2:8|1.0|false|0.0|0.0|0.0|[P: (-100.0, -100.0), S: (200.0, 200.0)]|false|30|true|true|true|1.0|1.0|0.0|1|true||0.3|false|8|4|1.0|false|true|true
+g2-inherit:(5.0, 6.0)|false|(5.0, 6.0)|false
+g2-set1:false|12|0.5|Other/Particles|true|2.5|0.75|true|0.5|1.5|0.34999999403954|0.20000000298023|true|123456|60|false|false|2.5|[P: (1.0, 2.0), S: (3.0, 4.0)]|true|2|true|1.25|4|2|true
+g2-set2:true|true|ParticleProcessMaterial|true|true|Other/Particles|true|1.25|4|2|0.5|0.75
+g2-set3:12|2.5|true|0.5|0.34999999403954|0.20000000298023|true|60|false|false|1.5|2.5|2|123456|true
+g2-copy:[P: (1.0, 2.0), S: (3.0, 4.0)]
+g2-ignore:12|2.5
+g2-clamp1:13|3.5|0.0
+g2-clamp2:1.0|0.33333331346512|0.15
+g2-set4:31|4294967295|4294967295|31|4294967295|4294967295
+g2-restart1:777|true
+g2-restart2:777|true
+g2-restart3:true|true
+g2-restart4:true|true
+g2-dup:12|0.5|2.5|1.5|0.75|true|123456|60|false|false|2.5|true|true|2|true|1.25|4|2|Other/Particles|true|true
+=== GPUParticles3D
+g3-consts:0|1|2|3|1|2|4|8|16|4|0|1|2|3
+g3-class:GPUParticles3D|true|true|true|true|true|true|true|false
+g3-sig:true|false
+g3-sig1:0|true|true
+g3-sig2:1|false|false
+g3-defaults1:true|8|1.0||1.0|0.0|false|0.0|1.0|0.0|0.0|false|30|true|true|0.00999999977648|[P: (-4.0, -4.0, -4.0), S: (8.0, 8.0, 8.0)]|false|0|0|false|0.3|true|1|true|true|true|true|true|[P: (0.0, 0.0, 0.0), S: (0.0, 0.0, 0.0)]
+g3-defaults2:8|1.0|false|0.0|0.0|0.0|[P: (-4.0, -4.0, -4.0), S: (8.0, 8.0, 8.0)]|false|30|true|true|true|1.0|0.00999999977648|0.0|0|0|true|false|0.3|1|true|true||1.0|false|true
+g3-inherit:true|5|GPUParticles3D
+g3-set1:false|12|0.5|Other/Particles|2.5|0.75|true|0.5|1.5|0.34999999403954|0.20000000298023|true|123456|60|false|false|0.01999999955297|[P: (1.0, 2.0, 3.0), S: (4.0, 5.0, 6.0)]|true|3|2|true|1.25|true|3|true|true|true|true|true
+g3-set2:true|true|true|Skin|true|true|true|2|0.5|0.75
+g3-set3:12|2.5|true|0.5|0.34999999403954|0.20000000298023|true|60|false|false|1.5|0.01999999955297|3|123456|true|true|1.25|3
+g3-copy:[P: (1.0, 2.0, 3.0), S: (4.0, 5.0, 6.0)]
+g3-ignore:12|2.5
+g3-clamp1:13|3.5|0.0
+g3-clamp2:1.0|0.33333331346512|0.15|0.15000000596046
+g3-set4:4294967295|4294967295|4294967295|4294967295
+g3-set5:31|4294967295|4294967295
+g3-passes1:3|true|true|true
+g3-passes2:1|true|true
+g3-passes3:1
+g3-restart1:777|true
+g3-restart2:777|true
+g3-restart3:true|true
+g3-restart4:true|true
+g3-dup:12|0.25|2.5|1.5|0.75|true|123456|60|false|false|0.01999999955297|true|true|3|2|true|1.25|Other/Particles|true|3|true|true|true|true

@@ -155,6 +155,8 @@ export interface ImportSets {
   particleProcessMaterialHelper: boolean;
   cpuParticlesHelper: boolean;
   cpuParticles3DHelper: boolean;
+  gpuParticles2DHelper: boolean;
+  gpuParticles3DHelper: boolean;
   translationHelper: boolean;
   osEnvHelper: boolean;
   isSameHelper: boolean;

@@ -5181,6 +5181,51 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P364 GPU particle runtime compiler slices", () => {
+  it("compiles GPUParticles2D and GPUParticles3D specializations properties methods draw passes skin materials trails and constants", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar p = GPUParticles2D.new()\n\tp.amount = 12\n\tp.visibility_rect = Rect2(1, 2, 3, 4)\n\tp.sub_emitter = NodePath("Other/Particles")\n\tp.set_amount_ratio(0.5)\n\tp.set_process_material(ParticleProcessMaterial.new())\n\tp.restart(true)\n\tprint(p.amount, p.get_visibility_rect(), p.get_sub_emitter(), p.capture_rect(), GPUParticles2D.EMIT_FLAG_COLOR)\n\tvar q = GPUParticles3D.new()\n\tq.visibility_aabb = AABB(Vector3(-4, -4, -4), Vector3(8, 8, 8))\n\tq.draw_passes = 3\n\tq.set_draw_pass_mesh(1, BoxMesh.new())\n\tq.set_draw_pass_mesh(0, BoxMesh.new())\n\tq.set_skin(Skin.new())\n\tq.emit_particle(Transform3D(), Vector3(1, 2, 3), Color(1, 0, 0, 1), Color(1, 1, 1, 1), GPUParticles3D.EMIT_FLAG_POSITION)\n\tprint(q.capture_aabb(), q.get_draw_passes(), q.get_draw_pass_mesh(0) != null)\n',
+    );
+    expect(source).toContain("class $GdGPUParticles2D extends $GdNode2D {");
+    expect(source).toContain('$name === "GPUParticles2D" ? new $GdGPUParticles2D("", $name, "")');
+    expect(source).toContain('let p: Variant = $gdSceneNodeNew("GPUParticles2D");');
+    expect(source).toContain("function $gdGpu2DParticlesNextSeed(): number {");
+    expect(source).toContain("if (!keepSeed && !this.cpuUseFixedSeed) {");
+    expect(source).toContain("set_visibility_rect(_host: Host, rect:");
+    expect(source).toContain("get_visibility_rect(_host: Host): GdRect2");
+    expect(source).toContain("capture_rect(_host: Host): GdRect2 { return new GdRect2(0, 0, 0, 0); }");
+    expect(source).toContain("set_sub_emitter(_host: Host, path:");
+    expect(source).toContain("get_sub_emitter(_host: Host): Variant");
+    expect(source).toContain("set_process_material(_host: Host, material:");
+    expect(source).toContain("set_trail_lifetime(_host: Host, secs: number): void {");
+    expect(source).toContain("$gdGpu2DRect2(value: object");
+    expect(source).toContain("void $gdGpu2DParticlesNextSeed;");
+    expect(source).toContain("class $GdGPUParticles3D extends $GdSceneNode {");
+    expect(source).toContain('$name === "GPUParticles3D" ? new $GdGPUParticles3D("", $name, "")');
+    expect(source).toContain('let q: Variant = $gdSceneNodeNew("GPUParticles3D");');
+    expect(source).toContain("function $gdGpu3DParticlesNextSeed(): number {");
+    expect(source).toContain("set_visibility_aabb(_host: Host, aabb:");
+    expect(source).toContain("capture_aabb(_host: Host): $GdAABB { return new $GdAABB(); }");
+    expect(source).toContain("set_draw_passes(_host: Host, passes: number): void {");
+    expect(source).toContain("set_draw_pass_mesh(_host: Host, pass: number, mesh:");
+    expect(source).toContain("get_draw_pass_mesh(_host: Host, pass: number): object | null");
+    expect(source).toContain("set_skin(_host: Host, skin:");
+    expect(source).toContain("get_skin(_host: Host): object | null");
+    expect(source).toContain("set_transform_align(_host: Host, align: number): void");
+    expect(source).toContain("void $gdGpu3DParticlesNextSeed;");
+    expect(source).toContain("class $GdAABB {");
+    expect(source).toContain('$variantMemberWrite(p, "amount", variantInt(12));');
+    expect(source).toContain('$variantMemberWrite(p, "visibility_rect", ({ kind: "rect2" as const, value: new GdRect2(1, 2, 3, 4) }));');
+    expect(source).toContain('$variantMemberWrite(p, "sub_emitter", ({ kind: "string" as const, value: "Other/Particles", $stringKind: "nodePath" } as never));');
+    expect(source).toContain('$variantMemberCall(host, p, "set_amount_ratio", 0.5);');
+    expect(source).toContain('$variantMemberCall(host, p, "set_process_material", $gdGenericObjectNew("ParticleProcessMaterial"));');
+    expect(source).toContain('$variantMemberCall(host, p, "restart", true);');
+    expect(source).toContain('$variantMemberCall(host, q, "set_draw_pass_mesh", 1, $gdGenericObjectNew("BoxMesh"));');
+    expect(source).toContain('$variantMemberCall(host, q, "set_skin", $gdGenericObjectNew("Skin"));');
+    expect(source).toContain('$variantMemberCall(host, q, "emit_particle", new $GdTransform3D()');
+  });
+});
+
 describe("P363 CPUParticles3D runtime compiler slices", () => {
   it("compiles CPUParticles3D node specialization AABB mesh properties methods parameters flags signals and constants", () => {
     const source = compileGd(
@@ -5236,6 +5281,7 @@ describe("P362 CPUParticles2D runtime compiler slices", () => {
     expect(source).toContain("set_lifetime(_host: Host, secs: number): void {");
     expect(source).toContain("set_lifetime_randomness(_host: Host, random: number): void { this.cpuLifetimeRandomness = $gdNode2DNumber(random); }");
     expect(source).toContain("restart(_host: Host, keepSeed: boolean = false): void {");
+    expect(source).toContain("if (!keepSeed && !this.cpuUseFixedSeed) {");
     expect(source).toContain("set_param_min(_host: Host, param: number, value: number): void {");
     expect(source).toContain("$gdCpuSetParamMin(index: number, value: number): void {");
     expect(source).toContain("set_emission_points(_host: Host, array:");

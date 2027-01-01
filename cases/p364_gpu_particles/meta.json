@@ -1,0 +1,14 @@
+{
+  "id": "p364_gpu_particles",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedRuntimeError": false,
+  "expectedStderr": "",
+  "features": [
+    "GPUParticles2D defaults properties aliases methods inheritance finished signal and capture rect behavior",
+    "GPUParticles2D amount ratio interpolation clamping visibility rect process material texture sub emitter trail configuration restart seed and duplicate semantics",
+    "GPUParticles3D defaults properties aliases methods inheritance finished signal visibility AABB draw passes meshes skin transform align and capture AABB behavior",
+    "GPUParticles3D trail configuration restart seed and constant values"
+  ]
+}
