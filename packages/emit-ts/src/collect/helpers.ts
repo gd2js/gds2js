@@ -1046,13 +1046,11 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           case "ResourceLoader.get_recognized_extensions_for_type":
           case "ResourceLoader.list_directory":
             sets.resourceLoaderHelper = true;
-            sets.containerValues.add("GdPackedStringArray");
             break;
           case "ResourceLoader.set_abort_on_missing_resources":
             break;
           case "ResourceLoader.get_dependencies":
             sets.resourceLoaderDependenciesHelper = true;
-            sets.containerValues.add("GdPackedStringArray");
             break;
           case "ResourceLoader.get_resource_uid":
             sets.resourceLoaderUidHelper = true;

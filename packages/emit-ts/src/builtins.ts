@@ -1970,7 +1970,7 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       const path = args[0];
       if (path === undefined) throw new UnsupportedError("ResourceLoader.exists is missing its path", expression.span);
       const hint = args[1];
-      return `$gdResourceLoaderExists(host, ${emitExpression(path)}, ${hint === undefined ? '""' : emitExpression(hint)})`;
+      return `gdResourceLoaderExists(host, ${emitExpression(path)}, ${hint === undefined ? '""' : emitExpression(hint)})`;
     }
     case "ResourceLoader.has_cached": {
       const path = args[0];
@@ -2011,22 +2011,22 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
     case "ResourceLoader.get_recognized_extensions_for_type": {
       const type = args[0];
       if (type === undefined) throw new UnsupportedError("ResourceLoader.get_recognized_extensions_for_type is missing its type", expression.span);
-      return `$gdResourceLoaderExtensionsForType(${emitExpression(type)})`;
+      return `gdResourceLoaderExtensionsForType(${emitExpression(type)})`;
     }
     case "ResourceLoader.get_resource_uid": {
       const path = args[0];
       if (path === undefined) throw new UnsupportedError("ResourceLoader.get_resource_uid is missing its path", expression.span);
-      return `$gdResourceLoaderGetResourceUid(host, ${emitExpression(path)})`;
+      return `gdResourceLoaderGetResourceUid(host, ${emitExpression(path)})`;
     }
     case "ResourceLoader.get_dependencies": {
       const path = args[0];
       if (path === undefined) throw new UnsupportedError("ResourceLoader.get_dependencies is missing its path", expression.span);
-      return `$gdResourceLoaderDependencies(host, ${emitExpression(path)})`;
+      return `gdResourceLoaderDependencies(host, ${emitExpression(path)})`;
     }
     case "ResourceLoader.list_directory": {
       const path = args[0];
       if (path === undefined) throw new UnsupportedError("ResourceLoader.list_directory is missing its path", expression.span);
-      return `$gdResourceLoaderListDirectory(host, ${emitExpression(path)})`;
+      return `gdResourceLoaderListDirectory(host, ${emitExpression(path)})`;
     }
     case "ResourceLoader.set_abort_on_missing_resources": {
       const enabled = args[0];
@@ -2036,24 +2036,24 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
     case "ResourceUID.id_to_text": {
       const id = args[0];
       if (id === undefined) throw new UnsupportedError("ResourceUID.id_to_text is missing its id", expression.span);
-      return `$gdResourceUidIdToText(host, ${emitExpression(id)})`;
+      return `gdResourceUidIdToText(host, ${emitExpression(id)})`;
     }
     case "ResourceUID.text_to_id": {
       const text = args[0];
       if (text === undefined) throw new UnsupportedError("ResourceUID.text_to_id is missing its text", expression.span);
-      return `$gdResourceUidTextToId(host, ${emitExpression(text)})`;
+      return `gdResourceUidTextToId(host, ${emitExpression(text)})`;
     }
     case "ResourceUID.create_id":
-      return "$gdResourceUidCreateId(host)";
+      return "gdResourceUidCreateId(host)";
     case "ResourceUID.create_id_for_path": {
       const path = args[0];
       if (path === undefined) throw new UnsupportedError("ResourceUID.create_id_for_path is missing its path", expression.span);
-      return `$gdResourceUidCreateIdForPath(host, ${emitExpression(path)})`;
+      return `gdResourceUidCreateIdForPath(host, ${emitExpression(path)})`;
     }
     case "ResourceUID.has_id": {
       const id = args[0];
       if (id === undefined) throw new UnsupportedError("ResourceUID.has_id is missing its id", expression.span);
-      return `$gdResourceUidHasId(host, ${emitExpression(id)})`;
+      return `gdResourceUidHasId(host, ${emitExpression(id)})`;
     }
     case "ResourceUID.add_id":
     case "ResourceUID.set_id": {
@@ -2062,33 +2062,33 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       if (id === undefined || path === undefined) {
         throw new UnsupportedError(`${expression.callee} is missing its arguments`, expression.span);
       }
-      const helper = expression.callee === "ResourceUID.add_id" ? "$gdResourceUidAddId" : "$gdResourceUidSetId";
+      const helper = expression.callee === "ResourceUID.add_id" ? "gdResourceUidAddId" : "gdResourceUidSetId";
       return `${helper}(host, ${emitExpression(id)}, ${emitExpression(path)})`;
     }
     case "ResourceUID.get_id_path": {
       const id = args[0];
       if (id === undefined) throw new UnsupportedError("ResourceUID.get_id_path is missing its id", expression.span);
-      return `$gdResourceUidGetIdPath(host, ${emitExpression(id)})`;
+      return `gdResourceUidGetIdPath(host, ${emitExpression(id)})`;
     }
     case "ResourceUID.remove_id": {
       const id = args[0];
       if (id === undefined) throw new UnsupportedError("ResourceUID.remove_id is missing its id", expression.span);
-      return `$gdResourceUidRemoveId(host, ${emitExpression(id)})`;
+      return `gdResourceUidRemoveId(host, ${emitExpression(id)})`;
     }
     case "ResourceUID.uid_to_path": {
       const uid = args[0];
       if (uid === undefined) throw new UnsupportedError("ResourceUID.uid_to_path is missing its uid", expression.span);
-      return `$gdResourceUidUidToPath(host, ${emitExpression(uid)})`;
+      return `gdResourceUidUidToPath(host, ${emitExpression(uid)})`;
     }
     case "ResourceUID.path_to_uid": {
       const path = args[0];
       if (path === undefined) throw new UnsupportedError("ResourceUID.path_to_uid is missing its path", expression.span);
-      return `$gdResourceUidPathToUid(host, ${emitExpression(path)})`;
+      return `gdResourceUidPathToUid(host, ${emitExpression(path)})`;
     }
     case "ResourceUID.ensure_path": {
       const path = args[0];
       if (path === undefined) throw new UnsupportedError("ResourceUID.ensure_path is missing its path", expression.span);
-      return `$gdResourceUidEnsurePath(host, ${emitExpression(path)})`;
+      return `gdResourceUidEnsurePath(host, ${emitExpression(path)})`;
     }
     case "Time.get_ticks_usec":
       return "host.os.ticksUsec()";

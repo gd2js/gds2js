@@ -3670,15 +3670,15 @@ describe("P194 ResourceLoader compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tprint(ResourceLoader.exists("res://a.gd"), ResourceLoader.exists("res://a.json", "JSON"), ResourceLoader.has_cached("res://a.tres"), ResourceLoader.get_recognized_extensions_for_type("Script"))\n',
     );
-    expect(source).toContain("const $gdResourceLoaderAllExtensions: readonly string[] = [");
-    expect(source).toContain("const $gdResourceLoaderTypeExtensions: Readonly<Record<string, readonly string[]>> = {");
-    expect(source).toContain("function $gdResourceLoaderExtensions(type: string): readonly string[] {");
-    expect(source).toContain("function $gdResourceLoaderPathExtension(path: string): string {");
-    expect(source).toContain("function $gdResourceLoaderExists(host: Host, path: string, hint: string): boolean {");
-    expect(source).toContain("function $gdResourceLoaderExtensionsForType(type: string): GdPackedStringArray {");
-    expect(source).toContain('$gdResourceLoaderExists(host, "res://a.gd", "")');
-    expect(source).toContain('$gdResourceLoaderExists(host, "res://a.json", "JSON")');
-    expect(source).toContain('$gdResourceLoaderExtensionsForType("Script")');
+    expect(source).not.toContain("const gdResourceLoaderAllExtensions: readonly string[] = [");
+    expect(source).not.toContain("const gdResourceLoaderTypeExtensions: Readonly<Record<string, readonly string[]>> = {");
+    expect(source).not.toContain("function gdResourceLoaderExtensions(type: string): readonly string[] {");
+    expect(source).not.toContain("function gdResourceLoaderPathExtension(path: string): string {");
+    expect(source).not.toContain("function gdResourceLoaderExists(host: Host, path: string, hint: string): boolean {");
+    expect(source).not.toContain("function gdResourceLoaderExtensionsForType(type: string): GdPackedStringArray {");
+    expect(source).toContain('gdResourceLoaderExists(host, "res://a.gd", "")');
+    expect(source).toContain('gdResourceLoaderExists(host, "res://a.json", "JSON")');
+    expect(source).toContain('gdResourceLoaderExtensionsForType("Script")');
     expect(source).toContain('$gdResourceLoaderHasCached(host, "res://a.tres")');
   });
 
@@ -3756,12 +3756,12 @@ describe("P197 ResourceLoader directory and UID compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tprint(ResourceLoader.list_directory("res://d"), ResourceLoader.get_resource_uid("res://a.gd"), ResourceLoader.get_dependencies("res://a.gd"))\n',
     );
-    expect(source).toContain("function $gdResourceLoaderListDirectory(host: Host, directoryPath: string): GdPackedStringArray {");
-    expect(source).toContain('$gdResourceLoaderListDirectory(host, "res://d")');
-    expect(source).toContain("new GdPackedStringArray($entries)");
-    expect(source).toContain("function $gdResourceLoaderGetResourceUid(host: Host, path: string): number {");
-    expect(source).toContain('$gdResourceLoaderGetResourceUid(host, "res://a.gd")');
-    expect(source).toContain("new GdPackedStringArray()");
+    expect(source).not.toContain("function gdResourceLoaderListDirectory(host: Host, directoryPath: string): GdPackedStringArray {");
+    expect(source).toContain('gdResourceLoaderListDirectory(host, "res://d")');
+    expect(source).not.toContain("new GdPackedStringArray($entries)");
+    expect(source).not.toContain("function gdResourceLoaderGetResourceUid(host: Host, path: string): number {");
+    expect(source).toContain('gdResourceLoaderGetResourceUid(host, "res://a.gd")');
+    expect(source).not.toContain("new GdPackedStringArray()");
   });
 
   it.each([
@@ -3916,14 +3916,14 @@ describe("P201 ResourceLoader cache and threaded compiler slices", () => {
 describe("P202 ResourceLoader dependency parser compiler slices", () => {
   it("compiles text resource dependency extraction helpers", () => {
     const source = compileGd('print(ResourceLoader.get_dependencies("res://a.tres"))\n');
-    expect(source).toContain("function $gdResourceLoaderHeaderAttribute(line: string, key: string): string {");
-    expect(source).toContain('const $needle = key + "=\\"";');
-    expect(source).toContain("function $gdResourceLoaderDependencies(host: Host, path: string): GdPackedStringArray {");
-    expect(source).toContain('if ($ext !== "tres" && $ext !== "tscn") return new GdPackedStringArray();');
-    expect(source).toContain("if (!$line.startsWith(\"[ext_resource\")) continue;");
-    expect(source).toContain("$dependencies.push($uid === \"\" ? $depPath : $uid + \"::::\" + $depPath);");
-    expect(source).toContain('$gdResourceLoaderDependencies(host, "res://a.tres")');
-    expect(source).not.toContain("function $gdResourceLoaderListDirectory");
+    expect(source).not.toContain("function gdResourceLoaderHeaderAttribute(line: string, key: string): string {");
+    expect(source).not.toContain('const $needle = key + "=\\"";');
+    expect(source).not.toContain("function gdResourceLoaderDependencies(host: Host, path: string): GdPackedStringArray {");
+    expect(source).not.toContain('if ($ext !== "tres" && $ext !== "tscn") return new GdPackedStringArray();');
+    expect(source).not.toContain("if (!$line.startsWith(\"[ext_resource\")) continue;");
+    expect(source).not.toContain("$dependencies.push($uid === \"\" ? $depPath : $uid + \"::::\" + $depPath);");
+    expect(source).toContain('gdResourceLoaderDependencies(host, "res://a.tres")');
+    expect(source).not.toContain("function gdResourceLoaderListDirectory");
   });
 });
 
@@ -3949,23 +3949,23 @@ describe("P204 ResourceUID compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar id = ResourceUID.text_to_id("uid://btnvshsgfnrmr")\n\tResourceUID.add_id(id, "res://a.tres")\n\tprint(ResourceUID.INVALID_ID, ResourceUID.id_to_text(id), ResourceUID.create_id(), ResourceUID.create_id_for_path("res://a"))\n\tprint(ResourceUID.has_id(id), ResourceUID.get_id_path(id))\n\tResourceUID.set_id(id, "res://b.tres")\n\tprint(ResourceUID.uid_to_path("uid://btnvshsgfnrmr"), ResourceUID.path_to_uid("res://a.gd"), ResourceUID.ensure_path("res://a"))\n\tResourceUID.remove_id(id)\n',
     );
-    expect(source).toContain("const $gdResourceUidExact = new Map<number, bigint>();");
-    expect(source).toContain("function $gdResourceUidEncode(value: bigint): string {");
-    expect(source).toContain("const $digit = Number($remaining % 34n);");
-    expect(source).toContain("function $gdResourceUidDecode(text: string): bigint {");
-    expect(source).toContain("$value = $value * 34n + BigInt($digit);");
-    expect(source).toContain('const $sidecar = path + ".uid";');
-    expect(source).toContain('$gdResourceUidTextToId(host, "uid://btnvshsgfnrmr")');
-    expect(source).toContain('$gdResourceUidAddId(host, id, "res://a.tres")');
-    expect(source).toContain("$gdResourceUidCreateId(host)");
-    expect(source).toContain('$gdResourceUidCreateIdForPath(host, "res://a")');
-    expect(source).toContain("$gdResourceUidHasId(host, id)");
-    expect(source).toContain("$gdResourceUidGetIdPath(host, id)");
-    expect(source).toContain('$gdResourceUidSetId(host, id, "res://b.tres")');
-    expect(source).toContain('$gdResourceUidUidToPath(host, "uid://btnvshsgfnrmr")');
-    expect(source).toContain('$gdResourceUidPathToUid(host, "res://a.gd")');
-    expect(source).toContain('$gdResourceUidEnsurePath(host, "res://a")');
-    expect(source).toContain("$gdResourceUidRemoveId(host, id)");
+    expect(source).not.toContain("const gdResourceUidExact = new Map<number, bigint>();");
+    expect(source).not.toContain("function gdResourceUidEncode(value: bigint): string {");
+    expect(source).not.toContain("const $digit = Number($remaining % 34n);");
+    expect(source).not.toContain("function gdResourceUidDecode(text: string): bigint {");
+    expect(source).not.toContain("$value = $value * 34n + BigInt($digit);");
+    expect(source).not.toContain('const $sidecar = path + ".uid";');
+    expect(source).toContain('gdResourceUidTextToId(host, "uid://btnvshsgfnrmr")');
+    expect(source).toContain('gdResourceUidAddId(host, id, "res://a.tres")');
+    expect(source).toContain("gdResourceUidCreateId(host)");
+    expect(source).toContain('gdResourceUidCreateIdForPath(host, "res://a")');
+    expect(source).toContain("gdResourceUidHasId(host, id)");
+    expect(source).toContain("gdResourceUidGetIdPath(host, id)");
+    expect(source).toContain('gdResourceUidSetId(host, id, "res://b.tres")');
+    expect(source).toContain('gdResourceUidUidToPath(host, "uid://btnvshsgfnrmr")');
+    expect(source).toContain('gdResourceUidPathToUid(host, "res://a.gd")');
+    expect(source).toContain('gdResourceUidEnsurePath(host, "res://a")');
+    expect(source).toContain("gdResourceUidRemoveId(host, id)");
     expect(source).toContain("gdFormatInt(-1)");
   });
 
@@ -3997,24 +3997,24 @@ describe("P204 ResourceUID compiler slices", () => {
 describe("P205 ResourceLoader UID metadata compiler slices", () => {
   it("compiles text resource header and sidecar UID lookup helpers", () => {
     const source = compileGd('print(ResourceLoader.get_resource_uid("res://a.tres"))\n');
-    expect(source).toContain("const $gdResourceUidExact = new Map<number, bigint>();");
-    expect(source).toContain("function $gdResourceUidDecode(text: string): bigint {");
-    expect(source).toContain("function $gdResourceUidMetadata(host: Host, path: string): string {");
-    expect(source).toContain('if (($ext === "tres" || $ext === "tscn") && host.fs.exists(path)) {');
-    expect(source).toContain('const $needle = "uid=\\"";');
-    expect(source).toContain('const $sidecar = path + ".uid";');
-    expect(source).toContain("function $gdResourceLoaderGetResourceUid(host: Host, path: string): number {");
-    expect(source).toContain("$gdResourceUidExact.set($numberValue, $value);");
-    expect(source).toContain('$gdResourceLoaderGetResourceUid(host, "res://a.tres")');
-    expect(source).not.toContain("function $gdResourceUidEncode(value: bigint): string {");
+    expect(source).not.toContain("const gdResourceUidExact = new Map<number, bigint>();");
+    expect(source).not.toContain("function gdResourceUidDecode(text: string): bigint {");
+    expect(source).not.toContain("function gdResourceUidMetadata(host: Host, path: string): string {");
+    expect(source).not.toContain('if (($ext === "tres" || $ext === "tscn") && host.fs.exists(path)) {');
+    expect(source).not.toContain('const $needle = "uid=\\"";');
+    expect(source).not.toContain('const $sidecar = path + ".uid";');
+    expect(source).not.toContain("function gdResourceLoaderGetResourceUid(host: Host, path: string): number {");
+    expect(source).not.toContain("gdResourceUidExact.set($numberValue, $value);");
+    expect(source).toContain('gdResourceLoaderGetResourceUid(host, "res://a.tres")');
+    expect(source).not.toContain("function gdResourceUidEncode(value: bigint): string {");
   });
 
   it("reuses metadata lookup for ResourceUID path_to_uid", () => {
     const source = compileGd('print(ResourceUID.path_to_uid("res://a.tres"))\n');
-    expect(source).toContain("function $gdResourceUidMetadata(host: Host, path: string): string {");
-    expect(source).toContain("const $uid = $gdResourceUidMetadata(host, path);");
-    expect(source).toContain("return $uid === \"\" ? path : $uid;");
-    expect(source).toContain('$gdResourceUidPathToUid(host, "res://a.tres")');
+    expect(source).not.toContain("function gdResourceUidMetadata(host: Host, path: string): string {");
+    expect(source).not.toContain("const $uid = gdResourceUidMetadata(host, path);");
+    expect(source).not.toContain("return $uid === \"\" ? path : $uid;");
+    expect(source).toContain('gdResourceUidPathToUid(host, "res://a.tres")');
   });
 });
 
@@ -4232,15 +4232,15 @@ describe("P214 ResourceLoader UID path loading compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar r = ResourceLoader.load("uid://cvevm0jtgbyfc")\n\tprint(ResourceLoader.has_cached("uid://cvevm0jtgbyfc"), ResourceLoader.get_cached_ref("uid://cvevm0jtgbyfc"), r)\n',
     );
-    expect(source).toContain("const $gdResourceUidExact = new Map<number, bigint>();");
-    expect(source).toContain("let $gdResourceUidPaths = new Map<string, string>();");
-    expect(source).toContain("function $gdResourceUidRegistryReset(host: Host): void {");
-    expect(source).toContain("function $gdResourceUidResolve(host: Host, uid: string): string {");
+    expect(source).not.toContain("const gdResourceUidExact = new Map<number, bigint>();");
+    expect(source).not.toContain("let gdResourceUidPaths = new Map<string, string>();");
+    expect(source).not.toContain("function gdResourceUidRegistryReset(host: Host): void {");
+    expect(source).not.toContain("function gdResourceUidResolve(host: Host, uid: string): string {");
     expect(source).toContain("function $gdResourceLoaderResolvePath(host: Host, path: string): string {");
-    expect(source).toContain('return path.startsWith("uid://") ? $gdResourceUidResolve(host, path) : path;');
+    expect(source).toContain('return path.startsWith("uid://") ? gdResourceUidResolve(host, path) : path;');
     expect(source).toContain("const $localPath = $gdResourceLoaderResolvePath(host, path);");
     expect(source).toContain("$gdResourceLoaderCache.has($gdResourceLoaderResolvePath(host, path))");
-    expect(source).not.toContain("function $gdResourceUidMetadata(host: Host, path: string): string {");
+    expect(source).not.toContain("function gdResourceUidMetadata(host: Host, path: string): string {");
   });
 });
 
@@ -4249,14 +4249,14 @@ describe("P215 ResourceLoader UID query compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tprint(ResourceLoader.exists("uid://btnvshsgfnrmr"), ResourceLoader.get_dependencies("uid://btnvshsgfnrmr"))\n',
     );
-    expect(source).toContain("const $gdResourceUidExact = new Map<number, bigint>();");
-    expect(source).toContain("function $gdResourceUidResolve(host: Host, uid: string): string {");
-    expect(source).toContain('function $gdResourceLoaderExists(host: Host, path: string, hint: string): boolean {');
-    expect(source).toContain('const $localPath = path.startsWith("uid://") ? $gdResourceUidResolve(host, path) : path;');
-    expect(source).toContain("if ($localPath === \"\" || !host.fs.exists($localPath)) return false;");
-    expect(source).toContain('function $gdResourceLoaderDependencies(host: Host, path: string): GdPackedStringArray {');
-    expect(source).toContain("if ($localPath === \"\") return new GdPackedStringArray();");
-    expect(source).not.toContain("function $gdResourceUidMetadata(host: Host, path: string): string {");
+    expect(source).not.toContain("const gdResourceUidExact = new Map<number, bigint>();");
+    expect(source).not.toContain("function gdResourceUidResolve(host: Host, uid: string): string {");
+    expect(source).not.toContain('function gdResourceLoaderExists(host: Host, path: string, hint: string): boolean {');
+    expect(source).not.toContain('const $localPath = path.startsWith("uid://") ? gdResourceUidResolve(host, path) : path;');
+    expect(source).not.toContain("if ($localPath === \"\" || !host.fs.exists($localPath)) return false;");
+    expect(source).not.toContain('function gdResourceLoaderDependencies(host: Host, path: string): GdPackedStringArray {');
+    expect(source).not.toContain("if ($localPath === \"\") return new GdPackedStringArray();");
+    expect(source).not.toContain("function gdResourceUidMetadata(host: Host, path: string): string {");
   });
 });
 
@@ -7431,11 +7431,11 @@ describe("P275 runtime object signal and static dispatch compiler slices", () =>
       'func run() -> void:\n\tResourceUID.add_id(ResourceUID.text_to_id("uid://btnvshsgfnrmr"), "res://a.tres")\n\tprint(ClassDB.class_call_static("ResourceUID", "uid_to_path", "uid://btnvshsgfnrmr"))\n\tprint(ClassDB.class_call_static("ResourceUID", "path_to_uid", "res://a.tres"))\n\tprint(ClassDB.class_call_static("ResourceUID", "ensure_path", "uid://btnvshsgfnrmr"))\n',
     );
     expect(source).toContain('if (className === "ResourceUID") {');
-    expect(source).toContain('if (methodName === "uid_to_path") return variantString($gdResourceUidUidToPath(host, $stringArg(0)));');
-    expect(source).toContain('if (methodName === "path_to_uid") return variantString($gdResourceUidPathToUid(host, $stringArg(0)));');
-    expect(source).toContain('if (methodName === "ensure_path") return variantString($gdResourceUidEnsurePath(host, $stringArg(0)));');
-    expect(source).toContain("function $gdResourceUidUidToPath(host: Host, uid: string): string");
-    expect(source).toContain("function $gdResourceUidEnsurePath(host: Host, path: string): string");
+    expect(source).toContain('if (methodName === "uid_to_path") return variantString(gdResourceUidUidToPath(host, $stringArg(0)));');
+    expect(source).toContain('if (methodName === "path_to_uid") return variantString(gdResourceUidPathToUid(host, $stringArg(0)));');
+    expect(source).toContain('if (methodName === "ensure_path") return variantString(gdResourceUidEnsurePath(host, $stringArg(0)));');
+    expect(source).not.toContain("function gdResourceUidUidToPath(host: Host, uid: string): string");
+    expect(source).not.toContain("function gdResourceUidEnsurePath(host: Host, path: string): string");
   });
 });
 
