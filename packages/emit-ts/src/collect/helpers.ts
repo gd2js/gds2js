@@ -286,10 +286,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
       if (expression.builtin) {
         if (expression.callee.startsWith("AudioServer.") || (expression.callee.endsWith(".new") && AUDIO_EFFECT_CLASS_NAMES.includes(expression.callee.slice(0, -4)))) {
           sets.audioServerHelper = true;
-          sets.containerTypes.add("Variant");
-          sets.containerValues.add("GdPackedStringArray");
-          sets.containerValues.add("GdPackedVector2Array");
-          sets.containerValues.add("variantNull");
         }
         if (expression.callee.endsWith(".new") && DIRECT_NODE_CLASS_NAMES.includes(expression.callee.slice(0, -4))) {
           sets.sceneNodeHelper = true;
@@ -1439,10 +1435,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           case "TranslationServer.remove_domain":
           case "TranslationServer.clear":
             sets.translationHelper = true;
-            sets.containerTypes.add("Variant");
-            sets.containerValues.add("GdArray");
-            sets.containerValues.add("GdPackedStringArray");
-            sets.containerValues.add("variantNull");
             break;
           case "RandomNumberGenerator.new":
             sets.rngHelper = true;

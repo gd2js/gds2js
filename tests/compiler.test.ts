@@ -6485,23 +6485,23 @@ describe("P318 AudioServer singleton compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tprint(AudioServer.get_bus_count(), AudioServer.get_bus_name(0))\n\tAudioServer.set_bus_volume_db(0, -6.0)\n\tprint(AudioServer.get_bus_volume_linear(0))\n\tAudioServer.add_bus(1)\n\tAudioServer.set_bus_name(1, "Ambience")\n\tAudioServer.set_bus_send(1, "Master")\n\tAudioServer.set_bus_mute(1, true)\n\tAudioServer.move_bus(1, -1)\n\tAudioServer.remove_bus(1)\n\tvar fx = AudioEffectAmplify.new()\n\tAudioServer.add_bus_effect(0, fx)\n\tprint(AudioServer.get_bus_effect_count(0), AudioServer.is_bus_effect_enabled(0, 0))\n\tAudioServer.swap_bus_effects(0, 0, 1)\n\tAudioServer.remove_bus_effect(0, 0)\n\tvar layout = AudioServer.generate_bus_layout()\n\tAudioServer.set_bus_layout(layout)\n\tprint(layout.get_class(), AudioServer.get_bus_count())\n',
     );
-    expect(source).toContain("class $GdAudioServer {");
-    expect(source).toContain("class $GdAudioBus {");
-    expect(source).toContain("class $GdAudioEffect {");
-    expect(source).toContain("function $gdAudioEffectNew(className: string): Variant {");
-    expect(source).toContain("function $gdAudioServerGet(host: Host): $GdAudioServer {");
-    expect(source).toContain("$gdAudioServerGet(host).get_bus_count()");
-    expect(source).toContain("$gdAudioServerGet(host).get_bus_name(0)");
-    expect(source).toContain("$gdAudioServerGet(host).set_bus_volume_db(0, (-6.0))");
-    expect(source).toContain("$gdAudioServerGet(host).get_bus_volume_linear(0)");
-    expect(source).toContain("$gdAudioServerGet(host).add_bus(1)");
-    expect(source).toContain("$gdAudioServerGet(host).move_bus(1, (-1))");
-    expect(source).toContain("$gdAudioServerGet(host).add_bus_effect(0, fx, -1)");
-    expect(source).toContain('$gdAudioEffectNew("AudioEffectAmplify")');
-    expect(source).toContain("$gdAudioServerGet(host).generate_bus_layout()");
-    expect(source).toContain("$gdAudioServerGet(host).set_bus_layout(layout)");
-    expect(source).toContain("void $gdAudioEffectNew;");
-    expect(source).toContain("void $gdAudioServerGet;");
+    expect(source).not.toContain("class $GdAudioServer {");
+    expect(source).not.toContain("class $GdAudioBus {");
+    expect(source).not.toContain("class $GdAudioEffect {");
+    expect(source).not.toContain("function gdAudioEffectNew(className: string): Variant {");
+    expect(source).not.toContain("function gdAudioServerGet(host: Host): $GdAudioServer {");
+    expect(source).toContain("gdAudioServerGet(host).get_bus_count()");
+    expect(source).toContain("gdAudioServerGet(host).get_bus_name(0)");
+    expect(source).toContain("gdAudioServerGet(host).set_bus_volume_db(0, (-6.0))");
+    expect(source).toContain("gdAudioServerGet(host).get_bus_volume_linear(0)");
+    expect(source).toContain("gdAudioServerGet(host).add_bus(1)");
+    expect(source).toContain("gdAudioServerGet(host).move_bus(1, (-1))");
+    expect(source).toContain("gdAudioServerGet(host).add_bus_effect(0, fx, -1)");
+    expect(source).toContain('gdAudioEffectNew("AudioEffectAmplify")');
+    expect(source).toContain("gdAudioServerGet(host).generate_bus_layout()");
+    expect(source).toContain("gdAudioServerGet(host).set_bus_layout(layout)");
+    expect(source).toContain("void gdAudioEffectNew;");
+    expect(source).toContain("void gdAudioServerGet;");
     expect(() => compileGd("AudioServer.set_bus_mute(0)\n")).toThrow();
   });
 });
@@ -7259,17 +7259,17 @@ describe("P283 translation API compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar t = Translation.new()\n\tt.add_message("a", "b")\n\tTranslationServer.set_locale("fr")\n\tTranslationServer.add_translation(t)\n\tvar n = Node.new()\n\tprint(n.tr("a"), n.tr_n("a", "b", 2))\n\tvar d = TranslationDomain.new()\n\tprint(TranslationServer.get_or_add_domain("x"), d)\n',
     );
-    expect(source).toContain("const $gdTranslationApi = {");
-    expect(source).toContain("class $GdTranslation {");
-    expect(source).toContain("class $GdTranslationDomain {");
-    expect(source).toContain("messageForObject: $translateMessage,");
-    expect(source).toContain("pluralForObject: $translatePlural,");
-    expect(source).toContain("getToolLocale: $getToolLocale,");
-    expect(source).toContain("$gdTranslationApi.newTranslation()");
-    expect(source).toContain("$gdTranslationApi.newDomain()");
-    expect(source).toContain('$gdTranslationApi.setLocale(host, "fr")');
-    expect(source).toContain("$gdTranslationApi.messageForObject(_host, this.translationDomain, this.messageTranslation, String(message), String(context))");
-    expect(source).toContain("$gdTranslationApi.pluralForObject");
+    expect(source).not.toContain("const gdTranslationApi = {");
+    expect(source).not.toContain("class $GdTranslation {");
+    expect(source).not.toContain("class $GdTranslationDomain {");
+    expect(source).not.toContain("messageForObject: $translateMessage,");
+    expect(source).not.toContain("pluralForObject: $translatePlural,");
+    expect(source).not.toContain("getToolLocale: $getToolLocale,");
+    expect(source).toContain("gdTranslationApi.newTranslation()");
+    expect(source).toContain("gdTranslationApi.newDomain()");
+    expect(source).toContain('gdTranslationApi.setLocale(host, "fr")');
+    expect(source).toContain("gdTranslationApi.messageForObject(_host, this.translationDomain, this.messageTranslation, String(message), String(context))");
+    expect(source).toContain("gdTranslationApi.pluralForObject");
   });
 });
 
