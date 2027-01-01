@@ -2189,8 +2189,8 @@ describe("P75 Variant container boxing and is checks compiler slices", () => {
     expect(source).toContain('kind: "dict"');
     expect(source).toContain('kind: "vector2"');
     expect(source).toContain('packedKind: "int32"');
-    expect(source).toContain("$variantIsTypedArray(");
-    expect(source).toContain("$variantIsTypedDict(");
+    expect(source).toContain("variantIsTypedArray(");
+    expect(source).toContain("variantIsTypedDict(");
   });
 
   it("boxes StringName and NodePath into Variant with type identity", () => {
@@ -2251,13 +2251,13 @@ describe("P79 Variant comparison compiler slices", () => {
     const source = compileGd(
       'var a: Variant = 2\nvar b: Variant = 3.5\nvar n: Variant = null\nprint(a == 2, a != 3, n == null, n == 0)\nprint(a < b, a <= 2, b > a, b >= 3)\nvar s: Variant = "a"\nprint(s < "b")\nvar t: Variant = true\nprint(t == true, t > false)\n',
     );
-    expect(source).toContain("$variantEqualsValue(");
-    expect(source).toContain("$variantOrder(");
+    expect(source).toContain("variantEqualsValue(");
+    expect(source).toContain("variantOrder(");
   });
 
   it("rejects unsupported mixed Variant comparison at runtime compilation is allowed", () => {
     const source = compileGd('var a: Variant = 2\nprint(a < "3")\n');
-    expect(source).toContain("$variantOrder(");
+    expect(source).toContain("variantOrder(");
   });
 });
 
@@ -2321,8 +2321,8 @@ describe("P83 Variant truthiness compiler slices", () => {
     const source = compileGd(
       'func truth(v: Variant) -> String:\n\tif v:\n\t\treturn "T"\n\treturn "F"\nvar v: Variant = 1\nprint(truth(v), not v, "yes" if v else "no")\nwhile v:\n\tv = 0\nprint(v)\n',
     );
-    expect(source).toContain("$variantToBool(");
-    expect(source).toContain("(!$variantToBool(");
+    expect(source).toContain("variantToBool(");
+    expect(source).toContain("(!variantToBool(");
   });
 
 });
@@ -2332,7 +2332,7 @@ describe("P84 Variant logical operators compiler slices", () => {
     const source = compileGd(
       'var a: Variant = 1\nvar b: Variant = 0\nprint(a and b, a or b, typeof(a and b))\nif a and b:\n\tprint("yes")\nif a or b:\n\tprint("or")\n',
     );
-    expect(source).toContain("$variantToBool(");
+    expect(source).toContain("variantToBool(");
     expect(source).toContain("&&");
     expect(source).toContain("||");
   });
@@ -2343,8 +2343,8 @@ describe("P85 Variant in operator compiler slices", () => {
     const source = compileGd(
       'var arr: Array = [1, "x"]\nvar v: Variant = 1\nprint(v in arr, v not in arr)\nvar d: Variant = {"a": 1}\nprint("a" in d, "b" not in d)\nvar s: Variant = "hello"\nprint("ell" in s)\nvar boxed: Variant = [1, 2]\nprint(1 in boxed)\n',
     );
-    expect(source).toContain("$variantIn(");
-    expect(source).toContain("$variantInEquals(");
+    expect(source).toContain("variantIn(");
+    expect(source).not.toContain("variantInEquals(");
   });
 });
 
@@ -2435,7 +2435,7 @@ describe("P92 untyped callbacks with untyped lambdas compiler slices", () => {
     const source = compileGd(
       'var a: Array = [1, 2, 3]\nprint(a.filter(func(x): return x > 1))\nprint(a.map(func(x): return x * 2))\nprint(a.all(func(x): return x > 0), a.any(func(x): return x > 2))\na.sort_custom(func(x, y): return x > y)\nvar zero: Variant = 0\nprint(a.reduce(func(acc, x): return acc + x, zero))\n',
     );
-    expect(source).toContain("$variantToBool(");
+    expect(source).toContain("variantToBool(");
   });
 });
 
@@ -2444,8 +2444,8 @@ describe("P93 for over Variant compiler slices", () => {
     const source = compileGd(
       'var n: Variant = 3\nfor i in n:\n\tprint(i)\nvar s: Variant = "ab"\nfor c in s:\n\tprint(c)\nvar a: Variant = [1, 2]\nfor x in a:\n\tprint(x)\nvar d: Variant = {"a": 1}\nfor k in d:\n\tprint(k)\n',
     );
-    expect(source).toContain("$variantIterable(");
-    expect(source).toContain("$variantBoxIterValue(");
+    expect(source).toContain("variantIterable(");
+    expect(source).not.toContain("variantBoxIterValue(");
   });
 });
 
@@ -2475,8 +2475,8 @@ describe("P95 type_string and is_same builtins compiler slices", () => {
     const source = compileGd(
       'print(type_string(TYPE_INT), type_string(TYPE_ARRAY))\nvar a: Array = [1, 2]\nvar b := a\nprint(is_same(a, b), is_same(a, [1, 2]), is_same(1, 1.0))\nvar v1: Variant = a\nvar v2: Variant = b\nprint(is_same(v1, v2), is_same(Vector2(1, 2), Vector2(1, 2)))\n',
     );
-    expect(source).toContain("$typeString(");
-    expect(source).toContain("$isSameVariant(");
+    expect(source).toContain("typeString(");
+    expect(source).toContain("isSameVariant(");
   });
 
   it.each([
@@ -2494,7 +2494,7 @@ describe("P96 assert Variant and is_same string-like compiler slices", () => {
     const source = compileGd(
       'var v: Variant = 1\nassert(v, "ok")\nassert(true)\nprint(is_same("a", "a"), is_same(&"a", &"a"), is_same(^"a", ^"a"), is_same("a", &"a"), is_same(&"a", ^"a"))\n',
     );
-    expect(source).toContain("$variantToBool(");
+    expect(source).toContain("variantToBool(");
     expect(source).toContain("=== ");
     expect(source).toContain("false");
   });
@@ -2509,9 +2509,9 @@ describe("P97 packed math iteration and membership compiler slices", () => {
     const source = compileGd(
       'var p: Variant = PackedVector2Array([Vector2(1, 2), Vector2(3, 4)])\nfor v in p:\n\tprint(v, typeof(v))\nprint(Vector2(3, 4) in p, Vector2(9, 9) in p)\nvar c: Variant = PackedColorArray([Color(1, 0, 0)])\nfor col in c:\n\tprint(col, typeof(col))\nprint(Color(1, 0, 0) in c)\n',
     );
-    expect(source).toContain("$variantPackedBox(");
-    expect(source).toContain("$variantIterable(");
-    expect(source).toContain("$variantIn(");
+    expect(source).not.toContain("variantPackedBox(");
+    expect(source).toContain("variantIterable(");
+    expect(source).toContain("variantIn(");
   });
 });
 
@@ -3008,7 +3008,7 @@ describe("P130 match multi-pattern bindings and assert callable compiler slices"
     const source = compileGd(
       'var f = assert\nf.call(true)\nvar g: Callable = assert\ng.call(true, "ok")\nprint(typeof(f))\n',
     );
-    expect(source).toContain("$variantToBool(condition)");
+    expect(source).toContain("variantToBool(condition)");
     expect(source).toContain("throw new Error(message)");
     expect(source).toContain("=> {");
   });
@@ -3066,7 +3066,7 @@ describe("P131 Transform3D, Basis, AABB and Projection compiler slices", () => {
     const source = compileGd(
       'var b := Basis()\nvar arr: Array = [b]\nprint(b in arr, b not in arr)\n',
     );
-    expect(source).toContain("$variantIn(");
+    expect(source).toContain("variantIn(");
     expect(source).toContain('kind: "json"');
   });
 
@@ -3091,15 +3091,15 @@ describe("P132 inferred value-type array literals compiler slices", () => {
     );
     expect(source).toContain('new GdArray([({ kind: "vector2"');
     expect(source).toContain("$variantArrayHas(");
-    expect(source).toContain("$variantDeepEquals(");
+    expect(source).toContain("variantDeepEquals(");
   });
 
   it("compares arrays and dictionaries by value", () => {
     const source = compileGd(
       'var a: Array[int] = [1, 2]\nvar b: Array[int] = [1, 2]\nvar d1: Dictionary[String, int] = {"a": 1}\nvar d2: Dictionary[String, int] = {"a": 1}\nprint(a == b, a != b, d1 == d2, d1 != d2)\n',
     );
-    expect(source).toContain("$variantDeepEquals(");
-    expect(source).toContain("!$variantDeepEquals(");
+    expect(source).toContain("variantDeepEquals(");
+    expect(source).toContain("!variantDeepEquals(");
   });
 
   it("keeps identity comparison for arrays of classes", () => {
@@ -3107,7 +3107,7 @@ describe("P132 inferred value-type array literals compiler slices", () => {
       'class K:\n\tvar id: int\nvar a: Array[K] = [K.new()]\nvar b: Array[K] = a\nprint(a == b)\n',
     );
     expect(source).toContain("===");
-    expect(source).not.toContain("$variantDeepEquals(");
+    expect(source).not.toContain("variantDeepEquals(");
   });
 });
 
@@ -3228,9 +3228,9 @@ describe("P127 untyped Dictionary methods compiler slices", () => {
     const source = compileGd(
       'var d: Dictionary = {"a": 1, "b": 2}\nd.merge({"b": 20, "c": 3}, true)\nvar m := d.merged({"a": 0})\nprint(d.find_key(2), d.has_all(["a", "c"]), d.get_or_add("x"), d.recursive_equal(d, 0), d.duplicate_deep(), d.duplicate(true), m)\nvar typed: Dictionary[String, int] = {"z": 9}\nd.merge(typed)\nprint(d.find_key([1, 2]), d.has_all([1, 2]), d.merged(typed))\n',
     );
-    expect(source).toContain("$variantDeepEquals");
-    expect(source).toContain("$dictRecursiveEqual");
-    expect(source).toContain("$copyDictDeep");
+    expect(source).toContain("variantDeepEquals");
+    expect(source).toContain("dictRecursiveEqual");
+    expect(source).toContain("copyDictDeep");
     expect(source).toContain("variantToPrint");
     expect(source).toContain("variantNull");
   });
@@ -3275,7 +3275,7 @@ describe("P125 Variant callables and dictionary boundary compiler slices", () =>
       'class K:\n\tvar id: int\nvar k := K.new()\nvar kd: Dictionary[K, int] = {k: 1}\nvar ks: Variant = kd.get_typed_key_script()\nprint(typeof(ks), ks == null, ks != null, kd.get_typed_key_script() == kd.get_typed_key_script())\nvar d: Dictionary[String, int] = {}\nvar ds: Variant = d.get_typed_key_script()\nprint(typeof(ds), ds == null, ds, str(ds))\nconst MD: Dictionary[Vector2i, bool] = {Vector2i(1, 2): true}\nprint(MD.hash(), hash(MD))\n',
     );
     expect(source).toContain("$typedScriptValue");
-    expect(source).toContain("$variantEqualsValue");
+    expect(source).toContain("variantEqualsValue");
     expect(source).toContain("$decodeDictKey_vector2i");
     expect(source).toContain("gdHashValue");
   });
@@ -5575,7 +5575,7 @@ describe("P354 SpriteFrames runtime compiler slices", () => {
     expect(source).toContain('if (receiver.kind === "dict") { receiver.value.set(name, value as never); return; }');
     expect(source).toContain('$variantMemberCall(host, sf, "add_animation", "walk");');
     expect(source).toContain('$variantMemberCall(host, sf, "duplicate_animation", "walk", "run");');
-    expect(source).toContain('$variantMemberWrite($variantIndexGet(anims, 0), "speed", variantFloat(8.0));');
+    expect(source).toContain('$variantMemberWrite(variantIndexGet(anims, 0), "speed", variantFloat(8.0));');
   });
 });
 
@@ -6858,7 +6858,7 @@ describe("P301 RandomNumberGenerator int64 state compiler slices", () => {
     expect(source).toContain("get_state(_host: Host): Variant { return this.$intVariant(this.pcgState); }");
     expect(source).toContain('$gdGetProperty(name: string): object | number | string | boolean | null | undefined { if (name === "seed")');
     expect(source).not.toContain('if ($meta.$variantType === "int64") return value;');
-    expect(source).toContain("const leftBig = leftMeta.$int64;");
+    expect(source).not.toContain("const leftBig = leftMeta.$int64;");
     expect(source).toContain('$variantMemberCall(host, r, "get_state")');
     expect(source).toContain('$variantMemberCall(host, r, "set_state", s)');
   });
@@ -7980,8 +7980,8 @@ describe("P175 instance id and RID globals compiler slices", () => {
     expect(source).toContain("$gdRidFromInt64(7)");
     expect(source).toContain("$gdRidAllocateId()");
     expect(source).toContain("let $gdRidNextId = 1;");
-    expect(source).toContain('BigInt.asUintN(64, BigInt(Math.trunc($leftRid.$rid)))');
-    expect(source).toContain('leftMeta.$variantType === "rid"');
+    expect(source).not.toContain('BigInt.asUintN(64, BigInt(Math.trunc($leftRid.$rid)))');
+    expect(source).not.toContain('leftMeta.$variantType === "rid"');
     expect(source).toContain('return ({ kind: "json", printValue: "RID(" + String($id) + ")", jsonValue: "null", rawValue: null, $variantType: "rid", $typeCode: 23, $rid: $id } as never as Variant);');
   });
 
@@ -8672,7 +8672,7 @@ describe("P143 additional global builtins compiler slices", () => {
     expect(source).toContain("Math.atan2(Math.sin(");
     expect(source).toContain("Math.LN10");
     expect(source).toContain("Math.pow(10,");
-    expect(source).toContain("$variantLen(");
+    expect(source).toContain("variantLen(");
     expect(source).toContain("[...(");
   });
 
@@ -8713,7 +8713,7 @@ describe("P141 Callable introspection compiler slices", () => {
     expect(source).toContain("$gdArity = ");
     expect(source).toContain("$gdStandard = true");
     expect(source).toContain("$gdBoundArgs");
-    expect(source).toContain("$callableHash(");
+    expect(source).toContain("callableHash(");
   });
 
   it("compiles bound callable metadata for untyped Callable targets", () => {
@@ -8751,7 +8751,7 @@ describe("P139 Array remaining methods and read-only guards compiler slices", ()
     const source = compileGd(
       'var a: Array[int] = [1, 2, 2, 3]\nprint(a.find_custom(func(x: int) -> bool: return x == 2), a.rfind_custom(func(x: int) -> bool: return x == 2), a.find_custom(func(x: int) -> bool: return x == 2, 2))\na.reverse()\na.push_back(7)\nvar b: Array[int] = []\nb.assign([4, 5])\nvar nested := [[1], [2]]\nvar c := nested.duplicate_deep()\nprint(a, b, c)\n',
     );
-    expect(source).toContain("$copyValueDeep(");
+    expect(source).toContain("copyValueDeep(");
     expect(source).toContain("values().slice().reverse()");
     expect(source).toContain("$s.values().map(");
     expect(source).toContain("const $fn = ");
@@ -8807,8 +8807,8 @@ describe("P137 Variant member access compiler slices", () => {
       'var v: Variant = Vector2(3, 4)\nprint(v.length(), v.normalized(), v.dot(Vector2(1, 0)))\nvar arr: Variant = [1, 2]\nprint(arr.size(), arr[0])\narr[1] = 5\narr.push_back(3)\nvar d: Variant = {"a": 1}\nprint(d.has("a"), d.get("a"), d.keys())\nd["b"] = 2\n',
     );
     expect(source).toContain("$variantMemberCall(");
-    expect(source).toContain("$variantIndexGet(");
-    expect(source).toContain("$variantIndexSet(");
+    expect(source).toContain("variantIndexGet(");
+    expect(source).toContain("variantIndexSet(");
     expect(source).toContain("$variantCamelName(");
   });
 });

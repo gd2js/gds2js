@@ -6,7 +6,7 @@ import { UnsupportedError } from "@gd2js/common";
 import type { IrClassDecl, IrEnumDecl, IrExpression, IrFunction, IrStatement } from "@gd2js/ir";
 export function emitCondition(expression: IrExpression): string {
   const value = emitExpression(expression);
-  return expression.type === "variant" ? `$variantToBool(${value})` : value;
+  return expression.type === "variant" ? `variantToBool(${value})` : value;
 }
 
 export function emitStatements(statements: readonly IrStatement[], indent: string): string[] {
@@ -86,7 +86,7 @@ export function emitStatements(statements: readonly IrStatement[], indent: strin
           const targetObject = statement.target.object;
           if (targetObject.type === "variant") {
             lines.push(
-              `${indent}$variantIndexSet(${emitExpression(targetObject)}, ${emitExpression(statement.target.index)}, ${value});`,
+              `${indent}variantIndexSet(${emitExpression(targetObject)}, ${emitExpression(statement.target.index)}, ${value});`,
             );
             break;
           }
@@ -165,7 +165,7 @@ export function emitStatements(statements: readonly IrStatement[], indent: strin
               : statement.iterable.type === "packed"
                 ? `(${iterable}).values()`
                 : statement.iterable.type === "variant"
-                  ? `$variantIterable(${iterable})`
+                  ? `variantIterable(${iterable})`
                   : `gdArrayValues(${iterable})`;
           const arrayElementType = statement.iterable.type === "array" ? statement.iterable.container.elementType : undefined;
           if (

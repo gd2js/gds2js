@@ -210,7 +210,7 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
       case "is_standard":
         return `(() => { const $fn = (${object}) as never as { $gdStandard?: boolean } | null | undefined; return $fn !== null && $fn !== undefined && $fn.$gdStandard === true; })()`;
       case "hash":
-        return `$callableHash((${object}) as never as object | null | undefined)`;
+        return `callableHash((${object}) as never as object | null | undefined)`;
     }
   }
   if (expression.object.type === "math") {
@@ -873,7 +873,7 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
     }
     if (method === "duplicate_deep") {
       return tagArrayExpression(
-        `($copyValueDeep(${object}) as never as ${emitType(expression.type, expression.container)})`,
+        `(copyValueDeep(${object}) as never as ${emitType(expression.type, expression.container)})`,
         expression.container,
       );
     }
@@ -919,7 +919,7 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
       const sourceContainer = expression.object.container.elementContainer ?? EMPTY_CONTAINER;
       const testValue = isComplexStorageType(elementType) ? emitStorageUnbox("item", elementType, sourceContainer) : "item as never";
       const predicate = callbackReturnsVariant
-        ? `$variantToBool(($fn)(${testValue}))`
+        ? `variantToBool(($fn)(${testValue}))`
         : `Boolean(($fn)(${testValue}))`;
       const reverse = method === "rfind_custom";
       const fromArg = arrayArgs[1] ?? (reverse ? "-1" : "0");
@@ -971,7 +971,7 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
       if (callbackReturnsVariant && (method === "all" || method === "any" || method === "filter")) {
         const fn = arrayArgs[0];
         if (fn !== undefined) {
-          const raw = `${object}.${emittedMethod}((value: Variant) => $variantToBool((${fn})(value)))`;
+          const raw = `${object}.${emittedMethod}((value: Variant) => variantToBool((${fn})(value)))`;
           if (expression.type === "void") return raw;
           const typed = asType(raw, expression.type, expression.container);
           return method === "filter" ? tagArrayExpression(typed, expression.container) : typed;
@@ -980,7 +980,7 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
       if (callbackReturnsVariant && method === "sort_custom") {
         const fn = arrayArgs[0];
         if (fn !== undefined) {
-          return `${object}.sortCustom((left: Variant, right: Variant) => $variantToBool((${fn})(left, right)))`;
+          return `${object}.sortCustom((left: Variant, right: Variant) => variantToBool((${fn})(left, right)))`;
         }
       }
       if (callbackReturnsVariant && method === "bsearch_custom") {
@@ -988,7 +988,7 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
         const fn = arrayArgs[1];
         if (valueArg !== undefined && fn !== undefined) {
           const beforeArg = arrayArgs[2];
-          const raw = `${object}.bsearchCustom(${valueArg}, (left: Variant, right: Variant) => $variantToBool((${fn})(left, right))${beforeArg === undefined ? "" : `, ${beforeArg}`})`;
+          const raw = `${object}.bsearchCustom(${valueArg}, (left: Variant, right: Variant) => variantToBool((${fn})(left, right))${beforeArg === undefined ? "" : `, ${beforeArg}`})`;
           return expression.type === "void" ? raw : asType(raw, expression.type, expression.container);
         }
       }
@@ -1234,16 +1234,16 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
         const arg = expression.args[0];
         const code =
           arg === undefined
-            ? `$copyDictDeep(${object})`
-            : `(() => { const $d = ${object}; void ${emitExpression(arg)}; return $copyDictDeep($d); })()`;
+            ? `copyDictDeep(${object})`
+            : `(() => { const $d = ${object}; void ${emitExpression(arg)}; return copyDictDeep($d); })()`;
         return asType(tagDictExpression(code, expression.container), expression.type, expression.container);
       }
       const arg = expression.args[0];
       if (arg !== undefined && !(arg.kind === "boolLiteral" && arg.value === false)) {
         const code =
           arg.kind === "boolLiteral" && arg.value === true
-            ? `$copyDictDeep(${object})`
-            : `(() => { const $d = ${object}; const $deep = ${emitExpression(arg)}; return $deep ? $copyDictDeep($d) : $d.duplicate(); })()`;
+            ? `copyDictDeep(${object})`
+            : `(() => { const $d = ${object}; const $deep = ${emitExpression(arg)}; return $deep ? copyDictDeep($d) : $d.duplicate(); })()`;
         return asType(tagDictExpression(code, expression.container), expression.type, expression.container);
       }
     }
@@ -1253,7 +1253,7 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
       if (sourceArg === undefined || countArg === undefined) {
         throw new UnsupportedError("Dictionary.recursive_equal is missing its arguments", expression.span);
       }
-      return `$dictRecursiveEqual(${object}, ${emitExpression(sourceArg)}, ${emitExpression(countArg)})`;
+      return `dictRecursiveEqual(${object}, ${emitExpression(sourceArg)}, ${emitExpression(countArg)})`;
     }
     if (method === "merged" && (untypedKey || untypedValue)) {
       const sourceArg = expression.args[0];
@@ -1360,7 +1360,7 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
             : keyType === "class" || keyType === "callable" || keyType === "signal"
               ? `(($key) as never as ${emitType(expression.type, expression.container)})`
               : asType("$key", expression.type, expression.container);
-        return `(() => { const $d = ${object}; const $target = (${searchArg}) as never as Variant; for (const $key of $d.keys()) { if ($variantDeepEquals(($d.get($key)) as never as Variant, $target, 0)) return ${keyReturn}; } return variantNull(); })()`;
+        return `(() => { const $d = ${object}; const $target = (${searchArg}) as never as Variant; for (const $key of $d.keys()) { if (variantDeepEquals(($d.get($key)) as never as Variant, $target, 0)) return ${keyReturn}; } return variantNull(); })()`;
       }
       return `(($key: never) => $key === null || $key === undefined ? variantNull() : $boxUntypedDictKey($key as never))((${object}.findKey(${searchArg})) as never)`;
     }

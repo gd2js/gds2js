@@ -40,7 +40,7 @@ export function emitDictionaryKey(expression: IrExpression, keyType: IrType | un
 
 export function emitIndex(expression: IrIndex): string {
   if (expression.object.type === "variant") {
-    return `$variantIndexGet(${emitExpression(expression.object)}, ${emitExpression(expression.index)})`;
+    return `variantIndexGet(${emitExpression(expression.object)}, ${emitExpression(expression.index)})`;
   }
   if (expression.object.type === "math" && expression.object.container.mathKind === "transform2d") {
     return `${emitExpression(expression.object)}.at(${emitExpression(expression.index)})`;
@@ -300,7 +300,7 @@ export function emitExpression(expression: IrExpression): string {
       }
       if (expression.op === "not") {
         if (expression.operand.type === "variant") {
-          return `(!$variantToBool(${operand}))`;
+          return `(!variantToBool(${operand}))`;
         }
         return `(!${operand})`;
       }
@@ -338,9 +338,9 @@ export function emitExpression(expression: IrExpression): string {
       ) {
         const left = emitVariantOperand(expression.left);
         const right = emitVariantOperand(expression.right);
-        if (expression.op === "==") return `$variantEqualsValue(${left}, ${right})`;
-        if (expression.op === "!=") return `(!$variantEqualsValue(${left}, ${right}))`;
-        const compare = `$variantOrder(${left}, ${right})`;
+        if (expression.op === "==") return `variantEqualsValue(${left}, ${right})`;
+        if (expression.op === "!=") return `(!variantEqualsValue(${left}, ${right}))`;
+        const compare = `variantOrder(${left}, ${right})`;
         if (expression.op === "<") return `(${compare} < 0)`;
         if (expression.op === "<=") return `(${compare} <= 0)`;
         if (expression.op === ">") return `(${compare} > 0)`;
@@ -360,7 +360,7 @@ export function emitExpression(expression: IrExpression): string {
       ) {
         const container = emitVariantOperand(expression.right);
         const value = emitVariantOperand(expression.left);
-        const membership = `$variantIn(${container}, ${value})`;
+        const membership = `variantIn(${container}, ${value})`;
         return expression.op === "in" ? membership : `(!${membership})`;
       }
       if (expression.op === "in" || expression.op === "not in") {
@@ -417,7 +417,7 @@ export function emitExpression(expression: IrExpression): string {
             if (elementType === undefined || elementType === "variant") {
               return `($variantTypeCode(${value}) === 28)`;
             }
-            return `$variantIsTypedArray(${value}, "${elementKind(elementType)}")`;
+            return `variantIsTypedArray(${value}, "${elementKind(elementType)}")`;
           }
           if (expression.right.type === "dict") {
             const keyType = expression.right.container.keyType;
@@ -428,7 +428,7 @@ export function emitExpression(expression: IrExpression): string {
               return `($variantTypeCode(${value}) === 27)`;
             }
             if (!untypedValue && valueType !== undefined) {
-              return `$variantIsTypedDict(${value}, "${elementKind(valueType)}")`;
+              return `variantIsTypedDict(${value}, "${elementKind(valueType)}")`;
             }
             return `($variantTypeCode(${value}) === 27)`;
           }
@@ -542,7 +542,7 @@ export function emitExpression(expression: IrExpression): string {
         deepComparableContainer(expression.left.type, expression.left.container) &&
         deepComparableContainer(expression.right.type, expression.right.container)
       ) {
-        const equals = `$variantDeepEquals(${emitVariantOperand(expression.left)}, ${emitVariantOperand(expression.right)}, 0)`;
+        const equals = `variantDeepEquals(${emitVariantOperand(expression.left)}, ${emitVariantOperand(expression.right)}, 0)`;
         return expression.op === "==" ? equals : `(!${equals})`;
       }
       if (int64LiteralEnabled() && COMPARISON_OPS.includes(expression.op) && expression.left.type === "int" && expression.right.type === "int") {

@@ -532,7 +532,7 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       if (argument === undefined) {
         throw new UnsupportedError("type_string is missing its argument", expression.span);
       }
-      return `$typeString(${emitExpression(argument)})`;
+      return `typeString(${emitExpression(argument)})`;
     }
     case "is_same": {
       const left = args[0];
@@ -546,7 +546,7 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
           ? `(${emitExpression(left)} === ${emitExpression(right)})`
           : "false";
       }
-      return `$isSameVariant(${emitVariantOperand(left)}, ${emitVariantOperand(right)})`;
+      return `isSameVariant(${emitVariantOperand(left)}, ${emitVariantOperand(right)})`;
     }
     case "StringName":
     case "NodePath": {
@@ -928,7 +928,7 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
     case "len": {
       const value = args[0];
       if (value === undefined) throw new UnsupportedError("len is missing its argument", expression.span);
-      if (value.type === "variant") return `$variantLen(${emitExpression(value)})`;
+      if (value.type === "variant") return `variantLen(${emitExpression(value)})`;
       if (value.type === "string" || value.type === "stringName" || value.type === "nodePath") {
         return `[...(${emitExpression(value)})].length`;
       }

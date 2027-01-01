@@ -70,23 +70,10 @@ export function addTypeHelpers(type: IrType, container: ContainerTypeInfo, sets:
 function addVariantDeepEqualsDeps(sets: ImportSets): void {
   sets.variantDeepEqualsHelper = true;
   sets.variantEqualsValueHelper = true;
-  sets.containerTypes.add("Variant");
-  sets.containerTypes.add("GdElement");
-  sets.containerValues.add("GdArray");
-  sets.containerValues.add("GdDict");
-  sets.containerValues.add("variantInt");
-  sets.containerValues.add("variantFloat");
-  sets.containerValues.add("variantString");
-  sets.containerValues.add("variantBool");
-  sets.containerValues.add("variantNull");
 }
 
 function addDictDeepCopyDeps(sets: ImportSets): void {
   sets.dictDeepCopyHelper = true;
-  sets.containerTypes.add("Variant");
-  sets.containerTypes.add("GdElement");
-  sets.containerValues.add("GdArray");
-  sets.containerValues.add("GdDict");
 }
 
 function dictConversionDeps(sets: ImportSets): DictConversionDeps {
@@ -424,15 +411,18 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           case "type_string":
             sets.typeStringHelper = true;
             break;
-          case "is_same":
+          case "is_same": {
             sets.isSameHelper = true;
-            sets.containerTypes.add("Variant");
-            for (const argument of expression.args) {
-              if (argument.type !== "variant") {
-                addBoxHelper(argument.type, sets);
+            const stringLike = (type: IrType): boolean => type === "string" || type === "stringName" || type === "nodePath";
+            if (!expression.args.some((argument) => stringLike(argument.type))) {
+              for (const argument of expression.args) {
+                if (argument.type !== "variant") {
+                  addBoxHelper(argument.type, sets);
+                }
               }
             }
             break;
+          }
           case "Array":
             sets.containerValues.add("GdArray");
             break;
@@ -450,7 +440,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             }
             if (expression.args[0]?.type === "variant") {
               sets.variantTruthHelpers = true;
-              sets.containerTypes.add("Variant");
             }
             break;
           case "range":
@@ -1609,7 +1598,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             const argument = expression.args[0];
             if (argument?.type === "variant") {
               sets.variantLenHelper = true;
-              sets.containerTypes.add("Variant");
             }
             break;
           }
@@ -2562,7 +2550,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
       if (expression.operand.type === "variant") {
         if (expression.op === "not") {
           sets.variantTruthHelpers = true;
-          sets.containerTypes.add("Variant");
         } else if (expression.op === "-" || expression.op === "~") {
           sets.variantArithOps.add(expression.op === "-" ? "neg" : "bitnot");
           sets.containerTypes.add("Variant");
@@ -2640,7 +2627,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
         } else {
           sets.variantOrderHelper = true;
         }
-        sets.containerTypes.add("Variant");
         if (expression.left.type !== "variant") {
           addBoxHelper(expression.left.type, sets);
         }
@@ -2654,7 +2640,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
       ) {
         if (expression.left.type === "variant" || expression.right.type === "variant") {
           sets.variantTruthHelpers = true;
-          sets.containerTypes.add("Variant");
         }
       }
       if (
@@ -2662,14 +2647,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
         (expression.left.type === "variant" || expression.right.type === "variant")
       ) {
         sets.variantInHelpers = true;
-        sets.containerTypes.add("Variant");
-        sets.containerTypes.add("GdVector2");
-        sets.containerTypes.add("GdVector3");
-        sets.containerTypes.add("GdVector4");
-        sets.containerTypes.add("GdColor");
-        sets.containerValues.add("variantInt");
-        sets.containerValues.add("variantFloat");
-        sets.containerValues.add("variantString");
         if (expression.left.type !== "variant") {
           addBoxHelper(expression.left.type, sets);
         }
@@ -2807,7 +2784,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
     case "ternary":
       if (expression.condition.type === "variant") {
         sets.variantTruthHelpers = true;
-        sets.containerTypes.add("Variant");
       }
       collectExpressionHelpers(expression.condition, sets);
       collectExpressionHelpers(expression.whenTrue, sets);

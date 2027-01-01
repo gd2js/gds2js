@@ -50,7 +50,6 @@ export function collectStatementHelpers(statements: readonly IrStatement[], sets
         for (const branch of statement.branches) {
           if (branch.condition.type === "variant") {
             sets.variantTruthHelpers = true;
-            sets.containerTypes.add("Variant");
           }
           collectExpressionHelpers(branch.condition, sets);
           collectStatementHelpers(branch.body, sets);
@@ -62,7 +61,6 @@ export function collectStatementHelpers(statements: readonly IrStatement[], sets
       case "while":
         if (statement.condition.type === "variant") {
           sets.variantTruthHelpers = true;
-          sets.containerTypes.add("Variant");
         }
         collectExpressionHelpers(statement.condition, sets);
         collectStatementHelpers(statement.body, sets);
@@ -109,15 +107,6 @@ export function collectStatementHelpers(statements: readonly IrStatement[], sets
         } else if (statement.iterable.type === "variant") {
           sets.variantIterHelpers = true;
           sets.containerTypes.add("Variant");
-          sets.containerTypes.add("GdVector2");
-          sets.containerTypes.add("GdVector3");
-          sets.containerTypes.add("GdVector4");
-          sets.containerTypes.add("GdColor");
-          sets.containerValues.add("variantInt");
-          sets.containerValues.add("variantFloat");
-          sets.containerValues.add("variantString");
-          sets.containerValues.add("variantBool");
-          sets.containerValues.add("variantNull");
         }
         collectStatementHelpers(statement.body, sets);
         break;
