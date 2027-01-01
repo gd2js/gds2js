@@ -5181,6 +5181,39 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P360 material resource runtime compiler slices", () => {
+  it("compiles Material ShaderMaterial BaseMaterial3D StandardMaterial3D ORMMaterial3D and CanvasItemMaterial with property and method semantics", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar m = Material.new()\n\tm.render_priority = 5\n\tvar sm = ShaderMaterial.new()\n\tsm.set_shader_parameter("foo", 5.0)\n\tvar std = StandardMaterial3D.new()\n\tstd.set_albedo(Color(1, 0, 0, 1))\n\tstd.set_flag(StandardMaterial3D.FLAG_USE_POINT_SIZE, true)\n\tstd.texture_filter = StandardMaterial3D.TEXTURE_FILTER_NEAREST\n\tstd.set_texture(StandardMaterial3D.TEXTURE_ALBEDO, ImageTexture.new())\n\tvar cim = CanvasItemMaterial.new()\n\tcim.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD\n\tprint(m.render_priority, sm.get_shader_parameter("foo"), std.get_albedo(), std.albedo_color, std.get_flag(3), std.texture_filter, std.get_texture(0) != null, cim.blend_mode)\n',
+    );
+    expect(source).toContain("class $GdMaterial extends $GdGenericObject {");
+    expect(source).toContain("class $GdShaderMaterial extends $GdMaterial {");
+    expect(source).toContain("class $GdCanvasItemMaterial extends $GdMaterial {");
+    expect(source).toContain("class $GdBaseMaterial3D extends $GdMaterial {");
+    expect(source).toContain('$name === "Material" ? new $GdMaterial($name)');
+    expect(source).toContain('$name === "ShaderMaterial" ? new $GdShaderMaterial($name)');
+    expect(source).toContain('$name === "CanvasItemMaterial" ? new $GdCanvasItemMaterial($name)');
+    expect(source).toContain('$name === "StandardMaterial3D" ? new $GdBaseMaterial3D($name)');
+    expect(source).toContain('$name === "ORMMaterial3D" ? new $GdBaseMaterial3D($name)');
+    expect(source).toContain("const $gdBaseMaterialDefaults:");
+    expect(source).toContain("const $gdBaseMaterialKinds:");
+    expect(source).toContain("set_albedo(_host: Host, value: object | number | string | boolean | null | undefined): void { this.$gdBaseMaterialSet(\"albedo_color\", value); }");
+    expect(source).toContain("get_albedo(_host: Host): Variant { return this.$gdBaseMaterialGet(\"albedo_color\"); }");
+    expect(source).toContain("set_flag(_host: Host, flag: number, enable: boolean): void {");
+    expect(source).toContain("set_feature(_host: Host, feature: number, enable: boolean): void {");
+    expect(source).toContain("set_texture(_host: Host, param: number, texture: object | number | string | boolean | null | undefined): void {");
+    expect(source).toContain("set_shader_parameter(_host: Host, paramArg: object | number | string | boolean | null | undefined, valueArg: object | number | string | boolean | null | undefined): void {");
+    expect(source).toContain("get_shader_parameter(_host: Host, paramArg: object | number | string | boolean | null | undefined): Variant {");
+    expect(source).toContain("set_render_priority(_host: Host, value: object | number | string | boolean | null | undefined): void {");
+    expect(source).toContain("set_blend_mode(_host: Host, value: number): void { this.cimBlendMode = Math.trunc(Number(value ?? 0)); }");
+    expect(source).toContain('let sm: Variant = $gdGenericObjectNew("ShaderMaterial");');
+    expect(source).toContain('$variantMemberCall(host, sm, "set_shader_parameter", variantString("foo"), variantFloat(5.0));');
+    expect(source).toContain('$variantMemberCall(host, std, "set_albedo", new GdColor(1, 0, 0, 1));');
+    expect(source).toContain('$variantMemberCall(host, std, "set_flag", 3, true);');
+    expect(source).toContain('$variantMemberWrite(std, "texture_filter", variantInt(0));');
+  });
+});
+
 describe("P359 physics test motion runtime compiler slices", () => {
   it("compiles dedicated physics test motion parameter and result classes with excludes transforms properties and 3D indexed queries", () => {
     const source = compileGd(

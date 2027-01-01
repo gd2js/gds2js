@@ -1,0 +1,36 @@
+consts:-128|127|1|1|2|1|1
+mat-class:Material|true|true|true|false
+mat-defaults:0|true|0|true
+mat-set:5|true|true
+mat-priority:127
+mat-priority2:-128
+mat-null:true
+--- shader material
+sm-class:ShaderMaterial|true|true|true|false
+sm-defaults:true|0|true|true
+sm-shader:true|true
+sm-params:5|0.6|(1.5, 2.5)|(0.25, 0.5, 0.75, 1.0)|true|true
+sm-update:7|true|(1.5, 2.5)
+sm-material:9|true
+sm-clear-shader:true
+--- standard material defaults
+std-class:StandardMaterial3D|true|true|true|true|true|false
+std-defaults:(1.0, 1.0, 1.0, 1.0)|0.0|1.0|0.5|1|0|0|0|false|false|(0.0, 0.0, 0.0, 1.0)|1.0|1000.0|0|0.30000001192093|0|(1.0, 1.0, 1.0)|(0.0, 0.0, 0.0)|(1.0, 1.0, 1.0)|3|true|false|0.0|0|(0.0, 0.0, 0.0, 1.0)|0.00999999977648|0|true
+--- standard material aliases
+alias-methods:(1.0, 0.0, 0.0, 1.0)|0.25|0.75|0.25|(0.1, 0.2, 0.3, 1.0)|2.5|1|0.40000000596046|1|2.5|0.5|true|(0.0, 1.0, 0.0, 1.0)|0.5|1.5|0.25|(0.0, 0.0, 1.0, 1.0)|2.0|4|16|true|true
+alias-props:(1.0, 0.0, 0.0, 1.0)|0.25|0.75|0.25|(0.1, 0.2, 0.3, 1.0)|2.5|1|0.40000000596046|1|2.5|0.5|true|(0.0, 1.0, 0.0, 1.0)|0.5|1.5|0.25|(0.0, 0.0, 1.0, 1.0)|2.0|4|16|true|true
+--- flags features textures
+flags:true|true|false|false|true|true
+flags2:false|true
+features:true|true|true|true|false
+features2:false|false
+textures:true|true|true|true|true
+textures2:true|true
+modes:0|0|1|2|0|(2.0, 3.0, 4.0)|(0.5, 0.25, 0.125)|2|2.5|true|1.5
+--- ORM and canvas item
+orm-class:ORMMaterial3D|true|true|(1.0, 1.0, 1.0, 1.0)|0.0|1.0|3|0.0
+orm-set:(0.0, 1.0, 0.0, 1.0)|0.5
+cim-class:CanvasItemMaterial|true|true|true|false
+cim-defaults:0|0|false|1|1|false|0|true
+cim-methods:1|1|true|4|8|true
+cim-props:2|2|false|2|3|false|3

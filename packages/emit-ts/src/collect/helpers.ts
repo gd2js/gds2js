@@ -346,6 +346,10 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.customMathKinds.add("transform2d");
             sets.customMathKinds.add("transform3d");
           }
+          if (["Material.new", "ShaderMaterial.new", "CanvasItemMaterial.new", "StandardMaterial3D.new", "ORMMaterial3D.new"].includes(expression.callee)) {
+            sets.materialHelper = true;
+            sets.variantMemberCallHelper = true;
+          }
         }
         if (expression.callee.startsWith("Variant.")) {
           sets.containerTypes.add("Variant");

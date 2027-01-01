@@ -1,0 +1,14 @@
+{
+  "id": "p360_material_resources",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedRuntimeError": false,
+  "expectedStderr": "",
+  "features": [
+    "Material render priority clamping next pass chaining and base class queries",
+    "ShaderMaterial shader assignment shader parameter storage equality and material inheritance",
+    "StandardMaterial3D and ORMMaterial3D default properties alias getter setter methods feature flag texture dispatch and mode properties",
+    "CanvasItemMaterial blend light particle animation properties methods defaults and material inheritance"
+  ]
+}

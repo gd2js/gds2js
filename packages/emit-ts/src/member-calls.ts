@@ -121,6 +121,7 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
       "from",
       "set_delay",
       "set_custom_interpolator",
+      "set_shader_parameter",
       "interpolate_value",
     ].includes(method);
   const args = expression.args.map((argument, index) => {
