@@ -27,7 +27,7 @@ describe("compiler slices", () => {
   it("compiles GLOBAL_BUILTINS with dedicated helpers", () => {
     const source = compileGd('print(range(3), str(1), int("2"), float(3), typeof(1))\n');
     expect(source).toContain("gdRange(3, undefined, undefined)");
-    expect(source).toContain('$gdStringToInt("2")');
+    expect(source).toContain('gdStringToIntCompat("2")');
     expect(source).toContain("gdFloatFromInt(3)");
     expect(source).toContain("2");
   });
@@ -1448,7 +1448,7 @@ describe("P11 compiler slices", () => {
     expect(source).toContain("gdStringCount(");
     expect(source).toContain("gdStringGetSlice(");
     expect(source).toContain("gdStringLeft(");
-    expect(source).toContain("$gdStringToInt(");
+    expect(source).toContain("gdStringToIntCompat(");
   });
 
   it.each([
@@ -2010,10 +2010,10 @@ describe("P65 NodePath methods compiler slices", () => {
     const source = compileGd(
       'var p := ^"a/b/c:d:e"\nprint(p.get_name_count(), p.get_name(0), p.get_subname_count(), p.get_subname(0))\nprint(p.get_concatenated_names(), p.get_concatenated_subnames(), p.is_absolute(), p.is_empty())\nprint(p.slice(1), p.slice(1, 2), p.get_as_property_path())\n',
     );
-    expect(source).toContain("$npName(");
-    expect(source).toContain("$npSubname(");
-    expect(source).toContain("$npSlice(");
-    expect(source).toContain("$npPropertyPath(");
+    expect(source).toContain("gdNodePathName(");
+    expect(source).toContain("gdNodePathSubname(");
+    expect(source).toContain("gdNodePathSlice(");
+    expect(source).toContain("gdNodePathPropertyPath(");
   });
 
   it.each([
@@ -2137,10 +2137,10 @@ describe("P72 dynamic String format compiler slices", () => {
     const source = compileGd(
       'var fmt := "Hello %s"\nprint(fmt % "world")\nvar fmt2 := "%s=%d"\nvar pair: Array = ["a", 3]\nprint(fmt2 % pair)\nvar nums: Array[int] = [1, 2]\nvar fmt3 := "%d-%d"\nprint(fmt3 % nums)\n',
     );
-    expect(source).toContain("$formatPercent(");
-    expect(source).toContain("$toVariantArray(");
-    expect(source).toContain("gdFmtInt(");
-    expect(source).toContain("gdFmtPad(");
+    expect(source).toContain("gdFormatPercent(");
+    expect(source).toContain("gdToVariantArray(");
+    expect(source).not.toContain("function gdFormatPercent(");
+    expect(source).not.toContain("function gdToVariantArray(");
   });
 });
 
@@ -3580,14 +3580,15 @@ describe("P191 OS keycode compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tprint(OS.get_keycode_string(65), OS.is_keycode_unicode(65), OS.find_keycode_from_string("A"), OS.get_stdin_type(), OS.get_stdout_type(), OS.get_stderr_type())\n',
     );
-    expect(source).toContain("const $gdOsKeycodeNames: readonly (readonly [number, string])[] = [");
-    expect(source).toContain("function $gdOsKeycodeName(base: number): string {");
-    expect(source).toContain("function $gdOsGetKeycodeString(keycode: number): string {");
-    expect(source).toContain("function $gdOsIsKeycodeUnicode(keycode: number): boolean {");
-    expect(source).toContain("function $gdOsFindKeycodeFromString(text: string): number {");
-    expect(source).toContain("$gdOsGetKeycodeString(65)");
-    expect(source).toContain("$gdOsIsKeycodeUnicode(65)");
-    expect(source).toContain('$gdOsFindKeycodeFromString("A")');
+    expect(source).not.toContain("const gdOsKeycodeNames: readonly (readonly [number, string])[] = [");
+    expect(source).not.toContain("function gdOsKeycodeName(");
+    expect(source).not.toContain("function gdOsGetKeycodeString(");
+    expect(source).not.toContain("function gdOsIsKeycodeUnicode(");
+    expect(source).not.toContain("function gdOsFindKeycodeFromString(");
+    expect(source).toMatch(/import \{[^}]*\bgdOsGetKeycodeString\b/);
+    expect(source).toContain("gdOsGetKeycodeString(65)");
+    expect(source).toContain("gdOsIsKeycodeUnicode(65)");
+    expect(source).toContain('gdOsFindKeycodeFromString("A")');
   });
 
   it.each([
@@ -5648,7 +5649,7 @@ describe("P351 InputEvent and InputMap runtime compiler slices", () => {
     expect(source).toContain('$gdInputMapActionAddEvent(String("jump"), k)');
     expect(source).toContain("$gdInputMapHasAction");
     expect(source).not.toContain("KEY_A");
-    expect(source).toContain("$gdOsKeycodeName");
+    expect(source).toContain("gdOsKeycodeName");
   });
 });
 
@@ -7141,23 +7142,23 @@ describe("P288 Geometry2D and Geometry3D compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar poly := PackedVector2Array([Vector2(0, 0), Vector2(1, 0), Vector2(0, 1)])\n\tprint(Geometry2D.is_point_in_polygon(Vector2(0.2, 0.2), poly))\n\tprint(Geometry2D.triangulate_polygon(poly), Geometry2D.convex_hull(poly), Geometry2D.bresenham_line(Vector2i(0, 0), Vector2i(2, 1)))\n\tprint(Geometry2D.get_closest_point_to_segment(Vector2(2, 2), Vector2(0, 0), Vector2(1, 0)))\n',
     );
-    expect(source).toContain("const $gdGeometry = {");
-    expect(source).toContain("g2: {");
-    expect(source).toContain("is_point_in_polygon: (point: GdVector2, polygon: GdPackedVector2Array): boolean => {");
-    expect(source).toContain("$triangulate: (polygon: GdPackedVector2Array): GdPackedInt32Array => {");
-    expect(source).toContain("$gdGeometry.g2.is_point_in_polygon(new GdVector2(0.2, 0.2), poly)");
-    expect(source).toContain("$gdGeometry.g2.bresenham_line(new GdVector2i(0, 0), new GdVector2i(2, 1))");
+    expect(source).not.toContain("const gdGeometry = {");
+    expect(source).not.toContain("g2: {");
+    expect(source).not.toContain("is_point_in_polygon: (point: GdVector2, polygon: GdPackedVector2Array): boolean => {");
+    expect(source).not.toContain("$triangulate: (polygon: GdPackedVector2Array): GdPackedInt32Array => {");
+    expect(source).toContain("gdGeometry.g2.is_point_in_polygon(new GdVector2(0.2, 0.2), poly)");
+    expect(source).toContain("gdGeometry.g2.bresenham_line(new GdVector2i(0, 0), new GdVector2i(2, 1))");
   });
 
   it("compiles static Geometry3D intersection and plane methods", () => {
     const source = compileGd(
       'func run() -> void:\n\tprint(Geometry3D.ray_intersects_triangle(Vector3(0, 0, -1), Vector3(0, 0, 1), Vector3(0, 0, 0), Vector3(1, 0, 0), Vector3(0, 1, 0)))\n\tprint(Geometry3D.get_closest_points_between_segments(Vector3(0, 0, 0), Vector3(1, 0, 0), Vector3(0, 1, 0), Vector3(1, 1, 0)))\n\tprint(Geometry3D.build_box_planes(Vector3(1, 2, 3)))\n',
     );
-    expect(source).toContain("g3: {");
-    expect(source).toContain("get_triangle_barycentric_coords: (point: GdVector3, a: GdVector3, b: GdVector3, c: GdVector3): GdVector3 => {");
-    expect(source).toContain("build_box_planes: (extents: GdVector3): GdArray => {");
-    expect(source).toContain("$gdGeometry.g3.ray_intersects_triangle(");
-    expect(source).toContain("$gdGeometry.g3.build_box_planes(new GdVector3(1, 2, 3))");
+    expect(source).not.toContain("g3: {");
+    expect(source).not.toContain("get_triangle_barycentric_coords: (point: GdVector3, a: GdVector3, b: GdVector3, c: GdVector3): GdVector3 => {");
+    expect(source).not.toContain("build_box_planes: (extents: GdVector3): GdArray => {");
+    expect(source).toContain("gdGeometry.g3.ray_intersects_triangle(");
+    expect(source).toContain("gdGeometry.g3.build_box_planes(new GdVector3(1, 2, 3))");
   });
 
   it("rejects geometry methods with wrong argument types or counts", () => {
@@ -7891,15 +7892,16 @@ describe("P178 Time string parsing helpers compiler slices", () => {
     const source = compileGd(
       'var d: Dictionary[String, int] = {"year": 2024, "month": 2, "day": 29}\nprint(Time.get_datetime_dict_from_datetime_string("2024-02-29T12:34:56", true))\nprint(Time.get_datetime_string_from_datetime_dict(d, false))\nprint(Time.get_unix_time_from_datetime_string("2024-02-29T12:34:56"))\nprint(Time.get_offset_string_from_offset_minutes(-480))\nprint(Time.get_datetime_string_from_datetime_dict({}, true))\n',
     );
-    expect(source).toContain('$gdTimeDatetimeDictFromString("2024-02-29T12:34:56", true)');
-    expect(source).toContain("$gdTimeDatetimeStringFromDict(d, false)");
-    expect(source).toContain('$gdTimeUnixFromString("2024-02-29T12:34:56")');
-    expect(source).toContain("$gdTimeOffsetString((-480))");
-    expect(source).toContain("function $gdTimeParseIso(datetime: string)");
-    expect(source).toContain("function $gdTimeDatetimeDictFromString(datetime: string, weekday: boolean): GdDict {");
-    expect(source).toContain("function $gdTimeDatetimeStringFromDict(datetime: GdDict, useSpace: boolean): string {");
-    expect(source).toContain("function $gdTimeOffsetString(minutes: number): string {");
-    expect(source).toContain("function $gdStringToInt(text: string): number {");
+    expect(source).toContain('gdTimeDatetimeDictFromString("2024-02-29T12:34:56", true)');
+    expect(source).toContain("gdTimeDatetimeStringFromDict(d, false)");
+    expect(source).toContain('gdTimeUnixFromString("2024-02-29T12:34:56")');
+    expect(source).toContain("gdTimeOffsetString((-480))");
+    expect(source).toMatch(/import \{[^}]*\bgdTimeDatetimeDictFromString\b/);
+    expect(source).not.toContain("function gdTimeParseIso(");
+    expect(source).not.toContain("function gdTimeDatetimeDictFromString(");
+    expect(source).not.toContain("function gdTimeDatetimeStringFromDict(");
+    expect(source).not.toContain("function gdTimeOffsetString(");
+    expect(source).not.toContain("function gdStringToIntCompat(");
   });
 
   it.each([
@@ -8085,8 +8087,9 @@ describe("P171 type_convert compiler slices", () => {
     expect(source).toContain("function $gdTypeConvertPackedBox(");
     expect(source).toContain("function $gdTypeConvertArrayItems(");
     expect(source).toContain('if (target === 35) return ({ kind: "packed", packedKind: "vector2", value: new GdPackedVector2Array(');
-    expect(source).toContain("function $gdStringToInt(text: string): number {");
-    expect(source).toContain("function $gdStringToFloat(text: string): number {");
+    expect(source).toMatch(/import \{[^}]*\bgdStringToIntCompat\b/);
+    expect(source).not.toContain("function gdStringToIntCompat(");
+    expect(source).not.toContain("function gdStringToFloatCompat(");
     expect(source).toContain("GdPackedColorArray");
   });
 
@@ -8106,14 +8109,16 @@ describe("P170 Godot string conversion semantics compiler slices", () => {
     const source = compileGd(
       'print(int("42x"), float("3.5abc"), "0x10".to_int(), "3.5abc".to_float())\nvar v: Variant = "1e2"\nprint(v.to_int(), v.to_float())\n',
     );
-    expect(source).toContain('$gdStringToInt("42x")');
-    expect(source).toContain('$gdStringToFloat("3.5abc")');
-    expect(source).toContain('$gdStringToInt("0x10")');
-    expect(source).toContain('$gdStringToFloat("3.5abc")');
-    expect(source).toContain("function $gdStringToInt(text: string): number {");
-    expect(source).toContain("function $gdStringToFloat(text: string): number {");
-    expect(source).toContain("    if (name === \"to_int\") return variantInt($gdStringToInt($text));");
-    expect(source).toContain("    if (name === \"to_float\") return variantFloat($gdStringToFloat($text));");
+    expect(source).toContain('gdStringToIntCompat("42x")');
+    expect(source).toContain('gdStringToFloatCompat("3.5abc")');
+    expect(source).toContain('gdStringToIntCompat("0x10")');
+    expect(source).toContain('gdStringToFloatCompat("3.5abc")');
+    expect(source).toMatch(/import \{[^}]*\bgdStringToIntCompat\b/);
+    expect(source).toMatch(/import \{[^}]*\bgdStringToFloatCompat\b/);
+    expect(source).not.toContain("function gdStringToIntCompat(");
+    expect(source).not.toContain("function gdStringToFloatCompat(");
+    expect(source).toContain("    if (name === \"to_int\") return variantInt(gdStringToIntCompat($text));");
+    expect(source).toContain("    if (name === \"to_float\") return variantFloat(gdStringToFloatCompat($text));");
     expect(source).not.toMatch(/import \{[^}]*\bgdStringToInt\b/);
     expect(source).not.toMatch(/import \{[^}]*\bgdStringToFloat\b/);
   });
@@ -8122,11 +8127,12 @@ describe("P170 Godot string conversion semantics compiler slices", () => {
 describe("P169 print_rich compiler slices", () => {
   it("compiles print_rich to the local BBCode ANSI helper", () => {
     const source = compileGd('print_rich("[b]", 1, [2, 3])\nprint_rich()\n');
-    expect(source).toContain("gdPrint(host, [$gdPrintRich(");
-    expect(source).toContain('gdPrint(host, [$gdPrintRich("")])');
-    expect(source).toContain("function $gdPrintRich(text: string): string {");
-    expect(source).toContain("function $gdPrintRichColor(name: string, mode: number): string {");
-    expect(source).toContain("GdColor.fromString(name, new GdColor())");
+    expect(source).toContain("gdPrint(host, [gdPrintRich(");
+    expect(source).toContain('gdPrint(host, [gdPrintRich("")])');
+    expect(source).toMatch(/import \{[^}]*\bgdPrintRich\b/);
+    expect(source).not.toContain("function gdPrintRich(");
+    expect(source).not.toContain("function gdPrintRichColor(");
+    expect(source).not.toContain("GdColor.fromString(name, new GdColor())");
   });
 
   it.each([
@@ -8167,9 +8173,10 @@ describe("P166 String.pad_decimals semantics compiler slices", () => {
     const source = compileGd(
       'print("hello".pad_decimals(2))\nvar v: Variant = "hello"\nprint(v.pad_decimals(3))\n',
     );
-    expect(source).toContain('$gdStringPadDecimals("hello", 2)');
-    expect(source).toContain('function $gdStringPadDecimals(value: string, digits: number): string {');
-    expect(source).toContain('return variantString($gdStringPadDecimals($text, Number($rawArgs[0] ?? 0)));');
+    expect(source).toContain('gdStringPadDecimalsCompat("hello", 2)');
+    expect(source).toMatch(/import \{[^}]*\bgdStringPadDecimalsCompat\b/);
+    expect(source).not.toContain('function gdStringPadDecimalsCompat(');
+    expect(source).toContain('return variantString(gdStringPadDecimalsCompat($text, Number($rawArgs[0] ?? 0)));');
     expect(source).not.toMatch(/import \{[^}]*\bgdStringPadDecimals\b/);
   });
 });
@@ -8255,7 +8262,8 @@ describe("P164 NodePath hash compiler slices", () => {
     expect(source).not.toContain("function $gdNodePathStringHash(");
     expect(source).not.toContain("function $gdNodePathHash(");
     expect(source).toContain('$stringKind === "nodePath"');
-    expect(source).toContain("!parsed.absolute");
+    expect(source).toMatch(/import \{[^}]*\bgdNodePathIsEmpty\b/);
+    expect(source).toContain("gdNodePathIsEmpty(");
     expect(source).toContain("gdStringHash(");
   });
 

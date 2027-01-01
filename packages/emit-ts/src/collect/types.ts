@@ -6,7 +6,6 @@ export interface ImportSets {
   nodePathHelpers: boolean;
   nodePathHashHelper: boolean;
   invalidCastHelper: boolean;
-  stringFormatHelpers: boolean;
   variantAsIntHelper: boolean;
   variantAsFloatHelper: boolean;
   variantAsStringHelper: boolean;

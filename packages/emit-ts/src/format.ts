@@ -209,11 +209,11 @@ export function emitDynamicStringFormat(expression: Extract<IrExpression, { kind
       const items = right.items.map((item) => (item.type === "variant" ? emitExpression(item) : emitVariantOperand(item)));
       args = `[${items.join(", ")}]`;
     } else {
-      args = `$toVariantArray(${emitExpression(right)})`;
+      args = `gdToVariantArray(${emitExpression(right)})`;
     }
   } else {
     args = `[${right.type === "variant" ? emitExpression(right) : emitVariantOperand(right)}]`;
   }
-  return `$formatPercent(${format}, ${args})`;
+  return `gdFormatPercent(${format}, ${args})`;
 }
 

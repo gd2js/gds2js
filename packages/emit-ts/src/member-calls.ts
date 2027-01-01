@@ -481,25 +481,25 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
   if (expression.object.type === "nodePath") {
     switch (method) {
       case "get_name":
-        return `$npName(${object}, ${first})`;
+        return `gdNodePathName(${object}, ${first})`;
       case "get_name_count":
-        return `$npNameCount(${object})`;
+        return `gdNodePathNameCount(${object})`;
       case "get_subname":
-        return `$npSubname(${object}, ${first})`;
+        return `gdNodePathSubname(${object}, ${first})`;
       case "get_subname_count":
-        return `$npSubnameCount(${object})`;
+        return `gdNodePathSubnameCount(${object})`;
       case "get_concatenated_names":
-        return `$npConcatenatedNames(${object})`;
+        return `gdNodePathConcatenatedNames(${object})`;
       case "get_concatenated_subnames":
-        return `$npConcatenatedSubnames(${object})`;
+        return `gdNodePathConcatenatedSubnames(${object})`;
       case "is_absolute":
-        return `$npIsAbsolute(${object})`;
+        return `gdNodePathIsAbsolute(${object})`;
       case "is_empty":
-        return `$npIsEmpty(${object})`;
+        return `gdNodePathIsEmpty(${object})`;
       case "slice":
-        return args.length >= 2 ? `$npSlice(${object}, ${first}, ${second})` : `$npSlice(${object}, ${first}, 2147483647)`;
+        return args.length >= 2 ? `gdNodePathSlice(${object}, ${first}, ${second})` : `gdNodePathSlice(${object}, ${first}, 2147483647)`;
       case "get_as_property_path":
-        return `$npPropertyPath(${object})`;
+        return `gdNodePathPropertyPath(${object})`;
       case "hash":
         return `gdNodePathHash(${object})`;
       default:
@@ -559,7 +559,7 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
       case "rstrip":
         return `gdStringRstrip(${object}, ${first})`;
       case "pad_decimals":
-        return `$gdStringPadDecimals(${object}, ${first})`;
+        return `gdStringPadDecimalsCompat(${object}, ${first})`;
       case "pad_zeros":
         return `gdStringPadZeros(${object}, ${first})`;
       case "repeat":
@@ -567,9 +567,9 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
       case "reverse":
         return `gdStringReverse(${object})`;
       case "to_int":
-        return `$gdStringToInt(${object})`;
+        return `gdStringToIntCompat(${object})`;
       case "to_float":
-        return `$gdStringToFloat(${object})`;
+        return `gdStringToFloatCompat(${object})`;
       case "is_empty":
         return `gdStringIsEmpty(${object})`;
       case "join":

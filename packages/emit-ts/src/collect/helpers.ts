@@ -586,7 +586,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           case "print_rich":
             sets.printRichHelper = true;
             sets.runtimeValues.add("gdPrint");
-            sets.containerValues.add("GdColor");
             for (const argument of expression.args) {
               addValueArgumentHelpers(argument, sets);
             }
@@ -2669,7 +2668,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
       break;
     case "binary":
       if (expression.op === "%" && (expression.left.type === "string" || expression.left.type === "stringName")) {
-        sets.stringFormatHelpers = true;
         if (expression.left.kind === "stringLiteral") {
           const segments = parseStringFormat(expression.left.value, expression.span);
           const specs = segments.filter(
@@ -2685,19 +2683,20 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             }
             if (spec.conversion === "s") {
               addValueArgumentHelpers(arg, sets);
+            } else if (spec.conversion === "d") {
+              sets.runtimeValues.add("gdFmtInt");
+            } else if (spec.conversion === "f") {
+              sets.runtimeValues.add("gdFmtFloat");
+            } else if (spec.conversion === "x" || spec.conversion === "X" || spec.conversion === "o") {
+              sets.runtimeValues.add("gdFmtRadix");
+            } else if (spec.conversion === "c") {
+              sets.runtimeValues.add("gdFmtChar");
             }
+            if (spec.width !== undefined) sets.runtimeValues.add("gdFmtPad");
             collectExpressionHelpers(arg, sets);
           }
         } else {
           sets.variantFormatHelpers = true;
-          sets.containerTypes.add("Variant");
-          sets.containerValues.add("variantToPrint");
-          sets.containerValues.add("GdArray");
-          sets.containerValues.add("variantInt");
-          sets.containerValues.add("variantFloat");
-          sets.containerValues.add("variantString");
-          sets.containerValues.add("variantBool");
-          sets.containerValues.add("variantNull");
           const right = expression.right;
           if (right.type === "array" && right.kind === "arrayLiteral") {
             for (const item of right.items) {

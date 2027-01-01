@@ -192,11 +192,11 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
   }
   if (expression.callee.startsWith("Geometry2D.")) {
     const method = expression.callee.slice("Geometry2D.".length);
-    return `$gdGeometry.g2.${method}(${args.map(emitExpression).join(", ")})`;
+    return `gdGeometry.g2.${method}(${args.map(emitExpression).join(", ")})`;
   }
   if (expression.callee.startsWith("Geometry3D.")) {
     const method = expression.callee.slice("Geometry3D.".length);
-    return `$gdGeometry.g3.${method}(${args.map(emitExpression).join(", ")})`;
+    return `gdGeometry.g3.${method}(${args.map(emitExpression).join(", ")})`;
   }
   if (expression.callee === "JSON.new") return "$gdJsonNew()";
   if (expression.callee === "ConfigFile.new") return "$gdConfigFileNew()";
@@ -416,7 +416,7 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       return `(() => { ${args.map((argument) => `void (${emitExpression(argument)});`).join(" ")} })()`;
     case "print_rich": {
       const text = args.length === 0 ? '""' : args.map(emitValueArgument).join(" + ");
-      return `gdPrint(host, [$gdPrintRich(${text})])`;
+      return `gdPrint(host, [gdPrintRich(${text})])`;
     }
     case "push_error":
     case "push_warning": {
@@ -567,7 +567,7 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
         case "float":
           return int64LiteralEnabled() ? `$gdIntFromFloat(${value})` : `gdIntFromFloat(${value})`;
         case "string":
-          return `$gdStringToInt(${value})`;
+          return `gdStringToIntCompat(${value})`;
         case "bool":
           return `gdIntFromBool(${value})`;
         default:
@@ -586,7 +586,7 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
         case "float":
           return value;
         case "string":
-          return `$gdStringToFloat(${value})`;
+          return `gdStringToFloatCompat(${value})`;
         case "bool":
           return `gdFloatFromBool(${value})`;
         default:
@@ -1548,17 +1548,17 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
     case "OS.get_keycode_string": {
       const keycode = args[0];
       if (keycode === undefined) throw new UnsupportedError("OS.get_keycode_string is missing its keycode", expression.span);
-      return `$gdOsGetKeycodeString(${emitExpression(keycode)})`;
+      return `gdOsGetKeycodeString(${emitExpression(keycode)})`;
     }
     case "OS.is_keycode_unicode": {
       const keycode = args[0];
       if (keycode === undefined) throw new UnsupportedError("OS.is_keycode_unicode is missing its keycode", expression.span);
-      return `$gdOsIsKeycodeUnicode(${emitExpression(keycode)})`;
+      return `gdOsIsKeycodeUnicode(${emitExpression(keycode)})`;
     }
     case "OS.find_keycode_from_string": {
       const key = args[0];
       if (key === undefined) throw new UnsupportedError("OS.find_keycode_from_string is missing its string", expression.span);
-      return `$gdOsFindKeycodeFromString(${emitExpression(key)})`;
+      return `gdOsFindKeycodeFromString(${emitExpression(key)})`;
     }
     case "OS.get_stdin_type":
     case "OS.get_stdout_type":
@@ -2149,7 +2149,7 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       if (datetime === undefined || weekday === undefined) {
         throw new UnsupportedError("Time.get_datetime_dict_from_datetime_string expects a String and a bool", expression.span);
       }
-      return `$gdTimeDatetimeDictFromString(${emitExpression(datetime)}, ${emitExpression(weekday)})`;
+      return `gdTimeDatetimeDictFromString(${emitExpression(datetime)}, ${emitExpression(weekday)})`;
     }
     case "Time.get_datetime_string_from_datetime_dict": {
       const datetime = args[0];
@@ -2157,17 +2157,17 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       if (datetime === undefined || useSpace === undefined) {
         throw new UnsupportedError("Time.get_datetime_string_from_datetime_dict expects a Dictionary and a bool", expression.span);
       }
-      return `$gdTimeDatetimeStringFromDict(${emitExpression(datetime)}, ${emitExpression(useSpace)})`;
+      return `gdTimeDatetimeStringFromDict(${emitExpression(datetime)}, ${emitExpression(useSpace)})`;
     }
     case "Time.get_unix_time_from_datetime_string": {
       const datetime = args[0];
       if (datetime === undefined) throw new UnsupportedError("Time.get_unix_time_from_datetime_string is missing its datetime", expression.span);
-      return `$gdTimeUnixFromString(${emitExpression(datetime)})`;
+      return `gdTimeUnixFromString(${emitExpression(datetime)})`;
     }
     case "Time.get_offset_string_from_offset_minutes": {
       const minutes = args[0];
       if (minutes === undefined) throw new UnsupportedError("Time.get_offset_string_from_offset_minutes is missing its minutes", expression.span);
-      return `$gdTimeOffsetString(${emitExpression(minutes)})`;
+      return `gdTimeOffsetString(${emitExpression(minutes)})`;
     }
     case "OS.get_environment": {
       const key = args[0];
