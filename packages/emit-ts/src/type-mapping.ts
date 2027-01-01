@@ -479,7 +479,7 @@ export function convertDictKeyArgument(
   if (targetType === "variant") {
     const boxedKey = convertDictValueArgument(raw, sourceType, sourceContainer, "variant", undefined, deps);
     if (boxedKey === undefined) return undefined;
-    return `$untypedDictKey((${boxedKey}) as never)`;
+    return `untypedDictKey((${boxedKey}) as never)`;
   }
   if (targetType === "float" && (sourceType === "int" || sourceType === "enum")) {
     return raw;

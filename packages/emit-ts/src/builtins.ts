@@ -2289,20 +2289,20 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       const value = args[0];
       if (value === undefined) throw new UnsupportedError("JSON.from_native is missing its value", expression.span);
       const fullObjects = args[1] === undefined ? "false" : emitExpression(args[1]);
-      return `$gdJsonFromNative(${emitVariantOperand(value)}, ${fullObjects})`;
+      return `gdJsonFromNative(${emitVariantOperand(value)}, ${fullObjects})`;
     }
     case "JSON.to_native": {
       const value = args[0];
       if (value === undefined) throw new UnsupportedError("JSON.to_native is missing its value", expression.span);
       const allowObjects = args[1] === undefined ? "false" : emitExpression(args[1]);
-      return `$gdJsonToNative(${emitVariantOperand(value)}, ${allowObjects})`;
+      return `gdJsonToNative(${emitVariantOperand(value)}, ${allowObjects})`;
     }
     case "JSON.stringify": {
       const values = args.map(emitExpression);
       while (values.length < 4) {
         values.push(values.length === 1 ? '""' : values.length === 2 ? "true" : "false");
       }
-      return `$gdJsonStringifyCompat(${values.join(", ")})`;
+      return `gdJsonStringifyCompat(${values.join(", ")})`;
     }
     case "JSON.parse_string": {
       const text = args[0];

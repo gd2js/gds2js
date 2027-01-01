@@ -1370,7 +1370,7 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
         throw new UnsupportedError("Dictionary.has_all is missing its keys argument", expression.span);
       }
       const keysExpr = emitExpression(keysArg);
-      return `(() => { const $d = ${object}; const $keys = ${keysExpr}; return $keys.values().every((item) => $d.has($untypedDictKey(item as never))); })()`;
+      return `(() => { const $d = ${object}; const $keys = ${keysExpr}; return $keys.values().every((item) => $d.has(untypedDictKey(item as never))); })()`;
     }
     if (boxedValue && method === "get") {
       const keyArg = dictArgs[0];

@@ -33,7 +33,7 @@ export function emitDictionaryKey(expression: IrExpression, keyType: IrType | un
     return `$packedDictKey((${raw}) as never, ${JSON.stringify(keyContainer?.packedKind ?? "")})`;
   }
   if (keyType === "variant") {
-    return `$untypedDictKey(${emitVariantOperand(expression)})`;
+    return `untypedDictKey(${emitVariantOperand(expression)})`;
   }
   return raw;
 }

@@ -1012,8 +1012,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.containerTypes.add("GdElement");
             sets.stringToIntHelper = true;
             sets.stringToFloatHelper = true;
-            sets.untypedDictKeyHelpers = true;
-            sets.runtimeValues.add("gdFormatFloat");
             sets.runtimeValues.add("gdStringToUtf8Buffer");
             sets.runtimeValues.add("gdFileMd5Text");
             sets.runtimeValues.add("gdFileSha256Text");
@@ -1028,26 +1026,8 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
               "GdPackedStringArray",
               "GdPackedByteArray",
               "gdJsonParse",
-              "gdJsonStringify",
               "GdVector2",
-              "GdVector2i",
               "GdVector3",
-              "GdVector3i",
-              "GdVector4",
-              "GdVector4i",
-              "GdRect2",
-              "GdRect2i",
-              "GdColor",
-              "GdPlane",
-              "GdQuaternion",
-              "GdPackedInt32Array",
-              "GdPackedInt64Array",
-              "GdPackedFloat32Array",
-              "GdPackedFloat64Array",
-              "GdPackedVector2Array",
-              "GdPackedVector3Array",
-              "GdPackedVector4Array",
-              "GdPackedColorArray",
             ]) {
               sets.containerValues.add(name);
             }
@@ -1572,60 +1552,17 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             break;
           case "JSON.stringify":
             sets.jsonStringifyHelper = true;
-            sets.containerTypes.add("GdElement");
-            sets.containerValues.add("gdJsonStringify");
-            sets.containerValues.add("GdArray");
-            sets.containerValues.add("GdDict");
-            sets.runtimeValues.add("gdFormatFloat");
             break;
           case "JSON.parse_string":
             sets.containerValues.add("gdJsonParse");
             break;
           case "JSON.from_native":
-          case "JSON.to_native":
+          case "JSON.to_native": {
             sets.jsonNativeHelper = true;
-            sets.containerTypes.add("Variant");
-            sets.containerTypes.add("GdElement");
-            sets.runtimeValues.add("gdFormatFloat");
-            sets.stringToIntHelper = true;
-            sets.stringToFloatHelper = true;
-            sets.untypedDictKeyHelpers = true;
-            for (const name of [
-              "variantNull",
-              "variantInt",
-              "variantFloat",
-              "variantString",
-              "variantBool",
-              "GdArray",
-              "GdDict",
-              "GdVector2",
-              "GdVector2i",
-              "GdVector3",
-              "GdVector3i",
-              "GdVector4",
-              "GdVector4i",
-              "GdRect2",
-              "GdRect2i",
-              "GdColor",
-              "GdPlane",
-              "GdQuaternion",
-              "GdPackedByteArray",
-              "GdPackedInt32Array",
-              "GdPackedInt64Array",
-              "GdPackedFloat32Array",
-              "GdPackedFloat64Array",
-              "GdPackedStringArray",
-              "GdPackedVector2Array",
-              "GdPackedVector3Array",
-              "GdPackedVector4Array",
-              "GdPackedColorArray",
-            ]) {
-              sets.containerValues.add(name);
-            }
-            for (const kind of ["transform2d", "basis", "aabb", "transform3d", "projection"]) {
-              sets.customMathKinds.add(kind);
-            }
+            const $value = expression.args[0];
+            if ($value !== undefined && $value.type !== "variant") addBoxHelper($value.type, sets);
             break;
+          }
           case "Vector2":
           case "Vector2i":
           case "Vector3":

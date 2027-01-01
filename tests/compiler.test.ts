@@ -1543,7 +1543,7 @@ describe("P12 JSON compiler slices", () => {
     const source = compileGd(
       'var d: Dictionary[String, int] = {"a": 1}\nvar text := JSON.stringify(d)\nvar parsed: Variant = JSON.parse_string(text)\nprint(text, parsed)\n',
     );
-    expect(source).toContain("gdJsonStringify(");
+    expect(source).toContain("gdJsonStringifyCompat(");
     expect(source).toContain("gdJsonParse(");
   });
 
@@ -2698,8 +2698,8 @@ describe("P107 dictionary key-only match patterns compiler slices", () => {
     const source = compileGd(
       'func check(d: Dictionary) -> String:\n\tmatch d:\n\t\t{"name", "age"}:\n\t\t\treturn "both"\n\t\t{"name"}:\n\t\t\treturn "name"\n\t\t_:\n\t\t\treturn "other"\nvar v: Variant = {"name": "D", "age": "4"}\nmatch v:\n\t{"name", ..}:\n\t\tprint(check({"name": "D", "age": "3"}))\n',
     );
-    expect(source).toContain('$untypedDictKey(variantString("name"))');
-    expect(source).toContain('$untypedDictKey(variantString("age"))');
+    expect(source).toContain('untypedDictKey(variantString("name"))');
+    expect(source).toContain('untypedDictKey(variantString("age"))');
   });
 });
 
@@ -2749,7 +2749,7 @@ describe("P111 mixed untyped container literals compiler slices", () => {
   it("compiles mixed-type untyped array and dictionary literals", () => {
     const source = compileGd('var a := [1, "x", true]\nvar d := {"key": "value", 2: 3}\nprint(a, a.size(), a[1])\nprint(d, d["key"], d[2])\n');
     expect(source).toContain('new GdArray([variantInt(1), variantString("x"), variantBool(true)], "Variant")');
-    expect(source).toContain('new GdDict([[$untypedDictKey(variantString("key")), variantString("value")], [$untypedDictKey(variantInt(2)), variantInt(3)]], "Variant")');
+    expect(source).toContain('new GdDict([[untypedDictKey(variantString("key")), variantString("value")], [untypedDictKey(variantInt(2)), variantInt(3)]], "Variant")');
     expect(source).toContain("gdValueToPrint(a)");
   });
 });
@@ -2759,7 +2759,7 @@ describe("P112 typed string-like and Variant-key containers compiler slices", ()
     const source = compileGd(
       'var d: Dictionary[Variant, bool] = {1: true, "x": false}\nprint(d[1], d["x"], d.has(1), d.keys())\nvar n: Dictionary[String, Variant] = {"a": 1, "b": "x"}\nprint(n["a"], n.get("b"), n.get("z"))\n',
     );
-    expect(source).toContain('new GdDict([[$untypedDictKey(variantInt(1)), true], [$untypedDictKey(variantString("x")), false]], "bool")');
+    expect(source).toContain('new GdDict([[untypedDictKey(variantInt(1)), true], [untypedDictKey(variantString("x")), false]], "bool")');
     expect(source).toContain('new GdDict([["a", variantInt(1)], ["b", variantString("x")]], "Variant")');
     expect(source).toContain("$boxUntypedDictKey");
   });
@@ -3145,9 +3145,9 @@ describe("P136 untyped variant-key Dictionary compiler slices", () => {
     const source = compileGd(
       'signal changed(v: int)\nclass K:\n\tvar id: int\nvar k := K.new()\nvar cb := func(x: int) -> int: return x + 1\nvar d: Dictionary = {Vector2(1, 2): 1, k: 2, cb: 3, changed: 4}\nprint(d[Vector2(1, 2)], d.has(k), d.get(cb, 0), d.has(changed), d.keys(), d.size())\nfor key in d:\n\tprint(typeof(key))\n',
     );
-    expect(source).toContain("$untypedDictKey(");
+    expect(source).toContain("untypedDictKey(");
     expect(source).toContain("$boxUntypedDictKey(");
-    expect(source).toContain("$untypedDictKeyCache");
+    expect(source).not.toContain("$untypedDictKeyCache");
     expect(source).toContain("gdFormatGodotObject");
   });
 
@@ -3155,9 +3155,9 @@ describe("P136 untyped variant-key Dictionary compiler slices", () => {
     const source = compileGd(
       'var d: Dictionary = {true: 1, null: 2, 1.5: 3, "x": 4, Vector2i(1, 2): 5}\nprint(d, d.has(true), d.has(null), d.has(1.5), d.size())\nd[Vector2i(1, 2)] = 9\nd.erase(true)\nprint(d.get(Vector2i(1, 2)), d.find_key(9) == Vector2i(1, 2), d.has_all([null, 1.5]))\n',
     );
-    expect(source).toContain("$untypedDictKey(");
+    expect(source).toContain("untypedDictKey(");
     expect(source).toContain("$boxUntypedDictKey(");
-    expect(source).toContain("$untypedDictKey(variantNull())");
+    expect(source).toContain("untypedDictKey(variantNull())");
   });
 
   it("compiles inferred math-key dictionary literals with typed math key helpers", () => {
@@ -3356,15 +3356,15 @@ describe("P184 JSON native conversion compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar native = JSON.from_native([1, "a"], true)\n\tprint(JSON.to_native(native))\n\tprint(JSON.stringify(native))\n',
     );
-    expect(source).toContain("function $gdJsonFromNative(value: Variant, fullObjects: boolean = false): Variant {");
-    expect(source).toContain("function $gdJsonToNative(value: Variant, allowObjects: boolean = false): Variant {");
-    expect(source).toContain("function $gdJsonTypeSpec(name: string): { spec: string; kind: string } | null {");
-    expect(source).toContain("function $gdJsonPrepare(value: GdElement | GdArray | GdDict): GdElement | GdArray | GdDict {");
-    expect(source).toContain("function $gdJsonStringifyCompat(value: GdElement | GdArray | GdDict, indent: string, sortKeys: boolean, fullPrecision: boolean): string {");
-    expect(source).toContain("$gdJsonFromNative(");
-    expect(source).toContain("$gdJsonToNative(");
-    expect(source).toContain("$gdJsonStringifyCompat(");
-    expect(source).toContain("$untypedDictKey(key as never as object)");
+    expect(source).not.toContain("function $gdJsonFromNative(value: Variant, fullObjects: boolean = false): Variant {");
+    expect(source).not.toContain("function $gdJsonToNative(value: Variant, allowObjects: boolean = false): Variant {");
+    expect(source).not.toContain("function $gdJsonTypeSpec(name: string): { spec: string; kind: string } | null {");
+    expect(source).not.toContain("function $gdJsonPrepare(value: GdElement | GdArray | GdDict): GdElement | GdArray | GdDict {");
+    expect(source).not.toContain("function $gdJsonStringifyCompat(value: GdElement | GdArray | GdDict, indent: string, sortKeys: boolean, fullPrecision: boolean): string {");
+    expect(source).toContain("gdJsonFromNative(");
+    expect(source).toContain("gdJsonToNative(");
+    expect(source).toContain("gdJsonStringifyCompat(");
+    expect(source).not.toContain("untypedDictKey(key as never as object)");
   });
 
   it("retags primitive typed array literals with runtime element typing metadata", () => {
@@ -7646,7 +7646,7 @@ describe("P266 ClassDB class_call_static compiler slices", () => {
     );
     expect(source).toContain("function $gdClassCallStatic(host: Host, className: string, methodName: string, args: GdArray): Variant");
     expect(source).toContain('$gdClassCallStatic(host, "JSON", "stringify", new GdArray([');
-    expect(source).toContain("return variantString($gdJsonStringifyCompat($value, $indent, $sortKeys, $fullPrecision));");
+    expect(source).toContain("return variantString(gdJsonStringifyCompat($value, $indent, $sortKeys, $fullPrecision));");
     expect(source).toContain('if (methodName === "parse_string") return gdJsonParse($stringArg(0));');
     expect(source).toContain('if (methodName === "create_from_string") return $gdRegExCreateFromString($stringArg(0));');
     expect(source).toContain('if (methodName === "file_exists") return variantBool(host.fs.exists($stringArg(0)));');
