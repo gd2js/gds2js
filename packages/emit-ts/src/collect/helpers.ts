@@ -468,48 +468,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             break;
           case "type_convert": {
             sets.typeConvertHelper = true;
-            sets.variantTypeCodeHelper = true;
-            sets.stringToIntHelper = true;
-            sets.stringToFloatHelper = true;
-            sets.godotObjectFormatHelper = true;
-            sets.containerTypes.add("Variant");
-            for (const name of [
-              "variantNull",
-              "variantInt",
-              "variantFloat",
-              "variantString",
-              "variantBool",
-              "variantTypeCode",
-              "variantToPrint",
-              "GdArray",
-              "GdDict",
-              "GdVector2",
-              "GdVector2i",
-              "GdVector3",
-              "GdVector3i",
-              "GdVector4",
-              "GdVector4i",
-              "GdPlane",
-              "GdQuaternion",
-              "GdRect2",
-              "GdRect2i",
-              "GdColor",
-              "GdPackedByteArray",
-              "GdPackedInt32Array",
-              "GdPackedInt64Array",
-              "GdPackedFloat32Array",
-              "GdPackedFloat64Array",
-              "GdPackedStringArray",
-              "GdPackedVector2Array",
-              "GdPackedVector3Array",
-              "GdPackedVector4Array",
-              "GdPackedColorArray",
-            ]) {
-              sets.containerValues.add(name);
-            }
-            for (const kind of ["transform2d", "transform3d", "basis", "aabb", "projection"]) {
-              sets.customMathKinds.add(kind);
-            }
             const argument = expression.args[0];
             if (argument !== undefined && argument.type !== "variant") {
               addBoxHelper(argument.type, sets);
@@ -539,7 +497,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.godotObjectIdHelper = true;
             sets.godotObjectFormatHelper = true;
             sets.containerTypes.add("Variant");
-            sets.containerValues.add("variantNull");
             break;
           case "is_instance_id_valid":
             sets.isInstanceIdValidHelper = true;

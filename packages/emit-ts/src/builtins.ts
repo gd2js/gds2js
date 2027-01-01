@@ -486,7 +486,7 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       if (valueArgument === undefined || typeArgument === undefined) {
         throw new UnsupportedError("type_convert expects a value and an int type argument", expression.span);
       }
-      return `$gdTypeConvert(${emitVariantOperand(valueArgument)}, ${emitExpression(typeArgument)})`;
+      return `gdTypeConvert(${emitVariantOperand(valueArgument)}, ${emitExpression(typeArgument)})`;
     }
     case "weakref": {
       const argument = args[0];

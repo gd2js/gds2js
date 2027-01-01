@@ -8078,17 +8078,17 @@ describe("P171 type_convert compiler slices", () => {
     const source = compileGd(
       'var v: Variant = "42"\nprint(type_convert(v, TYPE_INT), type_convert(42, TYPE_STRING))\nprint(type_convert(Vector2(1, 2), TYPE_VECTOR2I))\n',
     );
-    expect(source).toContain('$gdTypeConvert(v, 2)');
-    expect(source).toContain('$gdTypeConvert(variantInt(42), 4)');
-    expect(source).toContain("function $gdTypeConvert(value: Variant, target: number): Variant {");
-    expect(source).toContain("function $gdTypeConvertBoxItem(");
-    expect(source).toContain("function $gdTypeConvertPackedBox(");
-    expect(source).toContain("function $gdTypeConvertArrayItems(");
-    expect(source).toContain('if (target === 35) return ({ kind: "packed", packedKind: "vector2", value: new GdPackedVector2Array(');
-    expect(source).toMatch(/import \{[^}]*\bgdStringToIntCompat\b/);
+    expect(source).toContain('gdTypeConvert(v, 2)');
+    expect(source).toContain('gdTypeConvert(variantInt(42), 4)');
+    expect(source).not.toContain("function gdTypeConvert(value: Variant, target: number): Variant {");
+    expect(source).not.toContain("function gdTypeConvertBoxItem(");
+    expect(source).not.toContain("function gdTypeConvertPackedBox(");
+    expect(source).not.toContain("function gdTypeConvertArrayItems(");
+    expect(source).not.toContain('if (target === 35) return ({ kind: "packed", packedKind: "vector2", value: new GdPackedVector2Array(');
+    expect(source).not.toMatch(/import \{[^}]*\bgdStringToIntCompat\b/);
     expect(source).not.toContain("function gdStringToIntCompat(");
     expect(source).not.toContain("function gdStringToFloatCompat(");
-    expect(source).toContain("GdPackedColorArray");
+    expect(source).not.toContain("GdPackedColorArray");
   });
 
   it.each([
