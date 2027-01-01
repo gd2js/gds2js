@@ -2089,7 +2089,14 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           );
         }
         if (expression.method === "find_key" && (untypedValue || untypedKey)) {
-          if (untypedValue) addVariantDeepEqualsDeps(sets);
+          if (untypedValue) {
+            addVariantDeepEqualsDeps(sets);
+            sets.containerTypes.add("Variant");
+            const searchValue = expression.args[0];
+            if (searchValue !== undefined && searchValue.type !== "variant") {
+              addBoxHelper(searchValue.type, sets);
+            }
+          }
           if (untypedKey) {
             sets.untypedDictBoxKeyHelper = true;
           }
@@ -2573,10 +2580,8 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           const target = expression.right;
           if (target.type === "array") {
             sets.variantAsArrayHelper = true;
-            sets.containerTypes.add("GdArray");
           } else if (target.type === "dict") {
             sets.variantAsDictionaryHelper = true;
-            sets.containerTypes.add("GdDict");
           } else if (target.type === "int") {
             sets.variantAsIntHelper = true;
           } else if (target.type === "float") {
@@ -2591,10 +2596,8 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.variantAsBoolHelper = true;
           } else if (target.type === "math" && target.container.mathKind !== undefined) {
             sets.variantAsMathKinds.add(target.container.mathKind);
-            addTypeHelpers(target.type, target.container, sets);
           } else if (target.type === "packed" && target.container.packedKind !== undefined) {
             sets.variantAsPackedKinds.add(target.container.packedKind);
-            addTypeHelpers(target.type, target.container, sets);
           } else if (target.type === "signal") {
             sets.signalType = true;
           } else if (target.container.rid === true) {

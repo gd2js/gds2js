@@ -30,7 +30,7 @@ export function emitDictionaryKey(expression: IrExpression, keyType: IrType | un
     return `(${raw} as never)`;
   }
   if (keyType === "packed") {
-    return `$packedDictKey((${raw}) as never, ${JSON.stringify(keyContainer?.packedKind ?? "")})`;
+    return `packedDictKey((${raw}) as never, ${JSON.stringify(keyContainer?.packedKind ?? "")})`;
   }
   if (keyType === "variant") {
     return `untypedDictKey(${emitVariantOperand(expression)})`;
@@ -61,15 +61,15 @@ export function emitIndex(expression: IrIndex): string {
       expression.type === "dict")
   ) {
     if (expression.type === "array") {
-      return `$variantAsArray((${raw}) as Variant)`;
+      return `variantAsArray((${raw}) as Variant)`;
     }
     if (expression.type === "dict") {
-      return `$variantAsDictionary((${raw}) as Variant)`;
+      return `variantAsDictionary((${raw}) as Variant)`;
     }
     const helper =
       expression.type === "math"
-        ? `$variantAsMath_${expression.container.mathKind ?? ""}`
-        : `$variantAsPacked_${expression.container.packedKind ?? ""}`;
+        ? `variantAsMath_${expression.container.mathKind ?? ""}`
+        : `variantAsPacked_${expression.container.packedKind ?? ""}`;
     return `${helper}((${raw}) as Variant)`;
   }
   if (
@@ -443,42 +443,42 @@ export function emitExpression(expression: IrExpression): string {
           const line = String(expression.span.start.line);
           const location = `, ${line}, ${JSON.stringify(site.name)}, ${JSON.stringify(site.owner)}`;
           if (expression.right.container.rid === true) {
-            return `(() => { const $v = ${value}; if (gdVariantTypeCode($v) === 23) return $v; throw $gdInvalidCast("RID", ${line}, ${JSON.stringify(site.name)}, ${JSON.stringify(site.owner)}); })()`;
+            return `(() => { const $v = ${value}; if (gdVariantTypeCode($v) === 23) return $v; throw gdInvalidCast("RID", ${line}, ${JSON.stringify(site.name)}, ${JSON.stringify(site.owner)}); })()`;
           }
           switch (expression.right.type) {
             case "int":
-              return `$variantAsInt(${value}${location})`;
+              return `variantAsInt(${value}${location})`;
             case "float":
-              return `$variantAsFloat(${value}${location})`;
+              return `variantAsFloat(${value}${location})`;
             case "string":
-              return `$variantAsString(${value}${location})`;
+              return `variantAsString(${value}${location})`;
             case "stringName":
-              return `$variantAsStringName(${value}${location})`;
+              return `variantAsStringName(${value}${location})`;
             case "nodePath":
-              return `$variantAsNodePath(${value}${location})`;
+              return `variantAsNodePath(${value}${location})`;
             case "bool":
-              return `$variantAsBool(${value}${location})`;
+              return `variantAsBool(${value}${location})`;
             case "array":
-              return `$variantAsArray(${value}${location})`;
+              return `variantAsArray(${value}${location})`;
             case "dict":
-              return `$variantAsDictionary(${value}${location})`;
+              return `variantAsDictionary(${value}${location})`;
             case "callable":
-              return `(() => { const $v = (${value}) as never as { $variantType?: string; $callable?: object }; if ($v.$variantType === "callable" && $v.$callable !== undefined) return $v.$callable; throw $gdInvalidCast("Callable", ${line}, ${JSON.stringify(site.name)}, ${JSON.stringify(site.owner)}); })()`;
+              return `(() => { const $v = (${value}) as never as { $variantType?: string; $callable?: object }; if ($v.$variantType === "callable" && $v.$callable !== undefined) return $v.$callable; throw gdInvalidCast("Callable", ${line}, ${JSON.stringify(site.name)}, ${JSON.stringify(site.owner)}); })()`;
             case "signal":
-              return `(() => { const $v = (${value}) as never as { $variantType?: string; $signal?: object }; if ($v.$variantType === "signal" && $v.$signal !== undefined) return $v.$signal as never as $GdSignal; throw $gdInvalidCast("Signal", ${line}, ${JSON.stringify(site.name)}, ${JSON.stringify(site.owner)}); })()`;
+              return `(() => { const $v = (${value}) as never as { $variantType?: string; $signal?: object }; if ($v.$variantType === "signal" && $v.$signal !== undefined) return $v.$signal as never as $GdSignal; throw gdInvalidCast("Signal", ${line}, ${JSON.stringify(site.name)}, ${JSON.stringify(site.owner)}); })()`;
             case "math": {
               const kind = expression.right.container.mathKind;
               if (kind === undefined) {
                 throw new UnsupportedError("math cast is missing its kind", expression.span);
               }
-              return `$variantAsMath_${kind}(${value}${location})`;
+              return `variantAsMath_${kind}(${value}${location})`;
             }
             case "packed": {
               const kind = expression.right.container.packedKind;
               if (kind === undefined) {
                 throw new UnsupportedError("packed cast is missing its kind", expression.span);
               }
-              return `$variantAsPacked_${kind}(${value}${location})`;
+              return `variantAsPacked_${kind}(${value}${location})`;
             }
           }
         }

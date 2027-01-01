@@ -421,7 +421,7 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
     case "push_error":
     case "push_warning": {
       const text = args.length === 0 ? '""' : args.map(emitValueArgument).join(" + ");
-      return `${expression.callee === "push_error" ? "$gdPushError" : "$gdPushWarning"}(host, ${text})`;
+      return `${expression.callee === "push_error" ? "gdPushError" : "gdPushWarning"}(host, ${text})`;
     }
     case "Color8":
       return `GdColor.fromRgba8(${args.map((argument) => `Math.trunc(${emitExpression(argument)})`).join(", ")})`;

@@ -86,19 +86,19 @@ function emitStorageBox(raw: string, type: IrType | undefined, container: Contai
 
 function unboxVariantValue(raw: string, type: IrType, container: ContainerTypeInfo): string {
   if (type === "math") {
-    return `$variantAsMath_${container.mathKind ?? ""}((${raw}) as never as Variant)`;
+    return `variantAsMath_${container.mathKind ?? ""}((${raw}) as never as Variant)`;
   }
   if (type === "packed") {
-    return `$variantAsPacked_${container.packedKind ?? ""}((${raw}) as never as Variant)`;
+    return `variantAsPacked_${container.packedKind ?? ""}((${raw}) as never as Variant)`;
   }
   if (type === "class" || type === "callable" || type === "signal") {
     return `((${raw}) as never as ${emitType(type, container)})`;
   }
   if (type === "array") {
-    return `$variantAsArray((${raw}) as never as Variant)`;
+    return `variantAsArray((${raw}) as never as Variant)`;
   }
   if (type === "dict") {
-    return `$variantAsDictionary((${raw}) as never as Variant)`;
+    return `variantAsDictionary((${raw}) as never as Variant)`;
   }
   return asType(raw, type, container);
 }
@@ -813,9 +813,9 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
       const scriptValue = (() => {
         if (!inferredArray && elementType === "class") {
           const className = expression.object.container.elementContainer?.className ?? "";
-          return `$typedScriptValue(${JSON.stringify(className)}, false)`;
+          return `typedScriptValue(${JSON.stringify(className)}, false)`;
         }
-        return `$typedScriptValue("", true)`;
+        return `typedScriptValue("", true)`;
       })();
       return `(() => { const $a = ${object}; void $a; return ${scriptValue}; })()`;
     }
@@ -1222,9 +1222,9 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
       const container = isKey ? keyContainer : valueContainer;
       if (type === "class") {
         const className = container?.className ?? "";
-        return `(() => { const $d = ${object}; void $d; return $typedScriptValue(${JSON.stringify(className)}, false); })()`;
+        return `(() => { const $d = ${object}; void $d; return typedScriptValue(${JSON.stringify(className)}, false); })()`;
       }
-      return `(() => { const $d = ${object}; void $d; return $typedScriptValue("", true); })()`;
+      return `(() => { const $d = ${object}; void $d; return typedScriptValue("", true); })()`;
     }
     if (method === "hash") {
       return emitHashExpression(expression.object, expression.span);
@@ -1354,7 +1354,7 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
       }
       if (untypedValue) {
         const keyReturn = untypedKey
-          ? "$boxUntypedDictKey(($key) as never)"
+          ? "boxUntypedDictKey(($key) as never)"
           : keyType === "math"
             ? `$decodeDictKey_${keyContainer?.mathKind ?? ""}(String($key))`
             : keyType === "class" || keyType === "callable" || keyType === "signal"
@@ -1362,7 +1362,7 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
               : asType("$key", expression.type, expression.container);
         return `(() => { const $d = ${object}; const $target = (${searchArg}) as never as Variant; for (const $key of $d.keys()) { if (variantDeepEquals(($d.get($key)) as never as Variant, $target, 0)) return ${keyReturn}; } return variantNull(); })()`;
       }
-      return `(($key: never) => $key === null || $key === undefined ? variantNull() : $boxUntypedDictKey($key as never))((${object}.findKey(${searchArg})) as never)`;
+      return `(($key: never) => $key === null || $key === undefined ? variantNull() : boxUntypedDictKey($key as never))((${object}.findKey(${searchArg})) as never)`;
     }
     if (method === "has_all" && untypedKey) {
       const keysArg = expression.args[0];
@@ -1386,7 +1386,7 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
       if (keysArg === undefined) {
         throw new UnsupportedError("Dictionary.has_all is missing its keys argument", expression.span);
       }
-      return `((${emitExpression(keysArg)}.values()).map((item) => $encodeDictKey_${kind}($variantAsMath_${kind}(item as Variant)))).every((key) => ${object}.has(key))`;
+      return `((${emitExpression(keysArg)}.values()).map((item) => $encodeDictKey_${kind}(variantAsMath_${kind}(item as Variant)))).every((key) => ${object}.has(key))`;
     }
     if (method === "has_all" && keyType === "bool") {
       const keysArg = expression.args[0];
@@ -1401,7 +1401,7 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
       if (keysArg === undefined) {
         throw new UnsupportedError("Dictionary.has_all is missing its keys argument", expression.span);
       }
-      return `((${emitExpression(keysArg)}.values()).map((item) => $packedDictKey($variantAsPacked_${kind}(item as Variant), ${JSON.stringify(kind)}))).every((key) => ${object}.has(key))`;
+      return `((${emitExpression(keysArg)}.values()).map((item) => packedDictKey(variantAsPacked_${kind}(item as Variant), ${JSON.stringify(kind)}))).every((key) => ${object}.has(key))`;
     }
     if (
       method === "has_all" &&
@@ -1436,14 +1436,14 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
       const raw = `${object}.${emittedMethod}(${dictArgs.join(", ")})`;
       if (method === "keys") {
         if (untypedKey) {
-          return `new GdArray((${raw}).map((key) => $boxUntypedDictKey(key)), "Variant")`;
+          return `new GdArray((${raw}).map((key) => boxUntypedDictKey(key)), "Variant")`;
         }
         if (keyType === "math") {
           const kind = keyContainer?.mathKind ?? "";
           return `new GdArray((${raw}).map((key) => ({ kind: "${kind}" as const, value: $decodeDictKey_${kind}(String(key)) })), "Variant")`;
         }
         if (keyType === "packed") {
-          return `new GdArray((${raw}).map((key) => $packedDictKeyVariant(key as never)), "Variant")`;
+          return `new GdArray((${raw}).map((key) => packedDictKeyVariant(key as never)), "Variant")`;
         }
         if (keyType === "class" || keyType === "callable" || keyType === "signal") {
           return `new GdArray((${raw}) as never, "Variant")`;
@@ -1455,7 +1455,7 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
         return `(($key: number | string | null) => $key === null ? $key as never as ${emitType(expression.type, expression.container)} : $decodeDictKey_${kind}(String($key)))((${raw}) as never)`;
       }
       if (method === "find_key" && keyType === "packed") {
-        return `(($key: never) => $key === null || $key === undefined ? $key as never as ${emitType(expression.type, expression.container)} : $packedDictKeyValue($key) as never as ${emitType(expression.type, expression.container)})((${raw}) as never)`;
+        return `(($key: never) => $key === null || $key === undefined ? $key as never as ${emitType(expression.type, expression.container)} : packedDictKeyValue($key) as never as ${emitType(expression.type, expression.container)})((${raw}) as never)`;
       }
       if (boxedValue && !untypedValue && method === "get_or_add") {
         return unboxVariantValue(raw, expression.type, expression.container);

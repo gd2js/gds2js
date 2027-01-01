@@ -451,18 +451,18 @@ function unboxVariantPrimitive(
     case "int":
     case "enum":
       useVariantAs("Int", deps);
-      return `$variantAsInt((${raw}) as never as Variant)`;
+      return `variantAsInt((${raw}) as never as Variant)`;
     case "float":
       useVariantAs("Float", deps);
-      return `$variantAsFloat((${raw}) as never as Variant)`;
+      return `variantAsFloat((${raw}) as never as Variant)`;
     case "string":
     case "stringName":
     case "nodePath":
       useVariantAs("String", deps);
-      return `$variantAsString((${raw}) as never as Variant)`;
+      return `variantAsString((${raw}) as never as Variant)`;
     case "bool":
       useVariantAs("Bool", deps);
-      return `$variantAsBool((${raw}) as never as Variant)`;
+      return `variantAsBool((${raw}) as never as Variant)`;
     default:
       return undefined;
   }
@@ -493,7 +493,7 @@ export function convertDictKeyArgument(
   }
   if (targetType === "packed") {
     if (sourceType === "packed" && sourceContainer?.packedKind === targetContainer?.packedKind) {
-      return `$packedDictKey((${raw}) as never, ${JSON.stringify(targetContainer?.packedKind ?? "")})`;
+      return `packedDictKey((${raw}) as never, ${JSON.stringify(targetContainer?.packedKind ?? "")})`;
     }
     return undefined;
   }
@@ -513,7 +513,7 @@ export function convertDictKeyArgument(
     if (sourceType === "string" || sourceType === "stringName" || sourceType === "nodePath") return raw;
     if (sourceType === "variant") {
       useVariantAs("String", deps);
-      return `$variantAsString((${raw}) as never as Variant)`;
+      return `variantAsString((${raw}) as never as Variant)`;
     }
     return undefined;
   }
@@ -521,18 +521,18 @@ export function convertDictKeyArgument(
     if (sourceType === "bool") return raw;
     if (sourceType === "variant") {
       useVariantAs("Bool", deps);
-      return `$variantAsBool((${raw}) as never as Variant)`;
+      return `variantAsBool((${raw}) as never as Variant)`;
     }
     return undefined;
   }
   if (sourceType === "variant") {
     if (targetType === "int" || targetType === "enum") {
       useVariantAs("Int", deps);
-      return `$variantAsInt((${raw}) as never as Variant)`;
+      return `variantAsInt((${raw}) as never as Variant)`;
     }
     if (targetType === "float") {
       useVariantAs("Float", deps);
-      return `$variantAsFloat((${raw}) as never as Variant)`;
+      return `variantAsFloat((${raw}) as never as Variant)`;
     }
     return undefined;
   }

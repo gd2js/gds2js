@@ -2101,16 +2101,16 @@ describe("P70 Variant built-in cast compiler slices", () => {
     const source = compileGd(
       'var v: Variant = 2\nprint(v as int, v as float)\nv = "12"\nprint(v as int, v as float)\nv = true\nprint(v as int, v as float, v as bool)\nv = "hi"\nprint(v as String)\n',
     );
-    expect(source).toContain("$variantAsInt(");
-    expect(source).toContain("$variantAsFloat(");
-    expect(source).toContain("$variantAsString(");
-    expect(source).toContain("$variantAsBool(");
+    expect(source).toContain("variantAsInt(");
+    expect(source).toContain("variantAsFloat(");
+    expect(source).toContain("variantAsString(");
+    expect(source).toContain("variantAsBool(");
   });
 
   it("compiles Variant as StringName and NodePath", () => {
     const source = compileGd('var v: Variant = &"a"\nprint(v as StringName, v as NodePath)\n');
-    expect(source).toContain("$variantAsStringName(");
-    expect(source).toContain("$variantAsNodePath(");
+    expect(source).toContain("variantAsStringName(");
+    expect(source).toContain("variantAsNodePath(");
   });
 });
 
@@ -2169,7 +2169,7 @@ describe("P74 untyped Dictionary compiler slices", () => {
     );
     expect(source).toContain("new GdDict(");
     expect(source).toContain("dictGetVariant(");
-    expect(source).toContain("$boxUntypedDictKey(");
+    expect(source).toContain("boxUntypedDictKey(");
     expect(source).toContain("variantInt(1)");
   });
 
@@ -2200,8 +2200,8 @@ describe("P75 Variant container boxing and is checks compiler slices", () => {
     expect(source).toContain('$stringKind: "stringName"');
     expect(source).toContain('$stringKind: "nodePath"');
     expect(source).toContain("gdVariantTypeCode(");
-    expect(source).toContain("$variantAsStringName(");
-    expect(source).toContain("$variantAsNodePath(");
+    expect(source).toContain("variantAsStringName(");
+    expect(source).toContain("variantAsNodePath(");
   });
 });
 
@@ -2210,8 +2210,8 @@ describe("P76 Variant container cast compiler slices", () => {
     const source = compileGd(
       'var a: Array[int] = [1, 2]\nvar v: Variant = a\nvar u: Array[int] = v as Array[int]\nprint(u is Array[int], u)\nvar e: Array = []\nvar w: Variant = e\nvar u2: Array = w as Array\nprint(u2, u2[0])\nvar d: Dictionary = {"a": 1}\nvar x: Variant = d\nvar du: Dictionary = x as Dictionary\nprint(du["a"], du.get("b"))\nvar d2: Dictionary[String, int] = {"b": 2}\nvar y: Variant = d2\nvar du2: Dictionary[String, int] = y as Dictionary[String, int]\nprint(du2["b"], du2.size())\n',
     );
-    expect(source).toContain("$variantAsArray(");
-    expect(source).toContain("$variantAsDictionary(");
+    expect(source).toContain("variantAsArray(");
+    expect(source).toContain("variantAsDictionary(");
   });
 
 });
@@ -2761,7 +2761,7 @@ describe("P112 typed string-like and Variant-key containers compiler slices", ()
     );
     expect(source).toContain('new GdDict([[untypedDictKey(variantInt(1)), true], [untypedDictKey(variantString("x")), false]], "bool")');
     expect(source).toContain('new GdDict([["a", variantInt(1)], ["b", variantString("x")]], "Variant")');
-    expect(source).toContain("$boxUntypedDictKey");
+    expect(source).toContain("boxUntypedDictKey");
   });
 
   it("compiles Array[StringName] and Dictionary[String, StringName]", () => {
@@ -2794,7 +2794,7 @@ describe("P114 Godot 4.6 expression precedence compiler slices", () => {
     const source = compileGd(
       'var v: Variant = "2"\nprint(v as int + 1)\nvar a := 2\nprint(-a ** 2)\nprint(-2 ** 2)\nprint(1 / 2 as float)\n',
     );
-    expect(source).toContain('gdIntAdd($variantAsInt(v, 2, "_initialize", ""), 1)');
+    expect(source).toContain('gdIntAdd(variantAsInt(v, 2, "_initialize", ""), 1)');
     expect(source).toContain("-gdIntFromFloat(Math.pow(a, 2))");
     expect(source).toContain("gdIntFromFloat(Math.pow((-2), 2))");
     expect(source).toContain("gdFloatFromInt(gdIntDiv(1, 2))");
@@ -2813,8 +2813,8 @@ describe("P114 Godot 4.6 expression precedence compiler slices", () => {
     const source = compileGd(
       'var v: Variant = Vector2(1, 2)\nprint(v as Vector2)\nvar p: Variant = PackedInt32Array([1])\nprint(p as PackedInt32Array)\n',
     );
-    expect(source).toContain("$variantAsMath_vector2");
-    expect(source).toContain("$variantAsPacked_int32");
+    expect(source).toContain("variantAsMath_vector2");
+    expect(source).toContain("variantAsPacked_int32");
   });
 });
 
@@ -2879,8 +2879,8 @@ describe("P118 typed math and class containers compiler slices", () => {
     const source = compileGd(
       'class C:\n\tvar x: int = 1\nvar a: Array[Vector2] = [Vector2(1, 2)]\nvar d: Dictionary[String, Vector2] = {"a": Vector2(3, 4)}\nvar p: Array[PackedInt32Array] = [PackedInt32Array([1])]\nvar cs: Array[C] = [C.new()]\nvar dc: Dictionary[String, C] = {"c": C.new()}\nprint(a[0], d["a"], p[0].size(), cs.size(), dc.size())\n',
     );
-    expect(source).toContain("$variantAsMath_vector2");
-    expect(source).toContain("$variantAsPacked_int32");
+    expect(source).toContain("variantAsMath_vector2");
+    expect(source).toContain("variantAsPacked_int32");
     expect(source).toContain('new GdArray([({ kind: "vector2" as const');
   });
 
@@ -2897,8 +2897,8 @@ describe("P118 typed math and class containers compiler slices", () => {
     const source = compileGd(
       'var a: Array[Array] = [[1, 2]]\nvar d: Dictionary[String, Dictionary] = {"x": {"y": 1}}\na.append([4, 5])\nprint(a[0][1], d["x"]["y"])\n',
     );
-    expect(source).toContain("$variantAsArray");
-    expect(source).toContain("$variantAsDictionary");
+    expect(source).toContain("variantAsArray");
+    expect(source).toContain("variantAsDictionary");
   });
 });
 
@@ -2907,8 +2907,8 @@ describe("P122 complex typed Array callbacks compiler slices", () => {
     const source = compileGd(
       'var a: Array[Vector2] = [Vector2(1, 2), Vector2(3, 4)]\nvar mapped := a.map(func(v: Vector2) -> Vector3: return Vector3(v.x, v.y, 0))\nprint(mapped[0].z)\nvar f := a.filter(func(v: Vector2) -> bool: return v.x > 1)\nprint(f[0].x)\nvar total := a.reduce(func(acc: Vector2, v: Vector2) -> Vector2: return acc + v, Vector2.ZERO)\nprint(total.x)\nvar cp := a.duplicate()\ncp.sort_custom(func(l: Vector2, r: Vector2) -> bool: return l.x > r.x)\nprint(cp.bsearch_custom(Vector2(3, 4), func(l: Vector2, r: Vector2) -> bool: return l.x < r.x))\nvar nums: Array[int] = [1, 2]\nvar vs := nums.map(func(n: int) -> Vector2: return Vector2(n, n))\nprint(vs[0].y)\n',
     );
-    expect(source).toContain("$variantAsMath_vector2");
-    expect(source).toContain("$variantAsMath_vector3");
+    expect(source).toContain("variantAsMath_vector2");
+    expect(source).toContain("variantAsMath_vector3");
     expect(source).toContain(".sortCustom(");
   });
 
@@ -2970,7 +2970,7 @@ describe("P124 remaining Dictionary methods compiler slices", () => {
     expect(source).toContain("$readOnly");
     expect(source).toContain("$keyTyping");
     expect(source).toContain("$valueTyping");
-    expect(source).toContain("$variantAsFloat");
+    expect(source).toContain("variantAsFloat");
     expect(source).toContain("gdIntFromFloat");
     expect(source).toContain("gdHashValue");
     expect(source).toContain("$decodeDictKey_vector2");
@@ -3023,7 +3023,7 @@ describe("P129 Transform2D compiler slices", () => {
     expect(source).toContain("new GdTransform2D");
     expect(source).toContain(".mulTransform(");
     expect(source).toContain(".xform(");
-    expect(source).toContain("$variantAsMath_transform2d");
+    expect(source).toContain("variantAsMath_transform2d");
     expect(source).toContain("toPrintString");
   });
 
@@ -3056,7 +3056,7 @@ describe("P131 Transform3D, Basis, AABB and Projection compiler slices", () => {
     const source = compileGd(
       'var b := Basis(Vector3(2, 1, 0), Vector3(0, 3, 1), Vector3(1, 0, 4))\nvar t := Transform3D(b, Vector3(5, 6, 7))\nvar a := AABB(Vector3(1, 2, 3), Vector3(4, 5, 6))\nvar p := Projection()\nvar arr: Array[Basis] = [b]\nvar d: Dictionary[String, Basis] = {"a": b}\nvar kd: Dictionary[Basis, int] = {b: 1}\nvar v: Variant = b\nprint(arr, d, kd, typeof(v), v is Basis, v as Basis, v == b)\n',
     );
-    expect(source).toContain("$variantAsMath_basis");
+    expect(source).toContain("variantAsMath_basis");
     expect(source).toContain("$encodeDictKey_basis");
     expect(source).toContain("$decodeDictKey_basis");
     expect(source).toContain("toKeyString");
@@ -3125,7 +3125,7 @@ describe("P133 Array find and typed introspection compiler slices", () => {
       'class K:\n\tvar id: int = 1\nvar a: Array = []\nvar b: Array[int] = []\nvar c: Array[K] = []\nprint(a.is_typed(), b.is_typed(), b.is_same_typed(a), b.is_same_typed(b))\nprint(b.get_typed_builtin(), c.get_typed_builtin(), c.get_typed_class_name(), typeof(c.get_typed_script()), b.get_typed_script() == null)\nprint(a.get_typed_builtin(), a.get_typed_class_name())\na.make_read_only()\nprint(a.is_read_only())\n',
     );
     expect(source).toContain('"RefCounted"');
-    expect(source).toContain("$typedScriptValue(");
+    expect(source).toContain("typedScriptValue(");
     expect(source).toContain("$readOnly");
   });
 
@@ -3146,7 +3146,7 @@ describe("P136 untyped variant-key Dictionary compiler slices", () => {
       'signal changed(v: int)\nclass K:\n\tvar id: int\nvar k := K.new()\nvar cb := func(x: int) -> int: return x + 1\nvar d: Dictionary = {Vector2(1, 2): 1, k: 2, cb: 3, changed: 4}\nprint(d[Vector2(1, 2)], d.has(k), d.get(cb, 0), d.has(changed), d.keys(), d.size())\nfor key in d:\n\tprint(typeof(key))\n',
     );
     expect(source).toContain("untypedDictKey(");
-    expect(source).toContain("$boxUntypedDictKey(");
+    expect(source).toContain("boxUntypedDictKey(");
     expect(source).not.toContain("$untypedDictKeyCache");
     expect(source).toContain("gdFormatGodotObject");
   });
@@ -3156,7 +3156,7 @@ describe("P136 untyped variant-key Dictionary compiler slices", () => {
       'var d: Dictionary = {true: 1, null: 2, 1.5: 3, "x": 4, Vector2i(1, 2): 5}\nprint(d, d.has(true), d.has(null), d.has(1.5), d.size())\nd[Vector2i(1, 2)] = 9\nd.erase(true)\nprint(d.get(Vector2i(1, 2)), d.find_key(9) == Vector2i(1, 2), d.has_all([null, 1.5]))\n',
     );
     expect(source).toContain("untypedDictKey(");
-    expect(source).toContain("$boxUntypedDictKey(");
+    expect(source).toContain("boxUntypedDictKey(");
     expect(source).toContain("untypedDictKey(variantNull())");
   });
 
@@ -3274,7 +3274,7 @@ describe("P125 Variant callables and dictionary boundary compiler slices", () =>
     const source = compileGd(
       'class K:\n\tvar id: int\nvar k := K.new()\nvar kd: Dictionary[K, int] = {k: 1}\nvar ks: Variant = kd.get_typed_key_script()\nprint(typeof(ks), ks == null, ks != null, kd.get_typed_key_script() == kd.get_typed_key_script())\nvar d: Dictionary[String, int] = {}\nvar ds: Variant = d.get_typed_key_script()\nprint(typeof(ds), ds == null, ds, str(ds))\nconst MD: Dictionary[Vector2i, bool] = {Vector2i(1, 2): true}\nprint(MD.hash(), hash(MD))\n',
     );
-    expect(source).toContain("$typedScriptValue");
+    expect(source).toContain("typedScriptValue");
     expect(source).toContain("variantEqualsValue");
     expect(source).toContain("$decodeDictKey_vector2i");
     expect(source).toContain("gdHashValue");
@@ -7838,9 +7838,10 @@ describe("P181 RID type annotations compiler slices", () => {
     expect(source).toContain("function take(host: Host, value: Variant): string {");
     expect(source).toContain("(gdVariantTypeCode(r) === 23)");
     expect(source).toContain("(gdVariantTypeCode(v) === 23)");
-    expect(source).toContain('throw $gdInvalidCast("RID",');
+    expect(source).toContain('throw gdInvalidCast("RID",');
     expect(source).toContain("gdVariantTypeCode($v) === 23");
-    expect(source).toContain('function $gdInvalidCast(target: string, line: number, fn: string, owner: string): Error {');
+    expect(source).toMatch(/import \{[^}]*\bgdInvalidCast\b/);
+    expect(source).not.toContain("function gdInvalidCast(");
   });
 
   it.each([
@@ -8005,16 +8006,18 @@ describe("P174 push_error and push_warning diagnostics compiler slices", () => {
       [],
       "res://tests/push_case.gd",
     );
-    expect(source).toContain('$gdPushWarning(host, "warn" + gdFormatInt(1))');
-    expect(source).toContain('$gdPushError(host, "err")');
-    expect(source).toContain('$gdPushWarning(host, "")');
-    expect(source).toContain("const $gdSourcePath = \"res://tests/push_case.gd\";");
-    expect(source).toContain("function $gdPushDiagnostic(host: Host, level: string, message: string): void {");
-    expect(source).toContain("function $gdPushError(host: Host, message: string): void {");
-    expect(source).toContain("function $gdPushWarning(host: Host, message: string): void {");
-    expect(source).toContain("const $gdCallFrames: { name: string; owner: string; line: number }[] = [];");
-    expect(source).toContain('$gdPushFrame("inner", "");');
-    expect(source).not.toContain("function $gdInvalidCast(");
+    expect(source).toContain('gdPushWarning(host, "warn" + gdFormatInt(1))');
+    expect(source).toContain('gdPushError(host, "err")');
+    expect(source).toContain('gdPushWarning(host, "")');
+    expect(source).toContain('gdSetSourcePath("res://tests/push_case.gd");');
+    expect(source).toMatch(/import \{[^}]*\bgdPushError\b/);
+    expect(source).toMatch(/import \{[^}]*\bgdPushWarning\b/);
+    expect(source).not.toContain("function gdPushDiagnostic(");
+    expect(source).not.toContain("function gdPushError(");
+    expect(source).not.toContain("function gdPushWarning(");
+    expect(source).not.toContain("const gdCallFrames:");
+    expect(source).toContain('gdPushFrame("inner", "");');
+    expect(source).not.toContain("function gdInvalidCast(");
   });
 
   it.each([
@@ -8184,20 +8187,20 @@ describe("P165 invalid cast error reporting compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar v: Variant = "x"\n\tprint(v as Vector2)\nclass K:\n\tfunc fail() -> void:\n\t\tvar x: Variant = "y"\n\t\tprint(x as Vector2)\n',
     );
-    expect(source).toContain('$variantAsMath_vector2(v, 3, "run", "")');
-    expect(source).toContain('$variantAsMath_vector2(x, 7, "fail", "K")');
-    expect(source).toContain("function $gdInvalidCast(target: string, line: number, fn: string, owner: string): Error {");
-    expect(source).toContain('$gdInvalidCast("GdVector2", line, fn, owner)');
-    expect(source).toContain("const $gdCallFrames: { name: string; owner: string; line: number }[] = [];");
-    expect(source).toContain('$gdPushFrame("run", "");');
-    expect(source).toContain('$gdPushFrame("fail", "K");');
-    expect(source).toContain("$gdSetLine(");
-    expect(source).toContain("$gdPopFrame();");
+    expect(source).toContain('variantAsMath_vector2(v, 3, "run", "")');
+    expect(source).toContain('variantAsMath_vector2(x, 7, "fail", "K")');
+    expect(source).toMatch(/import \{[^}]*\bgdInvalidCast\b/);
+    expect(source).not.toContain("function gdInvalidCast(");
+    expect(source).not.toContain("const gdCallFrames:");
+    expect(source).toContain('gdPushFrame("run", "");');
+    expect(source).toContain('gdPushFrame("fail", "K");');
+    expect(source).toContain("gdSetLine(");
+    expect(source).toContain("gdPopFrame();");
   });
 
   it("embeds inline callable cast location and formats Godot-style cast errors", () => {
     const source = compileGd('var v: Variant = "x"\nvar c := v as Callable\n');
-    expect(source).toContain('$gdInvalidCast("Callable", 2, "_initialize", "")');
+    expect(source).toContain('gdInvalidCast("Callable", 2, "_initialize", "")');
     const error = new Error("Invalid cast to GdVector2") as Error & {
       $gdLine?: number;
       $gdFunction?: string;
@@ -8597,8 +8600,8 @@ describe("P147 typed Dictionary float bool and packed keys compiler slices", () 
       'var f: Dictionary[float, String] = {1.0: "a"}\nf.set(2.0, "b")\nprint(f, f.get(1.0), f.has_all([1.0]))\nfor k in f:\n\tprint(k)\nvar b: Dictionary[bool, int] = {true: 1}\nprint(b, b.has(false), b.has_all([true]))\nfor k in b:\n\tprint(k)\nvar p: Dictionary[PackedInt32Array, int] = {PackedInt32Array([1]): 2}\nprint(p, p.has(PackedInt32Array([1])), p.keys(), p.get(PackedInt32Array([1])))\nfor k in p:\n\tprint(k)\n',
     );
     expect(source).toContain("$printFloatKeyDict_string");
-    expect(source).toContain("$packedDictKey(");
-    expect(source).toContain("$packedDictKeyVariant(");
+    expect(source).toContain("packedDictKey(");
+    expect(source).toContain("packedDictKeyVariant(");
     expect(source).toContain("as never as readonly boolean[]");
   });
 
@@ -8628,7 +8631,7 @@ describe("P145 Array get and set compiler slices", () => {
     );
     expect(source).toContain(".set(");
     expect(source).toContain(".get(");
-    expect(source).toContain("$variantAsMath_vector2");
+    expect(source).toContain("variantAsMath_vector2");
     expect(source).toContain("$readOnly === true");
   });
 

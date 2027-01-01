@@ -15,7 +15,7 @@ export function emitStatements(statements: readonly IrStatement[], indent: strin
   const tracking = callStackTrackingEnabled();
   for (const statement of statements) {
     if (tracking) {
-      lines.push(`${indent}$gdSetLine(${String(statement.span.start.line)});`);
+      lines.push(`${indent}gdSetLine(${String(statement.span.start.line)});`);
     }
     switch (statement.kind) {
       case "expressionStatement":
@@ -154,9 +154,9 @@ export function emitStatements(statements: readonly IrStatement[], indent: strin
           const raw =
             statement.iterable.type === "dict"
               ? statement.iterable.container.keyType === "variant"
-                ? `gdDictKeys(${iterable}).map((key) => $boxUntypedDictKey(key))`
+                ? `gdDictKeys(${iterable}).map((key) => boxUntypedDictKey(key))`
                 : statement.iterable.container.keyType === "packed"
-                  ? `gdDictKeys(${iterable}).map((key) => $packedDictKeyValue(key as never))`
+                  ? `gdDictKeys(${iterable}).map((key) => packedDictKeyValue(key as never))`
                   : statement.iterable.container.keyType === "math"
                     ? `gdDictKeys(${iterable}).map((key) => $decodeDictKey_${statement.container.mathKind ?? ""}(String(key)))`
                     : statement.iterable.container.keyType === "bool"
@@ -176,12 +176,12 @@ export function emitStatements(statements: readonly IrStatement[], indent: strin
           ) {
             const call =
               arrayElementType === "array"
-                ? "$variantAsArray(item as Variant)"
+                ? "variantAsArray(item as Variant)"
                 : arrayElementType === "dict"
-                  ? "$variantAsDictionary(item as Variant)"
+                  ? "variantAsDictionary(item as Variant)"
                   : arrayElementType === "math"
-                    ? `$variantAsMath_${statement.container.mathKind ?? ""}(item as Variant)`
-                    : `$variantAsPacked_${statement.container.packedKind ?? ""}(item as Variant)`;
+                    ? `variantAsMath_${statement.container.mathKind ?? ""}(item as Variant)`
+                    : `variantAsPacked_${statement.container.packedKind ?? ""}(item as Variant)`;
             lines.push(
               `${indent}for (const ${statement.variable} of (${raw}).map((item) => ${call})) {`,
             );
@@ -242,11 +242,11 @@ export function emitFunction(declaration: IrFunction, keyword = "function", inde
     ...prelude,
     ...(tracking
       ? [
-          `${indent}  $gdPushFrame(${JSON.stringify(declaration.name)}, ${JSON.stringify(owner)});`,
+          `${indent}  gdPushFrame(${JSON.stringify(declaration.name)}, ${JSON.stringify(owner)});`,
           `${indent}  try {`,
           ...body,
           `${indent}  } finally {`,
-          `${indent}    $gdPopFrame();`,
+          `${indent}    gdPopFrame();`,
           `${indent}  }`,
         ]
       : body),

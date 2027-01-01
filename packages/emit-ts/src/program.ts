@@ -3,7 +3,7 @@ import { importClause } from "./collect/index.ts";
 import { collectStatementHelpers } from "./collect/statements.ts";
 import { emitExpression } from "./expressions.ts";
 import { emitClass, emitEnum, emitFunction, emitStatements } from "./statements.ts";
-import { customMathVariantInfo, dictObjectPrintHelperName, emitType, mathClass, packedClass, setCallStackTracking, setCurrentFunctionContext, setInt64LiteralMode } from "./type-mapping.ts";
+import { customMathVariantInfo, dictObjectPrintHelperName, emitType, mathClass, setCallStackTracking, setCurrentFunctionContext, setInt64LiteralMode } from "./type-mapping.ts";
 import type { ImportSets } from "./collect/types.ts";
 import type { IrProgram } from "@gd2js/ir";
 const ENGINE_METADATA_AUTHORS_JSON = "{\"lead_developers\":[\"Juan Linietsky (reduz)\"],\"project_managers\":[\"Rémi Verschelde (akien-mga)\"],\"founders\":[\"Juan Linietsky (reduz)\",\"Ariel Manzur (punto-)\"],\"developers\":[\"Aaron Franke (aaronfranke)\",\"Aaron Pagano (aaronp64)\",\"Aaron Record (LightningAA)\",\"Adam Johnston (a-johnston)\",\"Adam Scott (adamscott)\",\"Æio Much (AeioMuch)\",\"Alex Drozd (brno32)\",\"Alexander Hartmann (Alex2782)\",\"Alexander Holland (AlexHolly)\",\"Alexey Khoroshavin (allkhor)\",\"Alfred Reinold Baudisch (alfredbaudisch)\",\"Alistair Leslie-Hughes (alesliehughes)\",\"Alket Rexhepi (alketii)\",\"Allen Pestaluky (allenwp)\",\"Alvin Wong (alvinhochun)\",\"Andrea Catania (AndreaCatania)\",\"Andreia Gaita (shana)\",\"Andrés Botero (0xafbf)\",\"Andrii Doroshenko (Xrayez)\",\"Andy Maloney (asmaloney)\",\"Andy Moss (MillionOstrich)\",\"Angad Kambli (angad-k)\",\"Anilforextra (AnilBK)\",\"Anish Bhobe (KidRigger)\",\"Anish Kumar (syntaxerror247)\",\"Anni Ryynänen (anniryynanen)\",\"Anton Yabchinskiy (a12n)\",\"Anutrix\",\"Aren Villanueva (kurikaesu)\",\"Ariel Manzur (punto-)\",\"arkology\",\"Arman Elgudzhyan (puchik)\",\"Arseny Kapoulkine (zeux)\",\"AThousandShips\",\"aXu-AP\",\"Bartłomiej T. Listwon (Listwon)\",\"Bastiaan Olij (BastiaanOlij)\",\"Ben Brookshire (sheepandshepherd)\",\"Benjamin Larsson (Nallebeorn)\",\"Bernat Arlandis (berarma)\",\"Bernhard Liebl (poke1024)\",\"Bhuvan Vemula (Bhu1-V)\",\"bitsawer\",\"Błażej Szczygieł (zaps166)\",\"BlueCube3310\",\"Bojidar Marinov (bojidar-bg)\",\"Brian Semrau (briansemrau)\",\"BrotherShort\",\"Bruno Lourenço (MadEqua)\",\"Cameron Reikes (creikey)\"," +
@@ -693,14 +693,7 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
     }
   }
 
-  if (sets.untypedDictBoxKeyHelper) {
-    sets.containerTypes.add("Variant");
-    sets.containerValues.add("variantInt");
-    sets.containerValues.add("variantString");
-    sets.containerValues.add("variantBool");
-    sets.containerValues.add("variantNull");
-  }
-  if (sets.packedDictKeyHelper) sets.containerTypes.add("Variant");
+
   if (sets.variantMemberCallHelper) {
     sets.callableHashHelper = true;
     sets.godotObjectFormatHelper = true;
@@ -1146,6 +1139,31 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
   if (sets.classDbStaticHelper) {
     for (const $name of ["gdClassCallRaw", "gdClassCallString", "gdClassCallBool", "gdClassCallNumber", "gdTweenInterpolateValue"]) sets.runtimeValues.add($name);
   }
+  const includeInvalidCastHelper = sets.invalidCastHelper || sets.variantAsArrayHelper || sets.variantAsDictionaryHelper || sets.variantAsStringNameHelper || sets.variantAsNodePathHelper || sets.variantAsIntHelper || sets.variantAsFloatHelper || sets.variantAsStringHelper || sets.variantAsBoolHelper || sets.variantAsMathKinds.size > 0 || sets.variantAsPackedKinds.size > 0;
+  const trackCallStack = includeInvalidCastHelper || sets.pushDiagnosticHelper;
+  if (trackCallStack) {
+    for (const $name of ["gdPushFrame", "gdPopFrame", "gdSetLine"]) sets.runtimeValues.add($name);
+  }
+  if (includeInvalidCastHelper) sets.runtimeValues.add("gdInvalidCast");
+  if (sets.pushDiagnosticHelper) {
+    for (const $name of ["gdSetSourcePath", "gdPushError", "gdPushWarning"]) sets.runtimeValues.add($name);
+  }
+  if (sets.variantAsArrayHelper) sets.runtimeValues.add("variantAsArray");
+  if (sets.variantAsDictionaryHelper) sets.runtimeValues.add("variantAsDictionary");
+  if (sets.variantAsStringNameHelper) sets.runtimeValues.add("variantAsStringName");
+  if (sets.variantAsNodePathHelper) sets.runtimeValues.add("variantAsNodePath");
+  if (sets.variantAsIntHelper) sets.runtimeValues.add("variantAsInt");
+  if (sets.variantAsFloatHelper) sets.runtimeValues.add("variantAsFloat");
+  if (sets.variantAsStringHelper) sets.runtimeValues.add("variantAsString");
+  if (sets.variantAsBoolHelper) sets.runtimeValues.add("variantAsBool");
+  for (const $kind of sets.variantAsMathKinds) sets.runtimeValues.add(`variantAsMath_${$kind}`);
+  for (const $kind of sets.variantAsPackedKinds) sets.runtimeValues.add(`variantAsPacked_${$kind}`);
+  if (sets.typedScriptHelper) sets.runtimeValues.add("typedScriptValue");
+  if (sets.boxDictKeyHelper) sets.runtimeValues.add("boxDictKey");
+  if (sets.packedDictKeyHelper) {
+    for (const $name of ["packedDictKey", "packedDictKeyValue", "packedDictKeyVariant"]) sets.runtimeValues.add($name);
+  }
+  if (sets.untypedDictBoxKeyHelper) sets.runtimeValues.add("boxUntypedDictKey");
   const runtimeImport = `import { ${importClause(sets.runtimeValues, sets.runtimeTypes)} } from "@gd2js/runtime";`;
   const containerClause = importClause(sets.containerValues, sets.containerTypes);
   const containerImport = containerClause === "" ? [] : [`import { ${containerClause} } from "@gd2js/containers";`];
@@ -1417,189 +1435,13 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
     if (lines.length > 0) lines.push("");
     return lines;
   })();
-  const includeInvalidCastHelper =
-    sets.invalidCastHelper ||
-    sets.variantAsArrayHelper ||
-    sets.variantAsDictionaryHelper ||
-    sets.variantAsStringNameHelper ||
-    sets.variantAsNodePathHelper ||
-    sets.variantAsIntHelper ||
-    sets.variantAsFloatHelper ||
-    sets.variantAsStringHelper ||
-    sets.variantAsBoolHelper ||
-    sets.variantAsMathKinds.size > 0 ||
-    sets.variantAsPackedKinds.size > 0;
-  const trackCallStack = includeInvalidCastHelper || sets.pushDiagnosticHelper;
   setCallStackTracking(trackCallStack);
   setInt64LiteralMode(sets.int64Literal);
   classes = program.classes.flatMap(emitClass);
   functions = program.functions.flatMap((declaration) => emitFunction(declaration));
-  const callStackHelper = trackCallStack
-    ? [
-        "const $gdCallFrames: { name: string; owner: string; line: number }[] = [];",
-        "function $gdPushFrame(name: string, owner: string): void {",
-        "  $gdCallFrames.push({ name, owner, line: 0 });",
-        "}",
-        "function $gdPopFrame(): void { $gdCallFrames.pop(); }",
-        "function $gdSetLine(line: number): void {",
-        "  const $frame = $gdCallFrames[$gdCallFrames.length - 1];",
-        "  if ($frame !== undefined) $frame.line = line;",
-        "}",
-        "",
-      ]
-    : [];
-  const invalidCastHelper = includeInvalidCastHelper
-    ? [
-        "function $gdInvalidCast(target: string, line: number, fn: string, owner: string): Error {",
-        "  const $frames: { name: string; owner: string; line: number }[] = [];",
-        "  for (const $frame of $gdCallFrames) {",
-        "    $frames.push({ name: $frame.name, owner: $frame.owner, line: $frame.line });",
-        "  }",
-        "  if ($frames.length === 0) {",
-        "    $frames.push({ name: fn, owner, line });",
-        "  } else {",
-        "    const $top = $frames[$frames.length - 1];",
-        "    if ($top !== undefined) {",
-        "      $top.name = fn;",
-        "      $top.owner = owner;",
-        "      $top.line = line;",
-        "    }",
-        "  }",
-        "  const $error = new Error(\"Invalid cast to \" + target);",
-        "  const $meta = $error as never as { $gdLine?: number; $gdFunction?: string; $gdOwner?: string; $gdFrames?: { name: string; owner: string; line: number }[] };",
-        "  $meta.$gdLine = line;",
-        "  $meta.$gdFunction = fn;",
-        "  $meta.$gdOwner = owner;",
-        "  $meta.$gdFrames = $frames;",
-        "  return $error;",
-        "}",
-        "",
-      ]
-    : [];
   const pushDiagnosticHelper = sets.pushDiagnosticHelper
     ? [
-        "const $gdSourcePath = " + JSON.stringify(sourcePath) + ";",
-        "function $gdPushDiagnostic(host: Host, level: string, message: string): void {",
-        "  host.eprint(level + \": \" + message);",
-        "  const $at = level === \"ERROR\" ? \"push_error (core/variant/variant_utility.cpp:1024)\" : \"push_warning (core/variant/variant_utility.cpp:1034)\";",
-        "  host.eprint(\"   at: \" + $at);",
-        "  host.eprint(\"   GDScript backtrace (most recent call first):\");",
-        "  const $frames: { name: string; owner: string; line: number }[] = [];",
-        "  for (const $frame of $gdCallFrames) {",
-        "    $frames.push({ name: $frame.name, owner: $frame.owner, line: $frame.line });",
-        "  }",
-        "  if ($frames.length === 0) $frames.push({ name: \"_initialize\", owner: \"\", line: 1 });",
-        "  const $ordered = $frames.slice().reverse();",
-        "  for (let $i = 0; $i < $ordered.length; $i += 1) {",
-        "    const $frame = $ordered[$i];",
-        "    if ($frame === undefined) continue;",
-        "    const $line = $frame.line > 0 ? $frame.line : 1;",
-        "    host.eprint(\"       [\" + String($i) + \"] \" + $frame.name + \" (\" + $gdSourcePath + \":\" + String($line) + \")\");",
-        "  }",
-        "}",
-        "function $gdPushError(host: Host, message: string): void { $gdPushDiagnostic(host, \"ERROR\", message); }",
-        "function $gdPushWarning(host: Host, message: string): void { $gdPushDiagnostic(host, \"WARNING\", message); }",
-        "",
-      ]
-    : [];
-  const variantAsArrayHelper = sets.variantAsArrayHelper
-    ? [
-        "function $variantAsArray(value: Variant, line: number = 0, fn: string = \"_initialize\", owner: string = \"\"): GdArray {",
-        "  if (value.kind === \"array\") return value.value;",
-        "  throw $gdInvalidCast(\"Array\", line, fn, owner);",
-        "}",
-        "",
-      ]
-    : [];
-  const variantAsDictionaryHelper = sets.variantAsDictionaryHelper
-    ? [
-        "function $variantAsDictionary(value: Variant, line: number = 0, fn: string = \"_initialize\", owner: string = \"\"): GdDict {",
-        "  if (value.kind === \"dict\") return value.value;",
-        "  throw $gdInvalidCast(\"Dictionary\", line, fn, owner);",
-        "}",
-        "",
-      ]
-    : [];
-  const typedScriptHelper = sets.typedScriptHelper
-    ? [
-        "const $typedScripts = new Map<string, Variant>();",
-        "function $typedScriptValue(name: string, isNull: boolean): Variant {",
-        "  let value = $typedScripts.get(name);",
-        "  if (value === undefined) {",
-        "    value = (isNull",
-        "      ? { kind: \"json\", printValue: \"<Object#null>\", jsonValue: \"null\", rawValue: null, $typeCode: 24, $scriptNull: true }",
-        "      : { kind: \"json\", printValue: \"():<GDScript>\", jsonValue: \"null\", rawValue: null, $typeCode: 24 }",
-        "    ) as never as Variant;",
-        "    $typedScripts.set(name, value);",
-        "  }",
-        "  return value;",
-        "}",
-        "",
-      ]
-    : [];
-  const variantAsStringNameHelper = sets.variantAsStringNameHelper
-    ? [
-        "function $variantAsStringName(value: Variant, line: number = 0, fn: string = \"_initialize\", owner: string = \"\"): string {",
-        "  if (value.kind === \"string\") return value.value;",
-        "  throw $gdInvalidCast(\"StringName\", line, fn, owner);",
-        "}",
-        "",
-      ]
-    : [];
-  const variantAsNodePathHelper = sets.variantAsNodePathHelper
-    ? [
-        "function $variantAsNodePath(value: Variant, line: number = 0, fn: string = \"_initialize\", owner: string = \"\"): string {",
-        "  if (value.kind === \"string\") return value.value;",
-        "  throw $gdInvalidCast(\"NodePath\", line, fn, owner);",
-        "}",
-        "",
-      ]
-    : [];
-  const boxDictKeyHelper = sets.boxDictKeyHelper
-    ? [
-        "function $boxDictKey(key: number | string): Variant {",
-        "  return typeof key === \"string\" ? variantString(key) : variantInt(key);",
-        "}",
-        "",
-      ]
-    : [];
-  const packedDictKeyHelpers = sets.packedDictKeyHelper
-    ? [
-        "const $packedDictKeyCache = new Map<string, object>();",
-        "function $packedDictKey(value: object, kind: string): never {",
-        "  const $print = (value as never as { toPrintString(): string }).toPrintString();",
-        "  const $id = kind + \":\" + $print;",
-        "  let $key = $packedDictKeyCache.get($id);",
-        "  if ($key === undefined) {",
-        "    $key = { $packedKind: kind, $packedValue: value, toString: () => $print } as never as object;",
-        "    $packedDictKeyCache.set($id, $key);",
-        "  }",
-        "  return $key as never;",
-        "}",
-        "function $packedDictKeyValue(key: never): object {",
-        "  const $meta = key as never as { $packedValue?: object };",
-        "  return $meta.$packedValue ?? (key as never as object);",
-        "}",
-        "function $packedDictKeyVariant(key: never): Variant {",
-        "  const $meta = key as never as { $packedKind?: string; $packedValue?: object };",
-        "  if ($meta.$packedKind === undefined || $meta.$packedValue === undefined) throw new Error(\"Invalid packed Dictionary key\");",
-        "  return ({ kind: \"packed\", packedKind: $meta.$packedKind, value: $meta.$packedValue } as never);",
-        "}",
-        "",
-      ]
-    : [];
-  const untypedDictBoxKeyHelper = sets.untypedDictBoxKeyHelper
-    ? [
-        "function $boxUntypedDictKey(raw: object | number | string | boolean | null | undefined): Variant {",
-        "  if (typeof raw === \"number\") return variantInt(raw);",
-        "  if (typeof raw === \"string\") return variantString(raw);",
-        "  if (typeof raw === \"boolean\") return variantBool(raw);",
-        "  if (raw !== null && raw !== undefined && typeof raw === \"object\") {",
-        "    const $meta = raw as never as { $variant?: Variant };",
-        "    if ($meta.$variant !== undefined) return $meta.$variant;",
-        "  }",
-        "  return variantNull();",
-        "}",
+        "gdSetSourcePath(" + JSON.stringify(sourcePath) + ");",
         "",
       ]
     : [];
@@ -2812,90 +2654,6 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
         "",
       ]
     : [];
-  const variantAsIntHelper = sets.variantAsIntHelper
-    ? [
-        "function $variantAsInt(value: Variant, line: number = 0, fn: string = \"_initialize\", owner: string = \"\"): number {",
-        sets.int64Literal
-          ? "  if (value.kind === \"int\") return value.value as never as number;"
-          : "  if (value.kind === \"int\") return Math.trunc(value.value);",
-        "  if (value.kind === \"float\") return Math.trunc(value.value);",
-        "  if (value.kind === \"bool\") return value.value ? 1 : 0;",
-        "  if (value.kind === \"string\") {",
-        "    const parsed = Number(value.value.trim());",
-        "    return Number.isNaN(parsed) ? 0 : Math.trunc(parsed);",
-        "  }",
-        "  throw $gdInvalidCast(\"int\", line, fn, owner);",
-        "}",
-        "",
-      ]
-    : [];
-  const variantAsFloatHelper = sets.variantAsFloatHelper
-    ? [
-        "function $variantAsFloat(value: Variant, line: number = 0, fn: string = \"_initialize\", owner: string = \"\"): number {",
-        ...(sets.int64Literal
-          ? [
-              "  if (value.kind === \"int\") {",
-              "    const $raw = value.value as never as number | bigint;",
-              "    return typeof $raw === \"bigint\" ? Number($raw) : $raw;",
-              "  }",
-            ]
-          : ["  if (value.kind === \"int\") return value.value;"]),
-        "  if (value.kind === \"float\") return value.value;",
-        "  if (value.kind === \"bool\") return value.value ? 1 : 0;",
-        "  if (value.kind === \"string\") {",
-        "    const parsed = Number(value.value.trim());",
-        "    return Number.isNaN(parsed) ? 0 : parsed;",
-        "  }",
-        "  throw $gdInvalidCast(\"float\", line, fn, owner);",
-        "}",
-        "",
-      ]
-    : [];
-  const variantAsStringHelper = sets.variantAsStringHelper
-    ? [
-        "function $variantAsString(value: Variant, line: number = 0, fn: string = \"_initialize\", owner: string = \"\"): string {",
-        "  if (value.kind === \"string\") return value.value;",
-        "  throw $gdInvalidCast(\"String\", line, fn, owner);",
-        "}",
-        "",
-      ]
-    : [];
-  const variantAsBoolHelper = sets.variantAsBoolHelper
-    ? [
-        "function $variantAsBool(value: Variant, line: number = 0, fn: string = \"_initialize\", owner: string = \"\"): boolean {",
-        "  if (value.kind === \"bool\") return value.value;",
-        "  throw $gdInvalidCast(\"bool\", line, fn, owner);",
-        "}",
-        "",
-      ]
-    : [];
-  const variantAsMathHelpers = [...sets.variantAsMathKinds].flatMap((kind) => {
-    const custom = customMathVariantInfo(kind);
-    if (custom !== undefined) {
-      return [
-        `function $variantAsMath_${kind}(value: Variant, line: number = 0, fn: string = "_initialize", owner: string = ""): ${mathClass(kind)} {`,
-        `  const $v = value as never as { $variantType?: string; ${custom.field}?: ${mathClass(kind)} };`,
-        `  if ($v.$variantType === ${JSON.stringify(custom.variantType)} && $v.${custom.field} !== undefined) return $v.${custom.field};`,
-        `  throw $gdInvalidCast("${mathClass(kind)}", line, fn, owner);`,
-        "}",
-        "",
-      ];
-    }
-    return [
-      `function $variantAsMath_${kind}(value: Variant, line: number = 0, fn: string = "_initialize", owner: string = ""): ${mathClass(kind)} {`,
-      `  if (value.kind === \"${kind}\") return value.value;`,
-      `  throw $gdInvalidCast("${mathClass(kind)}", line, fn, owner);`,
-      "}",
-      "",
-    ];
-  });
-  const variantAsPackedHelpers = [...sets.variantAsPackedKinds].flatMap((kind) => [
-    `function $variantAsPacked_${kind}(value: Variant, line: number = 0, fn: string = "_initialize", owner: string = ""): ${packedClass(kind)} {`,
-    `  if (value.kind === \"packed\" && value.packedKind === \"${kind}\") return value.value as ${packedClass(kind)};`,
-    `  throw $gdInvalidCast("${packedClass(kind)}", line, fn, owner);`,
-    "}",
-    "",
-  ]);
   const mathKeyParts = (kind: string, value: string): string[] => {
     switch (kind) {
       case "vector2":
@@ -12443,16 +12201,7 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
     ...int64Helpers,
     ...variantMatchHelpers,
     ...variantArithHelpers,
-    ...callStackHelper,
     ...pushDiagnosticHelper,
-    ...invalidCastHelper,
-    ...variantAsArrayHelper,
-    ...variantAsDictionaryHelper,
-    ...typedScriptHelper,
-    ...variantAsStringNameHelper,
-    ...variantAsNodePathHelper,
-    ...boxDictKeyHelper,
-    ...untypedDictBoxKeyHelper,
     ...variantMemberCallHelper,
     ...lightObjectCallHelper,
     ...plainObjectHelper,
@@ -12462,18 +12211,11 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
     ...godotObjectIdHelpers,
     ...variantArrayHelpers,
     ...callableResultHelper,
-    ...variantAsIntHelper,
-    ...variantAsFloatHelper,
-    ...variantAsStringHelper,
-    ...variantAsBoolHelper,
-    ...variantAsMathHelpers,
-    ...variantAsPackedHelpers,
     ...dictMathKeyEncodeHelpers,
     ...dictMathKeyDecodeHelpers,
     ...quotedVariantPrintHelper,
     ...mathKeyDictPrintHelpers,
     ...floatKeyDictPrintHelpers,
-    ...packedDictKeyHelpers,
     ...objectKeyFormatHelpers,
     ...objectKeyDictPrintHelpers,
     ...typedValueDictPrintHelpers,
@@ -12484,13 +12226,13 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
     ...classes,
     ...functions,
     "export function main(host: Host): void {",
-    ...(trackCallStack ? ["  $gdPushFrame(\"_initialize\", \"\");", "  try {"] : []),
+    ...(trackCallStack ? ["  gdPushFrame(\"_initialize\", \"\");", "  try {"] : []),
     ...classStaticInitCalls,
     ...scriptVarInitializers,
     ...statementsBeforeStaticInit,
     ...(scriptHasStaticInit ? ["  _static_init(host);"] : []),
     ...statementsAfterStaticInit,
-    ...(trackCallStack ? ["  } finally {", "    $gdPopFrame();", "  }"] : []),
+    ...(trackCallStack ? ["  } finally {", "    gdPopFrame();", "  }"] : []),
     ...(sets.deferredCallHelper ? ["  $gdFlushDeferred();"] : []),
     ...(sets.classDbHelper
       ? [
@@ -12614,6 +12356,23 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
     ...(sets.variantIndexWriteHelper ? ["  void variantIndexSet;"] : []),
     ...(sets.dictGetVariantHelper ? ["  void dictGetVariant;"] : []),
     ...(sets.variantTypeCodeHelper ? ["  void gdVariantTypeCode;"] : []),
+    ...(trackCallStack ? ["  void gdPushFrame;", "  void gdPopFrame;", "  void gdSetLine;"] : []),
+    ...(includeInvalidCastHelper ? ["  void gdInvalidCast;"] : []),
+    ...(sets.pushDiagnosticHelper ? ["  void gdSetSourcePath;", "  void gdPushError;", "  void gdPushWarning;"] : []),
+    ...(sets.variantAsArrayHelper ? ["  void variantAsArray;"] : []),
+    ...(sets.variantAsDictionaryHelper ? ["  void variantAsDictionary;"] : []),
+    ...(sets.variantAsStringNameHelper ? ["  void variantAsStringName;"] : []),
+    ...(sets.variantAsNodePathHelper ? ["  void variantAsNodePath;"] : []),
+    ...(sets.variantAsIntHelper ? ["  void variantAsInt;"] : []),
+    ...(sets.variantAsFloatHelper ? ["  void variantAsFloat;"] : []),
+    ...(sets.variantAsStringHelper ? ["  void variantAsString;"] : []),
+    ...(sets.variantAsBoolHelper ? ["  void variantAsBool;"] : []),
+    ...([...sets.variantAsMathKinds].map(($kind) => "  void variantAsMath_" + $kind + ";")),
+    ...([...sets.variantAsPackedKinds].map(($kind) => "  void variantAsPacked_" + $kind + ";")),
+    ...(sets.typedScriptHelper ? ["  void typedScriptValue;"] : []),
+    ...(sets.boxDictKeyHelper ? ["  void boxDictKey;"] : []),
+    ...(sets.packedDictKeyHelper ? ["  void packedDictKey;", "  void packedDictKeyValue;", "  void packedDictKeyVariant;"] : []),
+    ...(sets.untypedDictBoxKeyHelper ? ["  void boxUntypedDictKey;"] : []),
     ...(sets.resourceSaverHelper ? ["  void gdResourceSaverSave;", "  void gdResourceSaverExtensions;", "  void gdResourceSaverResourceId;"] : []),
     ...(sets.cryptoContextHelper ? ["  void gdHashingContextNew;", "  void gdHmacContextNew;", "  void gdAesContextNew;", "  void gdCryptoNew;", "  void gdCryptoKeyNew;", "  void gdX509CertificateNew;"] : []),
     ...(sets.expressionHelper ? ["  void gdExpressionNew;"] : []),
