@@ -1,0 +1,24 @@
+q2-class:PhysicsPointQueryParameters2D|true|true|true|true|false
+q3-class:PhysicsPointQueryParameters3D|false
+q2-defaults:(0.0, 0.0)|0|4294967295|[]|true|false
+q3-defaults:(0.0, 0.0, 0.0)|4294967295|[]|true|false
+q2-set:(1.5, 2.5)|7|12|[RID(42), RID(7)]|false|true
+q2-props:(3.5, 4.5)|8|21|[RID(3)]|true|false
+q3-set:(1.5, 2.5, 3.5)|99|[RID(3)]|false|true
+q3-props:(4.5, 5.5, 6.5)|77|[RID(4)]|true|false
+--- shape 2D
+s2-class:PhysicsShapeQueryParameters2D|true|true|false
+s2-defaults:true|RID(0)|[X: (1.0, 0.0), Y: (0.0, 1.0), O: (0.0, 0.0)]|(0.0, 0.0)|0.0|4294967295|[]|true|false
+s3-defaults:true|RID(0)|[X: (1.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0), Z: (0.0, 0.0, 1.0), O: (0.0, 0.0, 0.0)]|(0.0, 0.0, 0.0)|0.0|4294967295|[]|true|false
+s2-shape:true|true|true|true
+s2-rid:true|true|RID(42)|RID(42)
+s2-shape-again:true|true
+s2-shape-null:false|true
+s2-set:RID(43)|[X: (0.877583, 0.479426), Y: (-0.479426, 0.877583), O: (2.0, 3.0)]|(0.5, 0.75)|0.60000002384186|33|[RID(5)]|false|true
+s2-copies:[X: (0.877583, 0.479426), Y: (-0.479426, 0.877583), O: (2.0, 3.0)]|(0.5, 0.75)
+s2-props:true|true|[X: (1.0, 0.0), Y: (0.0, 1.0), O: (4.0, 5.0)]|(0.75, 0.25)|0.69999998807907|44|[RID(6)]|true|false
+--- shape 3D
+s3-shape:true|true|true
+s3-set:true|RID(8)|[X: (1.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0), Z: (0.0, 0.0, 1.0), O: (1.0, 2.0, 3.0)]|(0.5, 0.75, 1.25)|0.69999998807907|44|[RID(6)]|false|true
+s3-copies:[X: (1.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0), Z: (0.0, 0.0, 1.0), O: (1.0, 2.0, 3.0)]|(0.5, 0.75, 1.25)
+s3-props:true|true|[X: (1.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0), Z: (0.0, 0.0, 1.0), O: (4.0, 5.0, 6.0)]|(1.25, 0.75, 0.5)|0.30000001192093|55|[RID(7)]|true|false

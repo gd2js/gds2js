@@ -1,0 +1,14 @@
+{
+  "id": "p358_physics_query_parameters",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedRuntimeError": false,
+  "expectedStderr": "",
+  "features": [
+    "PhysicsPointQueryParameters2D position canvas instance id mask exclude RID copy semantics collide flags methods and properties",
+    "PhysicsPointQueryParameters3D position mask exclude flags methods and properties",
+    "PhysicsShapeQueryParameters2D shape and shape RID switching transform motion margin mask exclude flags and copy accessors",
+    "PhysicsShapeQueryParameters3D shape switching 3D transform motion margin mask exclude flags properties and accessor copy semantics"
+  ]
+}

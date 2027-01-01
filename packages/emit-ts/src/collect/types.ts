@@ -149,6 +149,7 @@ export interface ImportSets {
   bitmapHelper: boolean;
   navigationResourceHelper: boolean;
   navigationPathQueryHelper: boolean;
+  physicsQueryHelper: boolean;
   translationHelper: boolean;
   osEnvHelper: boolean;
   isSameHelper: boolean;

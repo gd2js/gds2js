@@ -5181,6 +5181,35 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P358 physics point and shape query runtime compiler slices", () => {
+  it("compiles dedicated physics point and shape query parameter classes with RID excludes transforms and properties", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar q = PhysicsPointQueryParameters2D.new()\n\tq.set_position(Vector2(1, 2))\n\tq.set_exclude([rid_from_int64(5)])\n\tq.set_collide_with_areas(true)\n\tvar q3 = PhysicsPointQueryParameters3D.new()\n\tq3.position = Vector3(1, 2, 3)\n\tvar s = PhysicsShapeQueryParameters2D.new()\n\ts.set_shape(RectangleShape2D.new())\n\ts.set_shape_rid(rid_from_int64(3))\n\ts.set_transform(Transform2D(0.5, Vector2(2, 3)))\n\ts.set_motion(Vector2(0.5, 0.75))\n\ts.set_margin(0.6)\n\tvar s3 = PhysicsShapeQueryParameters3D.new()\n\ts3.transform = Transform3D(Basis(), Vector3(1, 2, 3))\n\tprint(q.get_position(), q.get_exclude(), q.is_collide_with_areas_enabled(), q3.position, s.get_shape() == null, s.get_shape_rid(), s.get_transform(), s.get_motion(), s.get_margin(), s3.transform)\n',
+    );
+    expect(source).toContain("class $GdPhysicsQueryData extends $GdGenericObject {");
+    expect(source).toContain("class $GdPhysicsPointQueryParameters extends $GdPhysicsQueryData {");
+    expect(source).toContain("class $GdPhysicsShapeQueryParameters extends $GdPhysicsQueryData {");
+    expect(source).toContain('$name === "PhysicsPointQueryParameters2D" ? new $GdPhysicsPointQueryParameters($name)');
+    expect(source).toContain('$name === "PhysicsPointQueryParameters3D" ? new $GdPhysicsPointQueryParameters($name)');
+    expect(source).toContain('$name === "PhysicsShapeQueryParameters2D" ? new $GdPhysicsShapeQueryParameters($name)');
+    expect(source).toContain('$name === "PhysicsShapeQueryParameters3D" ? new $GdPhysicsShapeQueryParameters($name)');
+    expect(source).toContain('let q: Variant = $gdGenericObjectNew("PhysicsPointQueryParameters2D");');
+    expect(source).toContain('let s: Variant = $gdGenericObjectNew("PhysicsShapeQueryParameters2D");');
+    expect(source).toContain("class $GdTransform2D {");
+    expect(source).toContain("class $GdTransform3D {");
+    expect(source).toContain("set_position(_host: Host, value: object | number | string | boolean | null | undefined): void {");
+    expect(source).toContain("set_canvas_instance_id(_host: Host, value: number): void {");
+    expect(source).toContain("set_shape(host: Host, value: object | number | string | boolean | null | undefined): void {");
+    expect(source).toContain("set_shape_rid(_host: Host, value: object | number | string | boolean | null | undefined): void {");
+    expect(source).toContain("set_transform(_host: Host, value: object | number | string | boolean | null | undefined): void {");
+    expect(source).toContain("set_motion(_host: Host, value: object | number | string | boolean | null | undefined): void {");
+    expect(source).toContain("set_margin(_host: Host, value: number): void {");
+    expect(source).toContain('$variantMemberCall(host, q, "set_exclude", new GdArray([$gdRidFromInt64(5)], "Variant"));');
+    expect(source).toContain('$variantMemberCall(host, s, "set_transform", new $GdTransform2D(0.5, new GdVector2(2, 3)));');
+    expect(source).toContain('$variantMemberCall(host, s, "set_margin", 0.6);');
+  });
+});
+
 describe("P357 navigation path query runtime compiler slices", () => {
   it("compiles dedicated NavigationPathQuery parameter and result classes with RID arrays constants and properties", () => {
     const source = compileGd(

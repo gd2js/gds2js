@@ -336,6 +336,11 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           if (["NavigationPathQueryParameters2D.new", "NavigationPathQueryParameters3D.new", "NavigationPathQueryResult2D.new", "NavigationPathQueryResult3D.new"].includes(expression.callee)) {
             sets.navigationPathQueryHelper = true;
           }
+          if (["PhysicsPointQueryParameters2D.new", "PhysicsPointQueryParameters3D.new", "PhysicsShapeQueryParameters2D.new", "PhysicsShapeQueryParameters3D.new"].includes(expression.callee)) {
+            sets.physicsQueryHelper = true;
+            sets.customMathKinds.add("transform2d");
+            sets.customMathKinds.add("transform3d");
+          }
         }
         if (expression.callee.startsWith("Variant.")) {
           sets.containerTypes.add("Variant");
