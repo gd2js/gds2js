@@ -1125,47 +1125,47 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       if (fovx === undefined || aspect === undefined) {
         throw new UnsupportedError("Projection.get_fovy expects two numeric arguments", expression.span);
       }
-      return `$GdProjection.getFovy(${emitExpression(fovx)}, ${emitExpression(aspect)})`;
+      return `GdProjection.getFovy(${emitExpression(fovx)}, ${emitExpression(aspect)})`;
     }
     case "Projection.create_orthogonal_aspect": {
       if (args.length !== 4) throw new UnsupportedError("Projection.create_orthogonal_aspect expects four numeric arguments", expression.span);
-      return `$GdProjection.orthogonalAspect(${args.map(emitExpression).join(", ")})`;
+      return `GdProjection.orthogonalAspect(${args.map(emitExpression).join(", ")})`;
     }
     case "Projection.create_light_atlas_rect": {
       const rect = args[0];
       if (rect === undefined) throw new UnsupportedError("Projection.create_light_atlas_rect is missing its Rect2", expression.span);
-      return `$GdProjection.lightAtlasRect(${emitExpression(rect)})`;
+      return `GdProjection.lightAtlasRect(${emitExpression(rect)})`;
     }
     case "Projection.create_frustum_aspect": {
       if (args.length < 5 || args.length > 6) {
         throw new UnsupportedError("Projection.create_frustum_aspect expects five or six arguments", expression.span);
       }
-      return `$GdProjection.frustumAspect(${args.map(emitExpression).join(", ")})`;
+      return `GdProjection.frustumAspect(${args.map(emitExpression).join(", ")})`;
     }
     case "Projection.create_fit_aabb": {
       const box = args[0];
       if (box === undefined) throw new UnsupportedError("Projection.create_fit_aabb is missing its AABB", expression.span);
-      return `$GdProjection.fitAabb(${emitExpression(box)})`;
+      return `GdProjection.fitAabb(${emitExpression(box)})`;
     }
     case "Projection.create_perspective_hmd": {
       if (args.length !== 8) throw new UnsupportedError("Projection.create_perspective_hmd expects eight arguments", expression.span);
-      return `$GdProjection.perspectiveHmd(${args.map(emitExpression).join(", ")})`;
+      return `GdProjection.perspectiveHmd(${args.map(emitExpression).join(", ")})`;
     }
     case "Projection.create_for_hmd": {
       if (args.length !== 8) throw new UnsupportedError("Projection.create_for_hmd expects eight arguments", expression.span);
-      return `$GdProjection.forHmd(${args.map(emitExpression).join(", ")})`;
+      return `GdProjection.forHmd(${args.map(emitExpression).join(", ")})`;
     }
     case "Projection.create_depth_correction": {
       const flip = args[0];
-      return `$GdProjection.depthCorrection(${flip === undefined ? "false" : emitExpression(flip)})`;
+      return `GdProjection.depthCorrection(${flip === undefined ? "false" : emitExpression(flip)})`;
     }
     case "Projection.create_orthogonal": {
       if (args.length !== 6) throw new UnsupportedError("Projection.create_orthogonal expects six arguments", expression.span);
-      return `$GdProjection.orthogonal(${args.map(emitExpression).join(", ")})`;
+      return `GdProjection.orthogonal(${args.map(emitExpression).join(", ")})`;
     }
     case "Projection.create_frustum": {
       if (args.length !== 6) throw new UnsupportedError("Projection.create_frustum expects six arguments", expression.span);
-      return `$GdProjection.frustum(${args.map(emitExpression).join(", ")})`;
+      return `GdProjection.frustum(${args.map(emitExpression).join(", ")})`;
     }
     case "Projection.create_perspective": {
       if (args.length < 4 || args.length > 5) {
@@ -1173,28 +1173,28 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       }
       const values = args.slice(0, 4).map(emitExpression);
       const flip = args[4];
-      return `$GdProjection.perspective(${values.join(", ")}, ${flip === undefined ? "false" : emitExpression(flip)})`;
+      return `GdProjection.perspective(${values.join(", ")}, ${flip === undefined ? "false" : emitExpression(flip)})`;
     }
     case "Basis.from_scale": {
       const scale = args[0];
       if (scale === undefined) {
         throw new UnsupportedError("Basis.from_scale is missing its scale", expression.span);
       }
-      return `$GdBasis.fromScale(${emitExpression(scale)})`;
+      return `GdBasis.fromScale(${emitExpression(scale)})`;
     }
     case "Basis.from_euler": {
       const euler = args[0];
       if (euler === undefined) {
         throw new UnsupportedError("Basis.from_euler is missing its euler angles", expression.span);
       }
-      return `$GdBasis.fromEuler(${[euler, ...args.slice(1)].map(emitExpression).join(", ")})`;
+      return `GdBasis.fromEuler(${[euler, ...args.slice(1)].map(emitExpression).join(", ")})`;
     }
     case "Basis.looking_at": {
       const target = args[0];
       if (target === undefined) {
         throw new UnsupportedError("Basis.looking_at is missing its target", expression.span);
       }
-      return `$GdBasis.lookingAt(${[target, ...args.slice(1)].map(emitExpression).join(", ")})`;
+      return `GdBasis.lookingAt(${[target, ...args.slice(1)].map(emitExpression).join(", ")})`;
     }
     case "FileAccess.open": {
       const path = args[0];

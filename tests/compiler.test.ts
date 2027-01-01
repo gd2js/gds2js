@@ -3019,8 +3019,8 @@ describe("P129 Transform2D compiler slices", () => {
     const source = compileGd(
       'var t := Transform2D(Vector2(2, 0), Vector2(0, 3), Vector2(5, 6))\nvar t2 := Transform2D(0.5, Vector2(3, 4))\nvar t3 := Transform2D(0.5, Vector2(2, 2), 0.25, Vector2(1, 2))\nprint(t, t.x, t.y, t.origin, t[0], t[1], t[2])\nprint(Transform2D.IDENTITY, Transform2D.FLIP_X, Transform2D.FLIP_Y)\nprint(t * Vector2(1, 2), t * t2, t * 2, t / 2, t == t2, t != t2)\nprint(t.inverse(), t.affine_inverse(), t.determinant(), t.get_rotation(), t.get_scale(), t.get_skew(), t.get_origin())\nprint(t.basis_xform(Vector2(1, 0)), t.basis_xform_inv(Vector2(2, 0)), t.orthonormalized())\nprint(t.rotated(0.5), t.rotated_local(0.5), t.scaled(Vector2(2, 3)), t.scaled_local(Vector2(2, 3)), t.translated(Vector2(1, 1)), t.translated_local(Vector2(1, 1)))\nprint(t.is_equal_approx(t2), t.is_finite(), t.is_conformal())\nprint(t * Rect2(1, 2, 3, 4), t3)\nvar arr: Array[Transform2D] = [t]\nvar d: Dictionary[String, Transform2D] = {"t": t}\nvar v: Variant = t\nprint(arr, d, arr[0], d["t"], typeof(v), v is Transform2D, v as Transform2D)\nt.x = Vector2(4, 1)\nt.origin.y = 7.0\n',
     );
-    expect(source).toContain("class $GdTransform2D");
-    expect(source).toContain("new $GdTransform2D");
+    expect(source).not.toContain("class GdTransform2D");
+    expect(source).toContain("new GdTransform2D");
     expect(source).toContain(".mulTransform(");
     expect(source).toContain(".xform(");
     expect(source).toContain("$variantAsMath_transform2d");
@@ -3043,10 +3043,10 @@ describe("P131 Transform3D, Basis, AABB and Projection compiler slices", () => {
     const source = compileGd(
       'var b := Basis(Vector3(2, 1, 0), Vector3(0, 3, 1), Vector3(1, 0, 4))\nvar t := Transform3D(b, Vector3(5, 6, 7))\nvar a := AABB(Vector3(1, 2, 3), Vector3(4, 5, 6))\nvar p := Projection(Vector4(1, 0, 0.5, 0), Vector4(0, 2, 0, 0), Vector4(0.25, 0, 3, 0), Vector4(4, 5, 6, 1))\nprint(b.x, b.y, b.z, b.determinant(), b.transposed(), b.inverse(), b.orthonormalized(), b.scaled(Vector3(2, 0.5, 3)), b.rotated(Vector3(1, 0, 0), 0.25))\nprint(b * Vector3(1, 2, 3), b * b, b * 2.0, Basis.IDENTITY, Basis.FLIP_X, Basis.FLIP_Y, Basis.FLIP_Z)\nprint(t.basis, t.origin, t * Vector3(1, 2, 3), t * t, t * a, t.inverse(), t.affine_inverse(), t.orthonormalized(), t.is_equal_approx(t), t.is_finite())\nprint(a.position, a.size, a.get_center(), a.get_volume(), a.has_point(Vector3(2, 3, 4)), a.encloses(a), a.intersects(a), a.intersection(a), a.merge(a), a.expand(Vector3(9, 9, 9)), a.grow(1), a.abs())\nprint(p.x, p.y, p.z, p.w, p.determinant(), p * p, p * Vector4(1, 2, 3, 1), Projection.IDENTITY, Projection.ZERO)\n',
     );
-    expect(source).toContain("class $GdBasis");
-    expect(source).toContain("class $GdTransform3D");
-    expect(source).toContain("class $GdAABB");
-    expect(source).toContain("class $GdProjection");
+    expect(source).not.toContain("class GdBasis");
+    expect(source).not.toContain("class GdTransform3D");
+    expect(source).not.toContain("class GdAABB");
+    expect(source).not.toContain("class GdProjection");
     expect(source).toContain(".mulBasis(");
     expect(source).toContain(".mulAabb(");
     expect(source).toContain(".mulProjection(");
@@ -4512,16 +4512,16 @@ describe("P227 text resource math values compiler slices", () => {
     expect(source).toContain('if ($text.startsWith("Basis(") && $text.endsWith(")"))');
     expect(source).toContain('if ($text.startsWith("AABB(") && $text.endsWith(")"))');
     expect(source).toContain('if ($text.startsWith("Projection(") && $text.endsWith(")"))');
-    expect(source).toContain("new $GdBasis(new GdVector3($args[0] ?? 0, $args[3] ?? 0, $args[6] ?? 0)");
+    expect(source).toContain("new GdBasis(new GdVector3($args[0] ?? 0, $args[3] ?? 0, $args[6] ?? 0)");
     expect(source).toContain('$variantType: "transform2d", $typeCode: 11, $transform2d: $value');
     expect(source).toContain('$variantType: "transform3d", $typeCode: 18, $mathValue: $value');
     expect(source).toContain('$variantType: "basis", $typeCode: 17, $mathValue: $value');
     expect(source).toContain('$variantType: "aabb", $typeCode: 16, $mathValue: $value');
     expect(source).toContain('$variantType: "projection", $typeCode: 19, $mathValue: $value');
     expect(source).toContain('if ($meta.$variantType === "transform2d") return 11;');
-    expect(source).toContain("class $GdTransform2D {");
-    expect(source).toContain("class $GdTransform3D {");
-    expect(source).toContain("class $GdProjection {");
+    expect(source).not.toContain("class GdTransform2D {");
+    expect(source).not.toContain("class GdTransform3D {");
+    expect(source).not.toContain("class GdProjection {");
   });
 });
 
@@ -5228,7 +5228,7 @@ describe("P364 GPU particle runtime compiler slices", () => {
     expect(source).toContain('let q: Variant = $gdSceneNodeNew("GPUParticles3D");');
     expect(source).toContain("function $gdGpu3DParticlesNextSeed(): number {");
     expect(source).toContain("set_visibility_aabb(_host: Host, aabb:");
-    expect(source).toContain("capture_aabb(_host: Host): $GdAABB { return new $GdAABB(); }");
+    expect(source).toContain("capture_aabb(_host: Host): GdAABB { return new GdAABB(); }");
     expect(source).toContain("set_draw_passes(_host: Host, passes: number): void {");
     expect(source).toContain("set_draw_pass_mesh(_host: Host, pass: number, mesh:");
     expect(source).toContain("get_draw_pass_mesh(_host: Host, pass: number): object | null");
@@ -5236,7 +5236,7 @@ describe("P364 GPU particle runtime compiler slices", () => {
     expect(source).toContain("get_skin(_host: Host): object | null");
     expect(source).toContain("set_transform_align(_host: Host, align: number): void");
     expect(source).toContain("void $gdGpu3DParticlesNextSeed;");
-    expect(source).toContain("class $GdAABB {");
+    expect(source).not.toContain("class GdAABB {");
     expect(source).toContain('$variantMemberWrite(p, "amount", variantInt(12));');
     expect(source).toContain('$variantMemberWrite(p, "visibility_rect", ({ kind: "rect2" as const, value: new GdRect2(1, 2, 3, 4) }));');
     expect(source).toContain('$variantMemberWrite(p, "sub_emitter", ({ kind: "string" as const, value: "Other/Particles", $stringKind: "nodePath" } as never));');
@@ -5245,7 +5245,7 @@ describe("P364 GPU particle runtime compiler slices", () => {
     expect(source).toContain('$variantMemberCall(host, p, "restart", true);');
     expect(source).toContain('$variantMemberCall(host, q, "set_draw_pass_mesh", 1, $gdGenericObjectNew("BoxMesh"));');
     expect(source).toContain('$variantMemberCall(host, q, "set_skin", $gdGenericObjectNew("Skin"));');
-    expect(source).toContain('$variantMemberCall(host, q, "emit_particle", new $GdTransform3D()');
+    expect(source).toContain('$variantMemberCall(host, q, "emit_particle", new GdTransform3D()');
   });
 });
 
@@ -5260,10 +5260,10 @@ describe("P363 CPUParticles3D runtime compiler slices", () => {
     expect(source).toContain("const $gdCpu3DParamMinProps:");
     expect(source).toContain("const $gdCpu3DParamMaxProps:");
     expect(source).toContain("const $gdCpu3DParamCurveProps:");
-    expect(source).toContain("class $GdAABB {");
+    expect(source).not.toContain("class GdAABB {");
     expect(source).toContain("set_visibility_aabb(_host: Host, aabb:");
-    expect(source).toContain("get_visibility_aabb(_host: Host): $GdAABB");
-    expect(source).toContain("capture_aabb(_host: Host): $GdAABB { return new $GdAABB(); }");
+    expect(source).toContain("get_visibility_aabb(_host: Host): GdAABB");
+    expect(source).toContain("capture_aabb(_host: Host): GdAABB { return new GdAABB(); }");
     expect(source).toContain("set_mesh(_host: Host, mesh:");
     expect(source).toContain("get_mesh(_host: Host): object | null");
     expect(source).toContain("set_flatness(_host: Host, amount: number): void");
@@ -5277,7 +5277,7 @@ describe("P363 CPUParticles3D runtime compiler slices", () => {
     expect(source).toContain("void $gdCpu3DParamCurveProps;");
     expect(source).toContain('$variantMemberWrite(p, "amount", variantInt(12));');
     expect(source).toContain('$variantMemberWrite(p, "direction", ({ kind: "vector3" as const, value: new GdVector3(3, 4, 5) }));');
-    expect(source).toContain('$variantMemberWrite(p, "visibility_aabb", ({ kind: "json", printValue: (new $GdAABB(new GdVector3(1, 2, 3), new GdVector3(4, 5, 6))).toPrintString(), jsonValue: "null", rawValue: null, $variantType: "aabb", $typeCode: 16, $mathValue: new $GdAABB(new GdVector3(1, 2, 3), new GdVector3(4, 5, 6)) } as never));');
+    expect(source).toContain('$variantMemberWrite(p, "visibility_aabb", ({ kind: "json", printValue: (new GdAABB(new GdVector3(1, 2, 3), new GdVector3(4, 5, 6))).toPrintString(), jsonValue: "null", rawValue: null, $variantType: "aabb", $typeCode: 16, $mathValue: new GdAABB(new GdVector3(1, 2, 3), new GdVector3(4, 5, 6)) } as never));');
     expect(source).toContain('$variantMemberWrite(p, "emission_points", ({ kind: "packed" as const, packedKind: "vector3", value: new GdPackedVector3Array([new GdVector3(1, 2, 3)]) }));');
     expect(source).toContain('$variantMemberWrite(p, "emission_colors", ({ kind: "packed" as const, packedKind: "color", value: new GdPackedColorArray([new GdColor(1, 0, 0, 1)]) }));');
     expect(source).toContain('$variantMemberCall(host, p, "set_param_min", 8, 0.5);');
@@ -5430,7 +5430,7 @@ describe("P359 physics test motion runtime compiler slices", () => {
     expect(source).toContain("get_collider_rid(_host: Host, collisionIndex: number = 0): Variant { void collisionIndex; return this.$gdTrRidZero(); }");
     expect(source).toContain("get_collision_count(_host: Host): number { return 0; }");
     expect(source).toContain("this.tmMargin = this.$gdTm2D() ? Math.fround(0.08) : Math.fround(0.001);");
-    expect(source).toContain('$variantMemberCall(host, p2, "set_from", new $GdTransform2D(0.5, new GdVector2(2, 3)));');
+    expect(source).toContain('$variantMemberCall(host, p2, "set_from", new GdTransform2D(0.5, new GdVector2(2, 3)));');
     expect(source).toContain('$variantMemberCall(host, p2, "set_exclude_bodies", new GdArray([$gdRidFromInt64(4)], "Variant"));');
     expect(source).toContain('$variantMemberCall(host, p2, "set_exclude_objects", new GdArray([2001], "int"));');
   });
@@ -5450,8 +5450,8 @@ describe("P358 physics point and shape query runtime compiler slices", () => {
     expect(source).toContain('$name === "PhysicsShapeQueryParameters3D" ? new $GdPhysicsShapeQueryParameters($name)');
     expect(source).toContain('let q: Variant = $gdGenericObjectNew("PhysicsPointQueryParameters2D");');
     expect(source).toContain('let s: Variant = $gdGenericObjectNew("PhysicsShapeQueryParameters2D");');
-    expect(source).toContain("class $GdTransform2D {");
-    expect(source).toContain("class $GdTransform3D {");
+    expect(source).not.toContain("class GdTransform2D {");
+    expect(source).not.toContain("class GdTransform3D {");
     expect(source).toContain("set_position(_host: Host, value: object | number | string | boolean | null | undefined): void {");
     expect(source).toContain("set_canvas_instance_id(_host: Host, value: number): void {");
     expect(source).toContain("set_shape(host: Host, value: object | number | string | boolean | null | undefined): void {");
@@ -5460,7 +5460,7 @@ describe("P358 physics point and shape query runtime compiler slices", () => {
     expect(source).toContain("set_motion(_host: Host, value: object | number | string | boolean | null | undefined): void {");
     expect(source).toContain("set_margin(_host: Host, value: number): void {");
     expect(source).toContain('$variantMemberCall(host, q, "set_exclude", new GdArray([$gdRidFromInt64(5)], "Variant"));');
-    expect(source).toContain('$variantMemberCall(host, s, "set_transform", new $GdTransform2D(0.5, new GdVector2(2, 3)));');
+    expect(source).toContain('$variantMemberCall(host, s, "set_transform", new GdTransform2D(0.5, new GdVector2(2, 3)));');
     expect(source).toContain('$variantMemberCall(host, s, "set_margin", 0.6);');
   });
 });
@@ -5497,7 +5497,7 @@ describe("P356 navigation resource runtime compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar np = NavigationPolygon.new()\n\tnp.set_cell_size(0.5)\n\tnp.add_outline(PackedVector2Array([Vector2(0, 0), Vector2(4, 0), Vector2(4, 4), Vector2(0, 4)]))\n\tnp.make_polygons_from_outlines()\n\tnp.set_parsed_collision_mask_value(2, false)\n\tvar nm = np.get_navigation_mesh()\n\tvar nm2 = NavigationMesh.new()\n\tnm2.set_vertices(PackedVector3Array([Vector3(0, 0, 0), Vector3(1, 0, 0), Vector3(0, 0, 1)]))\n\tnm2.add_polygon(PackedInt32Array([0, 1, 2]))\n\tnm2.set_collision_mask_value(2, false)\n\tnm2.set_filter_baking_aabb(AABB(Vector3(0, 0, 0), Vector3(1, 2, 3)))\n\tnm2.set_agent_radius(0.6)\n\tnm2.set_sample_partition_type(NavigationMesh.SAMPLE_PARTITION_LAYERS)\n\tnp.set_sample_partition_type(NavigationPolygon.SAMPLE_PARTITION_TRIANGULATE)\n\tprint(np.vertices, np.polygons, np.outlines, np.agent_radius, nm.get_class(), nm2.get_agent_radius(), NavigationMesh.SOURCE_GEOMETRY_GROUPS_EXPLICIT)\n',
     );
-    expect(source).toContain("class $GdAABB {");
+    expect(source).not.toContain("class GdAABB {");
     expect(source).toContain("class $GdNavigationData extends $GdGenericObject {");
     expect(source).toContain("class $GdNavigationPolygon extends $GdNavigationData {");
     expect(source).toContain("class $GdNavigationMesh extends $GdNavigationData {");
@@ -5517,7 +5517,7 @@ describe("P356 navigation resource runtime compiler slices", () => {
     expect(source).toContain('$variantMemberCall(host, np, "make_polygons_from_outlines");');
     expect(source).toContain('$variantMemberCall(host, np, "set_sample_partition_type", 1);');
     expect(source).toContain('$variantMemberCall(host, nm2, "set_sample_partition_type", 2);');
-    expect(source).toContain('$variantMemberCall(host, nm2, "set_filter_baking_aabb", new $GdAABB(new GdVector3(0, 0, 0), new GdVector3(1, 2, 3)));');
+    expect(source).toContain('$variantMemberCall(host, nm2, "set_filter_baking_aabb", new GdAABB(new GdVector3(0, 0, 0), new GdVector3(1, 2, 3)));');
   });
 });
 
@@ -6282,7 +6282,7 @@ describe("P325 PathFollow3D posture ShaderIncludeDB and expanded metadata compil
     expect(extraText).toContain('\\"TreeItem\\":{');
     expect(extraText).toContain('\\"UPNP\\":{');
     expect(extraText).toContain('\\"ShaderIncludeDB\\":{');
-    expect(source).toContain("function $gdPathFollowTransform(value: object | number | string | boolean | null | undefined): $GdTransform3D | null {");
+    expect(source).toContain("function $gdPathFollowTransform(value: object | number | string | boolean | null | undefined): GdTransform3D | null {");
     expect(source).toContain("function $gdClassCallPathFollowCorrectPosture(transformArg: object | number | string | boolean | null | undefined, mode: number): Variant {");
     expect(source).toContain('if (className === "PathFollow3D" && methodName === "correct_posture") return $gdClassCallPathFollowCorrectPosture($arg(0), $intArg(1, 0));');
     expect(source).toContain('if (className === "ShaderIncludeDB") {');
@@ -7092,14 +7092,14 @@ describe("P290 Curve rotation posture and up vector compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar c2 = Curve2D.new()\n\tc2.add_point(Vector2(0, 0))\n\tc2.add_point(Vector2(2, 0))\n\tvar t2 = c2.sample_baked_with_rotation(0.5, true)\n\tprint(t2.origin, t2.x, t2.get_rotation())\n\tvar c3 = Curve3D.new()\n\tc3.add_point(Vector3(0, 0, 0))\n\tc3.add_point(Vector3(2, 0, 0))\n\tvar t3 = c3.sample_baked_with_rotation(0.5, false, true)\n\tprint(t3.basis, t3.origin, c3.sample_baked_up_vector(0.5, true), c3.get_baked_up_vectors())\n',
     );
-    expect(source).toContain("class $GdTransform2D {");
-    expect(source).toContain("class $GdBasis {");
-    expect(source).toContain("class $GdTransform3D {");
-    expect(source).toContain("sample_baked_with_rotation(_host: Host, offset: number, cubic: boolean = false): $GdTransform2D {");
-    expect(source).toContain("sample_baked_with_rotation(_host: Host, offset: number, cubic: boolean = false, applyTilt: boolean = false): $GdTransform3D {");
+    expect(source).not.toContain("class GdTransform2D {");
+    expect(source).not.toContain("class GdBasis {");
+    expect(source).not.toContain("class GdTransform3D {");
+    expect(source).toContain("sample_baked_with_rotation(_host: Host, offset: number, cubic: boolean = false): GdTransform2D {");
+    expect(source).toContain("sample_baked_with_rotation(_host: Host, offset: number, cubic: boolean = false, applyTilt: boolean = false): GdTransform3D {");
     expect(source).toContain("sample_baked_up_vector(_host: Host, offset: number, applyTilt: boolean = false): GdVector3 {");
-    expect(source).toContain("$composePosture(index: number): $GdBasis {");
-    expect(source).toContain("return this.$cleanBasis($GdBasis.lookingAt($forward, $up, false));");
+    expect(source).toContain("$composePosture(index: number): GdBasis {");
+    expect(source).toContain("return this.$cleanBasis(GdBasis.lookingAt($forward, $up, false));");
     expect(source).toContain("this.bakedUpVectors = $ups;");
     expect(source).toContain("$cleanVec3(v: GdVector3): GdVector3");
     expect(source).toContain('$variantMemberCall(host, c2, "sample_baked_with_rotation", 0.5, true)');
@@ -7250,7 +7250,7 @@ describe("P284 Node2D transform compiler slices", () => {
     expect(source).toContain("class $GdNode2D extends $GdSceneNode {");
     expect(source).toContain('$gdCreateSame(name: string, type: string, parentPath: string): $GdSceneNode { return new $GdNode2D(name, type, parentPath); }');
     expect(source).toContain('if (name === "position") { this.set_position(null as never, value as never); return; }');
-    expect(source).toContain("function $gdNode2DInverseBasis(transform: $GdTransform2D, x: number, y: number): GdVector2 {");
+    expect(source).toContain("function $gdNode2DInverseBasis(transform: GdTransform2D, x: number, y: number): GdVector2 {");
     expect(source).toContain("$gdHasCanvasTransform(): boolean { return true; }");
     expect(source).toContain('if ($className === "Node2D") { const $node = new $GdNode2D("", "Node2D", "");');
   });
@@ -8351,10 +8351,10 @@ describe("P161 Projection remaining static factories compiler slices", () => {
     const source = compileGd(
       'print(Projection.create_frustum_aspect(2.0, 1.5, Vector2(0.5, -0.5), 0.1, 100.0, true))\nprint(Projection.create_fit_aabb(AABB(Vector3(1, 2, 3), Vector3(4, 5, 6))))\nprint(Projection.create_perspective_hmd(60.0, 1.5, 0.1, 100.0, false, 1, 0.06, 2.0))\nprint(Projection.create_for_hmd(1, 1.5, 0.06, 0.1, 0.05, 1.0, 0.1, 100.0))\n',
     );
-    expect(source).toContain("$GdProjection.frustumAspect(");
-    expect(source).toContain("$GdProjection.fitAabb(");
-    expect(source).toContain("$GdProjection.perspectiveHmd(");
-    expect(source).toContain("$GdProjection.forHmd(");
+    expect(source).toContain("GdProjection.frustumAspect(");
+    expect(source).toContain("GdProjection.fitAabb(");
+    expect(source).toContain("GdProjection.perspectiveHmd(");
+    expect(source).toContain("GdProjection.forHmd(");
   });
 
   it.each([
@@ -8436,8 +8436,8 @@ describe("P157 Projection query and adjustment compiler slices", () => {
     );
     expect(source).toContain(".getProjectionPlane(");
     expect(source).toContain(".perspectiveZnearAdjusted(");
-    expect(source).toContain("$GdProjection.getFovy(");
-    expect(source).toContain("$GdProjection.lightAtlasRect(");
+    expect(source).toContain("GdProjection.getFovy(");
+    expect(source).toContain("GdProjection.lightAtlasRect(");
   });
 
   it.each([
@@ -8456,8 +8456,8 @@ describe("P156 Basis euler and looking_at compiler slices", () => {
     const source = compileGd(
       'print(Vector3(1, 2, 3).outer(Vector3(4, 5, 6)))\nprint(Rect2(1, 2, 3, 4).get_support(Vector2(1, 1)))\nprint(Basis.from_euler(Vector3(0.2, 0.3, 0.4), 0))\nprint(Basis.looking_at(Vector3(1, 2, 3), Vector3(0, 1, 0), true))\nprint(Transform2D(0.0, Vector2(1, 2)).looking_at(Vector2(4, 6)))\nprint(Transform3D(Basis(), Vector3(1, 2, 3)).looking_at(Vector3(4, 5, 6), Vector3(0, 1, 0), true))\n',
     );
-    expect(source).toContain("$GdBasis.fromEuler(");
-    expect(source).toContain("$GdBasis.lookingAt(");
+    expect(source).toContain("GdBasis.fromEuler(");
+    expect(source).toContain("GdBasis.lookingAt(");
     expect(source).toContain(".lookingAt(");
     expect(source).toContain("new GdVector2(");
   });
@@ -8513,8 +8513,9 @@ describe("P153 AABB support intersection and axis compiler slices", () => {
     );
     expect(source).toContain(".hasVolume()");
     expect(source).toContain(".getSupport(");
-    expect(source).toContain(".intersectRaySegment(");
+    expect(source).toContain(".intersectsRay(");
     expect(source).toContain(".intersectsPlane(");
+    expect(source).not.toContain(".intersectRaySegment(");
   });
 
   it.each([
@@ -8649,10 +8650,10 @@ describe("P144 Projection methods and factories compiler slices", () => {
     );
     expect(source).toContain(".flippedY(");
     expect(source).toContain(".getFarPlaneHalfExtents(");
-    expect(source).toContain("$GdProjection.depthCorrection(");
-    expect(source).toContain("$GdProjection.orthogonal(");
-    expect(source).toContain("$GdProjection.perspective(");
-    expect(source).toContain("$GdProjection.frustum(");
+    expect(source).toContain("GdProjection.depthCorrection(");
+    expect(source).toContain("GdProjection.orthogonal(");
+    expect(source).toContain("GdProjection.perspective(");
+    expect(source).toContain("GdProjection.frustum(");
   });
 
   it.each([
@@ -8733,7 +8734,7 @@ describe("P140 Transform3D/Basis/AABB extra methods compiler slices", () => {
     );
     expect(source).toContain(".rotatedLocal(");
     expect(source).toContain(".translatedLocal(");
-    expect(source).toContain("$GdBasis.fromScale(");
+    expect(source).toContain("GdBasis.fromScale(");
     expect(source).toContain(".isEqualApprox(");
     expect(source).toContain(".isFinite(");
   });

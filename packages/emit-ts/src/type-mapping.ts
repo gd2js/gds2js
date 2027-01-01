@@ -65,11 +65,11 @@ export const MATH_CLASS_NAMES: Readonly<Record<string, string>> = {
   quaternion: "GdQuaternion",
   rect2: "GdRect2",
   rect2i: "GdRect2i",
-  transform2d: "$GdTransform2D",
-  transform3d: "$GdTransform3D",
-  basis: "$GdBasis",
-  aabb: "$GdAABB",
-  projection: "$GdProjection",
+  transform2d: "GdTransform2D",
+  transform3d: "GdTransform3D",
+  basis: "GdBasis",
+  aabb: "GdAABB",
+  projection: "GdProjection",
   color: "GdColor",
 };
 

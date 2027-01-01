@@ -219,7 +219,7 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
       if (argument === undefined) {
         throw new UnsupportedError("Vector3.outer is missing its argument", expression.span);
       }
-      return `(() => { const $v = ${object}; const $w = ${emitExpression(argument)}; return new $GdBasis($v.scale($w.x), $v.scale($w.y), $v.scale($w.z)); })()`;
+      return `(() => { const $v = ${object}; const $w = ${emitExpression(argument)}; return new GdBasis($v.scale($w.x), $v.scale($w.y), $v.scale($w.z)); })()`;
     }
     if (expression.method === "get_support" && expression.object.container.mathKind === "rect2") {
       const argument = expression.args[0];
