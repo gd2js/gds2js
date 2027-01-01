@@ -1,0 +1,14 @@
+{
+  "id": "p363_cpu_particles3d",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedRuntimeError": false,
+  "expectedStderr": "",
+  "features": [
+    "CPUParticles3D defaults properties aliases methods inheritance and finished signal connection behavior",
+    "CPUParticles3D visibility AABB mesh capture AABB parameter vector min max clamping curve mapping and invalid index guards",
+    "CPUParticles3D emission shapes box extents ring axis height radius cone angle packed arrays colors color ramps textures split scale curves and invalid setter guards",
+    "CPUParticles3D particle flag dispatch indexed property toggles restart seed behavior and duplicate semantics"
+  ]
+}

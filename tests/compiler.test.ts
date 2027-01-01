@@ -5181,6 +5181,44 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P363 CPUParticles3D runtime compiler slices", () => {
+  it("compiles CPUParticles3D node specialization AABB mesh properties methods parameters flags signals and constants", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar p = CPUParticles3D.new()\n\tp.amount = 12\n\tp.direction = Vector3(3, 4, 5)\n\tp.visibility_aabb = AABB(Vector3(1, 2, 3), Vector3(4, 5, 6))\n\tp.emission_points = PackedVector3Array([Vector3(1, 2, 3)])\n\tp.emission_colors = PackedColorArray([Color(1, 0, 0, 1)])\n\tp.set_param_min(CPUParticles3D.PARAM_SCALE, 0.5)\n\tp.set_particle_flag(CPUParticles3D.PARTICLE_FLAG_ROTATE_Y, true)\n\tp.restart(true)\n\tprint(p.amount, p.capture_aabb(), p.get_direction(), p.scale_amount_min, p.get_param_curve(8) == null, p.seed)\n',
+    );
+    expect(source).toContain("class $GdCPUParticles3D extends $GdSceneNode {");
+    expect(source).toContain('$name === "CPUParticles3D" ? new $GdCPUParticles3D("", $name, "")');
+    expect(source).toContain('let p: Variant = $gdSceneNodeNew("CPUParticles3D");');
+    expect(source).toContain("const $gdCpu3DParamMinProps:");
+    expect(source).toContain("const $gdCpu3DParamMaxProps:");
+    expect(source).toContain("const $gdCpu3DParamCurveProps:");
+    expect(source).toContain("class $GdAABB {");
+    expect(source).toContain("set_visibility_aabb(_host: Host, aabb:");
+    expect(source).toContain("get_visibility_aabb(_host: Host): $GdAABB");
+    expect(source).toContain("capture_aabb(_host: Host): $GdAABB { return new $GdAABB(); }");
+    expect(source).toContain("set_mesh(_host: Host, mesh:");
+    expect(source).toContain("get_mesh(_host: Host): object | null");
+    expect(source).toContain("set_flatness(_host: Host, amount: number): void");
+    expect(source).toContain("set_emission_points(_host: Host, array:");
+    expect(source).toContain("get_emission_box_extents(_host: Host): GdVector3");
+    expect(source).toContain("get_emission_colors(_host: Host): GdPackedColorArray");
+    expect(source).toContain("set_particle_flag(_host: Host, flag: number, enable: boolean): void {");
+    expect(source).toContain("void $gdCpu3DParticlesNextSeed;");
+    expect(source).toContain("void $gdCpu3DParamMinProps;");
+    expect(source).toContain("void $gdCpu3DParamMaxProps;");
+    expect(source).toContain("void $gdCpu3DParamCurveProps;");
+    expect(source).toContain('$variantMemberWrite(p, "amount", variantInt(12));');
+    expect(source).toContain('$variantMemberWrite(p, "direction", ({ kind: "vector3" as const, value: new GdVector3(3, 4, 5) }));');
+    expect(source).toContain('$variantMemberWrite(p, "visibility_aabb", ({ kind: "json", printValue: (new $GdAABB(new GdVector3(1, 2, 3), new GdVector3(4, 5, 6))).toPrintString(), jsonValue: "null", rawValue: null, $variantType: "aabb", $typeCode: 16, $mathValue: new $GdAABB(new GdVector3(1, 2, 3), new GdVector3(4, 5, 6)) } as never));');
+    expect(source).toContain('$variantMemberWrite(p, "emission_points", ({ kind: "packed" as const, packedKind: "vector3", value: new GdPackedVector3Array([new GdVector3(1, 2, 3)]) }));');
+    expect(source).toContain('$variantMemberWrite(p, "emission_colors", ({ kind: "packed" as const, packedKind: "color", value: new GdPackedColorArray([new GdColor(1, 0, 0, 1)]) }));');
+    expect(source).toContain('$variantMemberCall(host, p, "set_param_min", 8, 0.5);');
+    expect(source).toContain('$variantMemberCall(host, p, "set_particle_flag", 1, true);');
+    expect(source).toContain('$variantMemberCall(host, p, "restart", true);');
+    expect(source).toContain('$variantMemberCall(host, p, "capture_aabb")');
+  });
+});
+
 describe("P362 CPUParticles2D runtime compiler slices", () => {
   it("compiles CPUParticles2D node specialization properties methods parameters flags signals and constants", () => {
     const source = compileGd(

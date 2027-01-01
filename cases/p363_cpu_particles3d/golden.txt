@@ -1,0 +1,55 @@
+consts:0|1|2|0|1|2|3|4|5|6|7|0|1|2|3|4|5|6|7|8|9|10|11|12|0|1|2|3
+class:CPUParticles3D|true|true|true|true|true|true|true|false
+sig:true|false
+sig1:0|true|true
+sig2:1
+sig3:false|false|1
+defaults1:true|8|1.0|false|0.0|1.0|0.0|0.0|false|0.0|0|true|false|0|0|1.0|(1.0, 1.0, 1.0)|(0.0, 0.0, 1.0)|1.0|1.0|0.0|90.0|false|false|false|(1.0, 0.0, 0.0)|45.0|0.0|(0.0, -9.8, 0.0)|(1.0, 1.0, 1.0, 1.0)|false|[P: (0.0, 0.0, 0.0), S: (0.0, 0.0, 0.0)]|[P: (0.0, 0.0, 0.0), S: (0.0, 0.0, 0.0)]
+defaults2:true|true|true|true|true|true|true|true|true|true|true|true|true|true|true|true|true|[]|[]|[]
+defaults3:0.0|0.0|0.0|0.0|0.0|0.0|0.0|0.0|0.0|0.0|0.0|0.0|0.0|0.0|0.0|0.0|1.0|1.0|0.0|0.0|0.0|0.0|0.0|0.0
+defaults4:8|1.0|false|0.0|0.0|0.0|[P: (0.0, 0.0, 0.0), S: (0.0, 0.0, 0.0)]|0.0|false|0|true|1.0|0|true|false|true|true|true|[P: (0.0, 0.0, 0.0), S: (0.0, 0.0, 0.0)]
+inherit:Particles3D|7|CPUParticles3D
+--- properties
+set1:false|12|2.5|true|0.75|1.5|0.34999999403954|0.20000000298023|true|123456|0.15|30|false|true|2|6|2.5|(3.0, 4.0, 5.0)|(0.0, 1.0, 0.0)|2.5|4.5|0.25|60.0|true|true|true|(3.0, 4.0, 5.0)|30.0|0.5|(0.0, -9.8, 0.0)|(0.25, 0.5, 0.75, 1.0)|true|[P: (1.0, 2.0, 3.0), S: (4.0, 5.0, 6.0)]
+set2:true|true|true|true|true|true|true|true|true|true|true|true|true|true|true
+set3:[(1.0, 2.0, 3.0), (4.0, 5.0, 6.0)]|[(0.0, 1.0, 0.0), (1.0, 0.0, 0.0)]|[(1.0, 0.0, 0.0, 1.0), (0.0, 1.0, 0.0, 0.5)]
+set4:[(1.0, 2.0, 3.0), (4.0, 5.0, 6.0)]|[(0.0, 1.0, 0.0), (1.0, 0.0, 0.0)]|[(1.0, 0.0, 0.0, 1.0), (0.0, 1.0, 0.0, 0.5)]|2.5|(3.0, 4.0, 5.0)|(0.0, 1.0, 0.0)|2.5|4.5|0.25|60.0|(0.25, 0.5, 0.75, 1.0)|(3.0, 4.0, 5.0)|30.0|0.5|(0.0, -9.8, 0.0)
+copies:2|3|2|3
+ignore:12|2.5|6
+set5:13|3.5|3|(6.0, 8.0, 10.0)|-15.0|-1.0|(1.0, 2.0, 3.0)|-4.0|(-2.0, 3.0, 4.0)|(0.0, 0.0, 1.0)|-2.5|6.25|-0.5|-30.0|(0.1, 0.2, 0.3, 0.4)|false
+set6:false|true|false|24|-1.0|0.5|0.25|0.125|2.25|false|true|0|4294967295|[P: (-1.0, -2.0, -3.0), S: (2.0, 3.0, 4.0)]|true
+set7:true|true|true|true|true
+set8:true
+--- params
+param0:2.5|2.5|0.0|0.0|true|true|true
+param1:2.5|2.5|0.0|0.0|true|true|true
+param2:2.5|2.5|0.0|0.0|true|true|true
+param3:2.5|2.5|0.0|0.0|true|true|true
+param4:2.5|2.5|0.0|0.0|true|true|true
+param5:2.5|2.5|0.0|0.0|true|true|true
+param6:2.5|2.5|0.0|0.0|true|true|true
+param7:2.5|2.5|0.0|0.0|true|true|true
+param8:2.5|2.5|0.0|0.0|true|true|true
+param9:2.5|2.5|0.0|0.0|true|true|true
+param10:2.5|2.5|0.0|0.0|true|true|true
+param11:2.5|2.5|0.0|0.0|true|true|true
+param-invalid:0.0|0.0|true
+param-map:0.5|3.5|0.5|3.5|true|1.5|2.5|true|0.20000000298023|0.80000001192093|2.0|4.0|0.10000000149012|0.89999997615814|7.0|9.0
+param-map2:true|true|true|7.0|9.0
+param-map3:true|true
+prop-clamp:2.0|2.0|8.0|8.0
+--- flags
+flag0:true|true|false|false
+flag1:true|false|true|false
+flag2:true|false|false|true
+flag3:false|false|false|false
+flag-prop:false|false
+flag-prop2:true|true
+--- restart
+restart1:777|true|true
+restart2:true|true|true
+restart3:true
+request:true
+--- duplicate
+dup:13|(6.0, 8.0, 10.0)|1.0|3|(0.1, 0.2, 0.3, 0.4)|0|0|2|true|true|99|(9.0, 9.0, 9.0)|0.5
+methods:true|true|true|true|false|true
