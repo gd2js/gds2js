@@ -341,6 +341,11 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.customMathKinds.add("transform2d");
             sets.customMathKinds.add("transform3d");
           }
+          if (["PhysicsTestMotionParameters2D.new", "PhysicsTestMotionParameters3D.new", "PhysicsTestMotionResult2D.new", "PhysicsTestMotionResult3D.new"].includes(expression.callee)) {
+            sets.physicsTestMotionHelper = true;
+            sets.customMathKinds.add("transform2d");
+            sets.customMathKinds.add("transform3d");
+          }
         }
         if (expression.callee.startsWith("Variant.")) {
           sets.containerTypes.add("Variant");

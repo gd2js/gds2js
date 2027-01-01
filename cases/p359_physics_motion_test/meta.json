@@ -1,0 +1,14 @@
+{
+  "id": "p359_physics_motion_test",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedRuntimeError": false,
+  "expectedStderr": "",
+  "features": [
+    "PhysicsTestMotionParameters2D defaults transforms motion margin exclude RID and int arrays flags methods properties and copy accessors",
+    "PhysicsTestMotionParameters3D transforms motion margin max collisions excludes flags methods properties and copy accessors",
+    "PhysicsTestMotionResult2D default travel remainder collision data RID collider calls and method availability",
+    "PhysicsTestMotionResult3D default collision count travel remainder indexed and invalid collision queries and method availability"
+  ]
+}

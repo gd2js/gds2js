@@ -5181,6 +5181,34 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P359 physics test motion runtime compiler slices", () => {
+  it("compiles dedicated physics test motion parameter and result classes with excludes transforms properties and 3D indexed queries", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar p2 = PhysicsTestMotionParameters2D.new()\n\tp2.set_from(Transform2D(0.5, Vector2(2, 3)))\n\tp2.set_motion(Vector2(0.5, 0.75))\n\tp2.set_margin(0.6)\n\tp2.set_exclude_bodies([rid_from_int64(4)])\n\tp2.set_exclude_objects([2001])\n\tvar r2 = PhysicsTestMotionResult2D.new()\n\tvar p3 = PhysicsTestMotionParameters3D.new()\n\tp3.max_collisions = 5\n\tvar r3 = PhysicsTestMotionResult3D.new()\n\tprint(p2.get_from(), p2.get_motion(), p2.get_margin(), p2.get_exclude_bodies(), p2.get_exclude_objects(), r2.get_travel(), r2.get_collider_rid(), r3.get_collision_count(), p3.get_max_collisions())\n',
+    );
+    expect(source).toContain("class $GdPhysicsTestMotionParameters extends $GdGenericObject {");
+    expect(source).toContain("class $GdPhysicsTestMotionResult extends $GdGenericObject {");
+    expect(source).toContain('$name === "PhysicsTestMotionParameters2D" ? new $GdPhysicsTestMotionParameters($name)');
+    expect(source).toContain('$name === "PhysicsTestMotionParameters3D" ? new $GdPhysicsTestMotionParameters($name)');
+    expect(source).toContain('$name === "PhysicsTestMotionResult2D" ? new $GdPhysicsTestMotionResult($name)');
+    expect(source).toContain('$name === "PhysicsTestMotionResult3D" ? new $GdPhysicsTestMotionResult($name)');
+    expect(source).toContain('let p2: Variant = $gdGenericObjectNew("PhysicsTestMotionParameters2D");');
+    expect(source).toContain('let r3: Variant = $gdGenericObjectNew("PhysicsTestMotionResult3D");');
+    expect(source).toContain("set_from(_host: Host, value: object | number | string | boolean | null | undefined): void {");
+    expect(source).toContain("set_exclude_bodies(_host: Host, value: object | number | string | boolean | null | undefined): void {");
+    expect(source).toContain("get_exclude_objects(_host: Host): GdArray {");
+    expect(source).toContain("set_max_collisions(_host: Host, value: number): void {");
+    expect(source).toContain("$gdTmRidList(value: object | number | string | boolean | null | undefined): number[] {");
+    expect(source).toContain("get_travel(_host: Host): object { return this.$gdTrZeroVector(); }");
+    expect(source).toContain("get_collider_rid(_host: Host, collisionIndex: number = 0): Variant { void collisionIndex; return this.$gdTrRidZero(); }");
+    expect(source).toContain("get_collision_count(_host: Host): number { return 0; }");
+    expect(source).toContain("this.tmMargin = this.$gdTm2D() ? Math.fround(0.08) : Math.fround(0.001);");
+    expect(source).toContain('$variantMemberCall(host, p2, "set_from", new $GdTransform2D(0.5, new GdVector2(2, 3)));');
+    expect(source).toContain('$variantMemberCall(host, p2, "set_exclude_bodies", new GdArray([$gdRidFromInt64(4)], "Variant"));');
+    expect(source).toContain('$variantMemberCall(host, p2, "set_exclude_objects", new GdArray([2001], "int"));');
+  });
+});
+
 describe("P358 physics point and shape query runtime compiler slices", () => {
   it("compiles dedicated physics point and shape query parameter classes with RID excludes transforms and properties", () => {
     const source = compileGd(

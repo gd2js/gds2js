@@ -150,6 +150,7 @@ export interface ImportSets {
   navigationResourceHelper: boolean;
   navigationPathQueryHelper: boolean;
   physicsQueryHelper: boolean;
+  physicsTestMotionHelper: boolean;
   translationHelper: boolean;
   osEnvHelper: boolean;
   isSameHelper: boolean;
