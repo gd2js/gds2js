@@ -5181,6 +5181,36 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P355 BitMap runtime compiler slices", () => {
+  it("compiles dedicated BitMap bit operations image conversion resizing grow mask and polygons", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar bm = BitMap.new()\n\tbm.create(Vector2i(4, 3))\n\tbm.set_bitv(Vector2i(1, 1), true)\n\tbm.set_bit(1, 0, false)\n\tbm.set_bit_rect(Rect2i(0, 0, 2, 2), true)\n\tvar img = bm.convert_to_image()\n\tvar alpha = Image.create(2, 1, false, Image.FORMAT_RGBA8)\n\tbm.create_from_image_alpha(alpha, 0.25)\n\tbm.resize(Vector2i(6, 5))\n\tbm.grow_mask(1, Rect2i(0, 0, 6, 5))\n\tvar polys = bm.opaque_to_polygons(Rect2i(0, 0, 6, 5), 0.0)\n\tprint(bm.get_true_bit_count(), bm.get_size(), bm.get_bitv(Vector2i(1, 1)), bm.data, bm._get_data(), img.get_pixel(0, 0), polys.size())\n',
+    );
+    expect(source).toContain("class $GdBitMap extends $GdGenericObject {");
+    expect(source).toContain('$name === "BitMap" ? new $GdBitMap($name)');
+    expect(source).toContain('let bm: Variant = $gdGenericObjectNew("BitMap");');
+    expect(source).toContain("class $GdImage extends $GdTextureBase {");
+    expect(source).toContain("create(_host: Host, sizeArg: object | number | string | boolean | null | undefined): void {");
+    expect(source).toContain("create_from_image_alpha(_host: Host, imageArg: object | number | string | boolean | null | undefined, thresholdArg: number = 0.1): void {");
+    expect(source).toContain("set_bitv(_host: Host, positionArg: object | number | string | boolean | null | undefined, bit: boolean): void {");
+    expect(source).toContain("get_bitv(_host: Host, positionArg: object | number | string | boolean | null | undefined): boolean {");
+    expect(source).toContain("set_bit_rect(_host: Host, rectArg: object | number | string | boolean | null | undefined, bit: boolean): void {");
+    expect(source).toContain("get_true_bit_count(_host: Host): number {");
+    expect(source).toContain("resize(_host: Host, sizeArg: object | number | string | boolean | null | undefined): void {");
+    expect(source).toContain("_set_data(_host: Host, data: object | number | string | boolean | null | undefined): void {");
+    expect(source).toContain("_get_data(_host: Host): Variant {");
+    expect(source).toContain("grow_mask(_host: Host, pixelsArg: number, rectArg: object | number | string | boolean | null | undefined): void {");
+    expect(source).toContain("convert_to_image(_host: Host): Variant {");
+    expect(source).toContain("opaque_to_polygons(_host: Host, rectArg: object | number | string | boolean | null | undefined, epsilonArg: number = 2.0): GdArray {");
+    expect(source).toContain("$gdBitmapPolygons(rect: { x: number; y: number; w: number; h: number }, epsilon: number): GdArray {");
+    expect(source).toContain('if (name === "data") return this.$gdBitmapDataDictionary();');
+    expect(source).toContain("override duplicate(_host: Host, subresources: boolean = false): object {");
+    expect(source).toContain('$variantMemberCall(host, bm, "set_bitv", new GdVector2i(1, 1), true);');
+    expect(source).toContain('$variantMemberCall(host, bm, "resize", new GdVector2i(6, 5));');
+    expect(source).toContain('$variantMemberCall(host, bm, "opaque_to_polygons", new GdRect2i(0, 0, 6, 5), 0.0);');
+  });
+});
+
 describe("P354 SpriteFrames runtime compiler slices", () => {
   it("compiles dedicated SpriteFrames animation frames animations property duplicate and dict member access", () => {
     const source = compileGd(

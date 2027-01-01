@@ -324,6 +324,11 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.spriteFramesHelper = true;
             sets.variantMemberCallHelper = true;
           }
+          if (expression.callee === "BitMap.new") {
+            sets.bitmapHelper = true;
+            sets.textureHelper = true;
+            sets.variantMemberCallHelper = true;
+          }
         }
         if (expression.callee.startsWith("Variant.")) {
           sets.containerTypes.add("Variant");

@@ -1,0 +1,14 @@
+{
+  "id": "p355_bitmap_runtime",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedRuntimeError": false,
+  "expectedStderr": "",
+  "features": [
+    "BitMap creation bit access bitv coordinates rectangle updates bounds handling true bit counts and data dictionary serialization",
+    "BitMap create_from_image_alpha threshold filtering and convert_to_image L8 image output",
+    "BitMap nearest-neighbor resize shrink grow zero and negative size handling plus grow_mask diamond dilation and erosion",
+    "BitMap opaque_to_polygons boundary tracing for rectangles components clipping and concave shapes plus duplicate isolation"
+  ]
+}
