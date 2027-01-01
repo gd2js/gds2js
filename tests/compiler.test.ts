@@ -5181,6 +5181,47 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P362 CPUParticles2D runtime compiler slices", () => {
+  it("compiles CPUParticles2D node specialization properties methods parameters flags signals and constants", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar p = CPUParticles2D.new()\n\tp.amount = 12\n\tp.direction = Vector2(3, 4)\n\tp.particle_flag_align_y = true\n\tp.emission_points = PackedVector2Array([Vector2(1, 2)])\n\tp.set_param_min(CPUParticles2D.PARAM_SCALE, 0.5)\n\tp.set_particle_flag(CPUParticles2D.PARTICLE_FLAG_ALIGN_Y_TO_VELOCITY, true)\n\tp.restart(true)\n\tprint(p.amount, p.get_amount(), p.direction, p.scale_amount_min, p.get_param_curve(8) == null, p.seed)\n',
+    );
+    expect(source).toContain("class $GdCPUParticles2D extends $GdNode2D {");
+    expect(source).toContain('$name === "CPUParticles2D" ? new $GdCPUParticles2D("", $name, "")');
+    expect(source).toContain('let p: Variant = $gdSceneNodeNew("CPUParticles2D");');
+    expect(source).toContain("const $gdCpuParamMinProps:");
+    expect(source).toContain("const $gdCpuParamMaxProps:");
+    expect(source).toContain("const $gdCpuParamCurveProps:");
+    expect(source).toContain("set_emitting(_host: Host, emitting: boolean): void");
+    expect(source).toContain("set_amount(_host: Host, amount: number): void {");
+    expect(source).toContain("if ($value <= 0) return;");
+    expect(source).toContain("set_lifetime(_host: Host, secs: number): void {");
+    expect(source).toContain("set_lifetime_randomness(_host: Host, random: number): void { this.cpuLifetimeRandomness = $gdNode2DNumber(random); }");
+    expect(source).toContain("restart(_host: Host, keepSeed: boolean = false): void {");
+    expect(source).toContain("set_param_min(_host: Host, param: number, value: number): void {");
+    expect(source).toContain("$gdCpuSetParamMin(index: number, value: number): void {");
+    expect(source).toContain("set_emission_points(_host: Host, array:");
+    expect(source).toContain("get_emission_colors(_host: Host): GdPackedColorArray");
+    expect(source).toContain("set_particle_flag(_host: Host, flag: number, enable: boolean): void {");
+    expect(source).toContain("get_gravity(_host: Host): GdVector2 { return this.cpuGravity.copy(); }");
+    expect(source).toContain("override $gdClassSignals(): string[] {");
+    expect(source).toContain('return ["finished"];');
+    expect(source).toContain("override duplicate(_host: Host, flags: number = 15): $GdSceneNode {");
+    expect(source).toContain("void $gdCpuParticlesNextSeed;");
+    expect(source).toContain("void $gdCpuParamMinProps;");
+    expect(source).toContain("void $gdCpuParamMaxProps;");
+    expect(source).toContain("void $gdCpuParamCurveProps;");
+    expect(source).toContain('$variantMemberWrite(p, "amount", variantInt(12));');
+    expect(source).toContain('$variantMemberWrite(p, "direction", ({ kind: "vector2" as const, value: new GdVector2(3, 4) }));');
+    expect(source).toContain('$variantMemberWrite(p, "particle_flag_align_y", variantBool(true));');
+    expect(source).toContain('$variantMemberWrite(p, "emission_points", ({ kind: "packed" as const, packedKind: "vector2", value: new GdPackedVector2Array([new GdVector2(1, 2)]) }));');
+    expect(source).toContain('$variantMemberCall(host, p, "set_param_min", 8, 0.5);');
+    expect(source).toContain('$variantMemberCall(host, p, "set_particle_flag", 0, true);');
+    expect(source).toContain('$variantMemberCall(host, p, "restart", true);');
+    expect(source).toContain('$variantMemberCall(host, p, "get_param_curve", 8)');
+  });
+});
+
 describe("P361 particle process material runtime compiler slices", () => {
   it("compiles ParticleProcessMaterial defaults properties parameter vector clamping curves flags and constants", () => {
     const source = compileGd(

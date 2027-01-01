@@ -306,6 +306,11 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.animationHelper = true;
             sets.genericObjectHelper = true;
           }
+          if (expression.callee === "CPUParticles2D.new") {
+            sets.cpuParticlesHelper = true;
+            sets.containerValues.add("GdPackedVector2Array");
+            sets.containerValues.add("GdPackedColorArray");
+          }
         }
         if (expression.callee.endsWith(".new") && GENERIC_DIRECT_CLASS_NAMES.includes(expression.callee.slice(0, -4))) {
           sets.genericObjectHelper = true;
