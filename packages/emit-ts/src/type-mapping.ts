@@ -571,7 +571,7 @@ export function convertDictValueArgument(
     }
     if (sourceType === "class") {
       deps?.godotObjectFormat?.();
-      return `({ kind: "json", printValue: $formatGodotObject((${raw}) as never as object), jsonValue: "null", rawValue: null, $variantType: "object", $typeCode: 24, $object: ${raw} } as never)`;
+      return `({ kind: "json", printValue: gdFormatGodotObject((${raw}) as never as object), jsonValue: "null", rawValue: null, $variantType: "object", $typeCode: 24, $object: ${raw} } as never)`;
     }
     return undefined;
   }
@@ -694,7 +694,7 @@ export function convertDictValueStorage(
     }
     if (sourceType === "class") {
       deps?.godotObjectFormat?.();
-      return `({ kind: "json", printValue: $formatGodotObject((${raw}) as never as object), jsonValue: "null", rawValue: null, $variantType: "object", $typeCode: 24, $object: ${raw} } as never)`;
+      return `({ kind: "json", printValue: gdFormatGodotObject((${raw}) as never as object), jsonValue: "null", rawValue: null, $variantType: "object", $typeCode: 24, $object: ${raw} } as never)`;
     }
     return undefined;
   }

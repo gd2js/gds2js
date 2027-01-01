@@ -186,7 +186,7 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
       case "get_unbound_arguments_count":
         return `(() => { const $fn = (${object}) as never as { $gdUnbound?: number } | null | undefined; if ($fn === null || $fn === undefined) return 0; return $fn.$gdUnbound ?? 0; })()`;
       case "get_object":
-        return `(() => { const $fn = (${object}) as never as { $gdObject?: object | null } | null | undefined; const $obj = $fn === null || $fn === undefined ? undefined : $fn.$gdObject; return $obj === null || $obj === undefined ? variantNull() : ({ kind: "json", printValue: $formatGodotObject($obj), jsonValue: "null", rawValue: null, $variantType: "object", $typeCode: 24, $object: $obj } as never as Variant); })()`;
+        return `(() => { const $fn = (${object}) as never as { $gdObject?: object | null } | null | undefined; const $obj = $fn === null || $fn === undefined ? undefined : $fn.$gdObject; return $obj === null || $obj === undefined ? variantNull() : ({ kind: "json", printValue: gdFormatGodotObject($obj), jsonValue: "null", rawValue: null, $variantType: "object", $typeCode: 24, $object: $obj } as never as Variant); })()`;
       case "get_object_id":
         return `(() => { const $fn = (${object}) as never as { $gdObject?: object | null } | null | undefined; return $godotObjectId($fn === null || $fn === undefined ? undefined : $fn.$gdObject); })()`;
       case "get_bound_arguments":
@@ -1491,7 +1491,7 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
       case "get_name":
         return `(() => { const $s = (${object}) as never as { $name: string } | null | undefined; return $s === null || $s === undefined ? "" : $s.$name; })()`;
       case "get_object":
-        return `(() => { const $s = (${object}) as never as { $owner?: object | null } | null | undefined; const $obj = $s === null || $s === undefined ? undefined : $s.$owner; return $obj === null || $obj === undefined ? variantNull() : ({ kind: "json", printValue: $formatGodotObject($obj), jsonValue: "null", rawValue: null, $variantType: "object", $typeCode: 24, $object: $obj } as never as Variant); })()`;
+        return `(() => { const $s = (${object}) as never as { $owner?: object | null } | null | undefined; const $obj = $s === null || $s === undefined ? undefined : $s.$owner; return $obj === null || $obj === undefined ? variantNull() : ({ kind: "json", printValue: gdFormatGodotObject($obj), jsonValue: "null", rawValue: null, $variantType: "object", $typeCode: 24, $object: $obj } as never as Variant); })()`;
       case "get_object_id":
         return `(() => { const $s = (${object}) as never as { $owner?: object | null } | null | undefined; return $godotObjectId($s === null || $s === undefined ? undefined : $s.$owner); })()`;
       case "is_null":

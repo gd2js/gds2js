@@ -1569,8 +1569,8 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       if (action === undefined) throw new UnsupportedError("InputMap.add_action is missing its action", expression.span);
       const deadzone = args[1];
       return deadzone === undefined
-        ? `$gdInputMapAddAction(String(${emitExpression(action)}))`
-        : `$gdInputMapAddAction(String(${emitExpression(action)}), Number(${emitExpression(deadzone)}))`;
+        ? `gdInputMapAddAction(String(${emitExpression(action)}))`
+        : `gdInputMapAddAction(String(${emitExpression(action)}), Number(${emitExpression(deadzone)}))`;
     }
     case "InputMap.erase_action":
     case "InputMap.has_action":
@@ -1580,14 +1580,14 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       const action = args[0];
       if (action === undefined) throw new UnsupportedError(`${expression.callee} is missing its action`, expression.span);
       const $name = `String(${emitExpression(action)})`;
-      if (expression.callee === "InputMap.erase_action") return `$gdInputMapEraseAction(${$name})`;
-      if (expression.callee === "InputMap.has_action") return `$gdInputMapHasAction(${$name})`;
-      if (expression.callee === "InputMap.action_erase_events") return `$gdInputMapActionEraseEvents(${$name})`;
-      if (expression.callee === "InputMap.action_get_events") return `$gdInputMapEvents(${$name})`;
-      return `$gdInputMapDeadzone(${$name})`;
+      if (expression.callee === "InputMap.erase_action") return `gdInputMapEraseAction(${$name})`;
+      if (expression.callee === "InputMap.has_action") return `gdInputMapHasAction(${$name})`;
+      if (expression.callee === "InputMap.action_erase_events") return `gdInputMapActionEraseEvents(${$name})`;
+      if (expression.callee === "InputMap.action_get_events") return `gdInputMapEvents(${$name})`;
+      return `gdInputMapDeadzone(${$name})`;
     }
     case "InputMap.get_actions":
-      return "$gdInputMapActionsList()";
+      return "gdInputMapActionsList()";
     case "InputMap.action_add_event":
     case "InputMap.action_erase_event":
     case "InputMap.action_has_event": {
@@ -1596,15 +1596,15 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       if (action === undefined || event === undefined) throw new UnsupportedError(`${expression.callee} is missing its arguments`, expression.span);
       const $actionArg = `String(${emitExpression(action)})`;
       const $eventArg = emitExpression(event);
-      if (expression.callee === "InputMap.action_add_event") return `$gdInputMapActionAddEvent(${$actionArg}, ${$eventArg})`;
-      if (expression.callee === "InputMap.action_erase_event") return `$gdInputMapActionEraseEvent(${$actionArg}, ${$eventArg})`;
-      return `$gdInputMapActionHasEvent(${$actionArg}, ${$eventArg})`;
+      if (expression.callee === "InputMap.action_add_event") return `gdInputMapActionAddEvent(${$actionArg}, ${$eventArg})`;
+      if (expression.callee === "InputMap.action_erase_event") return `gdInputMapActionEraseEvent(${$actionArg}, ${$eventArg})`;
+      return `gdInputMapActionHasEvent(${$actionArg}, ${$eventArg})`;
     }
     case "InputMap.action_set_deadzone": {
       const action = args[0];
       const deadzone = args[1];
       if (action === undefined || deadzone === undefined) throw new UnsupportedError("InputMap.action_set_deadzone is missing its arguments", expression.span);
-      return `$gdInputMapSetDeadzone(String(${emitExpression(action)}), Number(${emitExpression(deadzone)}))`;
+      return `gdInputMapSetDeadzone(String(${emitExpression(action)}), Number(${emitExpression(deadzone)}))`;
     }
     case "InputMap.event_is_action": {
       const event = args[0];
@@ -1612,11 +1612,11 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       if (event === undefined || action === undefined) throw new UnsupportedError("InputMap.event_is_action is missing its arguments", expression.span);
       const exact = args[2];
       return exact === undefined
-        ? `$gdInputMapEventIsAction(${emitExpression(event)}, String(${emitExpression(action)}))`
-        : `$gdInputMapEventIsAction(${emitExpression(event)}, String(${emitExpression(action)}), Boolean(${emitExpression(exact)}))`;
+        ? `gdInputMapEventIsAction(${emitExpression(event)}, String(${emitExpression(action)}))`
+        : `gdInputMapEventIsAction(${emitExpression(event)}, String(${emitExpression(action)}), Boolean(${emitExpression(exact)}))`;
     }
     case "InputMap.load_from_project_settings":
-      return "$gdInputMapLoadFromProjectSettings()";
+      return "gdInputMapLoadFromProjectSettings()";
     case "Engine.get_version_info":
       return 'new GdDict([["major", variantInt(4)], ["minor", variantInt(6)], ["patch", variantInt(3)], ["hex", variantInt(263683)], ["status", variantString("stable")], ["build", variantString("official")], ["hash", variantString("7d41c59c457bd5a245092b4e7eb2d833e3b3f8c3")], ["timestamp", variantInt(0)], ["string", variantString("4.6.3-stable (official)")]], undefined)';
     case "Engine.get_author_info":

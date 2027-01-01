@@ -51,7 +51,7 @@ export function emitBox(expression: IrExpression): string {
     case "signal":
       return `({ kind: "json", printValue: "[signal]", jsonValue: "null", rawValue: null, $variantType: "signal", $typeCode: 26, $signal: ${value} } as never)`;
     case "class":
-      return `({ kind: "json", printValue: $formatGodotObject(${value}), jsonValue: "null", rawValue: null, $variantType: "object", $typeCode: 24, $object: ${value} } as never)`;
+      return `({ kind: "json", printValue: gdFormatGodotObject(${value}), jsonValue: "null", rawValue: null, $variantType: "object", $typeCode: 24, $object: ${value} } as never)`;
     default:
       throw new UnsupportedError(`cannot box '${expression.sourceType}' into Variant`, expression.span);
   }
@@ -127,7 +127,7 @@ export function emitValueArgument(expression: IrExpression): string {
     case "math":
       return `${value}.toPrintString()`;
     case "class":
-      return `$formatGodotObject(${value})`;
+      return `gdFormatGodotObject(${value})`;
     case "enum":
       return `gdFormatInt(${value})`;
     case "callable":
