@@ -5362,7 +5362,7 @@ describe("P361 particle process material runtime compiler slices", () => {
     expect(source).toContain('$variantMemberCall(host, pm, "set_param", 8, new GdVector2(0.5, 2.0));');
     expect(source).toContain('$variantMemberCall(host, pm, "set_param_min", 8, 0.25);');
     expect(source).toContain('$variantMemberCall(host, pm, "set_param_max", 8, 3.5);');
-    expect(source).toContain('$variantMemberCall(host, pm, "set_param_texture", 8, $gdTextureClassNew("CurveTexture"));');
+    expect(source).toContain('$variantMemberCall(host, pm, "set_param_texture", 8, gdTextureClassNew("CurveTexture"));');
     expect(source).toContain('$variantMemberCall(host, pm, "set_particle_flag", 0, true);');
     expect(source).toContain('$variantMemberWrite(pm, "initial_velocity_min", variantFloat(1.5));');
     expect(source).toContain('$variantMemberWrite(pm, "turbulence_enabled", variantBool(true));');
@@ -5529,7 +5529,7 @@ describe("P355 BitMap runtime compiler slices", () => {
     expect(source).toContain("class $GdBitMap extends $GdGenericObject {");
     expect(source).toContain('$name === "BitMap" ? new $GdBitMap($name)');
     expect(source).toContain('let bm: Variant = $gdGenericObjectNew("BitMap");');
-    expect(source).toContain("class $GdImage extends $GdTextureBase {");
+    expect(source).not.toContain("class GdImage extends GdTextureBase {");
     expect(source).toContain("create(_host: Host, sizeArg: object | number | string | boolean | null | undefined): void {");
     expect(source).toContain("create_from_image_alpha(_host: Host, imageArg: object | number | string | boolean | null | undefined, thresholdArg: number = 0.1): void {");
     expect(source).toContain("set_bitv(_host: Host, positionArg: object | number | string | boolean | null | undefined, bit: boolean): void {");
@@ -5914,19 +5914,19 @@ describe("P339 X509 certificate compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar c = Crypto.new()\n\tvar k = c.generate_rsa(1024)\n\tvar cert = c.generate_self_signed_certificate(k, "CN=Test, O=Example", "20231114221320", "20270101000000")\n\tvar x = X509Certificate.new()\n\tvar err = x.load_from_string(cert.save_to_string())\n\tprint(cert != null, x.get_class(), err)\n',
     );
-    expect(source).toContain("generate_self_signed_certificate(_host: Host, key: object | number | string | boolean | null | undefined, issuerName: string = \"CN=myserver,O=myorganisation,C=IT\", notBefore: string = \"20140101000000\", notAfter: string = \"20340101000000\"): Variant {");
-    expect(source).toContain("class $GdX509Certificate {");
-    expect(source).toContain("function $gdX509CertificateNew(): Variant {");
-    expect(source).toContain("function $gdCryptoGenerateSelfSignedCertificate(key: $GdCryptoKey | null, issuerName: string, notBefore: string, notAfter: string): number[] | null {");
-    expect(source).toContain("function $gdCryptoEncodeName(text: string): number[] {");
-    expect(source).toContain("function $gdCryptoTimeTlv(text: string): number[] | null {");
-    expect(source).toContain("function $gdCryptoCertValid(der: readonly number[]): boolean {");
-    expect(source).toContain("save_to_string(_host: Host): string {");
-    expect(source).toContain("load_from_string(_host: Host, stringKey: string): number {");
-    expect(source).toContain('return $gdCryptoPemEncode("CERTIFICATE", this.der);');
-    expect(source).toContain("const $extensions = [0xa3, 0x16, 0x30, 0x14, 0x30, 0x12, 0x06, 0x03, 0x55, 0x1d, 0x13, 0x01, 0x01, 0xff, 0x04, 0x08, 0x30, 0x06, 0x01, 0x01, 0xff, 0x02, 0x01, 0x00];");
-    expect(source).toContain("const $hash = gdEncSha256($tbs);");
-    expect(source).toContain("$gdX509CertificateNew()");
+    expect(source).not.toContain("generate_self_signed_certificate(_host: Host, key: object | number | string | boolean | null | undefined, issuerName: string = \"CN=myserver,O=myorganisation,C=IT\", notBefore: string = \"20140101000000\", notAfter: string = \"20340101000000\"): Variant {");
+    expect(source).not.toContain("class GdX509Certificate {");
+    expect(source).not.toContain("function gdX509CertificateNew(): Variant {");
+    expect(source).not.toContain("function gdCryptoGenerateSelfSignedCertificate(key: GdCryptoKey | null, issuerName: string, notBefore: string, notAfter: string): number[] | null {");
+    expect(source).not.toContain("function gdCryptoEncodeName(text: string): number[] {");
+    expect(source).not.toContain("function gdCryptoTimeTlv(text: string): number[] | null {");
+    expect(source).not.toContain("function gdCryptoCertValid(der: readonly number[]): boolean {");
+    expect(source).not.toContain("save_to_string(_host: Host): string {");
+    expect(source).not.toContain("load_from_string(_host: Host, stringKey: string): number {");
+    expect(source).not.toContain('return gdCryptoPemEncode("CERTIFICATE", this.der);');
+    expect(source).not.toContain("const $extensions = [0xa3, 0x16, 0x30, 0x14, 0x30, 0x12, 0x06, 0x03, 0x55, 0x1d, 0x13, 0x01, 0x01, 0xff, 0x04, 0x08, 0x30, 0x06, 0x01, 0x01, 0xff, 0x02, 0x01, 0x00];");
+    expect(source).not.toContain("const $hash = gdEncSha256($tbs);");
+    expect(source).toContain("gdX509CertificateNew()");
     expect(source).toContain('"generate_self_signed_certificate"');
   });
 });
@@ -5936,18 +5936,18 @@ describe("P338 RSA key generation compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar c = Crypto.new()\n\tvar k = c.generate_rsa(1024)\n\tvar priv = k.save_to_string(false)\n\tvar pub = k.save_to_string(true)\n\tprint(k != null, k.is_public_only(), priv.begins_with("-----BEGIN"), pub.begins_with("-----BEGIN"))\n',
     );
-    expect(source).toContain("generate_rsa(_host: Host, size: number): Variant {");
-    expect(source).toContain("if ($bits < 1024 || $bits % 8 !== 0) return variantNull();");
-    expect(source).toContain("const $key = $gdCryptoGenerateRsaKey($bits);");
-    expect(source).toContain("function $gdCryptoGenerateRsaKey(bits: number): $GdCryptoKey | null {");
-    expect(source).toContain("function $gdCryptoGenPrime(bits: number): bigint {");
-    expect(source).toContain("function $gdCryptoIsProbablePrime(n: bigint): boolean {");
-    expect(source).toContain("function $gdCryptoModInverse(a: bigint, modulus: bigint): bigint {");
-    expect(source).toContain("function $gdCryptoRandomBits(bits: number): bigint {");
-    expect(source).toContain("function $gdCryptoPrivateDer(n: bigint, e: bigint, d: bigint, p: bigint, q: bigint, dP: bigint, dQ: bigint, qInv: bigint): number[] {");
-    expect(source).toContain("const $e = 65537n;");
-    expect(source).toContain("if ($n.toString(2).length !== bits) continue;");
-    expect(source).toContain("$key.privateDer = $gdCryptoPrivateDer($n, $e, $d, $p, $q, $dP, $dQ, $qInv);");
+    expect(source).not.toContain("generate_rsa(_host: Host, size: number): Variant {");
+    expect(source).not.toContain("if ($bits < 1024 || $bits % 8 !== 0) return variantNull();");
+    expect(source).not.toContain("const $key = gdCryptoGenerateRsaKey($bits);");
+    expect(source).not.toContain("function gdCryptoGenerateRsaKey(bits: number): GdCryptoKey | null {");
+    expect(source).not.toContain("function gdCryptoGenPrime(bits: number): bigint {");
+    expect(source).not.toContain("function gdCryptoIsProbablePrime(n: bigint): boolean {");
+    expect(source).not.toContain("function gdCryptoModInverse(a: bigint, modulus: bigint): bigint {");
+    expect(source).not.toContain("function gdCryptoRandomBits(bits: number): bigint {");
+    expect(source).not.toContain("function gdCryptoPrivateDer(n: bigint, e: bigint, d: bigint, p: bigint, q: bigint, dP: bigint, dQ: bigint, qInv: bigint): number[] {");
+    expect(source).not.toContain("const $e = 65537n;");
+    expect(source).not.toContain("if ($n.toString(2).length !== bits) continue;");
+    expect(source).not.toContain("$key.privateDer = gdCryptoPrivateDer($n, $e, $d, $p, $q, $dP, $dQ, $qInv);");
     expect(source).toContain('"generate_rsa"');
   });
 });
@@ -5957,22 +5957,22 @@ describe("P337 asymmetric crypto compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar c = Crypto.new()\n\tvar k = CryptoKey.new()\n\tvar priv = "-----BEGIN RSA PRIVATE KEY-----\\nabc\\n-----END RSA PRIVATE KEY-----\\n"\n\tprint(k.load_from_string(priv, false), k.is_public_only(), k.save_to_string())\n\tvar plain = "hi".to_utf8_buffer()\n\tvar enc = c.encrypt(k, plain)\n\tvar sig = c.sign(HashingContext.HASH_SHA256, "hi".sha256_buffer(), k)\n\tprint(c.decrypt(k, enc).hex_encode(), c.verify(HashingContext.HASH_SHA256, "hi".sha256_buffer(), sig, k))\n',
     );
-    expect(source).toContain('$gdCryptoKeyNew()');
-    expect(source).toContain("class $GdCryptoKey {");
-    expect(source).toContain("function $gdCryptoKeyNew(): Variant {");
-    expect(source).toContain("load_from_string(_host: Host, stringKey: string, publicOnlyArg: boolean = true): number {");
-    expect(source).toContain("save_to_string(_host: Host, publicOnlyArg: boolean = true): string {");
-    expect(source).toContain("sign(_host: Host, hashType: number, hash: object | number | string | boolean | null | undefined, key: object | number | string | boolean | null | undefined): GdPackedByteArray {");
-    expect(source).toContain("verify(_host: Host, hashType: number, hash: object | number | string | boolean | null | undefined, signature: object | number | string | boolean | null | undefined, key: object | number | string | boolean | null | undefined): boolean {");
-    expect(source).toContain("encrypt(_host: Host, key: object | number | string | boolean | null | undefined, plaintext: object | number | string | boolean | null | undefined): GdPackedByteArray {");
-    expect(source).toContain("decrypt(_host: Host, key: object | number | string | boolean | null | undefined, ciphertext: object | number | string | boolean | null | undefined): GdPackedByteArray {");
-    expect(source).toContain("function $gdCryptoModPow(base: bigint, exponent: bigint, modulus: bigint): bigint {");
-    expect(source).toContain("function $gdCryptoPemDecode(text: string): $GdCryptoPem | null {");
-    expect(source).toContain("function $gdCryptoPublicDerFromKey(n: bigint, e: bigint): number[] {");
-    expect(source).toContain("function $gdCryptoDigestInfo(type: number): number[] | null {");
-    expect(source).toContain('if ($label === "RSA PRIVATE KEY" || $label === "PRIVATE KEY") {');
-    expect(source).toContain("$gdCryptoModPow($gdCryptoBytesToBig($em), $k.d, $k.n)");
-    expect(source).toContain('return $gdCryptoPemEncode("PUBLIC KEY", $der);');
+    expect(source).toContain('gdCryptoKeyNew()');
+    expect(source).not.toContain("class GdCryptoKey {");
+    expect(source).not.toContain("function gdCryptoKeyNew(): Variant {");
+    expect(source).not.toContain("load_from_string(_host: Host, stringKey: string, publicOnlyArg: boolean = true): number {");
+    expect(source).not.toContain("save_to_string(_host: Host, publicOnlyArg: boolean = true): string {");
+    expect(source).not.toContain("sign(_host: Host, hashType: number, hash: object | number | string | boolean | null | undefined, key: object | number | string | boolean | null | undefined): GdPackedByteArray {");
+    expect(source).not.toContain("verify(_host: Host, hashType: number, hash: object | number | string | boolean | null | undefined, signature: object | number | string | boolean | null | undefined, key: object | number | string | boolean | null | undefined): boolean {");
+    expect(source).not.toContain("encrypt(_host: Host, key: object | number | string | boolean | null | undefined, plaintext: object | number | string | boolean | null | undefined): GdPackedByteArray {");
+    expect(source).not.toContain("decrypt(_host: Host, key: object | number | string | boolean | null | undefined, ciphertext: object | number | string | boolean | null | undefined): GdPackedByteArray {");
+    expect(source).not.toContain("function gdCryptoModPow(base: bigint, exponent: bigint, modulus: bigint): bigint {");
+    expect(source).not.toContain("function gdCryptoPemDecode(text: string): GdCryptoPem | null {");
+    expect(source).not.toContain("function gdCryptoPublicDerFromKey(n: bigint, e: bigint): number[] {");
+    expect(source).not.toContain("function gdCryptoDigestInfo(type: number): number[] | null {");
+    expect(source).not.toContain('if ($label === "RSA PRIVATE KEY" || $label === "PRIVATE KEY") {');
+    expect(source).not.toContain("gdCryptoModPow(gdCryptoBytesToBig($em), $k.d, $k.n)");
+    expect(source).not.toContain('return gdCryptoPemEncode("PUBLIC KEY", $der);');
   });
 });
 
@@ -5981,24 +5981,22 @@ describe("P336 expression class compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar e = Expression.new()\n\tvar err = e.parse("a * 2 + b", PackedStringArray(["a", "b"]))\n\tvar result = e.execute([3, 4], null, false)\n\tprint(err, result, e.has_execute_failed(), e.get_error_text(), e.get_class())\n',
     );
-    expect(source).toContain('$gdExpressionNew()');
-    expect(source).toContain("class $GdExprNode {");
-    expect(source).toContain("class $GdExprParser {");
-    expect(source).toContain("class $GdExpression {");
-    expect(source).toContain("function $gdExpressionNew(): Variant {");
-    expect(source).toContain("parse(_host: Host, expression: string, inputNames: object | number | string | boolean | null | undefined = null): number {");
-    expect(source).toContain("execute(_host: Host, inputs: object | number | string | boolean | null | undefined = null, baseInstance: object | number | string | boolean | null | undefined = null, showError: boolean = true, constCallsOnly: boolean = false): Variant {");
-    expect(source).toContain("has_execute_failed(_host: Host): boolean { return this.executeFailed; }");
-    expect(source).toContain("get_error_text(_host: Host): string { return this.errorText; }");
-    expect(source).toContain("$parseOr(): $GdExprNode | null {");
-    expect(source).toContain("$evalBinary(op: string, left: Variant, right: Variant): Variant {");
-    expect(source).toContain("$evalCall(name: string, args: Variant[]): Variant {");
-    expect(source).toContain("$evalMethod(target: Variant, name: string, args: Variant[]): Variant {");
-    expect(source).toContain('if (node.name === "PI") return variantFloat(Math.PI);');
-    expect(source).toContain('if (name === "Vector2" || name === "Vector2i" || name === "Vector3" || name === "Vector3i" || name === "Vector4" || name === "Vector4i") {');
-    expect(source).toContain('const $env = new Map<string, Variant>();');
-    expect(source).toContain('return ({ kind: "array", value: new GdArray($items, "Variant") } as never as Variant);');
-    expect(source).toContain('return ({ kind: "dict", value: new GdDict($entries, "Variant") } as never as Variant);');
+    expect(source).toContain('gdExpressionNew()');
+    expect(source).not.toContain("class GdExprNode {");
+    expect(source).not.toContain("class GdExprParser {");
+    expect(source).not.toContain("class GdExpression {");
+    expect(source).not.toContain("function gdExpressionNew(): Variant {");
+    expect(source).not.toContain("parse(_host: Host, expression: string, inputNames: object | number | string | boolean | null | undefined = null): number {");
+    expect(source).not.toContain("execute(_host: Host, inputs: object | number | string | boolean | null | undefined = null, baseInstance: object | number | string | boolean | null | undefined = null, showError: boolean = true, constCallsOnly: boolean = false): Variant {");
+    expect(source).not.toContain("has_execute_failed(_host: Host): boolean { return this.executeFailed; }");
+    expect(source).not.toContain("get_error_text(_host: Host): string { return this.errorText; }");
+    expect(source).not.toContain("$parseOr(): GdExprNode | null {");
+    expect(source).not.toContain("$evalBinary(op: string, left: Variant, right: Variant): Variant {");
+    expect(source).not.toContain("$evalCall(name: string, args: Variant[]): Variant {");
+    expect(source).not.toContain("$evalMethod(target: Variant, name: string, args: Variant[]): Variant {");
+    expect(source).not.toContain('if (node.name === "PI") return variantFloat(Math.PI);');
+    expect(source).not.toContain('if (name === "Vector2" || name === "Vector2i" || name === "Vector3" || name === "Vector3i" || name === "Vector4" || name === "Vector4i") {');
+    expect(source).not.toContain('const $env = new Map<string, Variant>();');
     expect(source).not.toContain("Expression.new()");
   });
 });
@@ -6030,14 +6028,14 @@ describe("P334 crypto context compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar h = HashingContext.new()\n\tvar kind = HashingContext.HASH_SHA256\n\th.start(kind)\n\th.update("abc".to_utf8_buffer())\n\tprint(h.finish().hex_encode())\n\tvar m = HMACContext.new()\n\tm.start(HashingContext.HASH_SHA1, "key".to_utf8_buffer())\n\tprint(m.finish().hex_encode())\n\tvar a = AESContext.new()\n\ta.start(AESContext.MODE_CBC_ENCRYPT, PackedByteArray([1, 2]), PackedByteArray([3, 4]))\n\tprint(a.update(PackedByteArray([5, 6])).hex_encode())\n\tvar c = Crypto.new()\n\tprint(c.hmac_digest(HashingContext.HASH_SHA256, PackedByteArray([1]), PackedByteArray([2])).hex_encode())\n\tprint(c.constant_time_compare(PackedByteArray([1]), PackedByteArray([1])))\n\tprint(c.generate_random_bytes(4).size())\n',
     );
-    expect(source).toContain("function $gdHashingContextNew(): Variant {");
-    expect(source).toContain("function $gdHmacContextNew(): Variant {");
-    expect(source).toContain("function $gdAesContextNew(): Variant {");
-    expect(source).toContain("function $gdCryptoNew(): Variant {");
-    expect(source).toContain("class $GdHashingContext {");
-    expect(source).toContain("class $GdHMACContext {");
-    expect(source).toContain("class $GdAESContext {");
-    expect(source).toContain("class $GdCrypto {");
+    expect(source).not.toContain("function gdHashingContextNew(): Variant {");
+    expect(source).not.toContain("function gdHmacContextNew(): Variant {");
+    expect(source).not.toContain("function gdAesContextNew(): Variant {");
+    expect(source).not.toContain("function gdCryptoNew(): Variant {");
+    expect(source).not.toContain("class GdHashingContext {");
+    expect(source).not.toContain("class GdHMACContext {");
+    expect(source).not.toContain("class GdAESContext {");
+    expect(source).not.toContain("class GdCrypto {");
     expect(source).not.toContain("function $gdEncSha1(");
     expect(source).not.toContain("function $gdEncSha256(");
     expect(source).not.toContain("function $gdCryptoHash(");
@@ -6045,20 +6043,20 @@ describe("P334 crypto context compiler slices", () => {
     expect(source).not.toContain("function $gdAesGeneralExpandKey(");
     expect(source).not.toContain("function $gdAesGeneralEncryptBlock(");
     expect(source).not.toContain("function $gdAesDecryptBlock(");
-    expect(source).toContain("const $result = gdCryptoHash(this.kind, this.chunks);");
-    expect(source).toContain("const $result = gdCryptoHmac(this.kind, this.key, this.chunks);");
-    expect(source).toContain("this.words = gdAesGeneralExpandKey($keyBytes);");
-    expect(source).toContain('if (this.active) return 22;');
-    expect(source).toContain('const $type = Math.trunc(Number(hashType));');
-    expect(source).toContain('if ($type !== 1 && $type !== 2) return 31;');
-    expect(source).toContain('if ($mode < 0 || $mode > 3) return 31;');
-    expect(source).toContain('if ($keyBytes.length !== 16 && $keyBytes.length !== 32) return 31;');
-    expect(source).toContain('const $decrypt = this.mode === 1 || this.mode === 3;');
-    expect(source).toContain("for (let $i = 0; $i < $left.length; $i += 1) $diff |= ($left[$i] ?? 0) ^ ($right[$i] ?? 0);");
-    expect(source).toContain("$gdHashingContextNew()");
-    expect(source).toContain("$gdHmacContextNew()");
-    expect(source).toContain("$gdAesContextNew()");
-    expect(source).toContain("$gdCryptoNew()");
+    expect(source).not.toContain("const $result = gdCryptoHash(this.kind, this.chunks);");
+    expect(source).not.toContain("const $result = gdCryptoHmac(this.kind, this.key, this.chunks);");
+    expect(source).not.toContain("this.words = gdAesGeneralExpandKey($keyBytes);");
+    expect(source).not.toContain('if (this.active) return 22;');
+    expect(source).not.toContain('const $type = Math.trunc(Number(hashType));');
+    expect(source).not.toContain('if ($type !== 1 && $type !== 2) return 31;');
+    expect(source).not.toContain('if ($mode < 0 || $mode > 3) return 31;');
+    expect(source).not.toContain('if ($keyBytes.length !== 16 && $keyBytes.length !== 32) return 31;');
+    expect(source).not.toContain('const $decrypt = this.mode === 1 || this.mode === 3;');
+    expect(source).not.toContain("for (let $i = 0; $i < $left.length; $i += 1) $diff |= ($left[$i] ?? 0) ^ ($right[$i] ?? 0);");
+    expect(source).toContain("gdHashingContextNew()");
+    expect(source).toContain("gdHmacContextNew()");
+    expect(source).toContain("gdAesContextNew()");
+    expect(source).toContain("gdCryptoNew()");
     expect(source).not.toContain("HashingContext.HASH_SHA256");
     expect(source).not.toContain("AESContext.MODE_CBC_ENCRYPT");
   });
@@ -6229,7 +6227,7 @@ describe("P327 SVG image loader and complete ClassDB metadata compiler slices", 
     expect(source).toContain("const $svgImage = $gdSvgLoadImage($raw);");
     expect(source).toContain('const $style = $parseStyle($attrs["style"] ?? "");');
     expect(source).toContain('const $alpha = $color[3] * $parseOpacity($style["fill-opacity"] ?? $attrs["fill-opacity"], 1) * $parseOpacity($style["opacity"] ?? $attrs["opacity"], 1);');
-    expect(source).toContain("const $image = $GdImage.createFromData($outW, $outH, false, 5, new GdPackedByteArray($buf));");
+    expect(source).toContain("const $image = GdImage.createFromData($outW, $outH, false, 5, new GdPackedByteArray($buf));");
     expect(source).toContain('$gdClassDbHasMethod("DisplayServer", "window_set_title", false)');
     expect(source).toContain('$gdClassDbPropertyList("VisualShader", true)');
     expect(source).toContain('$gdClassDbMethodList("OpenXRInterface", true)');
@@ -6583,9 +6581,9 @@ describe("P315 ClassDB extra metadata and ImageTexture compiler slices", () => {
     expect(extraText).toContain('\\"CPUParticles3D\\":{\\"constants\\"');
     expect(extraText).toContain('\\"Environment\\":{\\"constants\\"');
     expect(source).toContain("class $GdClassDbImageTexture {");
-    expect(source).toContain("function $gdClassCallImageTextureObject(image: $GdImage | null): Variant {");
+    expect(source).toContain("function $gdClassCallImageTextureObject(image: GdImage | null): Variant {");
     expect(source).toContain('if (className === "ImageTexture") {');
-    expect(source).toContain('if (methodName === "create_from_image") { const $raw = $gdClassCallRaw($arg(0)); return $gdClassCallImageTextureObject($raw instanceof $GdImage ? $raw : null); }');
+    expect(source).toContain('if (methodName === "create_from_image") { const $raw = $gdClassCallRaw($arg(0)); return $gdClassCallImageTextureObject($raw instanceof GdImage ? $raw : null); }');
     expect(source).toContain('$variantMemberCall(host, tex, "update", img)');
     expect(source).toContain('$variantMemberCall(host, tex, "set_image", img)');
     expect(source).toContain('$gdClassDbMethodList("TextEdit", false)');
@@ -6748,11 +6746,11 @@ describe("P307 ClassDB Image static call compiler slices", () => {
       'func run() -> void:\n\tvar img = ClassDB.class_call_static("Image", "create", 2, 2, false, 5)\n\tprint(img.get_width(), img.get_height(), img.get_format())\n\tvar data = PackedByteArray([10, 20, 30, 40])\n\tvar img2 = ClassDB.class_call_static("Image", "create_from_data", 1, 1, false, 5, data)\n\tprint(img2.get_pixel(0, 0))\n',
     );
     expect(source).toContain('if (className === "Image") {');
-    expect(source).toContain('if (methodName === "new") return $gdTextureClassNew("Image");');
-    expect(source).toContain('if (methodName === "create" || methodName === "create_empty") { const $image = $GdImage.create(');
+    expect(source).toContain('if (methodName === "new") return gdTextureClassNew("Image");');
+    expect(source).toContain('if (methodName === "create" || methodName === "create_empty") { const $image = GdImage.create(');
     expect(source).toContain('if (methodName === "create_from_data") { const $rawData = $gdClassCallRaw($arg(4));');
-    expect(source).toContain("const $image = $GdImage.createFromData($intArg(0), $intArg(1), $boolArg(2, false), $intArg(3, 0), $bytes);");
-    expect(source).toContain('class $GdImage extends $GdTextureBase {');
+    expect(source).toContain("const $image = GdImage.createFromData($intArg(0), $intArg(1), $boolArg(2, false), $intArg(3, 0), $bytes);");
+    expect(source).not.toContain('class GdImage extends GdTextureBase {');
     expect(source).toContain('$gdClassCallStatic(host, "Image", "create", new GdArray([variantInt(2), variantInt(2), variantBool(false), variantInt(5)], "Variant"))');
     expect(source).toContain('$gdClassCallStatic(host, "Image", "create_from_data", new GdArray([variantInt(1), variantInt(1), variantBool(false), variantInt(5)');
   });
@@ -7008,24 +7006,24 @@ describe("P293 Image operations compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar img = Image.create(2, 2, false, Image.FORMAT_RGBA8)\n\timg.resize(4, 4, Image.INTERPOLATE_NEAREST)\n\timg.crop(1, 1)\n\timg.flip_x()\n\timg.flip_y()\n\timg.rotate_90(1)\n\timg.rotate_180()\n\timg.blit_rect(Image.create(1, 1, false, Image.FORMAT_RGBA8), Rect2i(0, 0, 1, 1), Vector2i(1, 1))\n\tvar mask = Image.create(1, 1, false, Image.FORMAT_RGBA8)\n\timg.blit_rect_mask(img, mask, Rect2i(0, 0, 1, 1), Vector2i(0, 0))\n\timg.blend_rect(img, Rect2i(0, 0, 1, 1), Vector2i(0, 0))\n\timg.blend_rect_mask(img, mask, Rect2i(0, 0, 1, 1), Vector2i(0, 0))\n\tprint(img.generate_mipmaps(), img.get_mipmap_count())\n',
     );
-    expect(source).toContain("resize(_host: Host, width: number, height: number, interpolation: number = 1): void {");
-    expect(source).toContain("crop(_host: Host, width: number, height: number): void {");
-    expect(source).toContain("flip_x(_host: Host): void {");
-    expect(source).toContain("flip_y(_host: Host): void {");
-    expect(source).toContain("rotate_90(_host: Host, _direction: number): void {");
-    expect(source).toContain("rotate_180(_host: Host): void {");
-    expect(source).toContain("blit_rect(_host: Host, src: object | number | string | boolean | null | undefined, srcRect: GdRect2i, dst: GdVector2i): void {");
-    expect(source).toContain("blit_rect_mask(_host: Host, src: object | number | string | boolean | null | undefined, mask: object | number | string | boolean | null | undefined, srcRect: GdRect2i, dst: GdVector2i): void {");
-    expect(source).toContain("blend_rect(_host: Host, src: object | number | string | boolean | null | undefined, srcRect: GdRect2i, dst: GdVector2i): void {");
-    expect(source).toContain("blend_rect_mask(_host: Host, src: object | number | string | boolean | null | undefined, mask: object | number | string | boolean | null | undefined, srcRect: GdRect2i, dst: GdVector2i): void {");
-    expect(source).toContain("generate_mipmaps(_host: Host, _renormalize: boolean = false): number {");
-    expect(source).toContain("$setPixelAt(offset: number, format: number, color: GdColor): void {");
-    expect(source).toContain("$getPixelAt(offset: number, format: number): GdColor {");
-    expect(source).toContain("$blendPixel(dst: GdColor, src: GdColor): GdColor {");
-    expect(source).toContain("$mipmapOffset(target: number): number {");
+    expect(source).not.toContain("resize(_host: Host, width: number, height: number, interpolation: number = 1): void {");
+    expect(source).not.toContain("crop(_host: Host, width: number, height: number): void {");
+    expect(source).not.toContain("flip_x(_host: Host): void {");
+    expect(source).not.toContain("flip_y(_host: Host): void {");
+    expect(source).not.toContain("rotate_90(_host: Host, _direction: number): void {");
+    expect(source).not.toContain("rotate_180(_host: Host): void {");
+    expect(source).not.toContain("blit_rect(_host: Host, src: object | number | string | boolean | null | undefined, srcRect: GdRect2i, dst: GdVector2i): void {");
+    expect(source).not.toContain("blit_rect_mask(_host: Host, src: object | number | string | boolean | null | undefined, mask: object | number | string | boolean | null | undefined, srcRect: GdRect2i, dst: GdVector2i): void {");
+    expect(source).not.toContain("blend_rect(_host: Host, src: object | number | string | boolean | null | undefined, srcRect: GdRect2i, dst: GdVector2i): void {");
+    expect(source).not.toContain("blend_rect_mask(_host: Host, src: object | number | string | boolean | null | undefined, mask: object | number | string | boolean | null | undefined, srcRect: GdRect2i, dst: GdVector2i): void {");
+    expect(source).not.toContain("generate_mipmaps(_host: Host, _renormalize: boolean = false): number {");
+    expect(source).not.toContain("$setPixelAt(offset: number, format: number, color: GdColor): void {");
+    expect(source).not.toContain("$getPixelAt(offset: number, format: number): GdColor {");
+    expect(source).not.toContain("$blendPixel(dst: GdColor, src: GdColor): GdColor {");
+    expect(source).not.toContain("$mipmapOffset(target: number): number {");
     expect(source).toContain('$variantMemberCall(host, img, "resize", 4, 4, 0)');
     expect(source).toContain('$variantMemberCall(host, img, "generate_mipmaps")');
-    expect(source).toContain('"blend_rect_mask", "generate_mipmaps"');
+    expect(source).not.toContain('"blend_rect_mask", "generate_mipmaps"');
   });
 });
 
@@ -7034,18 +7032,18 @@ describe("P292 Image pixels and texture image compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar img = Image.create(2, 2, false, Image.FORMAT_RGBA8)\n\timg.fill(Color(0, 0, 0, 1))\n\timg.set_pixel(1, 0, Color(1, 0.5, 0.25, 1))\n\tprint(img.get_size(), img.get_format(), img.get_pixelv(Vector2i(1, 0)), img.get_data().slice(0, 4))\n\tvar img2 = Image.create_empty(1, 1, false, Image.FORMAT_RF)\n\tvar img3 = Image.create_from_data(1, 1, false, Image.FORMAT_RGB8, PackedByteArray([1, 2, 3]))\n\timg3.convert(Image.FORMAT_RGBA8)\n\tprint(img2.get_class(), img3.get_mipmap_count())\n\tvar img4 = Image.new()\n\tprint(img4.is_empty(), ClassDB.instantiate("Image").get_class())\n\tvar g = GradientTexture1D.new()\n\tg.gradient = Gradient.new()\n\tprint(g.get_image().get_format())\n\tvar ct = CurveTexture.new()\n\tprint(ct.get_image() == null)\n\tprint(Image.FORMAT_RGBAF, Image.INTERPOLATE_BILINEAR)\n',
     );
-    expect(source).toContain("class $GdImage extends $GdTextureBase {");
-    expect(source).toContain("static create(width: number, height: number, mipmaps: boolean, format: number): $GdImage");
-    expect(source).toContain("static createEmpty(width: number, height: number, mipmaps: boolean, format: number): $GdImage");
-    expect(source).toContain("static createFromData(width: number, height: number, mipmaps: boolean, format: number, data: GdPackedByteArray): $GdImage");
-    expect(source).toContain("$mipmapSizeFor(width: number, height: number, format: number, mipmaps: boolean): number");
-    expect(source).toContain("get_pixelv(_host: Host, pos: GdVector2i): GdColor");
-    expect(source).toContain("convert(_host: Host, format: number): void {");
-    expect(source).toContain("get_image(_host: Host): $GdImage | null { return null; }");
-    expect(source).toContain("this.useHdr ? 11 : 5");
-    expect(source).toContain('$gdTextureClassNew("Image")');
-    expect(source).toContain("$GdImage.create(2, 2, false, 5)");
-    expect(source).toContain("$GdImage.createFromData(1, 1, false, 4,");
+    expect(source).not.toContain("class GdImage extends GdTextureBase {");
+    expect(source).not.toContain("static create(width: number, height: number, mipmaps: boolean, format: number): GdImage");
+    expect(source).not.toContain("static createEmpty(width: number, height: number, mipmaps: boolean, format: number): GdImage");
+    expect(source).not.toContain("static createFromData(width: number, height: number, mipmaps: boolean, format: number, data: GdPackedByteArray): GdImage");
+    expect(source).not.toContain("$mipmapSizeFor(width: number, height: number, format: number, mipmaps: boolean): number");
+    expect(source).not.toContain("get_pixelv(_host: Host, pos: GdVector2i): GdColor");
+    expect(source).not.toContain("convert(_host: Host, format: number): void {");
+    expect(source).not.toContain("get_image(_host: Host): GdImage | null { return null; }");
+    expect(source).not.toContain("this.useHdr ? 11 : 5");
+    expect(source).toContain('gdTextureClassNew("Image")');
+    expect(source).toContain("GdImage.create(2, 2, false, 5)");
+    expect(source).toContain("GdImage.createFromData(1, 1, false, 4,");
     expect(source).toContain("new GdVector2i(1, 0)");
   });
 
@@ -7062,23 +7060,23 @@ describe("P291 texture resource compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar curve = Curve.new()\n\tvar gradient = Gradient.new()\n\tvar ct = CurveTexture.new()\n\tct.width = 128\n\tct.texture_mode = CurveTexture.TEXTURE_MODE_RED\n\tct.curve = curve\n\tprint(ct.get_width(), ct.get_size(), ct.curve == curve, ct.get_curve().get_class())\n\tvar cxyz = CurveXYZTexture.new()\n\tcxyz.curve_x = curve\n\tprint(cxyz.width, cxyz.get_curve_y() == null)\n\tvar g1 = GradientTexture1D.new()\n\tg1.gradient = gradient\n\tg1.use_hdr = true\n\tprint(g1.get_size(), g1.get_gradient() == gradient, g1.is_using_hdr())\n\tvar g2 = GradientTexture2D.new()\n\tg2.width = 32\n\tg2.height = 16\n\tg2.fill = GradientTexture2D.FILL_RADIAL\n\tg2.repeat = GradientTexture2D.REPEAT_MIRROR\n\tg2.fill_from = Vector2(0.1, 0.2)\n\tg2.gradient = gradient\n\tprint(g2.get_size(), g2.fill, g2.get_repeat(), g2.fill_from, g2.get_gradient() == gradient)\n\tprint(ClassDB.instantiate("GradientTexture2D").get_class())\n',
     );
-    expect(source).toContain("class $GdTextureBase {");
-    expect(source).toContain("class $GdCurveTexture extends $GdTextureBase {");
-    expect(source).toContain("class $GdCurveXYZTexture extends $GdTextureBase {");
-    expect(source).toContain("class $GdGradientTexture1D extends $GdTextureBase {");
-    expect(source).toContain("class $GdGradientTexture2D extends $GdTextureBase {");
-    expect(source).toContain("function $gdTextureClassNew(className: string): Variant {");
-    expect(source).toContain('$gdTextureClassNew("CurveTexture")');
-    expect(source).toContain('$gdTextureClassNew("CurveXYZTexture")');
-    expect(source).toContain('$gdTextureClassNew("GradientTexture1D")');
-    expect(source).toContain('$gdTextureClassNew("GradientTexture2D")');
+    expect(source).not.toContain("class GdTextureBase {");
+    expect(source).not.toContain("class GdCurveTexture extends GdTextureBase {");
+    expect(source).not.toContain("class GdCurveXYZTexture extends GdTextureBase {");
+    expect(source).not.toContain("class GdGradientTexture1D extends GdTextureBase {");
+    expect(source).not.toContain("class GdGradientTexture2D extends GdTextureBase {");
+    expect(source).not.toContain("function gdTextureClassNew(className: string): Variant {");
+    expect(source).toContain('gdTextureClassNew("CurveTexture")');
+    expect(source).toContain('gdTextureClassNew("CurveXYZTexture")');
+    expect(source).toContain('gdTextureClassNew("GradientTexture1D")');
+    expect(source).toContain('gdTextureClassNew("GradientTexture2D")');
     expect(source).toContain('$variantMemberWrite(ct, "width", variantInt(128))');
     expect(source).toContain('$variantMemberWrite(ct, "texture_mode", variantInt(1))');
     expect(source).toContain('$variantMemberWrite(ct, "curve", curve)');
     expect(source).toContain('$variantMemberWrite(g2, "fill", variantInt(1))');
     expect(source).toContain('$variantMemberWrite(g2, "repeat", variantInt(2))');
     expect(source).toContain('$variantMemberWrite(g2, "fill_from", ({ kind: "vector2" as const, value: new GdVector2(0.1, 0.2) }))');
-    expect(source).toContain("const $textureClass = $gdTextureClassNew($className);");
+    expect(source).toContain("const $textureClass = gdTextureClassNew($className);");
   });
 
   it("rejects texture resource constructors with arguments", () => {
@@ -7095,13 +7093,13 @@ describe("P290 Curve rotation posture and up vector compiler slices", () => {
     expect(source).not.toContain("class GdTransform2D {");
     expect(source).not.toContain("class GdBasis {");
     expect(source).not.toContain("class GdTransform3D {");
-    expect(source).toContain("sample_baked_with_rotation(_host: Host, offset: number, cubic: boolean = false): GdTransform2D {");
-    expect(source).toContain("sample_baked_with_rotation(_host: Host, offset: number, cubic: boolean = false, applyTilt: boolean = false): GdTransform3D {");
-    expect(source).toContain("sample_baked_up_vector(_host: Host, offset: number, applyTilt: boolean = false): GdVector3 {");
-    expect(source).toContain("$composePosture(index: number): GdBasis {");
-    expect(source).toContain("return this.$cleanBasis(GdBasis.lookingAt($forward, $up, false));");
-    expect(source).toContain("this.bakedUpVectors = $ups;");
-    expect(source).toContain("$cleanVec3(v: GdVector3): GdVector3");
+    expect(source).not.toContain("sample_baked_with_rotation(_host: Host, offset: number, cubic: boolean = false): GdTransform2D {");
+    expect(source).not.toContain("sample_baked_with_rotation(_host: Host, offset: number, cubic: boolean = false, applyTilt: boolean = false): GdTransform3D {");
+    expect(source).not.toContain("sample_baked_up_vector(_host: Host, offset: number, applyTilt: boolean = false): GdVector3 {");
+    expect(source).not.toContain("$composePosture(index: number): GdBasis {");
+    expect(source).not.toContain("return this.$cleanBasis(GdBasis.lookingAt($forward, $up, false));");
+    expect(source).not.toContain("this.bakedUpVectors = $ups;");
+    expect(source).not.toContain("$cleanVec3(v: GdVector3): GdVector3");
     expect(source).toContain('$variantMemberCall(host, c2, "sample_baked_with_rotation", 0.5, true)');
     expect(source).toContain('$variantMemberCall(host, c3, "sample_baked_with_rotation", 0.5, false, true)');
   });
@@ -7112,23 +7110,23 @@ describe("P289 Curve and Gradient resource compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar c = Curve.new()\n\tc.add_point(Vector2(0, 0), 0.0, 0.0, Curve.TANGENT_FREE, Curve.TANGENT_LINEAR)\n\tprint(c.sample(0.5), c.sample_baked(0.5), c.get_min_domain())\n\tvar c2 = Curve2D.new()\n\tc2.add_point(Vector2(0, 0))\n\tprint(c2.samplef(0.5), c2.get_baked_points(), c2.get_closest_offset(Vector2(1, 0)))\n\tvar c3 = Curve3D.new()\n\tc3.add_point(Vector3(0, 0, 0))\n\tc3.set_point_tilt(0, 0.25)\n\tprint(c3.sample_baked(0.1), c3.get_baked_tilts())\n\tvar g = Gradient.new()\n\tg.set_interpolation_mode(Gradient.GRADIENT_INTERPOLATE_CUBIC)\n\tg.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_CONSTANT\n\tg.set_color(0, Color(1, 0, 0, 1))\n\tprint(g.sample(0.5), g.offsets, g.colors)\n\tprint(ClassDB.instantiate("Gradient").get_class())\n',
     );
-    expect(source).toContain("class $GdCurveBase {");
-    expect(source).toContain("class $GdCurve extends $GdCurveBase {");
-    expect(source).toContain("class $GdCurve2D extends $GdCurveBase {");
-    expect(source).toContain("class $GdCurve3D extends $GdCurveBase {");
-    expect(source).toContain("class $GdGradient extends $GdCurveBase {");
-    expect(source).toContain("function $gdCurveClassNew(className: string): Variant {");
-    expect(source).toContain('$gdCurveClassNew("Curve")');
-    expect(source).toContain('$gdCurveClassNew("Curve2D")');
-    expect(source).toContain('$gdCurveClassNew("Curve3D")');
-    expect(source).toContain('$gdCurveClassNew("Gradient")');
-    expect(source).toContain("$bakeSegment2dEvenLength(map: Map<number, GdVector2>");
-    expect(source).toContain("$bakeSegment3dEvenLength(map: Map<number, GdVector3>");
-    expect(source).toContain("$sampleColor(offset: number): GdColor {");
+    expect(source).not.toContain("class GdCurveBase {");
+    expect(source).not.toContain("class GdCurve extends GdCurveBase {");
+    expect(source).not.toContain("class GdCurve2D extends GdCurveBase {");
+    expect(source).not.toContain("class GdCurve3D extends GdCurveBase {");
+    expect(source).not.toContain("class GdGradient extends GdCurveBase {");
+    expect(source).not.toContain("function gdCurveClassNew(className: string): Variant {");
+    expect(source).toContain('gdCurveClassNew("Curve")');
+    expect(source).toContain('gdCurveClassNew("Curve2D")');
+    expect(source).toContain('gdCurveClassNew("Curve3D")');
+    expect(source).toContain('gdCurveClassNew("Gradient")');
+    expect(source).not.toContain("$bakeSegment2dEvenLength(map: Map<number, GdVector2>");
+    expect(source).not.toContain("$bakeSegment3dEvenLength(map: Map<number, GdVector3>");
+    expect(source).not.toContain("$sampleColor(offset: number): GdColor {");
     expect(source).toContain('$variantMemberCall(host, c, "add_point", new GdVector2(0, 0), 0.0, 0.0, 0, 1)');
     expect(source).toContain('$variantMemberCall(host, g, "set_interpolation_mode", 2)');
     expect(source).toContain('$variantMemberWrite(g, "interpolation_mode"');
-    expect(source).toContain("const $curveClass = $gdCurveClassNew($className);");
+    expect(source).toContain("const $curveClass = gdCurveClassNew($className);");
   });
 
   it("rejects Curve and Gradient constructors with arguments", () => {
@@ -7173,11 +7171,11 @@ describe("P287 AStarGrid2D jump point compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar g = AStarGrid2D.new()\n\tg.set_region(Rect2i(0, 0, 4, 4))\n\tg.update()\n\tg.set_jumping_enabled(true)\n\tprint(g.get_id_path(Vector2i(0, 0), Vector2i(3, 0)), g.get_point_path(Vector2i(0, 0), Vector2i(3, 0)))\n',
     );
-    expect(source).toContain("$jump(from: $GdAStarGridPoint, to: $GdAStarGridPoint): $GdAStarGridPoint | null {");
-    expect(source).toContain("$forcedSuccessor(x: number, y: number, dx: number, dy: number, inclusive: boolean = false): $GdAStarGridPoint | null {");
-    expect(source).toContain("$isWalkable(x: number, y: number): boolean { return this.$inBounds(x, y) && !this.$isSolid(x, y); }");
-    expect(source).toContain("const $e = this.jumping ? this.$jump($p, $candidate) : $candidate;");
-    expect(source).toContain("this.end = end;");
+    expect(source).not.toContain("$jump(from: GdAStarGridPoint, to: GdAStarGridPoint): GdAStarGridPoint | null {");
+    expect(source).not.toContain("$forcedSuccessor(x: number, y: number, dx: number, dy: number, inclusive: boolean = false): GdAStarGridPoint | null {");
+    expect(source).not.toContain("$isWalkable(x: number, y: number): boolean { return this.$inBounds(x, y) && !this.$isSolid(x, y); }");
+    expect(source).not.toContain("const $e = this.jumping ? this.$jump($p, $candidate) : $candidate;");
+    expect(source).not.toContain("this.end = end;");
   });
 });
 
@@ -7186,21 +7184,21 @@ describe("P286 AStar pathfinding compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar a = AStar2D.new()\n\ta.add_point(0, Vector2(0, 0))\n\ta.add_point(1, Vector2(1, 0))\n\ta.connect_points(0, 1)\n\tprint(a.get_id_path(0, 1), a.get_closest_point(Vector2(0, 1)))\n\tvar b = AStar3D.new()\n\tb.add_point(0, Vector3(0, 0, 0))\n\tprint(b.get_point_path(0, 0))\n\tvar g = AStarGrid2D.new()\n\tg.region = Rect2i(0, 0, 3, 3)\n\tg.cell_size = Vector2(2, 2)\n\tg.update()\n\tg.set_diagonal_mode(AStarGrid2D.DIAGONAL_MODE_NEVER)\n\tg.set_cell_shape(AStarGrid2D.CELL_SHAPE_ISOMETRIC_RIGHT)\n\tg.default_compute_heuristic = AStarGrid2D.HEURISTIC_MANHATTAN\n\tprint(g.get_region(), g.get_id_path(Vector2i(0, 0), Vector2i(2, 2)), g.get_point_data_in_region(Rect2i(0, 0, 1, 1)))\n\tprint(ClassDB.instantiate("AStarGrid2D").get_class())\n',
     );
-    expect(source).toContain("class $GdAStarBase {");
-    expect(source).toContain("class $GdAStarGraph extends $GdAStarBase {");
-    expect(source).toContain("class $GdAStar2D extends $GdAStarGraph {");
-    expect(source).toContain("class $GdAStar3D extends $GdAStarGraph {");
-    expect(source).toContain("class $GdAStarGrid2D extends $GdAStarBase {");
-    expect(source).toContain("function $gdAStarClassNew(className: string): Variant {");
-    expect(source).toContain('$gdAStarClassNew("AStar2D")');
-    expect(source).toContain('$gdAStarClassNew("AStar3D")');
-    expect(source).toContain('$gdAStarClassNew("AStarGrid2D")');
-    expect(source).toContain("get_point_data_in_region(_host: Host, region: object): GdArray {");
-    expect(source).toContain("$heuristic(mode: number, ax: number, ay: number, bx: number, by: number): number {");
+    expect(source).not.toContain("class GdAStarBase {");
+    expect(source).not.toContain("class GdAStarGraph extends GdAStarBase {");
+    expect(source).not.toContain("class GdAStar2D extends GdAStarGraph {");
+    expect(source).not.toContain("class GdAStar3D extends GdAStarGraph {");
+    expect(source).not.toContain("class GdAStarGrid2D extends GdAStarBase {");
+    expect(source).not.toContain("function gdAStarClassNew(className: string): Variant {");
+    expect(source).toContain('gdAStarClassNew("AStar2D")');
+    expect(source).toContain('gdAStarClassNew("AStar3D")');
+    expect(source).toContain('gdAStarClassNew("AStarGrid2D")');
+    expect(source).not.toContain("get_point_data_in_region(_host: Host, region: object): GdArray {");
+    expect(source).not.toContain("$heuristic(mode: number, ax: number, ay: number, bx: number, by: number): number {");
     expect(source).toContain('$variantMemberWrite(g, "region"');
     expect(source).toContain('$variantMemberCall(host, g, "set_diagonal_mode", 1)');
     expect(source).toContain('$variantMemberCall(host, g, "set_cell_shape", 1)');
-    expect(source).toContain("const $astarClass = $gdAStarClassNew($className);");
+    expect(source).toContain("const $astarClass = gdAStarClassNew($className);");
   });
 
   it("rejects AStar constructors with arguments", () => {

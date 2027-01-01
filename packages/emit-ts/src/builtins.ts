@@ -200,13 +200,13 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
   }
   if (expression.callee === "JSON.new") return "$gdJsonNew()";
   if (expression.callee === "ConfigFile.new") return "$gdConfigFileNew()";
-  if (expression.callee === "Expression.new") return "$gdExpressionNew()";
-  if (expression.callee === "HashingContext.new") return "$gdHashingContextNew()";
-  if (expression.callee === "HMACContext.new") return "$gdHmacContextNew()";
-  if (expression.callee === "AESContext.new") return "$gdAesContextNew()";
-  if (expression.callee === "Crypto.new") return "$gdCryptoNew()";
-  if (expression.callee === "CryptoKey.new") return "$gdCryptoKeyNew()";
-  if (expression.callee === "X509Certificate.new") return "$gdX509CertificateNew()";
+  if (expression.callee === "Expression.new") return "gdExpressionNew()";
+  if (expression.callee === "HashingContext.new") return "gdHashingContextNew()";
+  if (expression.callee === "HMACContext.new") return "gdHmacContextNew()";
+  if (expression.callee === "AESContext.new") return "gdAesContextNew()";
+  if (expression.callee === "Crypto.new") return "gdCryptoNew()";
+  if (expression.callee === "CryptoKey.new") return "gdCryptoKeyNew()";
+  if (expression.callee === "X509Certificate.new") return "gdX509CertificateNew()";
   if (expression.callee === "Translation.new") return "$gdTranslationApi.newTranslation()";
   if (expression.callee === "TranslationDomain.new") return "$gdTranslationApi.newDomain()";
   if (expression.callee === "RegEx.new") return "$gdRegExNew()";
@@ -225,24 +225,24 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
   if (expression.callee === "ResourcePreloader.new") return '$gdAuxClassNew("ResourcePreloader")';
   if (expression.callee === "Mutex.new") return '$gdAuxClassNew("Mutex")';
   if (expression.callee === "Semaphore.new") return '$gdAuxClassNew("Semaphore")';
-  if (expression.callee === "AStar2D.new") return '$gdAStarClassNew("AStar2D")';
-  if (expression.callee === "AStar3D.new") return '$gdAStarClassNew("AStar3D")';
-  if (expression.callee === "AStarGrid2D.new") return '$gdAStarClassNew("AStarGrid2D")';
-  if (expression.callee === "Curve.new") return '$gdCurveClassNew("Curve")';
-  if (expression.callee === "Curve2D.new") return '$gdCurveClassNew("Curve2D")';
-  if (expression.callee === "Curve3D.new") return '$gdCurveClassNew("Curve3D")';
-  if (expression.callee === "Gradient.new") return '$gdCurveClassNew("Gradient")';
-  if (expression.callee === "CurveTexture.new") return '$gdTextureClassNew("CurveTexture")';
-  if (expression.callee === "CurveXYZTexture.new") return '$gdTextureClassNew("CurveXYZTexture")';
-  if (expression.callee === "GradientTexture1D.new") return '$gdTextureClassNew("GradientTexture1D")';
-  if (expression.callee === "GradientTexture2D.new") return '$gdTextureClassNew("GradientTexture2D")';
-  if (expression.callee === "Image.new") return '$gdTextureClassNew("Image")';
+  if (expression.callee === "AStar2D.new") return 'gdAStarClassNew("AStar2D")';
+  if (expression.callee === "AStar3D.new") return 'gdAStarClassNew("AStar3D")';
+  if (expression.callee === "AStarGrid2D.new") return 'gdAStarClassNew("AStarGrid2D")';
+  if (expression.callee === "Curve.new") return 'gdCurveClassNew("Curve")';
+  if (expression.callee === "Curve2D.new") return 'gdCurveClassNew("Curve2D")';
+  if (expression.callee === "Curve3D.new") return 'gdCurveClassNew("Curve3D")';
+  if (expression.callee === "Gradient.new") return 'gdCurveClassNew("Gradient")';
+  if (expression.callee === "CurveTexture.new") return 'gdTextureClassNew("CurveTexture")';
+  if (expression.callee === "CurveXYZTexture.new") return 'gdTextureClassNew("CurveXYZTexture")';
+  if (expression.callee === "GradientTexture1D.new") return 'gdTextureClassNew("GradientTexture1D")';
+  if (expression.callee === "GradientTexture2D.new") return 'gdTextureClassNew("GradientTexture2D")';
+  if (expression.callee === "Image.new") return 'gdTextureClassNew("Image")';
   if (expression.callee === "Image.create" || expression.callee === "Image.create_empty") {
     const width = args[0] === undefined ? "0" : emitExpression(args[0]);
     const height = args[1] === undefined ? "0" : emitExpression(args[1]);
     const mipmaps = args[2] === undefined ? "false" : emitExpression(args[2]);
     const format = args[3] === undefined ? "0" : emitExpression(args[3]);
-    return `(() => { const $img = $GdImage.create(${width}, ${height}, ${mipmaps}, ${format}); return ({ kind: "json", printValue: "<Image#-1>", jsonValue: "null", rawValue: null, $variantType: "object", $typeCode: 24, $object: $img } as never as Variant); })()`;
+    return `(() => { const $img = GdImage.create(${width}, ${height}, ${mipmaps}, ${format}); return ({ kind: "json", printValue: "<Image#-1>", jsonValue: "null", rawValue: null, $variantType: "object", $typeCode: 24, $object: $img } as never as Variant); })()`;
   }
   if (expression.callee === "Image.create_from_data") {
     const width = args[0] === undefined ? "0" : emitExpression(args[0]);
@@ -250,7 +250,7 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
     const mipmaps = args[2] === undefined ? "false" : emitExpression(args[2]);
     const format = args[3] === undefined ? "0" : emitExpression(args[3]);
     const data = args[4] === undefined ? "new GdPackedByteArray()" : emitExpression(args[4]);
-    return `(() => { const $img = $GdImage.createFromData(${width}, ${height}, ${mipmaps}, ${format}, ${data}); return ({ kind: "json", printValue: "<Image#-1>", jsonValue: "null", rawValue: null, $variantType: "object", $typeCode: 24, $object: $img } as never as Variant); })()`;
+    return `(() => { const $img = GdImage.createFromData(${width}, ${height}, ${mipmaps}, ${format}, ${data}); return ({ kind: "json", printValue: "<Image#-1>", jsonValue: "null", rawValue: null, $variantType: "object", $typeCode: 24, $object: $img } as never as Variant); })()`;
   }
   if (expression.callee === "Node.new") {
     return '(() => { const $node = new $GdSceneNode("Node", "Node", ""); $node.name = "Node"; return ({ kind: "json", printValue: "<Node#-1>", jsonValue: "null", rawValue: null, $variantType: "object", $typeCode: 24, $object: $node } as never as Variant); })()';
@@ -1908,7 +1908,7 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
     }
     case "ClassDB.instantiate": {
       const className = emitExpression(args[0]!);
-      return `(() => { const $className: string = ${className}; if ($className === "Node2D") { const $node = new $GdNode2D("", "Node2D", ""); return ({ kind: "json", printValue: "<Node#-1>", jsonValue: "null", rawValue: null, $variantType: "object", $typeCode: 24, $object: $node } as never as Variant); } if ($className === "Node") { const $node = new $GdSceneNode("", "Node", ""); return ({ kind: "json", printValue: "<Node#-1>", jsonValue: "null", rawValue: null, $variantType: "object", $typeCode: 24, $object: $node } as never as Variant); } if ($className === "Resource") return $gdResourceLoaderTextResource("", "tres", "Resource"); if ($className === "PackedScene") return $gdResourceLoaderTextResource("", "tscn", "PackedScene"); if ($className === "ConfigFile") return $gdConfigFileNew(); if ($className === "RegExMatch") { const $match = new $GdRegExMatch("", [], [], [], [], new Map()); return ({ kind: "json", printValue: "<RegExMatch#-1>", jsonValue: "null", rawValue: null, $variantType: "object", $typeCode: 24, $object: $match } as never as Variant); } if ($className === "RegEx") return $gdRegExNew(); if ($className === "RandomNumberGenerator") return $gdRandomNumberGeneratorNew(); if ($className === "PackedDataContainer") return $gdPackedDataContainerNew(); if ($className === "JSON") return $gdJsonNew(); if ($className === "StreamPeerBuffer") return $gdStreamPeerBufferNew(); if ($className === "Object") return $gdPlainObjectNew("Object"); if ($className === "RefCounted") return $gdPlainObjectNew("RefCounted"); if ($className === "GDScript") return $gdScriptResourceNew(host, "", ""); const $textureClass = $gdTextureClassNew($className); if ($textureClass.kind !== "null") return $textureClass; const $curveClass = $gdCurveClassNew($className); if ($curveClass.kind !== "null") return $curveClass; const $astarClass = $gdAStarClassNew($className); if ($astarClass.kind !== "null") return $astarClass; const $auxClass = $gdAuxClassNew($className); if ($auxClass.kind !== "null") return $auxClass; return variantNull(); })()`;
+      return `(() => { const $className: string = ${className}; if ($className === "Node2D") { const $node = new $GdNode2D("", "Node2D", ""); return ({ kind: "json", printValue: "<Node#-1>", jsonValue: "null", rawValue: null, $variantType: "object", $typeCode: 24, $object: $node } as never as Variant); } if ($className === "Node") { const $node = new $GdSceneNode("", "Node", ""); return ({ kind: "json", printValue: "<Node#-1>", jsonValue: "null", rawValue: null, $variantType: "object", $typeCode: 24, $object: $node } as never as Variant); } if ($className === "Resource") return $gdResourceLoaderTextResource("", "tres", "Resource"); if ($className === "PackedScene") return $gdResourceLoaderTextResource("", "tscn", "PackedScene"); if ($className === "ConfigFile") return $gdConfigFileNew(); if ($className === "RegExMatch") { const $match = new $GdRegExMatch("", [], [], [], [], new Map()); return ({ kind: "json", printValue: "<RegExMatch#-1>", jsonValue: "null", rawValue: null, $variantType: "object", $typeCode: 24, $object: $match } as never as Variant); } if ($className === "RegEx") return $gdRegExNew(); if ($className === "RandomNumberGenerator") return $gdRandomNumberGeneratorNew(); if ($className === "PackedDataContainer") return $gdPackedDataContainerNew(); if ($className === "JSON") return $gdJsonNew(); if ($className === "StreamPeerBuffer") return $gdStreamPeerBufferNew(); if ($className === "Object") return $gdPlainObjectNew("Object"); if ($className === "RefCounted") return $gdPlainObjectNew("RefCounted"); if ($className === "GDScript") return $gdScriptResourceNew(host, "", ""); const $textureClass = gdTextureClassNew($className); if ($textureClass.kind !== "null") return $textureClass; const $curveClass = gdCurveClassNew($className); if ($curveClass.kind !== "null") return $curveClass; const $astarClass = gdAStarClassNew($className); if ($astarClass.kind !== "null") return $astarClass; const $auxClass = $gdAuxClassNew($className); if ($auxClass.kind !== "null") return $auxClass; return variantNull(); })()`;
     }
     case "ClassDB.class_get_property":
       return `$variantMemberRead(${emitVariantOperand(args[0]!)}, ${emitExpression(args[1]!)})`;
@@ -2231,19 +2231,19 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
     case "ConfigFile.new":
       return "$gdConfigFileNew()";
     case "Expression.new":
-      return "$gdExpressionNew()";
+      return "gdExpressionNew()";
     case "HashingContext.new":
-      return "$gdHashingContextNew()";
+      return "gdHashingContextNew()";
     case "HMACContext.new":
-      return "$gdHmacContextNew()";
+      return "gdHmacContextNew()";
     case "AESContext.new":
-      return "$gdAesContextNew()";
+      return "gdAesContextNew()";
     case "Crypto.new":
-      return "$gdCryptoNew()";
+      return "gdCryptoNew()";
     case "CryptoKey.new":
-      return "$gdCryptoKeyNew()";
+      return "gdCryptoKeyNew()";
     case "X509Certificate.new":
-      return "$gdX509CertificateNew()";
+      return "gdX509CertificateNew()";
     case "RegEx.new":
       return "$gdRegExNew()";
     case "PackedDataContainer.new":

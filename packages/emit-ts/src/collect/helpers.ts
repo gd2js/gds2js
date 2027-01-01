@@ -1521,27 +1521,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             break;
           case "Expression.new":
             sets.expressionHelper = true;
-            sets.containerTypes.add("Variant");
-            for (const $name of [
-              "GdArray",
-              "GdDict",
-              "GdVector2",
-              "GdVector2i",
-              "GdVector3",
-              "GdVector3i",
-              "GdVector4",
-              "GdVector4i",
-              "GdRect2",
-              "GdColor",
-              "GdPackedByteArray",
-              "variantNull",
-              "variantInt",
-              "variantFloat",
-              "variantString",
-              "variantBool",
-            ]) {
-              sets.containerValues.add($name);
-            }
             break;
           case "HashingContext.new":
           case "HMACContext.new":
@@ -1550,8 +1529,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           case "CryptoKey.new":
           case "X509Certificate.new":
             sets.cryptoContextHelper = true;
-            sets.containerTypes.add("Variant");
-            sets.containerValues.add("GdPackedByteArray");
             break;
           case "ConfigFile.new":
             sets.configFileHelper = true;
