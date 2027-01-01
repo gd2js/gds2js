@@ -696,7 +696,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             break;
           case "FileAccess.get_extended_attributes_list":
             sets.fileExtendedAttrListHelper = true;
-            sets.containerValues.add("GdPackedStringArray");
             break;
           case "FileAccess.get_extended_attribute":
           case "FileAccess.set_extended_attribute":
@@ -704,8 +703,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           case "FileAccess.set_extended_attribute_string":
           case "FileAccess.remove_extended_attribute":
             sets.fileExtendedAttrHelper = true;
-            sets.containerValues.add("GdPackedStringArray");
-            sets.containerValues.add("GdPackedByteArray");
             break;
           case "OS.get_connected_midi_inputs":
           case "OS.get_granted_permissions":
@@ -906,7 +903,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.textureHelper = true;
             sets.configFileHelper = true;
             sets.fileBinaryHelper = true;
-            sets.runtimeTypes.add("GdFileHandle");
             sets.runtimeValues.add("gdStringToUtf8Buffer");
             sets.containerValues.add("GdPackedByteArray");
             sets.regexHelper = true;
@@ -916,7 +912,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.plainObjectHelper = true;
             sets.resourceLoaderLoadHelper = true;
             sets.fileBinaryHelper = true;
-            sets.runtimeTypes.add("GdFileHandle");
             sets.runtimeValues.add("gdStringToUtf8Buffer");
             sets.streamPeerBufferHelper = true;
             sets.containerValues.add("gdBytesToVar");
@@ -978,7 +973,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.compressionHelpers = true;
             sets.fileStaticBytesHelper = true;
             sets.fileBinaryHelper = true;
-            sets.runtimeTypes.add("GdFileHandle");
             sets.textureHelper = true;
             sets.resourceUidPathHelper = true;
             sets.jsonStringifyHelper = true;
@@ -1078,7 +1072,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.resourceLoaderHelper = true;
             sets.resourceLoaderLoadHelper = true;
             sets.fileBinaryHelper = true;
-            sets.runtimeTypes.add("GdFileHandle");
             sets.runtimeValues.add("gdStringToUtf8Buffer");
             sets.jsonClassHelper = true;
             sets.containerTypes.add("Variant");
@@ -1120,7 +1113,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.resourceLoaderHelper = true;
             sets.resourceLoaderLoadHelper = true;
             sets.fileBinaryHelper = true;
-            sets.runtimeTypes.add("GdFileHandle");
             sets.runtimeValues.add("gdStringToUtf8Buffer");
             sets.resourceLoaderThreadHelper = true;
             sets.jsonClassHelper = true;
@@ -1206,7 +1198,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.sceneNodeHelper = true;
             sets.resourceLoaderLoadHelper = true;
             sets.fileBinaryHelper = true;
-            sets.runtimeTypes.add("GdFileHandle");
             sets.runtimeValues.add("gdStringToUtf8Buffer");
             sets.jsonClassHelper = true;
             sets.containerTypes.add("Variant");
@@ -1256,8 +1247,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.resourceUidHelper = true;
             break;
           case "FileAccess.get_file_as_bytes":
-            sets.runtimeValues.add("gdStringToUtf8Buffer");
-            sets.containerValues.add("GdPackedByteArray");
             sets.fileStaticBytesHelper = true;
             break;
           case "FileAccess.get_hidden_attribute":
@@ -1425,7 +1414,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           case "ResourceSaver.get_resource_id_for_path":
             sets.resourceSaverHelper = true;
             sets.fileBinaryHelper = true;
-            sets.runtimeTypes.add("GdFileHandle");
             sets.runtimeValues.add("gdStringToUtf8Buffer");
             sets.containerValues.add("GdPackedByteArray");
             sets.containerValues.add("GdVector2");
@@ -1472,7 +1460,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.fileBinaryHelper = true;
             sets.fileStaticBytesHelper = true;
             sets.fileOpenHelper = true;
-            sets.runtimeTypes.add("GdFileHandle");
             sets.runtimeValues.add("gdStringToUtf8Buffer");
             sets.containerTypes.add("Variant");
             sets.containerValues.add("GdPackedByteArray");
@@ -1493,7 +1480,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           case "ConfigFile.new":
             sets.configFileHelper = true;
             sets.fileBinaryHelper = true;
-            sets.runtimeTypes.add("GdFileHandle");
             sets.runtimeValues.add("gdStringToUtf8Buffer");
             sets.containerValues.add("GdPackedByteArray");
             sets.containerTypes.add("Variant");
@@ -2429,19 +2415,14 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
         ].includes(expression.method)
       ) {
         sets.fileBinaryHelper = true;
-        sets.runtimeTypes.add("GdFileHandle");
-        sets.containerValues.add("GdPackedByteArray");
-        sets.runtimeValues.add("gdStringToUtf8Buffer");
       }
       if (expression.object.type === "file" && (expression.method === "get_var" || expression.method === "store_var")) {
         sets.fileVarHelper = true;
         sets.fileBinaryHelper = true;
-        sets.runtimeTypes.add("GdFileHandle");
-        sets.containerTypes.add("Variant");
-        sets.containerValues.add("GdPackedByteArray");
-        sets.containerValues.add("gdVarToBytes");
-        sets.containerValues.add("gdBytesToVar");
-        sets.runtimeValues.add("gdStringToUtf8Buffer");
+        if (expression.method === "store_var") {
+          const $value = expression.args[0];
+          if ($value !== undefined && $value.type !== "variant") addBoxHelper($value.type, sets);
+        }
       }
       if (
         expression.object.type === "file" &&
@@ -2449,9 +2430,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
       ) {
         sets.filePascalHelper = true;
         sets.fileBinaryHelper = true;
-        sets.runtimeTypes.add("GdFileHandle");
-        sets.containerValues.add("GdPackedByteArray");
-        sets.runtimeValues.add("gdStringToUtf8Buffer");
       }
       if (expression.object.type === "dir" && (expression.method === "get_files" || expression.method === "get_directories")) {
         sets.containerValues.add("GdPackedStringArray");

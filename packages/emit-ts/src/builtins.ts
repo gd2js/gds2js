@@ -1202,10 +1202,10 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       if (path === undefined || mode === undefined) {
         throw new UnsupportedError("FileAccess.open is missing its arguments", expression.span);
       }
-      return `$gdFileOpen(host, ${emitExpression(path)}, gdFileMode(${emitExpression(mode)}))`;
+      return `gdFileOpen(host, ${emitExpression(path)}, gdFileMode(${emitExpression(mode)}))`;
     }
     case "FileAccess.get_open_error":
-      return "$gdFileGetOpenError(host)";
+      return "gdFileGetOpenError(host)";
     case "FileAccess.get_modified_time":
     case "FileAccess.get_access_time": {
       const path = args[0];
@@ -1226,46 +1226,46 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
     case "FileAccess.get_extended_attributes_list": {
       const path = args[0];
       if (path === undefined) throw new UnsupportedError("FileAccess.get_extended_attributes_list is missing its path", expression.span);
-      return `$gdFileExtAttributesList(host, ${emitExpression(path)})`;
+      return `gdFileExtAttributesList(host, ${emitExpression(path)})`;
     }
     case "FileAccess.get_extended_attribute": {
       const path = args[0];
       const attribute = args[1];
       if (path === undefined || attribute === undefined) throw new UnsupportedError("FileAccess.get_extended_attribute is missing its arguments", expression.span);
-      return `$gdFileGetExtAttribute(host, ${emitExpression(path)}, ${emitExpression(attribute)})`;
+      return `gdFileGetExtAttribute(host, ${emitExpression(path)}, ${emitExpression(attribute)})`;
     }
     case "FileAccess.set_extended_attribute": {
       const path = args[0];
       const attribute = args[1];
       const value = args[2];
       if (path === undefined || attribute === undefined || value === undefined) throw new UnsupportedError("FileAccess.set_extended_attribute is missing its arguments", expression.span);
-      return `$gdFileSetExtAttribute(host, ${emitExpression(path)}, ${emitExpression(attribute)}, ${emitExpression(value)})`;
+      return `gdFileSetExtAttribute(host, ${emitExpression(path)}, ${emitExpression(attribute)}, ${emitExpression(value)})`;
     }
     case "FileAccess.get_extended_attribute_string": {
       const path = args[0];
       const attribute = args[1];
       if (path === undefined || attribute === undefined) throw new UnsupportedError("FileAccess.get_extended_attribute_string is missing its arguments", expression.span);
-      return `$gdFileGetExtAttributeString(host, ${emitExpression(path)}, ${emitExpression(attribute)})`;
+      return `gdFileGetExtAttributeString(host, ${emitExpression(path)}, ${emitExpression(attribute)})`;
     }
     case "FileAccess.set_extended_attribute_string": {
       const path = args[0];
       const attribute = args[1];
       const value = args[2];
       if (path === undefined || attribute === undefined || value === undefined) throw new UnsupportedError("FileAccess.set_extended_attribute_string is missing its arguments", expression.span);
-      return `$gdFileSetExtAttributeString(host, ${emitExpression(path)}, ${emitExpression(attribute)}, ${emitExpression(value)})`;
+      return `gdFileSetExtAttributeString(host, ${emitExpression(path)}, ${emitExpression(attribute)}, ${emitExpression(value)})`;
     }
     case "FileAccess.remove_extended_attribute": {
       const path = args[0];
       const attribute = args[1];
       if (path === undefined || attribute === undefined) throw new UnsupportedError("FileAccess.remove_extended_attribute is missing its arguments", expression.span);
-      return `$gdFileRemoveExtAttribute(host, ${emitExpression(path)}, ${emitExpression(attribute)})`;
+      return `gdFileRemoveExtAttribute(host, ${emitExpression(path)}, ${emitExpression(attribute)})`;
     }
     case "FileAccess.create_temp": {
       const mode = args[0] === undefined ? "3" : emitExpression(args[0]);
       const prefix = args[1] === undefined ? '""' : emitExpression(args[1]);
       const extension = args[2] === undefined ? '""' : emitExpression(args[2]);
       const keep = args[3] === undefined ? "false" : emitExpression(args[3]);
-      return `$gdFileCreateTemp(host, ${mode}, ${prefix}, ${extension}, ${keep})`;
+      return `gdFileCreateTemp(host, ${mode}, ${prefix}, ${extension}, ${keep})`;
     }
     case "FileAccess.file_exists": {
       const path = args[0];
@@ -1285,29 +1285,29 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
     case "FileAccess.get_file_as_bytes": {
       const path = args[0];
       if (path === undefined) throw new UnsupportedError("FileAccess.get_file_as_bytes is missing its path", expression.span);
-      return `$gdFileStaticBytes(host, ${emitExpression(path)})`;
+      return `gdFileStaticBytes(host, ${emitExpression(path)})`;
     }
     case "FileAccess.get_hidden_attribute": {
       const path = args[0];
       if (path === undefined) throw new UnsupportedError("FileAccess.get_hidden_attribute is missing its path", expression.span);
-      return `(() => { const $path = ${emitExpression(path)}; return $gdFileAttrState(host).hidden.get($path) ?? false; })()`;
+      return `(() => { const $path = ${emitExpression(path)}; return gdFileAttrState(host).hidden.get($path) ?? false; })()`;
     }
     case "FileAccess.set_hidden_attribute": {
       const path = args[0];
       const hidden = args[1];
       if (path === undefined || hidden === undefined) throw new UnsupportedError("FileAccess.set_hidden_attribute is missing its arguments", expression.span);
-      return `(() => { const $path = ${emitExpression(path)}; const $value = ${emitExpression(hidden)}; if (!host.fs.exists($path)) return 7; $gdFileAttrState(host).hidden.set($path, $value); return 0; })()`;
+      return `(() => { const $path = ${emitExpression(path)}; const $value = ${emitExpression(hidden)}; if (!host.fs.exists($path)) return 7; gdFileAttrState(host).hidden.set($path, $value); return 0; })()`;
     }
     case "FileAccess.get_read_only_attribute": {
       const path = args[0];
       if (path === undefined) throw new UnsupportedError("FileAccess.get_read_only_attribute is missing its path", expression.span);
-      return `(() => { const $path = ${emitExpression(path)}; return $gdFileAttrState(host).readOnly.get($path) ?? false; })()`;
+      return `(() => { const $path = ${emitExpression(path)}; return gdFileAttrState(host).readOnly.get($path) ?? false; })()`;
     }
     case "FileAccess.set_read_only_attribute": {
       const path = args[0];
       const readOnly = args[1];
       if (path === undefined || readOnly === undefined) throw new UnsupportedError("FileAccess.set_read_only_attribute is missing its arguments", expression.span);
-      return `(() => { const $path = ${emitExpression(path)}; const $value = ${emitExpression(readOnly)}; if (!host.fs.exists($path)) return 7; $gdFileAttrState(host).readOnly.set($path, $value); return 0; })()`;
+      return `(() => { const $path = ${emitExpression(path)}; const $value = ${emitExpression(readOnly)}; if (!host.fs.exists($path)) return 7; gdFileAttrState(host).readOnly.set($path, $value); return 0; })()`;
     }
     case "FileAccess.get_md5":
     case "FileAccess.get_sha256": {

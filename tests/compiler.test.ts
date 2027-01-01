@@ -505,7 +505,7 @@ describe("P4 compiler slices", () => {
   it("compiles FileAccess reads and constants", () => {
     const source = compileGd('var f = FileAccess.open("x", FileAccess.READ)\nprint(f != null, f.get_as_text())\nf.close()\n');
     expect(source).toContain("gdFileMode(1)");
-    expect(source).toContain("host.fs.open(");
+    expect(source).not.toContain("host.fs.open(");
     expect(source).toContain("host.fs.readAll(f)");
     expect(source).toContain("type GdFileHandle");
   });
@@ -3294,7 +3294,7 @@ describe("P179 static FileAccess and DirAccess helpers compiler slices", () => {
     );
     expect(source).toContain("host.fs.open(");
     expect(source).toContain("host.fs.readAll($handle)");
-    expect(source).toContain("new GdPackedByteArray(gdStringToUtf8Buffer($text))");
+    expect(source).not.toContain("new GdPackedByteArray(gdStringToUtf8Buffer($text))");
     expect(source).toContain("host.fs.listFiles($handle)");
     expect(source).toContain("host.fs.listDirs($handle)");
     expect(source).toContain("new GdPackedStringArray()");
@@ -3478,22 +3478,22 @@ describe("P188 FileAccess binary compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar f = FileAccess.open("res://x", FileAccess.READ)\n\tprint(f.get_8(), f.get_16(), f.get_32(), f.get_64(), f.get_half(), f.get_float(), f.get_double(), f.get_real(), f.get_buffer(3), f.is_big_endian())\n\tf.set_big_endian(true)\n\tprint(f.store_8(1), f.store_16(2), f.store_32(3), f.store_64(4), f.store_half(1.5), f.store_float(2.0), f.store_double(2.0), f.store_real(2.0), f.store_buffer(PackedByteArray([1])))\n',
     );
-    expect(source).toContain("function $gdFileIsBigEndian(host: Host, handle: GdFileHandle | null): boolean {");
-    expect(source).toContain("function $gdFileSetBigEndian(host: Host, handle: GdFileHandle | null, big: boolean): void {");
-    expect(source).toContain("function $gdFileReadBytes(host: Host, handle: GdFileHandle | null, count: number): { bytes: number[]; short: boolean } {");
-    expect(source).toContain("function $gdFileWriteBytes(host: Host, handle: GdFileHandle | null, bytes: readonly number[]): boolean {");
-    expect(source).toContain("function $gdFileReadInt(host: Host, handle: GdFileHandle | null, size: number, big: boolean): number {");
-    expect(source).toContain("function $gdFileRead64(host: Host, handle: GdFileHandle | null, big: boolean): number {");
-    expect(source).toContain("function $gdFileReadFloat(host: Host, handle: GdFileHandle | null, size: number, big: boolean, kind: string): number {");
-    expect(source).toContain("function $gdFileWriteInt(host: Host, handle: GdFileHandle | null, value: number, size: number, big: boolean): boolean {");
-    expect(source).toContain("function $gdFileWriteFloat(host: Host, handle: GdFileHandle | null, value: number, size: number, big: boolean, kind: string): boolean {");
-    expect(source).toContain("function $gdFileReadBuffer(host: Host, handle: GdFileHandle | null, length: number): GdPackedByteArray {");
-    expect(source).toContain("$gdFileReadInt(host, f, 1,");
-    expect(source).toContain("$gdFileReadBuffer(host, f, 3)");
-    expect(source).toContain("$gdFileWriteInt(host, f, 4, 8,");
-    expect(source).toContain("$gdFileWriteFloat(host, f, 1.5, 2,");
-    expect(source).toContain("$gdFileWriteBytes(host, f,");
-    expect(source).toContain("$gdFileSetBigEndian(host, f, true)");
+    expect(source).not.toContain("function gdFileIsBigEndian(host: Host, handle: GdFileHandle | null): boolean {");
+    expect(source).not.toContain("function gdFileSetBigEndian(host: Host, handle: GdFileHandle | null, big: boolean): void {");
+    expect(source).not.toContain("function gdFileReadBytes(host: Host, handle: GdFileHandle | null, count: number): { bytes: number[]; short: boolean } {");
+    expect(source).not.toContain("function gdFileWriteBytes(host: Host, handle: GdFileHandle | null, bytes: readonly number[]): boolean {");
+    expect(source).not.toContain("function gdFileReadInt(host: Host, handle: GdFileHandle | null, size: number, big: boolean): number {");
+    expect(source).not.toContain("function gdFileRead64(host: Host, handle: GdFileHandle | null, big: boolean): number {");
+    expect(source).not.toContain("function gdFileReadFloat(host: Host, handle: GdFileHandle | null, size: number, big: boolean, kind: string): number {");
+    expect(source).not.toContain("function gdFileWriteInt(host: Host, handle: GdFileHandle | null, value: number, size: number, big: boolean): boolean {");
+    expect(source).not.toContain("function gdFileWriteFloat(host: Host, handle: GdFileHandle | null, value: number, size: number, big: boolean, kind: string): boolean {");
+    expect(source).not.toContain("function gdFileReadBuffer(host: Host, handle: GdFileHandle | null, length: number): GdPackedByteArray {");
+    expect(source).toContain("gdFileReadInt(host, f, 1,");
+    expect(source).toContain("gdFileReadBuffer(host, f, 3)");
+    expect(source).toContain("gdFileWriteInt(host, f, 4, 8,");
+    expect(source).toContain("gdFileWriteFloat(host, f, 1.5, 2,");
+    expect(source).toContain("gdFileWriteBytes(host, f,");
+    expect(source).toContain("gdFileSetBigEndian(host, f, true)");
   });
 
   it.each([
@@ -3516,17 +3516,17 @@ describe("P189 FileAccess var and pascal compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar f = FileAccess.open("res://x", FileAccess.READ_WRITE)\n\tprint(f.store_var({"a": 1}, true), f.get_var(true), f.store_pascal_string("hi"), f.get_pascal_string())\n',
     );
-    expect(source).toContain("function $gdFileStoreVar(host: Host, handle: GdFileHandle | null, value: Variant, fullObjects: boolean): boolean {");
-    expect(source).toContain("function $gdFileReadVar(host: Host, handle: GdFileHandle | null, allowObjects: boolean): Variant {");
-    expect(source).toContain("function $gdFileStorePascalString(host: Host, handle: GdFileHandle | null, text: string): boolean {");
-    expect(source).toContain("function $gdFileReadPascalString(host: Host, handle: GdFileHandle | null): string {");
-    expect(source).toContain("$gdFileStoreVar(host, f,");
-    expect(source).toContain("$gdFileReadVar(host, f, true)");
-    expect(source).toContain('$gdFileStorePascalString(host, f, "hi")');
-    expect(source).toContain("$gdFileReadPascalString(host, f)");
-    expect(source).toContain("gdVarToBytes(value, \"Variant\")");
-    expect(source).toContain("gdBytesToVar(new GdPackedByteArray($raw.bytes))");
-    expect(source).toContain("gdStringToUtf8Buffer(text)");
+    expect(source).not.toContain("function gdFileStoreVar(host: Host, handle: GdFileHandle | null, value: Variant, fullObjects: boolean): boolean {");
+    expect(source).not.toContain("function gdFileReadVar(host: Host, handle: GdFileHandle | null, allowObjects: boolean): Variant {");
+    expect(source).not.toContain("function gdFileStorePascalString(host: Host, handle: GdFileHandle | null, text: string): boolean {");
+    expect(source).not.toContain("function gdFileReadPascalString(host: Host, handle: GdFileHandle | null): string {");
+    expect(source).toContain("gdFileStoreVar(host, f,");
+    expect(source).toContain("gdFileReadVar(host, f, true)");
+    expect(source).toContain('gdFileStorePascalString(host, f, "hi")');
+    expect(source).toContain("gdFileReadPascalString(host, f)");
+    expect(source).not.toContain("gdVarToBytes(value, \"Variant\")");
+    expect(source).not.toContain("gdBytesToVar(new GdPackedByteArray($raw.bytes))");
+    expect(source).not.toContain("gdStringToUtf8Buffer(text)");
   });
 
   it.each([
@@ -3837,16 +3837,16 @@ describe("P200 FileAccess high-byte shadow state compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar f = FileAccess.open("res://a", FileAccess.WRITE)\n\tprint(f.store_8(255), f.get_length(), f.get_position(), FileAccess.get_file_as_bytes("res://a"))\n',
     );
-    expect(source).toContain("let $gdFileHandleData = new Map<number, { path: string; bytes: number[] }>();");
-    expect(source).toContain("let $gdFileBytesByPath = new Map<string, number[]>();");
-    expect(source).toContain("function $gdFileProbeBytes(host: Host, path: string): number[] {");
-    expect(source).toContain("function $gdFileEnsure(host: Host, handle: GdFileHandle | null): { path: string; bytes: number[] } | null {");
-    expect(source).toContain("return gdStringToUtf8Buffer($text).slice();");
-    expect(source).toContain("void host.fs.readAll(handle);");
-    expect(source).toContain('host.fs.storeString(handle, " ".repeat($newLength));');
-    expect(source).toContain("$gdFileBytesByPath.set($state.path, $state.bytes);");
-    expect(source).toContain("function $gdFileStaticBytes(host: Host, path: string): GdPackedByteArray {");
-    expect(source).toContain('$gdFileStaticBytes(host, "res://a")');
+    expect(source).not.toContain("let gdFileHandleData = new Map<number, { path: string; bytes: number[] }>();");
+    expect(source).not.toContain("let gdFileBytesByPath = new Map<string, number[]>();");
+    expect(source).not.toContain("function gdFileProbeBytes(host: Host, path: string): number[] {");
+    expect(source).not.toContain("function gdFileEnsure(host: Host, handle: GdFileHandle | null): { path: string; bytes: number[] } | null {");
+    expect(source).not.toContain("return gdStringToUtf8Buffer($text).slice();");
+    expect(source).not.toContain("void host.fs.readAll(handle);");
+    expect(source).not.toContain('host.fs.storeString(handle, " ".repeat($newLength));');
+    expect(source).not.toContain("gdFileBytesByPath.set($state.path, $state.bytes);");
+    expect(source).not.toContain("function gdFileStaticBytes(host: Host, path: string): GdPackedByteArray {");
+    expect(source).toContain('gdFileStaticBytes(host, "res://a")');
     expect(source).not.toContain("String.fromCharCode");
   });
 
@@ -3854,15 +3854,15 @@ describe("P200 FileAccess high-byte shadow state compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar f = FileAccess.open("res://a", FileAccess.WRITE)\n\tprint(f.store_8(255))\n',
     );
-    expect(source).toContain("function $gdFileEnsure(host: Host, handle: GdFileHandle | null): { path: string; bytes: number[] } | null {");
-    expect(source).not.toContain("function $gdFileStaticBytes(host: Host, path: string): GdPackedByteArray {");
+    expect(source).not.toContain("function gdFileEnsure(host: Host, handle: GdFileHandle | null): { path: string; bytes: number[] } | null {");
+    expect(source).not.toContain("function gdFileStaticBytes(host: Host, path: string): GdPackedByteArray {");
   });
 
   it("keeps the static-only fallback helper without shadow state", () => {
     const source = compileGd('print(FileAccess.get_file_as_bytes("res://a"))\n');
-    expect(source).toContain("function $gdFileStaticBytes(host: Host, path: string): GdPackedByteArray {");
-    expect(source).toContain("return new GdPackedByteArray(gdStringToUtf8Buffer($text));");
-    expect(source).not.toContain("let $gdFileHandleData");
+    expect(source).not.toContain("function gdFileStaticBytes(host: Host, path: string): GdPackedByteArray {");
+    expect(source).not.toContain("return new GdPackedByteArray(gdStringToUtf8Buffer($text));");
+    expect(source).not.toContain("let gdFileHandleData");
   });
 });
 
@@ -4608,13 +4608,13 @@ describe("P231 DirAccess queries and FileAccess attributes compiler slices", () 
     const source = compileGd(
       'func run() -> void:\n\tvar d := DirAccess.open("res://tmp/")\n\tprint(d.get_filesystem_type(), d.get_space_left(), d.is_case_sensitive("res://tmp"), d.is_equivalent("a", "b"), d.is_bundle("x"), d.is_link("x"))\n\tprint(FileAccess.get_hidden_attribute("res://f"), FileAccess.set_hidden_attribute("res://f", true), FileAccess.get_read_only_attribute("res://f"), FileAccess.set_read_only_attribute("res://f", false))\n',
     );
-    expect(source).toContain("function $gdFileAttrState(host: Host): { hidden: Map<string, boolean>; readOnly: Map<string, boolean> } {");
+    expect(source).not.toContain("function gdFileAttrState(host: Host): { hidden: Map<string, boolean>; readOnly: Map<string, boolean> } {");
     expect(source).toContain('host.os.getEnvironment("GD2JS_FILESYSTEM_TYPE")');
     expect(source).toContain('host.os.getEnvironment("GD2JS_CASE_SENSITIVE")');
     expect(source).toContain("gdDirResolve(host, d)");
     expect(source).toContain("gdStringSimplifyPath($joined)");
-    expect(source).toContain("$gdFileAttrState(host).hidden.set($path, $value); return 0;");
-    expect(source).toContain("$gdFileAttrState(host).readOnly.set($path, $value); return 0;");
+    expect(source).toContain("gdFileAttrState(host).hidden.set($path, $value); return 0;");
+    expect(source).toContain("gdFileAttrState(host).readOnly.set($path, $value); return 0;");
   });
 
   it.each([
@@ -6142,7 +6142,7 @@ describe("P330 native binary RSRC resource saver and loader compiler slices", ()
     expect(source).toContain("function $gdResourceSaverBuildNativeRes(host: Host, object: { [key: string]: object | number | string | boolean | null | undefined }, className: string, name: string, local: boolean): number[] {");
     expect(source).toContain("const $out: number[] = [0x52, 0x53, 0x52, 0x43];");
     expect(source).toContain('if ($className === "Resource" && $gdResourceSaverNativeResPath($target)) {');
-    expect(source).toContain("$gdFileBytesByPath.set($target, $nativeBytes.slice());");
+    expect(source).toContain("gdFileBytesByPath.set($target, $nativeBytes.slice());");
     expect(source).toContain("function $gdResourceLoaderNativeString(bytes: readonly number[], state: { pos: number }): string | null {");
     expect(source).toContain("function $gdResourceLoaderNativeVariant(bytes: readonly number[], state: { pos: number }, real64: boolean, strings: readonly string[] = []): Variant | null {");
     expect(source).toContain("function $gdResourceLoaderDecodeNativeRes(bytes: readonly number[]): string | null {");
@@ -6175,7 +6175,7 @@ describe("P329 FileAccess ConfigFile native GDEC encryption compiler slices", ()
     expect(source).toContain("$deriveKey(password: string): number[] { return gdEncPasswordKey(String(password)); }");
     expect(source).toContain("const $bytes = gdEncPackage(gdStringToUtf8Buffer(this.encode_to_text(host)), key, []);");
     expect(source).toContain("const $decrypted = gdEncUnpackage($rawBytes, key);");
-    expect(source).toContain("$gdFileBytesByPath.set($target, $bytes.slice());");
+    expect(source).toContain("gdFileBytesByPath.set($target, $bytes.slice());");
     expect(source).not.toContain("void $gdEncPackage;");
     expect(source).not.toContain("void $gdEncUnpackage;");
   });
@@ -6193,7 +6193,7 @@ describe("P328 FileAccess native GCPF compression compiler slices", () => {
     expect(source).toContain("const $count = plain.length === 0 ? 1 : Math.ceil(plain.length / $blockSize);");
     expect(source).toContain("for (const $block of $blocks) $gdGcpfPushU32($out, $block.length);");
     expect(source).toContain("const $encodedBytes = this.virtualKind === \"enc\" ? gdEncPackage(this.virtualBytes, this.virtualKey, this.virtualIV) : $gdGcpfCompress(this.virtualBytes, this.virtualCompression);");
-    expect(source).toContain("$gdFileBytesByPath.set(this.virtualPath, $encodedBytes.slice());");
+    expect(source).toContain("gdFileBytesByPath.set(this.virtualPath, $encodedBytes.slice());");
     expect(source).toContain("const $native = $gdGcpfDecompress($rawBytes);");
     expect(source).toContain("const $compressed = gdCompressBytes($chunk, $m);");
     expect(source).toContain("if ($mode === 0) $plain = gdFastlzDecompress($chunk, $expected);");
@@ -6351,7 +6351,7 @@ describe("P323 Image BMP Ogg importer static and expanded metadata compiler slic
     expect(source).toContain('if (methodName === "load_from_file") return $gdClassCallImageLoadFile(host, $stringArg(0));');
     expect(source).toContain('if (className === "ResourceImporterOggVorbis") {');
     expect(source).toContain('if (methodName === "load_from_buffer") { const $raw = gdClassCallRaw($arg(0)); const $bytes = $raw instanceof GdPackedByteArray ? $raw : new GdPackedByteArray([]); return $gdClassCallAudioStreamObject("AudioStreamOggVorbis", $bytes); }');
-    expect(source).toContain('if (methodName === "load_from_file") return $gdClassCallAudioStreamObject("AudioStreamOggVorbis", $gdFileStaticBytes(host, $stringArg(0)));');
+    expect(source).toContain('if (methodName === "load_from_file") return $gdClassCallAudioStreamObject("AudioStreamOggVorbis", gdFileStaticBytes(host, $stringArg(0)));');
     expect(source).toContain("void $gdClassCallImageLoadFile;");
     expect(source).toContain('$gdClassCallStatic(host, "Image", "load_from_file", new GdArray([variantString("res://a.bmp")], "Variant"))');
     expect(source).toContain('$gdClassDbPropertyList("AnimationNode", true)');
@@ -6551,9 +6551,9 @@ describe("P316 ClassDB audio streams and FileAccess static compiler slices", () 
     expect(source).toContain("function $gdClassCallAudioStreamObject(className: string, bytes: GdPackedByteArray): Variant {");
     expect(source).toContain('if (className === "AudioStreamWAV" || className === "AudioStreamMP3" || className === "AudioStreamOggVorbis") {');
     expect(source).toContain('if (methodName === "load_from_buffer") { const $raw = gdClassCallRaw($arg(0)); const $bytes = $raw instanceof GdPackedByteArray ? $raw : new GdPackedByteArray([]); return $gdClassCallAudioStreamObject(className, $bytes); }');
-    expect(source).toContain('if (methodName === "load_from_file") return $gdClassCallAudioStreamObject(className, $gdFileStaticBytes(host, $stringArg(0)));');
-    expect(source).toContain('if (methodName === "get_file_as_bytes") return $packedByte($gdFileStaticBytes(host, $stringArg(0)));');
-    expect(source).toContain("function $gdFileStaticBytes(host: Host, path: string): GdPackedByteArray {");
+    expect(source).toContain('if (methodName === "load_from_file") return $gdClassCallAudioStreamObject(className, gdFileStaticBytes(host, $stringArg(0)));');
+    expect(source).toContain('if (methodName === "get_file_as_bytes") return $packedByte(gdFileStaticBytes(host, $stringArg(0)));');
+    expect(source).not.toContain("function gdFileStaticBytes(host: Host, path: string): GdPackedByteArray {");
     expect(source).toContain('$variantMemberCall(host, w, "get_length")');
     expect(source).toContain('$variantMemberCall(host, m, "get_bpm")');
     expect(source).toContain('$variantMemberCall(host, o, "get_tags")');
@@ -6620,10 +6620,10 @@ describe("P313 ClassDB extra metadata and FileAccess temp compiler slices", () =
     expect(extraText).toContain('\\"TileMapLayer\\":{\\"constants\\"');
     expect(extraText).toContain('\\"GPUParticles3D\\":{\\"constants\\"');
     expect(extraText).toContain('\\"Slider\\":{\\"constants\\"');
-    expect(source).toContain('function $gdFileCreateTemp(host: Host, mode: number, prefix: string = "", extension: string = "", keep: boolean = false): number | null {');
+    expect(source).not.toContain('function gdFileCreateTemp(host: Host, mode: number, prefix: string = "", extension: string = "", keep: boolean = false): number | null {');
     expect(source).toContain('if (methodName === "create_temp") { const $flag = args.size() > 0 ? $intArg(0, 3) : 3;');
-    expect(source).toContain('$gdFileCreateTemp(host, $mode, $stringArg(1), $stringArg(2), $boolArg(3, false))');
-    expect(source).toContain('$gdFileCreateTemp(host, 3, "dir_", "dat", false)');
+    expect(source).toContain('gdFileCreateTemp(host, $mode, $stringArg(1), $stringArg(2), $boolArg(3, false))');
+    expect(source).toContain('gdFileCreateTemp(host, 3, "dir_", "dat", false)');
     expect(source).toContain('$gdClassDbMethodList("Animation", false)');
     expect(source).toContain('$gdClassDbPropertyList("AudioStreamPlayer2D", false)');
     expect(source).toContain('$gdClassDbPropertyList("TileMapLayer", false)');
@@ -6678,8 +6678,8 @@ describe("P310 ClassDB FileAccess static call compiler slices", () => {
     expect(source).toContain("function $gdClassCallFileObject(handle: number | null): Variant {");
     expect(source).toContain('if (methodName === "open") { const $flag = args.size() > 1 ? $intArg(1, 1) : 1;');
     expect(source).toContain('if (methodName === "create_temp") { const $flag = args.size() > 0 ? $intArg(0, 3) : 3;');
-    expect(source).toContain('return $gdClassCallFileObject($gdFileOpen(host, $stringArg(0), gdFileMode($mode)));');
-    expect(source).toContain('return $gdClassCallFileObject($gdFileCreateTemp(host, $mode, $stringArg(1), $stringArg(2), $boolArg(3, false)));');
+    expect(source).toContain('return $gdClassCallFileObject(gdFileOpen(host, $stringArg(0), gdFileMode($mode)));');
+    expect(source).toContain('return $gdClassCallFileObject(gdFileCreateTemp(host, $mode, $stringArg(1), $stringArg(2), $boolArg(3, false)));');
     expect(source).toContain("get_as_text(host: Host): string {");
     expect(source).toContain('return this.handle === null ? "" : host.fs.readAll(this.handle);');
     expect(source).toContain("store_csv_line(host: Host, values: object | number | string | boolean | null | undefined, delim: string = \",\"): boolean");
@@ -7777,16 +7777,16 @@ describe("P262 FileAccess extended attributes compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar p := "res://x.txt"\n\tprint(FileAccess.get_extended_attributes_list(p), FileAccess.get_extended_attribute(p, "user.a"), FileAccess.set_extended_attribute(p, "user.a", PackedByteArray([1])), FileAccess.get_extended_attribute_string(p, "user.s"), FileAccess.set_extended_attribute_string(p, "user.s", "v"), FileAccess.remove_extended_attribute(p, "user.a"))\n\tvar t = FileAccess.create_temp(FileAccess.READ_WRITE)\n\tprint(t != null)\n',
     );
-    expect(source).toContain("let $gdFileExtAttrHost: Host | null = null;");
-    expect(source).toContain("function $gdFileExtAttributesList(host: Host, path: string): GdPackedStringArray");
-    expect(source).toContain("function $gdFileGetExtAttribute(host: Host, path: string, name: string): GdPackedByteArray");
-    expect(source).toContain("function $gdFileSetExtAttribute(host: Host, path: string, name: string, value: GdPackedByteArray): number");
-    expect(source).toContain("function $gdFileGetExtAttributeString(host: Host, path: string, name: string): string");
-    expect(source).toContain("function $gdFileSetExtAttributeString(host: Host, path: string, name: string, value: string): number");
-    expect(source).toContain("function $gdFileRemoveExtAttribute(host: Host, path: string, name: string): number");
-    expect(source).toContain("let $gdFileTempHost: Host | null = null;");
-    expect(source).toContain('function $gdFileCreateTemp(host: Host, mode: number, prefix: string = "", extension: string = "", keep: boolean = false): number | null');
-    expect(source).toContain('$gdFileCreateTemp(host, 3, "", "", false)');
+    expect(source).not.toContain("let gdFileExtAttrHost: Host | null = null;");
+    expect(source).not.toContain("function gdFileExtAttributesList(host: Host, path: string): GdPackedStringArray");
+    expect(source).not.toContain("function gdFileGetExtAttribute(host: Host, path: string, name: string): GdPackedByteArray");
+    expect(source).not.toContain("function gdFileSetExtAttribute(host: Host, path: string, name: string, value: GdPackedByteArray): number");
+    expect(source).not.toContain("function gdFileGetExtAttributeString(host: Host, path: string, name: string): string");
+    expect(source).not.toContain("function gdFileSetExtAttributeString(host: Host, path: string, name: string, value: string): number");
+    expect(source).not.toContain("function gdFileRemoveExtAttribute(host: Host, path: string, name: string): number");
+    expect(source).not.toContain("let gdFileTempHost: Host | null = null;");
+    expect(source).not.toContain('function gdFileCreateTemp(host: Host, mode: number, prefix: string = "", extension: string = "", keep: boolean = false): number | null');
+    expect(source).toContain('gdFileCreateTemp(host, 3, "", "", false)');
   });
 
   it.each([
@@ -7808,13 +7808,13 @@ describe("P261 FileAccess query compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar f = FileAccess.open("res://x.txt", FileAccess.READ)\n\tprint(f != null, FileAccess.get_open_error(), FileAccess.get_size("res://x.txt"), FileAccess.get_modified_time("res://x.txt"), FileAccess.get_access_time("res://x.txt"), FileAccess.get_unix_permissions("res://x.txt"), FileAccess.set_unix_permissions("res://x.txt", 420), FileAccess.get_extended_attributes_list("res://x.txt"))\n',
     );
-    expect(source).toContain("let $gdFileOpenErrorHost: Host | null = null;");
-    expect(source).toContain("function $gdFileOpen(host: Host, path: string, mode: \"read\" | \"write\" | \"read_write\"): number | null");
-    expect(source).toContain("function $gdFileGetOpenError(host: Host): number");
-    expect(source).toContain("$gdFileOpen(host, \"res://x.txt\", gdFileMode(1))");
-    expect(source).toContain("$gdFileGetOpenError(host)");
+    expect(source).not.toContain("let gdFileOpenErrorHost: Host | null = null;");
+    expect(source).not.toContain("function gdFileOpen(host: Host, path: string, mode: \"read\" | \"write\" | \"read_write\"): number | null");
+    expect(source).not.toContain("function gdFileGetOpenError(host: Host): number");
+    expect(source).toContain("gdFileOpen(host, \"res://x.txt\", gdFileMode(1))");
+    expect(source).toContain("gdFileGetOpenError(host)");
     expect(source).toContain("host.os.unixTime()");
-    expect(source).toContain("new GdPackedStringArray([])");
+    expect(source).not.toContain("new GdPackedStringArray([])");
     expect(source).toContain("host.fs.exists($path) ? 0 : 7");
   });
 
