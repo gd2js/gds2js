@@ -2314,17 +2314,17 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       if (resource === undefined) throw new UnsupportedError("ResourceSaver.save is missing its resource", expression.span);
       const path = args[1] === undefined ? '""' : emitExpression(args[1]);
       const flags = args[2] === undefined ? "0" : emitExpression(args[2]);
-      return `$gdResourceSaverSave(host, ${emitVariantOperand(resource)}, ${path}, ${flags})`;
+      return `gdResourceSaverSave(host, ${emitVariantOperand(resource)}, ${path}, ${flags})`;
     }
     case "ResourceSaver.get_recognized_extensions": {
       const resource = args[0];
       if (resource === undefined) throw new UnsupportedError("ResourceSaver.get_recognized_extensions is missing its resource", expression.span);
-      return `$gdResourceSaverExtensions(host, ${emitVariantOperand(resource)})`;
+      return `gdResourceSaverExtensions(host, ${emitVariantOperand(resource)})`;
     }
     case "ResourceSaver.get_resource_id_for_path": {
       const path = args[0];
       if (path === undefined) throw new UnsupportedError("ResourceSaver.get_resource_id_for_path is missing its path", expression.span);
-      return `$gdResourceSaverResourceId(${emitExpression(path)})`;
+      return `gdResourceSaverResourceId(${emitExpression(path)})`;
     }
     default:
       throw new UnsupportedError(`cannot emit builtin '${expression.callee}'`, expression.span);

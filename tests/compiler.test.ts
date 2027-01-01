@@ -5085,12 +5085,12 @@ describe("P256 ResourceSaver compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar r = ResourceLoader.load("res://a.tres")\n\tr.resource_name = "X"\n\tr.set_meta("tag", "v")\n\tprint(ResourceSaver.save(r, "res://b.tres"))\n\tprint(ResourceSaver.save(r, "res://c.tres", ResourceSaver.FLAG_CHANGE_PATH))\n\tprint(ResourceSaver.get_recognized_extensions(r), ResourceSaver.get_resource_id_for_path("res://x.tres", false))\n\tprint(ResourceSaver.FLAG_NONE, ResourceSaver.FLAG_RELATIVE_PATHS, ResourceSaver.FLAG_BUNDLE_RESOURCES, ResourceSaver.FLAG_CHANGE_PATH, ResourceSaver.FLAG_OMIT_EDITOR_PROPERTIES, ResourceSaver.FLAG_SAVE_BIG_ENDIAN, ResourceSaver.FLAG_COMPRESS, ResourceSaver.FLAG_REPLACE_SUBRESOURCE_PATHS)\n',
     );
-    expect(source).toContain("function $gdResourceSaverSave(host: Host, resource: Variant, path: string, flags: number): number {");
-    expect(source).toContain("function $gdResourceSaverExtensions(host: Host, resource: Variant): GdPackedStringArray");
-    expect(source).toContain("function $gdResourceSaverResourceId(_path: string): number { return -1; }");
-    expect(source).toContain("$gdResourceSaverSave(host,");
-    expect(source).toContain("$gdResourceSaverExtensions(host,");
-    expect(source).toContain("$gdResourceSaverResourceId(");
+    expect(source).not.toContain("function gdResourceSaverSave(host: Host, resource: Variant, path: string, flags: number): number {");
+    expect(source).not.toContain("function gdResourceSaverExtensions(host: Host, resource: Variant): GdPackedStringArray");
+    expect(source).not.toContain("function gdResourceSaverResourceId(_path: string): number { return -1; }");
+    expect(source).toContain("gdResourceSaverSave(host,");
+    expect(source).toContain("gdResourceSaverExtensions(host,");
+    expect(source).toContain("gdResourceSaverResourceId(");
     expect(source).toContain('if ($key.startsWith("metadata/")) { $meta[$key.slice(9)] = $value; continue; }');
     expect(source).toContain("for (const $key of Object.keys($meta)) delete $meta[$key];");
   });
@@ -5155,9 +5155,9 @@ describe("P259 PackedScene ResourceSaver compiler slices", () => {
     expect(source).toContain("serialize_text: (host: Host) => string;");
     expect(source).toContain("$methods.serialize_text = (_host: Host): string =>");
     expect(source).toContain('return $header + $blocks.join("\\n") + ($connectionBlocks.length === 0 ? "" : "\\n" + $connectionBlocks.join("\\n") + "\\n");');
-    expect(source).toContain('if ($className === "PackedScene") {');
-    expect(source).toContain("const $serializeText = $object.serialize_text as never as ((host: Host) => string) | undefined;");
-    expect(source).toContain("host.fs.storeString($sceneHandle, $sceneText);");
+    expect(source).not.toContain('if ($className === "PackedScene") {');
+    expect(source).not.toContain("const $serializeText = $object.serialize_text as never as ((host: Host) => string) | undefined;");
+    expect(source).not.toContain("host.fs.storeString($sceneHandle, $sceneText);");
     expect(source).toContain('set_editor_description(_host: Host, text: string): void { this.$gdSetProperty("editor_description", String(text)); }');
     expect(source).toMatch(/import \{[^}]*gdVarToStr[^}]*\} from "@gd2js\/containers";/);
   });
@@ -6072,11 +6072,11 @@ describe("P333 complex native RSRC PackedScene compiler slices", () => {
     expect(source).toContain("const $externals: { type: string; path: string }[] = [];");
     expect(source).toContain("const $subresources: { type: string; id: string; properties: [string, Variant][] }[] = [];");
     expect(source).toContain("return { bundle: $bundle, externals: $externals, subresources: $subresources };");
-    expect(source).toContain("function $gdResourceSaverBuildNativeScene(host: Host, object: { [key: string]: object | number | string | boolean | null | undefined }, className: string, name: string, local: boolean): number[] {");
-    expect(source).toContain("function $gdResourceSaverPatchU64(out: number[], offset: number, value: number): void {");
-    expect(source).toContain('if ($kind === "objectRef") {');
-    expect(source).toContain("$gdResourceSaverPushU32($out, 24);");
-    expect(source).toContain("const $nativeSceneBytes = $gdResourceSaverBuildNativeScene(host, $object, $className, \"\", false);");
+    expect(source).not.toContain("function gdResourceSaverBuildNativeScene(host: Host, object: { [key: string]: object | number | string | boolean | null | undefined }, className: string, name: string, local: boolean): number[] {");
+    expect(source).not.toContain("function gdResourceSaverPatchU64(out: number[], offset: number, value: number): void {");
+    expect(source).not.toContain('if ($kind === "objectRef") {');
+    expect(source).not.toContain("gdResourceSaverPushU32($out, 24);");
+    expect(source).not.toContain("const $nativeSceneBytes = gdResourceSaverBuildNativeScene(host, $object, $className, \"\", false);");
     expect(source).toContain("function $gdResourceLoaderNativeSceneText(bundle: Variant, externals: readonly { type: string; path: string }[], subresources: readonly { id: string; type: string; properties: { name: string; value: Variant }[] }[]): string | null {");
     expect(source).toContain("const $renderValue =");
     expect(source).toContain("if ($type === 22) {");
@@ -6102,12 +6102,12 @@ describe("P332 native RSRC PackedScene binary compiler slices", () => {
     expect(source).toContain("function $gdResourceLoaderNativeSceneText(bundle: Variant, externals: readonly { type: string; path: string }[], subresources: readonly { id: string; type: string; properties: { name: string; value: Variant }[] }[]): string | null {");
     expect(source).toContain("if ($type === 32) {");
     expect(source).toContain("if ($type === 34) {");
-    expect(source).toContain("if ($gdResourceSaverNativeResPath($sceneTarget)) {");
-    expect(source).toContain("const $nativeSceneBytes = $gdResourceSaverBuildNativeScene(host, $object, $className, \"\", false);");
-    expect(source).toContain("if ($isScene && $sceneBundle !== null) $properties.push({ name: \"_bundled\", bytes: $gdResourceSaverVariantBytes($sceneBundle as never) });");
-    expect(source).toContain("const $packedKind = String($variant.packedKind ?? \"byte\");");
-    expect(source).toContain('if ($packedKind === "int32") {');
-    expect(source).toContain('if ($packedKind === "string") {');
+    expect(source).not.toContain("if (gdResourceSaverNativeResPath($sceneTarget)) {");
+    expect(source).not.toContain("const $nativeSceneBytes = gdResourceSaverBuildNativeScene(host, $object, $className, \"\", false);");
+    expect(source).not.toContain("if ($isScene && $sceneBundle !== null) $properties.push({ name: \"_bundled\", bytes: gdResourceSaverVariantBytes($sceneBundle as never) });");
+    expect(source).not.toContain("const $packedKind = String($variant.packedKind ?? \"byte\");");
+    expect(source).not.toContain('if ($packedKind === "int32") {');
+    expect(source).not.toContain('if ($packedKind === "string") {');
   });
 });
 
@@ -6135,14 +6135,14 @@ describe("P330 native binary RSRC resource saver and loader compiler slices", ()
     const source = compileGd(
       'func run() -> void:\n\tvar r = Resource.new()\n\tr.resource_name = "BinRes"\n\tr.set_scene_unique_id("fixed123")\n\tr.set_meta("tag", "meta")\n\tvar err = ResourceSaver.save(r, "res://a.res")\n\tvar r2 = ResourceLoader.load("res://a.res")\n\tprint(err, r2.resource_name, r2.get_meta("tag"))\n',
     );
-    expect(source).toContain("function $gdResourceSaverPushU32(out: number[], value: number): void {");
-    expect(source).toContain("function $gdResourceSaverPushUnicode(out: number[], text: string): void {");
-    expect(source).toContain("function $gdResourceSaverVariantBytes(value: object | number | string | boolean | null | undefined): number[] {");
-    expect(source).toContain("function $gdResourceSaverNativeResPath(path: string): boolean {");
-    expect(source).toContain("function $gdResourceSaverBuildNativeRes(host: Host, object: { [key: string]: object | number | string | boolean | null | undefined }, className: string, name: string, local: boolean): number[] {");
-    expect(source).toContain("const $out: number[] = [0x52, 0x53, 0x52, 0x43];");
-    expect(source).toContain('if ($className === "Resource" && $gdResourceSaverNativeResPath($target)) {');
-    expect(source).toContain("gdFileBytesByPath.set($target, $nativeBytes.slice());");
+    expect(source).not.toContain("function gdResourceSaverPushU32(out: number[], value: number): void {");
+    expect(source).not.toContain("function gdResourceSaverPushUnicode(out: number[], text: string): void {");
+    expect(source).not.toContain("function gdResourceSaverVariantBytes(value: object | number | string | boolean | null | undefined): number[] {");
+    expect(source).not.toContain("function gdResourceSaverNativeResPath(path: string): boolean {");
+    expect(source).not.toContain("function gdResourceSaverBuildNativeRes(host: Host, object: { [key: string]: object | number | string | boolean | null | undefined }, className: string, name: string, local: boolean): number[] {");
+    expect(source).not.toContain("const $out: number[] = [0x52, 0x53, 0x52, 0x43];");
+    expect(source).not.toContain('if ($className === "Resource" && gdResourceSaverNativeResPath($target)) {');
+    expect(source).not.toContain("gdFileBytesByPath.set($target, $nativeBytes.slice());");
     expect(source).toContain("function $gdResourceLoaderNativeString(bytes: readonly number[], state: { pos: number }): string | null {");
     expect(source).toContain("function $gdResourceLoaderNativeVariant(bytes: readonly number[], state: { pos: number }, real64: boolean, strings: readonly string[] = []): Variant | null {");
     expect(source).toContain("function $gdResourceLoaderDecodeNativeRes(bytes: readonly number[]): string | null {");
@@ -6888,19 +6888,19 @@ describe("P299 ResourceSaver binary resource compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar r = Resource.new()\n\tr.set_meta("tag", "meta")\n\tvar path = "res://saved.res"\n\tprint(ResourceSaver.save(r, path), ResourceLoader.load(path).get_class())\n\tvar root = Node.new()\n\troot.set_name("Root")\n\tvar ps = PackedScene.new()\n\tps.pack(root)\n\troot.free()\n\tvar spath = "res://saved.scn"\n\tprint(ResourceSaver.save(ps, spath), ResourceLoader.load(spath).get_class())\n',
     );
-    expect(source).toContain("function $gdResourceSaverBinary(text: string): string {");
-    expect(source).toContain("function $gdResourceSaverBinaryPath(path: string): boolean {");
-    expect(source).toContain("const $sceneText = $gdResourceSaverBinaryPath($sceneTarget) ? $gdResourceSaverBinary($serializeText(host)) : $serializeText(host);");
-    expect(source).toContain("host.fs.storeString($handle, $gdResourceSaverBinaryPath($target) ? $gdResourceSaverBinary($text) : $text);");
+    expect(source).not.toContain("function gdResourceSaverBinary(text: string): string {");
+    expect(source).not.toContain("function gdResourceSaverBinaryPath(path: string): boolean {");
+    expect(source).not.toContain("const $sceneText = gdResourceSaverBinaryPath($sceneTarget) ? gdResourceSaverBinary($serializeText(host)) : $serializeText(host);");
+    expect(source).not.toContain("host.fs.storeString($handle, gdResourceSaverBinaryPath($target) ? gdResourceSaverBinary($text) : $text);");
     expect(source).toContain("function $gdResourceLoaderDecodeText(text: string): string {");
     expect(source).toContain("let $text = host.fs.readAll($handle);");
     expect(source).toContain("$text = $nativeResText !== null ? $nativeResText : $gdResourceLoaderDecodeText($text);");
     expect(source).toContain('$ext !== "res" && $ext !== "scn"');
     expect(source).toContain('const $parseExt = $trimmedText.startsWith("[gd_scene")');
     expect(source).toContain('"RSRC" + String.fromCharCode(0, 0, 0, 0');
-    expect(source).toContain('$gdResourceSaverSave(host, r, path, 0)');
+    expect(source).toContain('gdResourceSaverSave(host, r, path, 0)');
     expect(source).toContain('$gdResourceLoaderLoad(host, path, "", 1)');
-    expect(source).toContain('$gdResourceSaverSave(host, ps, spath, 0)');
+    expect(source).toContain('gdResourceSaverSave(host, ps, spath, 0)');
   });
 });
 

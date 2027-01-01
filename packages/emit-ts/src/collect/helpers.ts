@@ -1411,30 +1411,12 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             break;
           case "ResourceSaver.save":
           case "ResourceSaver.get_recognized_extensions":
-          case "ResourceSaver.get_resource_id_for_path":
+          case "ResourceSaver.get_resource_id_for_path": {
             sets.resourceSaverHelper = true;
-            sets.fileBinaryHelper = true;
-            sets.runtimeValues.add("gdStringToUtf8Buffer");
-            sets.containerValues.add("GdPackedByteArray");
-            sets.containerValues.add("GdVector2");
-            sets.containerValues.add("GdVector2i");
-            sets.containerValues.add("GdVector3");
-            sets.containerValues.add("GdVector3i");
-            sets.containerValues.add("GdVector4");
-            sets.containerValues.add("GdVector4i");
-            sets.containerValues.add("GdRect2");
-            sets.containerValues.add("GdColor");
-            sets.containerTypes.add("Variant");
-            sets.containerValues.add("GdArray");
-            sets.containerValues.add("GdDict");
-            sets.containerValues.add("GdPackedStringArray");
-            sets.containerValues.add("variantNull");
-            sets.containerValues.add("variantInt");
-            sets.containerValues.add("variantFloat");
-            sets.containerValues.add("variantString");
-            sets.containerValues.add("variantBool");
-            sets.containerValues.add("gdVarToStr");
+            const $resource = expression.callee === "ResourceSaver.get_resource_id_for_path" ? undefined : expression.args[0];
+            if ($resource !== undefined && $resource.type !== "variant") addBoxHelper($resource.type, sets);
             break;
+          }
           case "RegEx.new":
           case "RegEx.create_from_string":
           case "RegExMatch.new":
