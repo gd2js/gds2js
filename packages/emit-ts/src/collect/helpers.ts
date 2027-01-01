@@ -350,6 +350,11 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.materialHelper = true;
             sets.variantMemberCallHelper = true;
           }
+          if (expression.callee === "ParticleProcessMaterial.new") {
+            sets.particleProcessMaterialHelper = true;
+            sets.materialHelper = true;
+            sets.variantMemberCallHelper = true;
+          }
         }
         if (expression.callee.startsWith("Variant.")) {
           sets.containerTypes.add("Variant");

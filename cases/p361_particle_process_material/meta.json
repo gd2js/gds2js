@@ -1,0 +1,13 @@
+{
+  "id": "p361_particle_process_material",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedRuntimeError": false,
+  "expectedStderr": "",
+  "features": [
+    "ParticleProcessMaterial defaults properties and alias method getters setters for emission shapes colors curves textures turbulence collision and sub emitters",
+    "Particle parameter vector min max clamping reversed vector semantics parameter 12 internal pair and curve texture mapping",
+    "Particle flags indexed dispatch property toggles and constant values"
+  ]
+}

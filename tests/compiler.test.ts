@@ -5181,6 +5181,52 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P361 particle process material runtime compiler slices", () => {
+  it("compiles ParticleProcessMaterial defaults properties parameter vector clamping curves flags and constants", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar pm = ParticleProcessMaterial.new()\n\tpm.set_direction(Vector3(0, -1, 0))\n\tpm.set_param(ParticleProcessMaterial.PARAM_SCALE, Vector2(0.5, 2.0))\n\tpm.set_param_min(8, 0.25)\n\tpm.set_param_max(8, 3.5)\n\tpm.set_param_texture(8, CurveTexture.new())\n\tpm.set_particle_flag(ParticleProcessMaterial.PARTICLE_FLAG_ALIGN_Y_TO_VELOCITY, true)\n\tpm.initial_velocity_min = 1.5\n\tpm.turbulence_enabled = true\n\tprint(pm.direction, pm.get_param(1), pm.get_particle_flag(0), pm.get_collision_mode(), ParticleProcessMaterial.EMISSION_SHAPE_SPHERE)\n',
+    );
+    expect(source).toContain("class $GdParticleProcessMaterial extends $GdMaterial {");
+    expect(source).toContain("const $gdParticleDefaults:");
+    expect(source).toContain("const $gdParticleKinds:");
+    expect(source).toContain("const $gdParticleParamProps:");
+    expect(source).toContain("const $gdParticleParamCurves:");
+    expect(source).toContain("const $gdParticleVectorProps:");
+    expect(source).toContain("const $gdParticleFlagProps:");
+    expect(source).toContain('$name === "ParticleProcessMaterial" ? new $GdParticleProcessMaterial($name)');
+    expect(source).toContain('let pm: Variant = $gdGenericObjectNew("ParticleProcessMaterial");');
+    expect(source).toContain("set_direction(_host: Host, value: object | number | string | boolean | null | undefined): void { this.$gdParticleSetProp(\"direction\", value); }");
+    expect(source).toContain("get_direction(_host: Host): Variant { return this.$gdParticleGet(\"direction\"); }");
+    expect(source).toContain("set_turbulence_enabled(_host: Host, value: object | number | string | boolean | null | undefined): void { this.$gdParticleSetProp(\"turbulence_enabled\", value); }");
+    expect(source).toContain("get_collision_mode(_host: Host): Variant { return this.$gdParticleGet(\"collision_mode\"); }");
+    expect(source).toContain("set_param(_host: Host, param: number, value: object | number | string | boolean | null | undefined): void {");
+    expect(source).toContain("get_param(_host: Host, param: number): Variant {");
+    expect(source).toContain("set_param_min(_host: Host, param: number, value: number): void {");
+    expect(source).toContain("set_param_max(_host: Host, param: number, value: number): void {");
+    expect(source).toContain("set_param_texture(_host: Host, param: number, texture: object | number | string | boolean | null | undefined): void {");
+    expect(source).toContain("get_param_texture(_host: Host, param: number): Variant {");
+    expect(source).toContain("set_particle_flag(_host: Host, flag: number, enable: boolean): void {");
+    expect(source).toContain("get_particle_flag(_host: Host, flag: number): Variant {");
+    expect(source).toContain("$gdParticleWritePair(base: string, minValue: number, maxValue: number): void {");
+    expect(source).toContain("$gdParticleSetProp(prop: string, value: object | number | string | boolean | null | undefined): void {");
+    expect(source).toContain("particleParam12Min: number = 0.0;");
+    expect(source).toContain('$variantMemberCall(host, pm, "set_direction", new GdVector3(0, (-1), 0));');
+    expect(source).toContain('$variantMemberCall(host, pm, "set_param", 8, new GdVector2(0.5, 2.0));');
+    expect(source).toContain('$variantMemberCall(host, pm, "set_param_min", 8, 0.25);');
+    expect(source).toContain('$variantMemberCall(host, pm, "set_param_max", 8, 3.5);');
+    expect(source).toContain('$variantMemberCall(host, pm, "set_param_texture", 8, $gdTextureClassNew("CurveTexture"));');
+    expect(source).toContain('$variantMemberCall(host, pm, "set_particle_flag", 0, true);');
+    expect(source).toContain('$variantMemberWrite(pm, "initial_velocity_min", variantFloat(1.5));');
+    expect(source).toContain('$variantMemberWrite(pm, "turbulence_enabled", variantBool(true));');
+    expect(source).toContain("void $gdParticleDefaults;");
+    expect(source).toContain("void $gdParticleKinds;");
+    expect(source).toContain("void $gdParticleParamProps;");
+    expect(source).toContain("void $gdParticleParamCurves;");
+    expect(source).toContain("void $gdParticleVectorProps;");
+    expect(source).toContain("void $gdParticleFlagProps;");
+  });
+});
+
 describe("P360 material resource runtime compiler slices", () => {
   it("compiles Material ShaderMaterial BaseMaterial3D StandardMaterial3D ORMMaterial3D and CanvasItemMaterial with property and method semantics", () => {
     const source = compileGd(

@@ -152,6 +152,7 @@ export interface ImportSets {
   physicsQueryHelper: boolean;
   physicsTestMotionHelper: boolean;
   materialHelper: boolean;
+  particleProcessMaterialHelper: boolean;
   translationHelper: boolean;
   osEnvHelper: boolean;
   isSameHelper: boolean;
