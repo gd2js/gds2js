@@ -1,0 +1,11 @@
+{
+	"folders": [
+		{
+			"path": "."
+		},
+		{
+			"path": "../gds2js-stdlib"
+		}
+	],
+	"settings": {}
+}
