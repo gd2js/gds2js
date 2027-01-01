@@ -501,7 +501,7 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
       case "get_as_property_path":
         return `$npPropertyPath(${object})`;
       case "hash":
-        return `$gdNodePathHash(${object})`;
+        return `gdNodePathHash(${object})`;
       default:
         throw new UnsupportedError(`cannot emit NodePath method '${method}'`, expression.span);
     }

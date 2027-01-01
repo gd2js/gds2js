@@ -717,6 +717,14 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
     sets.stringToIntHelper = true;
     sets.stringToFloatHelper = true;
   }
+  if (sets.base64EncodeHelper) sets.runtimeValues.add("gdBase64EncodeBytes");
+  if (sets.base64DecodeHelper) sets.runtimeValues.add("gdBase64DecodeBytes");
+  if (sets.nodePathHashHelper) sets.runtimeValues.add("gdNodePathHash");
+  if (sets.errorStringHelper) sets.runtimeValues.add("gdErrorString");
+  if (sets.randFromSeedHelper) sets.runtimeValues.add("gdRandFromSeed");
+  if (sets.stringFormatHelpers || sets.variantFormatHelpers) {
+    for (const $name of ["gdFmtInt", "gdFmtFloat", "gdFmtRadix", "gdFmtChar", "gdFmtPad"]) sets.runtimeValues.add($name);
+  }
   const variantMemberBox = sets.variantMemberReadHelper || sets.variantMemberCallHelper || sets.variantIndexReadHelper;
   const variantMemberUnwrap =
     sets.variantMemberWriteHelper || sets.variantMemberCallHelper || sets.variantIndexReadHelper || sets.variantIndexWriteHelper;
@@ -1806,26 +1814,26 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
         "        if (precision !== undefined) text = text.slice(0, precision);",
         "        break;",
         "      case \"d\":",
-        "        text = $fmtInt($fmtVariantNumber(arg, true), sign);",
+        "        text = gdFmtInt($fmtVariantNumber(arg, true), sign);",
         "        break;",
         "      case \"f\":",
-        "        text = $fmtFloat($fmtVariantNumber(arg, false), precision ?? 6, sign);",
+        "        text = gdFmtFloat($fmtVariantNumber(arg, false), precision ?? 6, sign);",
         "        break;",
         "      case \"x\":",
         "      case \"X\":",
         "      case \"o\": {",
         "        const radix = conversion === \"o\" ? 8 : 16;",
-        "        text = $fmtRadix($fmtVariantNumber(arg, true), radix, conversion === \"X\", sign);",
+        "        text = gdFmtRadix($fmtVariantNumber(arg, true), radix, conversion === \"X\", sign);",
         "        break;",
         "      }",
         "      case \"c\":",
-        "        text = $fmtChar($fmtVariantNumber(arg, true));",
+        "        text = gdFmtChar($fmtVariantNumber(arg, true));",
         "        break;",
         "      default:",
         "        throw new Error(\"Unsupported format conversion: \" + conversion);",
         "    }",
         "    if (width > 0) {",
-        "      text = $fmtPad(text, width, zero && !left && conversion !== \"s\", left);",
+        "      text = gdFmtPad(text, width, zero && !left && conversion !== \"s\", left);",
         "    }",
         "    result += text;",
         "  }",
@@ -6738,7 +6746,7 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
         "    if (name === \"to_snake_case\") return variantString(gdStringToSnakeCase($text));",
         "    if (name === \"to_kebab_case\") return variantString(gdStringToKebabCase($text));",
         "    if (name === \"capitalize\") return variantString(gdStringCapitalize($text));",
-        "    if (name === \"hash\") { const $stringKind = (receiver as never as { $stringKind?: string }).$stringKind; return variantInt($stringKind === \"nodePath\" ? $gdNodePathHash($text) : gdStringHash($text)); }",
+        "    if (name === \"hash\") { const $stringKind = (receiver as never as { $stringKind?: string }).$stringKind; return variantInt($stringKind === \"nodePath\" ? gdNodePathHash($text) : gdStringHash($text)); }",
         "    if (name === \"hex_to_int\") return variantInt(gdStringHexToInt($text));",
         "    if (name === \"bin_to_int\") return variantInt(gdStringBinToInt($text));",
         "    if (name === \"is_valid_hex_number\") return variantBool(gdStringIsValidHexNumber($text, Boolean($rawArgs[0] ?? false)));",
@@ -9749,37 +9757,6 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
       "",
     ];
   });
-  const stringFormatHelpers = sets.stringFormatHelpers
-    ? [
-        "function $fmtInt(value: number, sign: string): string {",
-        "  const text = String(Math.trunc(value));",
-        "  return value >= 0 && sign !== \"\" ? sign + text : text;",
-        "}",
-        "function $fmtFloat(value: number, precision: number, sign: string): string {",
-        "  const text = value.toFixed(precision);",
-        "  return value >= 0 && sign !== \"\" ? sign + text : text;",
-        "}",
-        "function $fmtRadix(value: number, radix: number, upper: boolean, sign: string): string {",
-        "  const n = Math.trunc(value);",
-        "  let text = Math.abs(n).toString(radix);",
-        "  if (upper) text = text.toUpperCase();",
-        "  if (n < 0) return \"-\" + text;",
-        "  return sign === \"\" ? text : sign + text;",
-        "}",
-        "function $fmtChar(value: number): string { return String.fromCodePoint(Math.trunc(value)); }",
-        "function $fmtPad(text: string, width: number, zero: boolean, left: boolean): string {",
-        "  if (text.length >= width) return text;",
-        "  if (left) return text.padEnd(width, \" \");",
-        "  if (zero) {",
-        "    const sign = text.startsWith(\"-\") || text.startsWith(\"+\") || text.startsWith(\" \") ? text.slice(0, 1) : \"\";",
-        "    const body = sign === \"\" ? text : text.slice(1);",
-        "    return sign + body.padStart(width - sign.length, \"0\");",
-        "  }",
-        "  return text.padStart(width, \" \");",
-        "}",
-        "",
-      ]
-    : [];
   const padDecimalsHelper = sets.padDecimalsHelper
     ? [
         "function $gdStringPadDecimals(value: string, digits: number): string {",
@@ -30790,51 +30767,6 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
         "",
       ]
     : [];
-  const base64EncodeHelper = sets.base64EncodeHelper
-    ? [
-        "function $gdBase64EncodeBytes(bytes: readonly number[]): string {",
-        "  const $alphabet = \"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/\";",
-        "  let $out = \"\";",
-        "  for (let $i = 0; $i < bytes.length; $i += 3) {",
-        "    const $b0 = bytes[$i] ?? 0;",
-        "    const $has1 = $i + 1 < bytes.length;",
-        "    const $b1 = bytes[$i + 1] ?? 0;",
-        "    const $has2 = $i + 2 < bytes.length;",
-        "    const $b2 = bytes[$i + 2] ?? 0;",
-        "    $out += $alphabet.charAt($b0 >> 2);",
-        "    $out += $alphabet.charAt((($b0 & 3) << 4) | ($b1 >> 4));",
-        "    $out += $has1 ? $alphabet.charAt((($b1 & 15) << 2) | ($b2 >> 6)) : \"=\";",
-        "    $out += $has2 ? $alphabet.charAt($b2 & 63) : \"=\";",
-        "  }",
-        "  return $out;",
-        "}",
-        "",
-      ]
-    : [];
-  const base64DecodeHelper = sets.base64DecodeHelper
-    ? [
-        "function $gdBase64DecodeBytes(text: string): number[] {",
-        "  const $alphabet = \"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/\";",
-        "  const $out: number[] = [];",
-        "  let $buffer = 0;",
-        "  let $bits = 0;",
-        "  for (let $i = 0; $i < text.length; $i += 1) {",
-        "    const $ch = text.charAt($i);",
-        "    if ($ch === \"=\") break;",
-        "    const $value = $alphabet.indexOf($ch);",
-        "    if ($value < 0) return [];",
-        "    $buffer = ($buffer << 6) | $value;",
-        "    $bits += 6;",
-        "    if ($bits >= 8) {",
-        "      $bits -= 8;",
-        "      $out.push(($buffer >> $bits) & 255);",
-        "    }",
-        "  }",
-        "  return $out;",
-        "}",
-        "",
-      ]
-    : [];
   const timeStringHelpers = sets.timeStringHelpers
     ? [
         "function $gdTimeSplitInts(value: string, delimiter: string): number[] {",
@@ -31017,82 +30949,6 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
         "  if (value.kind !== \"json\") return false;",
         "  const $meta = value as never as { $variantType?: string; $object?: object; $scriptNull?: boolean };",
         "  return $meta.$variantType === \"object\" && $meta.$object !== undefined && $meta.$scriptNull !== true;",
-        "}",
-        "",
-      ]
-    : [];
-  const errorStringHelper = sets.errorStringHelper
-    ? [
-        "const $gdErrorStrings: readonly string[] = [",
-        "  \"OK\",",
-        "  \"Failed\",",
-        "  \"Unavailable\",",
-        "  \"Unconfigured\",",
-        "  \"Unauthorized\",",
-        "  \"Parameter out of range\",",
-        "  \"Out of memory\",",
-        "  \"File not found\",",
-        "  \"File: Bad drive\",",
-        "  \"File: Bad path\",",
-        "  \"File: Permission denied\",",
-        "  \"File already in use\",",
-        "  \"Can't open file\",",
-        "  \"Can't write file\",",
-        "  \"Can't read file\",",
-        "  \"File unrecognized\",",
-        "  \"File corrupt\",",
-        "  \"Missing dependencies for file\",",
-        "  \"End of file\",",
-        "  \"Can't open\",",
-        "  \"Can't create\",",
-        "  \"Query failed\",",
-        "  \"Already in use\",",
-        "  \"Locked\",",
-        "  \"Timeout\",",
-        "  \"Can't connect\",",
-        "  \"Can't resolve\",",
-        "  \"Connection error\",",
-        "  \"Can't acquire resource\",",
-        "  \"Can't fork\",",
-        "  \"Invalid data\",",
-        "  \"Invalid parameter\",",
-        "  \"Already exists\",",
-        "  \"Does not exist\",",
-        "  \"Can't read database\",",
-        "  \"Can't write database\",",
-        "  \"Compilation failed\",",
-        "  \"Method not found\",",
-        "  \"Link failed\",",
-        "  \"Script failed\",",
-        "  \"Cyclic link detected\",",
-        "  \"Invalid declaration\",",
-        "  \"Duplicate symbol\",",
-        "  \"Parse error\",",
-        "  \"Busy\",",
-        "  \"Skip\",",
-        "  \"Help\",",
-        "  \"Bug\",",
-        "  \"Printer on fire\"",
-        "];",
-        "function $gdErrorString(code: number): string {",
-        "  return $gdErrorStrings[code] ?? \"(invalid error code)\";",
-        "}",
-        "",
-      ]
-    : [];
-  const randFromSeedHelper = sets.randFromSeedHelper
-    ? [
-        "function $gdRandFromSeed(seed: number): number {",
-        "  const $mask = (1n << 64n) - 1n;",
-        "  const $multiplier = 6364136223846793005n;",
-        "  const $increment = ((1442695040888963407n << 1n) | 1n) & $mask;",
-        "  let $state = (0n * $multiplier + $increment) & $mask;",
-        "  $state = ($state + (BigInt(Math.trunc(seed)) & $mask)) & $mask;",
-        "  $state = ($state * $multiplier + $increment) & $mask;",
-        "  const $old = $state;",
-        "  const $xorshifted = Number(((($old >> 18n) ^ $old) >> 27n) & 0xffffffffn);",
-        "  const $rotation = Number(($old >> 59n) & 0x1fn);",
-        "  return (($xorshifted >>> $rotation) | ($xorshifted << ((-$rotation) & 31))) >>> 0;",
         "}",
         "",
       ]
@@ -31290,40 +31146,6 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
         ]
       : []),
   ];
-  const nodePathHashHelpers = sets.nodePathHashHelper
-    ? [
-        "function $gdNodePathStringHash(text: string): number {",
-        "  let hash = 5381 >>> 0;",
-        "  for (const char of text) {",
-        "    const code = char.codePointAt(0) ?? 0;",
-        "    hash = (Math.imul(hash, 33) + code) >>> 0;",
-        "  }",
-        "  return hash;",
-        "}",
-        "function $gdNodePathHash(path: string): number {",
-        "  if (path === \"\") return 0;",
-        "  const absolute = path.startsWith(\"/\");",
-        "  const colon = path.indexOf(\":\");",
-        "  const namePart = colon < 0 ? path : path.slice(0, colon);",
-        "  const subPart = colon < 0 ? \"\" : path.slice(colon + 1);",
-        "  const names = namePart.split(\"/\").filter((item) => item !== \"\");",
-        "  const subnames = subPart === \"\" ? [] : subPart.split(\":\").filter((item) => item !== \"\");",
-        "  if (names.length === 0 && subnames.length === 0 && !absolute) return 0;",
-        "  const h1 = $gdNodePathStringHash(names.join(\"/\"));",
-        "  const h2 = $gdNodePathStringHash(subnames.join(\":\"));",
-        "  let value = (BigInt(h1) << 32n) | BigInt(h2);",
-        "  value = BigInt.asUintN(64, (~value) + (value << 18n));",
-        "  value ^= value >> 31n;",
-        "  value = BigInt.asUintN(64, value * 21n);",
-        "  value ^= value >> 11n;",
-        "  value = BigInt.asUintN(64, value + (value << 6n));",
-        "  value ^= value >> 22n;",
-        "  const hash = Number(value & 0xffffffffn) >>> 0;",
-        "  return absolute ? hash : (~hash) >>> 0;",
-        "}",
-        "",
-      ]
-    : [];
   const nodePathHelpers = sets.nodePathHelpers
     ? [
         "function $npParse(path: string): { names: string[]; subnames: string[]; absolute: boolean } {",
@@ -31421,7 +31243,6 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
     ...programSignals,
     ...(programSignals.length > 0 ? [""] : []),
     ...translationHelper,
-    ...nodePathHashHelpers,
     ...nodePathHelpers,
     ...padDecimalsHelper,
     ...printRichHelper,
@@ -31491,19 +31312,14 @@ function $gdDecompressDynamicBytes(input: readonly number[], maxOutputSize: numb
     ...resourceUidHelper,
     ...resourceLoaderUidHelper,
     ...osEnvHelper,
-    ...base64EncodeHelper,
-    ...base64DecodeHelper,
     ...timeStringHelpers,
     ...deferredCallHelper,
     ...weakRefHelper,
     ...isInstanceValidHelper,
     ...ridAllocateHelper,
     ...ridFromInt64Helper,
-    ...errorStringHelper,
-    ...randFromSeedHelper,
     ...int64Helpers,
     ...stringConversionHelpers,
-    ...stringFormatHelpers,
     ...variantPackedBoxHelper,
     ...typeStringHelper,
     ...isSameHelper,

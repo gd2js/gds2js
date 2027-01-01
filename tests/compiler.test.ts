@@ -2047,9 +2047,9 @@ describe("P67 String % formatting compiler slices", () => {
     const source = compileGd(
       'print("Hello %s" % "world")\nprint("%d/%d" % [1, 2])\nprint("%.2f" % 1.234)\nprint("%05d" % 42)\nprint("%-4s" % "a")\nprint("%x %X %o %c %%" % [255, 255, 8, 65])\n',
     );
-    expect(source).toContain("$fmtInt(");
-    expect(source).toContain("$fmtFloat(");
-    expect(source).toContain("$fmtPad(");
+    expect(source).toContain("gdFmtInt(");
+    expect(source).toContain("gdFmtFloat(");
+    expect(source).toContain("gdFmtPad(");
     expect(source).toContain("Hello ");
   });
 
@@ -2139,8 +2139,8 @@ describe("P72 dynamic String format compiler slices", () => {
     );
     expect(source).toContain("$formatPercent(");
     expect(source).toContain("$toVariantArray(");
-    expect(source).toContain("$fmtInt(");
-    expect(source).toContain("$fmtPad(");
+    expect(source).toContain("gdFmtInt(");
+    expect(source).toContain("gdFmtPad(");
   });
 });
 
@@ -7852,14 +7852,16 @@ describe("P180 Marshalls base64 helpers compiler slices", () => {
     const source = compileGd(
       'var p := PackedByteArray([1, 2, 3])\nvar raw := Marshalls.raw_to_base64(p)\nprint(Marshalls.base64_to_raw(raw), Marshalls.utf8_to_base64("hé"), Marshalls.base64_to_utf8(raw))\nvar enc := Marshalls.variant_to_base64([1, "x"], true)\nprint(Marshalls.base64_to_variant(enc, true), Marshalls.base64_to_variant(enc))\n',
     );
-    expect(source).toContain("$gdBase64EncodeBytes((p).values())");
-    expect(source).toContain("new GdPackedByteArray($gdBase64DecodeBytes(raw))");
-    expect(source).toContain('$gdBase64EncodeBytes(gdStringToUtf8Buffer("hé"))');
+    expect(source).toContain("gdBase64EncodeBytes((p).values())");
+    expect(source).toContain("new GdPackedByteArray(gdBase64DecodeBytes(raw))");
+    expect(source).toContain('gdBase64EncodeBytes(gdStringToUtf8Buffer("hé"))');
     expect(source).toContain("new GdPackedByteArray($bytes).getStringFromUtf8()");
-    expect(source).toContain('$gdBase64EncodeBytes(gdVarToBytes(');
-    expect(source).toContain("gdBytesToVar(new GdPackedByteArray($gdBase64DecodeBytes(enc)))");
-    expect(source).toContain("function $gdBase64EncodeBytes(bytes: readonly number[]): string {");
-    expect(source).toContain("function $gdBase64DecodeBytes(text: string): number[] {");
+    expect(source).toContain('gdBase64EncodeBytes(gdVarToBytes(');
+    expect(source).toContain("gdBytesToVar(new GdPackedByteArray(gdBase64DecodeBytes(enc)))");
+    expect(source).toContain("gdBase64EncodeBytes");
+    expect(source).toContain("gdBase64DecodeBytes");
+    expect(source).not.toContain("function $gdBase64EncodeBytes");
+    expect(source).not.toContain("function $gdBase64DecodeBytes");
   });
 
   it.each([
@@ -8134,10 +8136,10 @@ describe("P168 global utility builtins compiler slices", () => {
       'print(Color8(1, 2, 3), Color8(1, 2, 3, 4))\nprint(error_string(0), error_string(31))\nprint(rand_from_seed(4))\nprint_verbose("hidden", 1)\n',
     );
     expect(source).toContain("GdColor.fromRgba8(Math.trunc(1), Math.trunc(2), Math.trunc(3))");
-    expect(source).toContain("$gdErrorString(0)");
-    expect(source).toContain("const $gdErrorStrings: readonly string[] = [");
-    expect(source).toContain("function $gdRandFromSeed(seed: number): number {");
-    expect(source).toContain("new GdPackedInt64Array([$gdRandFromSeed($s), $s])");
+    expect(source).toContain("gdErrorString(0)");
+    expect(source).not.toContain("const $gdErrorStrings: readonly string[] = [");
+    expect(source).not.toContain("function $gdRandFromSeed(seed: number): number {");
+    expect(source).toContain("new GdPackedInt64Array([gdRandFromSeed($s), $s])");
     expect(source).toContain('void (1);');
   });
 
@@ -8243,9 +8245,9 @@ describe("P164 NodePath hash compiler slices", () => {
     const source = compileGd(
       'var lit := ^"a/b:c"\nvar np := NodePath("/root/Node2D:position:x")\nvar v: Variant = ^"a/b:c"\nvar s: Variant = "a/b:c"\nprint(lit.hash(), np.hash(), lit.is_empty(), NodePath("/").is_empty(), v.hash(), s.hash())\n',
     );
-    expect(source).toContain("$gdNodePathHash(");
-    expect(source).toContain("$gdNodePathStringHash(");
-    expect(source).toContain("BigInt.asUintN(64");
+    expect(source).toContain("gdNodePathHash(");
+    expect(source).not.toContain("function $gdNodePathStringHash(");
+    expect(source).not.toContain("function $gdNodePathHash(");
     expect(source).toContain('$stringKind === "nodePath"');
     expect(source).toContain("!parsed.absolute");
     expect(source).toContain("gdStringHash(");

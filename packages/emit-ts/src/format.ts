@@ -162,13 +162,13 @@ export function emitStringFormat(expression: Extract<IrExpression, { kind: "bina
         if (arg.type !== "int" && arg.type !== "float") {
           throw new UnsupportedError("'%d' expects a numeric argument", span);
         }
-        base = `$fmtInt(${emitted}, ${sign})`;
+        base = `gdFmtInt(${emitted}, ${sign})`;
         break;
       case "f":
         if (arg.type !== "int" && arg.type !== "float") {
           throw new UnsupportedError("'%f' expects a numeric argument", span);
         }
-        base = `$fmtFloat(${emitted}, ${String(segment.precision ?? 6)}, ${sign})`;
+        base = `gdFmtFloat(${emitted}, ${String(segment.precision ?? 6)}, ${sign})`;
         break;
       case "x":
       case "X":
@@ -178,14 +178,14 @@ export function emitStringFormat(expression: Extract<IrExpression, { kind: "bina
         }
         const radix = segment.conversion === "o" ? 8 : 16;
         const upper = segment.conversion === "X" ? "true" : "false";
-        base = `$fmtRadix(${emitted}, ${String(radix)}, ${upper}, ${sign})`;
+        base = `gdFmtRadix(${emitted}, ${String(radix)}, ${upper}, ${sign})`;
         break;
       }
       case "c":
         if (arg.type !== "int") {
           throw new UnsupportedError("'%c' expects an int argument", span);
         }
-        base = `$fmtChar(${emitted})`;
+        base = `gdFmtChar(${emitted})`;
         break;
       default:
         throw new UnsupportedError(`unsupported format specifier '%${segment.conversion}'`, span);
@@ -193,7 +193,7 @@ export function emitStringFormat(expression: Extract<IrExpression, { kind: "bina
     if (segment.width !== undefined) {
       const zero = segment.conversion !== "s" && segment.flags.zero && !segment.flags.left ? "true" : "false";
       const leftAlign = segment.flags.left ? "true" : "false";
-      base = `$fmtPad(${base}, ${String(segment.width)}, ${zero}, ${leftAlign})`;
+      base = `gdFmtPad(${base}, ${String(segment.width)}, ${zero}, ${leftAlign})`;
     }
     parts.push(base);
   }

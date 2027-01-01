@@ -428,12 +428,12 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
     case "error_string": {
       const argument = args[0];
       if (argument === undefined) throw new UnsupportedError("error_string is missing its argument", expression.span);
-      return `$gdErrorString(${emitExpression(argument)})`;
+      return `gdErrorString(${emitExpression(argument)})`;
     }
     case "rand_from_seed": {
       const argument = args[0];
       if (argument === undefined) throw new UnsupportedError("rand_from_seed is missing its argument", expression.span);
-      return `(() => { const $s = ${emitExpression(argument)}; return new GdPackedInt64Array([$gdRandFromSeed($s), $s]); })()`;
+      return `(() => { const $s = ${emitExpression(argument)}; return new GdPackedInt64Array([gdRandFromSeed($s), $s]); })()`;
     }
     case "assert": {
       const argument = args[0];
@@ -2199,32 +2199,32 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
     case "Marshalls.utf8_to_base64": {
       const text = args[0];
       if (text === undefined) throw new UnsupportedError("Marshalls.utf8_to_base64 is missing its text", expression.span);
-      return `$gdBase64EncodeBytes(gdStringToUtf8Buffer(${emitExpression(text)}))`;
+      return `gdBase64EncodeBytes(gdStringToUtf8Buffer(${emitExpression(text)}))`;
     }
     case "Marshalls.base64_to_utf8": {
       const text = args[0];
       if (text === undefined) throw new UnsupportedError("Marshalls.base64_to_utf8 is missing its text", expression.span);
-      return `(() => { const $bytes = $gdBase64DecodeBytes(${emitExpression(text)}); return $bytes.length === 0 ? "" : new GdPackedByteArray($bytes).getStringFromUtf8(); })()`;
+      return `(() => { const $bytes = gdBase64DecodeBytes(${emitExpression(text)}); return $bytes.length === 0 ? "" : new GdPackedByteArray($bytes).getStringFromUtf8(); })()`;
     }
     case "Marshalls.raw_to_base64": {
       const bytes = args[0];
       if (bytes === undefined) throw new UnsupportedError("Marshalls.raw_to_base64 is missing its bytes", expression.span);
-      return `$gdBase64EncodeBytes((${emitExpression(bytes)}).values())`;
+      return `gdBase64EncodeBytes((${emitExpression(bytes)}).values())`;
     }
     case "Marshalls.base64_to_raw": {
       const text = args[0];
       if (text === undefined) throw new UnsupportedError("Marshalls.base64_to_raw is missing its text", expression.span);
-      return `new GdPackedByteArray($gdBase64DecodeBytes(${emitExpression(text)}))`;
+      return `new GdPackedByteArray(gdBase64DecodeBytes(${emitExpression(text)}))`;
     }
     case "Marshalls.variant_to_base64": {
       const value = args[0];
       if (value === undefined) throw new UnsupportedError("Marshalls.variant_to_base64 is missing its value", expression.span);
-      return `$gdBase64EncodeBytes(gdVarToBytes(${emitExpression(value)}, ${JSON.stringify(varToStrKind(value, expression.span))}))`;
+      return `gdBase64EncodeBytes(gdVarToBytes(${emitExpression(value)}, ${JSON.stringify(varToStrKind(value, expression.span))}))`;
     }
     case "Marshalls.base64_to_variant": {
       const text = args[0];
       if (text === undefined) throw new UnsupportedError("Marshalls.base64_to_variant is missing its text", expression.span);
-      return `gdBytesToVar(new GdPackedByteArray($gdBase64DecodeBytes(${emitExpression(text)})))`;
+      return `gdBytesToVar(new GdPackedByteArray(gdBase64DecodeBytes(${emitExpression(text)})))`;
     }
     case "JSON.new":
       return "$gdJsonNew()";
