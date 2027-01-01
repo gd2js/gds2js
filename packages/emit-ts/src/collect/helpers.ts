@@ -721,8 +721,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             break;
           case "OS.get_memory_info":
             sets.osMemoryHelper = true;
-            sets.containerValues.add("GdDict");
-            sets.containerValues.add("variantInt");
             break;
           case "OS.get_environment":
           case "OS.has_environment":
@@ -740,7 +738,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           case "OS.get_restart_on_exit_arguments":
           case "OS.set_restart_on_exit":
             sets.osStateHelper = true;
-            sets.containerValues.add("GdPackedStringArray");
             break;
           case "OS.get_keycode_string":
           case "OS.is_keycode_unicode":
@@ -831,7 +828,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           case "ProjectSettings.save_custom":
             sets.projectSettingsHelper = true;
             sets.projectSettingsSaveHelper = true;
-            sets.containerTypes.add("Variant");
             break;
           case "ProjectSettings.get_setting":
           case "ProjectSettings.set_setting":
@@ -843,7 +839,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           case "ProjectSettings.get_setting_with_override_and_custom_features":
           case "ProjectSettings.set_initial_value": {
             sets.projectSettingsHelper = true;
-            sets.containerTypes.add("Variant");
             sets.containerValues.add("variantNull");
             if (expression.callee === "ProjectSettings.get_setting") {
               const fallback = expression.args[1];
@@ -867,12 +862,9 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             break;
           case "ProjectSettings.globalize_path":
             sets.projectSettingsGlobalizeHelper = true;
-            sets.runtimeValues.add("gdStringSimplifyPath");
             break;
           case "ProjectSettings.localize_path":
             sets.projectSettingsLocalizeHelper = true;
-            sets.runtimeValues.add("gdStringSimplifyPath");
-            sets.runtimeValues.add("gdStringIsAbsolutePath");
             break;
           case "ProjectSettings.get_global_class_list":
             sets.containerValues.add("GdArray");

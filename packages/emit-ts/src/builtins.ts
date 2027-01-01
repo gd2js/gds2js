@@ -1428,7 +1428,7 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
     case "OS.get_system_ca_certificates":
       return `(() => { const $raw = host.os.getEnvironment("GD2JS_SYSTEM_CA_CERTIFICATES"); return $raw === "" ? "-----BEGIN CERTIFICATE-----\\n" + "A".repeat(80) + "\\n-----END CERTIFICATE-----\\n" : $raw; })()`;
     case "OS.get_memory_info":
-      return "$gdOsMemoryInfo(host)";
+      return "gdOsMemoryInfo(host)";
     case "OS.get_system_fonts":
       return `(() => { const $raw = host.os.getEnvironment("GD2JS_SYSTEM_FONTS"); return $raw === "" ? new GdPackedStringArray(["Arial", "Sans Serif"]) : new GdPackedStringArray($raw.split("\\n")); })()`;
     case "OS.get_system_font_path": {
@@ -1515,35 +1515,35 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       return `(() => { void (${emitExpression(amount)}); })()`;
     }
     case "OS.is_in_low_processor_usage_mode":
-      return "$gdOsIsLowProcessorUsageMode(host)";
+      return "gdOsIsLowProcessorUsageMode(host)";
     case "OS.set_low_processor_usage_mode": {
       const argument = args[0];
       if (argument === undefined) throw new UnsupportedError("OS.set_low_processor_usage_mode is missing its bool", expression.span);
-      return `$gdOsSetLowProcessorUsageMode(host, ${emitExpression(argument)})`;
+      return `gdOsSetLowProcessorUsageMode(host, ${emitExpression(argument)})`;
     }
     case "OS.get_low_processor_usage_mode_sleep_usec":
-      return "$gdOsGetLowProcessorSleepUsec(host)";
+      return "gdOsGetLowProcessorSleepUsec(host)";
     case "OS.set_low_processor_usage_mode_sleep_usec": {
       const argument = args[0];
       if (argument === undefined) throw new UnsupportedError("OS.set_low_processor_usage_mode_sleep_usec is missing its usec", expression.span);
-      return `$gdOsSetLowProcessorSleepUsec(host, ${emitExpression(argument)})`;
+      return `gdOsSetLowProcessorSleepUsec(host, ${emitExpression(argument)})`;
     }
     case "OS.is_delta_smoothing_enabled":
-      return "$gdOsIsDeltaSmoothing(host)";
+      return "gdOsIsDeltaSmoothing(host)";
     case "OS.set_delta_smoothing": {
       const argument = args[0];
       if (argument === undefined) throw new UnsupportedError("OS.set_delta_smoothing is missing its bool", expression.span);
-      return `$gdOsSetDeltaSmoothing(host, ${emitExpression(argument)})`;
+      return `gdOsSetDeltaSmoothing(host, ${emitExpression(argument)})`;
     }
     case "OS.is_restart_on_exit_set":
-      return "$gdOsIsRestartOnExit(host)";
+      return "gdOsIsRestartOnExit(host)";
     case "OS.get_restart_on_exit_arguments":
-      return "$gdOsGetRestartArguments(host)";
+      return "gdOsGetRestartArguments(host)";
     case "OS.set_restart_on_exit": {
       const restart = args[0];
       if (restart === undefined) throw new UnsupportedError("OS.set_restart_on_exit is missing its bool", expression.span);
       const restartArgs = args[1];
-      return `$gdOsSetRestartOnExit(host, ${emitExpression(restart)}, ${restartArgs === undefined ? "new GdPackedStringArray()" : emitExpression(restartArgs)})`;
+      return `gdOsSetRestartOnExit(host, ${emitExpression(restart)}, ${restartArgs === undefined ? "new GdPackedStringArray()" : emitExpression(restartArgs)})`;
     }
     case "OS.get_keycode_string": {
       const keycode = args[0];
@@ -1636,41 +1636,41 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
     case "Engine.is_in_physics_frame":
       return "false";
     case "Engine.get_physics_ticks_per_second":
-      return "$gdEngineStateGet(host).physicsTicks";
+      return "gdEngineStateGet(host).physicsTicks";
     case "Engine.set_physics_ticks_per_second": {
       const value = args[0];
       if (value === undefined) throw new UnsupportedError("Engine.set_physics_ticks_per_second is missing its value", expression.span);
-      return `(() => { $gdEngineStateGet(host).physicsTicks = Math.trunc(${emitExpression(value)}); })()`;
+      return `(() => { gdEngineStateGet(host).physicsTicks = Math.trunc(${emitExpression(value)}); })()`;
     }
     case "Engine.get_max_physics_steps_per_frame":
-      return "$gdEngineStateGet(host).maxPhysicsSteps";
+      return "gdEngineStateGet(host).maxPhysicsSteps";
     case "Engine.set_max_physics_steps_per_frame": {
       const value = args[0];
       if (value === undefined) throw new UnsupportedError("Engine.set_max_physics_steps_per_frame is missing its value", expression.span);
-      return `(() => { $gdEngineStateGet(host).maxPhysicsSteps = Math.trunc(${emitExpression(value)}); })()`;
+      return `(() => { gdEngineStateGet(host).maxPhysicsSteps = Math.trunc(${emitExpression(value)}); })()`;
     }
     case "Engine.get_physics_jitter_fix":
-      return "$gdEngineStateGet(host).physicsJitterFix";
+      return "gdEngineStateGet(host).physicsJitterFix";
     case "Engine.set_physics_jitter_fix": {
       const value = args[0];
       if (value === undefined) throw new UnsupportedError("Engine.set_physics_jitter_fix is missing its value", expression.span);
-      return `(() => { $gdEngineStateGet(host).physicsJitterFix = Number(${emitExpression(value)}); })()`;
+      return `(() => { gdEngineStateGet(host).physicsJitterFix = Number(${emitExpression(value)}); })()`;
     }
     case "Engine.get_physics_interpolation_fraction":
       return "0.0";
     case "Engine.get_max_fps":
-      return "$gdEngineStateGet(host).maxFps";
+      return "gdEngineStateGet(host).maxFps";
     case "Engine.set_max_fps": {
       const value = args[0];
       if (value === undefined) throw new UnsupportedError("Engine.set_max_fps is missing its value", expression.span);
-      return `(() => { $gdEngineStateGet(host).maxFps = Math.trunc(${emitExpression(value)}); })()`;
+      return `(() => { gdEngineStateGet(host).maxFps = Math.trunc(${emitExpression(value)}); })()`;
     }
     case "Engine.get_time_scale":
-      return "$gdEngineStateGet(host).timeScale";
+      return "gdEngineStateGet(host).timeScale";
     case "Engine.set_time_scale": {
       const value = args[0];
       if (value === undefined) throw new UnsupportedError("Engine.set_time_scale is missing its value", expression.span);
-      return `(() => { $gdEngineStateGet(host).timeScale = Number(${emitExpression(value)}); })()`;
+      return `(() => { gdEngineStateGet(host).timeScale = Number(${emitExpression(value)}); })()`;
     }
     case "Engine.get_frames_drawn":
     case "Engine.get_physics_frames":
@@ -1679,18 +1679,18 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
     case "Engine.is_embedded_in_editor":
       return "false";
     case "Engine.is_printing_to_stdout":
-      return "$gdEngineStateGet(host).printingToStdout";
+      return "gdEngineStateGet(host).printingToStdout";
     case "Engine.set_print_to_stdout": {
       const value = args[0];
       if (value === undefined) throw new UnsupportedError("Engine.set_print_to_stdout is missing its value", expression.span);
-      return `(() => { $gdEngineStateGet(host).printingToStdout = ${emitExpression(value)}; })()`;
+      return `(() => { gdEngineStateGet(host).printingToStdout = ${emitExpression(value)}; })()`;
     }
     case "Engine.is_printing_error_messages":
-      return "$gdEngineStateGet(host).printingErrorMessages";
+      return "gdEngineStateGet(host).printingErrorMessages";
     case "Engine.set_print_error_messages": {
       const value = args[0];
       if (value === undefined) throw new UnsupportedError("Engine.set_print_error_messages is missing its value", expression.span);
-      return `(() => { $gdEngineStateGet(host).printingErrorMessages = ${emitExpression(value)}; })()`;
+      return `(() => { gdEngineStateGet(host).printingErrorMessages = ${emitExpression(value)}; })()`;
     }
     case "Engine.get_architecture_name":
       return '(() => { const $value = host.os.getEnvironment("GD2JS_ARCHITECTURE_NAME"); return $value === "" ? "x86_64" : $value; })()';
@@ -1703,31 +1703,31 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
     case "Engine.has_singleton": {
       const name = args[0];
       if (name === undefined) throw new UnsupportedError("Engine.has_singleton is missing its name", expression.span);
-      return `(() => { const $name = String(${emitExpression(name)}); return ["Engine", "OS", "ProjectSettings", "Time", "ResourceLoader", "ResourceSaver", "ResourceUID", "Input", "InputMap", "DisplayServer", "RenderingServer", "AudioServer", "PhysicsServer2D", "PhysicsServer3D", "NavigationServer2D", "NavigationServer3D", "XRServer", "ThemeDB", "TranslationServer", "TextServerManager", "CameraServer", "EngineDebugger"].includes($name) || $gdEngineStateGet(host).singletons.has($name); })()`;
+      return `(() => { const $name = String(${emitExpression(name)}); return ["Engine", "OS", "ProjectSettings", "Time", "ResourceLoader", "ResourceSaver", "ResourceUID", "Input", "InputMap", "DisplayServer", "RenderingServer", "AudioServer", "PhysicsServer2D", "PhysicsServer3D", "NavigationServer2D", "NavigationServer3D", "XRServer", "ThemeDB", "TranslationServer", "TextServerManager", "CameraServer", "EngineDebugger"].includes($name) || gdEngineStateGet(host).singletons.has($name); })()`;
     }
     case "Engine.get_singleton": {
       const name = args[0];
       if (name === undefined) throw new UnsupportedError("Engine.get_singleton is missing its name", expression.span);
-      return `(() => { const $value = $gdEngineStateGet(host).singletons.get(String(${emitExpression(name)})); return $value === undefined ? variantNull() : $value; })()`;
+      return `(() => { const $value = gdEngineStateGet(host).singletons.get(String(${emitExpression(name)})); return $value === undefined ? variantNull() : $value; })()`;
     }
     case "Engine.get_singleton_list":
-      return '(() => { const $names = ["Engine", "OS", "ProjectSettings", "Time", "ResourceLoader", "ResourceSaver", "ResourceUID", "Input", "InputMap", "DisplayServer", "RenderingServer", "AudioServer", "PhysicsServer2D", "PhysicsServer3D", "NavigationServer2D", "NavigationServer3D", "XRServer", "ThemeDB", "TranslationServer", "TextServerManager", "CameraServer", "EngineDebugger"]; for (const $name of $gdEngineStateGet(host).singletons.keys()) { if (!$names.includes($name)) $names.push($name); } return new GdPackedStringArray($names); })()';
+      return '(() => { const $names = ["Engine", "OS", "ProjectSettings", "Time", "ResourceLoader", "ResourceSaver", "ResourceUID", "Input", "InputMap", "DisplayServer", "RenderingServer", "AudioServer", "PhysicsServer2D", "PhysicsServer3D", "NavigationServer2D", "NavigationServer3D", "XRServer", "ThemeDB", "TranslationServer", "TextServerManager", "CameraServer", "EngineDebugger"]; for (const $name of gdEngineStateGet(host).singletons.keys()) { if (!$names.includes($name)) $names.push($name); } return new GdPackedStringArray($names); })()';
     case "Engine.register_singleton": {
       const name = args[0];
       const instance = args[1];
       if (name === undefined || instance === undefined) throw new UnsupportedError("Engine.register_singleton is missing its arguments", expression.span);
-      return `(() => { $gdEngineStateGet(host).singletons.set(String(${emitExpression(name)}), ${emitVariantOperand(instance)}); })()`;
+      return `(() => { gdEngineStateGet(host).singletons.set(String(${emitExpression(name)}), ${emitVariantOperand(instance)}); })()`;
     }
     case "Engine.unregister_singleton": {
       const name = args[0];
       if (name === undefined) throw new UnsupportedError("Engine.unregister_singleton is missing its name", expression.span);
-      return `(() => { $gdEngineStateGet(host).singletons.delete(String(${emitExpression(name)})); })()`;
+      return `(() => { gdEngineStateGet(host).singletons.delete(String(${emitExpression(name)})); })()`;
     }
     case "ProjectSettings.get_setting": {
       const name = args[0];
       if (name === undefined) throw new UnsupportedError("ProjectSettings.get_setting is missing its name", expression.span);
       const fallback = args[1];
-      return `$gdProjectSettingsGet(host, ${emitExpression(name)}, ${fallback === undefined ? "variantNull()" : emitVariantOperand(fallback)})`;
+      return `gdProjectSettingsGet(host, ${emitExpression(name)}, ${fallback === undefined ? "variantNull()" : emitVariantOperand(fallback)})`;
     }
     case "ProjectSettings.set_setting": {
       const name = args[0];
@@ -1735,17 +1735,17 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       if (name === undefined || value === undefined) {
         throw new UnsupportedError("ProjectSettings.set_setting is missing its arguments", expression.span);
       }
-      return `$gdProjectSettingsSet(host, ${emitExpression(name)}, ${emitVariantOperand(value)})`;
+      return `gdProjectSettingsSet(host, ${emitExpression(name)}, ${emitVariantOperand(value)})`;
     }
     case "ProjectSettings.has_setting": {
       const name = args[0];
       if (name === undefined) throw new UnsupportedError("ProjectSettings.has_setting is missing its name", expression.span);
-      return `$gdProjectSettingsHas(host, ${emitExpression(name)})`;
+      return `gdProjectSettingsHas(host, ${emitExpression(name)})`;
     }
     case "ProjectSettings.clear": {
       const name = args[0];
       if (name === undefined) throw new UnsupportedError("ProjectSettings.clear is missing its name", expression.span);
-      return `$gdProjectSettingsClear(host, ${emitExpression(name)})`;
+      return `gdProjectSettingsClear(host, ${emitExpression(name)})`;
     }
     case "ProjectSettings.set_order": {
       const name = args[0];
@@ -1753,43 +1753,43 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       if (name === undefined || position === undefined) {
         throw new UnsupportedError("ProjectSettings.set_order is missing its arguments", expression.span);
       }
-      return `$gdProjectSettingsSetOrder(host, ${emitExpression(name)}, ${emitExpression(position)})`;
+      return `gdProjectSettingsSetOrder(host, ${emitExpression(name)}, ${emitExpression(position)})`;
     }
     case "ProjectSettings.get_order": {
       const name = args[0];
       if (name === undefined) throw new UnsupportedError("ProjectSettings.get_order is missing its name", expression.span);
-      return `$gdProjectSettingsGetOrder(host, ${emitExpression(name)})`;
+      return `gdProjectSettingsGetOrder(host, ${emitExpression(name)})`;
     }
     case "ProjectSettings.localize_path": {
       const path = args[0];
       if (path === undefined) throw new UnsupportedError("ProjectSettings.localize_path is missing its path", expression.span);
-      return `$gdProjectSettingsLocalize(host, ${emitExpression(path)})`;
+      return `gdProjectSettingsLocalize(host, ${emitExpression(path)})`;
     }
     case "ProjectSettings.globalize_path": {
       const path = args[0];
       if (path === undefined) throw new UnsupportedError("ProjectSettings.globalize_path is missing its path", expression.span);
-      return `$gdProjectSettingsGlobalize(host, ${emitExpression(path)})`;
+      return `gdProjectSettingsGlobalize(host, ${emitExpression(path)})`;
     }
     case "ProjectSettings.get_setting_with_override": {
       const name = args[0];
       if (name === undefined) {
         throw new UnsupportedError("ProjectSettings.get_setting_with_override is missing its name", expression.span);
       }
-      return `$gdProjectSettingsGet(host, ${emitExpression(name)}, variantNull())`;
+      return `gdProjectSettingsGet(host, ${emitExpression(name)}, variantNull())`;
     }
     case "ProjectSettings.save":
-      return '$gdProjectSettingsSaveCustom(host, "res://project.godot")';
+      return 'gdProjectSettingsSaveCustom(host, "res://project.godot")';
     case "ProjectSettings.save_custom": {
       const path = args[0];
       if (path === undefined) throw new UnsupportedError("ProjectSettings.save_custom is missing its path", expression.span);
-      return `$gdProjectSettingsSaveCustom(host, ${emitExpression(path)})`;
+      return `gdProjectSettingsSaveCustom(host, ${emitExpression(path)})`;
     }
     case "ProjectSettings.get_changed_settings":
-      return "(() => { $gdProjectSettingsReset(host); return new GdPackedStringArray([...$gdProjectSettingsChanged].sort()); })()";
+      return "(() => { gdProjectSettingsReset(host); return new GdPackedStringArray([...gdProjectSettingsChanged].sort()); })()";
     case "ProjectSettings.check_changed_settings_in_group": {
       const prefix = args[0];
       if (prefix === undefined) throw new UnsupportedError("ProjectSettings.check_changed_settings_in_group is missing its prefix", expression.span);
-      return `(() => { $gdProjectSettingsReset(host); const $prefix = ${emitExpression(prefix)}; for (const $name of $gdProjectSettingsChanged) if ($name.startsWith($prefix)) return true; return false; })()`;
+      return `(() => { gdProjectSettingsReset(host); const $prefix = ${emitExpression(prefix)}; for (const $name of gdProjectSettingsChanged) if ($name.startsWith($prefix)) return true; return false; })()`;
     }
     case "ProjectSettings.get_setting_with_override_and_custom_features": {
       const name = args[0];
@@ -1797,7 +1797,7 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       if (name === undefined || features === undefined) {
         throw new UnsupportedError("ProjectSettings.get_setting_with_override_and_custom_features is missing its arguments", expression.span);
       }
-      return `(() => { void (${emitExpression(features)}); return $gdProjectSettingsGet(host, ${emitExpression(name)}, variantNull()); })()`;
+      return `(() => { void (${emitExpression(features)}); return gdProjectSettingsGet(host, ${emitExpression(name)}, variantNull()); })()`;
     }
     case "ProjectSettings.set_initial_value": {
       const name = args[0];
@@ -2172,12 +2172,12 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
     case "OS.get_environment": {
       const key = args[0];
       if (key === undefined) throw new UnsupportedError("OS.get_environment is missing its key", expression.span);
-      return `$gdOsEnvGet(host, ${emitExpression(key)})`;
+      return `gdOsEnvGet(host, ${emitExpression(key)})`;
     }
     case "OS.has_environment": {
       const key = args[0];
       if (key === undefined) throw new UnsupportedError("OS.has_environment is missing its key", expression.span);
-      return `$gdOsEnvHas(host, ${emitExpression(key)})`;
+      return `gdOsEnvHas(host, ${emitExpression(key)})`;
     }
     case "OS.set_environment": {
       const key = args[0];
@@ -2185,12 +2185,12 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       if (key === undefined || value === undefined) {
         throw new UnsupportedError("OS.set_environment is missing its arguments", expression.span);
       }
-      return `$gdOsEnvSet(host, ${emitExpression(key)}, ${emitExpression(value)})`;
+      return `gdOsEnvSet(host, ${emitExpression(key)}, ${emitExpression(value)})`;
     }
     case "OS.unset_environment": {
       const key = args[0];
       if (key === undefined) throw new UnsupportedError("OS.unset_environment is missing its key", expression.span);
-      return `$gdOsEnvUnset(host, ${emitExpression(key)})`;
+      return `gdOsEnvUnset(host, ${emitExpression(key)})`;
     }
     case "Time.get_ticks_msec":
       return "host.os.ticksMsec()";

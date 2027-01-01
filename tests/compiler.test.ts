@@ -520,8 +520,8 @@ describe("P4 compiler slices", () => {
   it("compiles OS and Time white-list members", () => {
     const source = compileGd('print(OS.get_name(), OS.get_environment("K"), OS.has_environment("K"), Time.get_ticks_msec(), Time.get_unix_time_from_system())\n');
     expect(source).toContain("host.os.getName()");
-    expect(source).toContain('$gdOsEnvGet(host, "K")');
-    expect(source).toContain('$gdOsEnvHas(host, "K")');
+    expect(source).toContain('gdOsEnvGet(host, "K")');
+    expect(source).toContain('gdOsEnvHas(host, "K")');
     expect(source).toContain("host.os.ticksMsec()");
     expect(source).toContain("host.os.unixTime()");
   });
@@ -3549,16 +3549,16 @@ describe("P190 OS state compiler slices", () => {
       'func run() -> void:\n\tprint(OS.is_userfs_persistent(), OS.is_stdout_verbose(), OS.is_sandboxed())\n\tprint(OS.get_connected_midi_inputs(), OS.get_granted_permissions(), OS.get_cmdline_user_args())\n\tOS.set_low_processor_usage_mode(false)\n\tprint(OS.is_in_low_processor_usage_mode(), OS.get_low_processor_usage_mode_sleep_usec())\n\tOS.set_low_processor_usage_mode_sleep_usec(100)\n\tOS.set_delta_smoothing(true)\n\tprint(OS.is_delta_smoothing_enabled())\n\tOS.set_restart_on_exit(true, PackedStringArray(["a"]))\n\tprint(OS.is_restart_on_exit_set(), OS.get_restart_on_exit_arguments())\n',
     );
     expect(source).toContain('(host.os.getName() !== "Web")');
-    expect(source).toContain("function $gdOsSetLowProcessorUsageMode(host: Host, enable: boolean): void {");
-    expect(source).toContain("function $gdOsSetLowProcessorSleepUsec(host: Host, usec: number): void {");
-    expect(source).toContain("function $gdOsSetDeltaSmoothing(host: Host, enable: boolean): void {");
-    expect(source).toContain("function $gdOsSetRestartOnExit(host: Host, restart: boolean, args: GdPackedStringArray): void {");
+    expect(source).not.toContain("function gdOsSetLowProcessorUsageMode(host: Host, enable: boolean): void {");
+    expect(source).not.toContain("function gdOsSetLowProcessorSleepUsec(host: Host, usec: number): void {");
+    expect(source).not.toContain("function gdOsSetDeltaSmoothing(host: Host, enable: boolean): void {");
+    expect(source).not.toContain("function gdOsSetRestartOnExit(host: Host, restart: boolean, args: GdPackedStringArray): void {");
     expect(source).toContain("new GdPackedStringArray()");
-    expect(source).toContain("$gdOsSetLowProcessorUsageMode(host, false)");
-    expect(source).toContain("$gdOsSetLowProcessorSleepUsec(host, 100)");
-    expect(source).toContain("$gdOsSetDeltaSmoothing(host, true)");
-    expect(source).toContain("$gdOsSetRestartOnExit(host, true,");
-    expect(source).toContain("$gdOsGetRestartArguments(host)");
+    expect(source).toContain("gdOsSetLowProcessorUsageMode(host, false)");
+    expect(source).toContain("gdOsSetLowProcessorSleepUsec(host, 100)");
+    expect(source).toContain("gdOsSetDeltaSmoothing(host, true)");
+    expect(source).toContain("gdOsSetRestartOnExit(host, true,");
+    expect(source).toContain("gdOsGetRestartArguments(host)");
   });
 
   it.each([
@@ -3632,20 +3632,20 @@ describe("P193 ProjectSettings compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tProjectSettings.set_setting("custom/a", 1)\n\tprint(ProjectSettings.has_setting("custom/a"), ProjectSettings.get_setting("custom/a", 7))\n\tProjectSettings.set_order("custom/a", 3)\n\tprint(ProjectSettings.get_order("custom/a"), ProjectSettings.localize_path("res://a.txt"))\n\tProjectSettings.clear("custom/a")\n',
     );
-    expect(source).toContain("function $gdProjectSettingsGet(host: Host, name: string, fallback: Variant): Variant {");
-    expect(source).toContain("function $gdProjectSettingsSet(host: Host, name: string, value: Variant): void {");
-    expect(source).toContain("function $gdProjectSettingsHas(host: Host, name: string): boolean {");
-    expect(source).toContain("function $gdProjectSettingsClear(host: Host, name: string): void {");
-    expect(source).toContain("function $gdProjectSettingsSetOrder(host: Host, name: string, position: number): void {");
-    expect(source).toContain("function $gdProjectSettingsGetOrder(host: Host, name: string): number {");
-    expect(source).toContain('$gdProjectSettingsSet(host, "custom/a", variantInt(1))');
-    expect(source).toContain('$gdProjectSettingsHas(host, "custom/a")');
-    expect(source).toContain('$gdProjectSettingsGet(host, "custom/a", variantInt(7))');
-    expect(source).toContain('$gdProjectSettingsSetOrder(host, "custom/a", 3)');
-    expect(source).toContain('$gdProjectSettingsGetOrder(host, "custom/a")');
-    expect(source).toContain("function $gdProjectSettingsProjectRoot(host: Host): string {");
-    expect(source).toContain("function $gdProjectSettingsLocalize(host: Host, path: string): string {");
-    expect(source).toContain('$gdProjectSettingsLocalize(host, "res://a.txt")');
+    expect(source).not.toContain("function gdProjectSettingsGet(host: Host, name: string, fallback: Variant): Variant {");
+    expect(source).not.toContain("function gdProjectSettingsSet(host: Host, name: string, value: Variant): void {");
+    expect(source).not.toContain("function gdProjectSettingsHas(host: Host, name: string): boolean {");
+    expect(source).not.toContain("function gdProjectSettingsClear(host: Host, name: string): void {");
+    expect(source).not.toContain("function gdProjectSettingsSetOrder(host: Host, name: string, position: number): void {");
+    expect(source).not.toContain("function gdProjectSettingsGetOrder(host: Host, name: string): number {");
+    expect(source).toContain('gdProjectSettingsSet(host, "custom/a", variantInt(1))');
+    expect(source).toContain('gdProjectSettingsHas(host, "custom/a")');
+    expect(source).toContain('gdProjectSettingsGet(host, "custom/a", variantInt(7))');
+    expect(source).toContain('gdProjectSettingsSetOrder(host, "custom/a", 3)');
+    expect(source).toContain('gdProjectSettingsGetOrder(host, "custom/a")');
+    expect(source).not.toContain("function gdProjectSettingsProjectRoot(host: Host): string {");
+    expect(source).not.toContain("function gdProjectSettingsLocalize(host: Host, path: string): string {");
+    expect(source).toContain('gdProjectSettingsLocalize(host, "res://a.txt")');
   });
 
   it.each([
@@ -3700,9 +3700,9 @@ describe("P195 ProjectSettings path and metadata compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tProjectSettings.set_setting("custom/a", 1)\n\tprint(ProjectSettings.globalize_path("user://data.json"), ProjectSettings.get_setting_with_override("custom/a"), ProjectSettings.get_global_class_list())\n\tProjectSettings.set_as_basic("custom/a", true)\n\tProjectSettings.set_as_internal("custom/a", true)\n\tProjectSettings.set_restart_if_changed("custom/a", true)\n\tProjectSettings.add_property_info({"name": "custom/a"})\n',
     );
-    expect(source).toContain("function $gdProjectSettingsGlobalize(host: Host, path: string): string {");
-    expect(source).toContain('$gdProjectSettingsGlobalize(host, "user://data.json")');
-    expect(source).toContain('$gdProjectSettingsGet(host, "custom/a", variantNull())');
+    expect(source).not.toContain("function gdProjectSettingsGlobalize(host: Host, path: string): string {");
+    expect(source).toContain('gdProjectSettingsGlobalize(host, "user://data.json")');
+    expect(source).toContain('gdProjectSettingsGet(host, "custom/a", variantNull())');
     expect(source).toContain("new GdArray([], \"Variant\")");
     expect(source).toContain('void ("custom/a");');
     expect(source).toContain("void (true);");
@@ -3727,16 +3727,16 @@ describe("P196 OS environment compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tOS.set_environment("K", "V")\n\tprint(OS.get_environment("K"), OS.has_environment("K"))\n\tOS.unset_environment("K")\n\tprint(OS.get_environment("K"), OS.has_environment("K"))\n',
     );
-    expect(source).toContain("let $gdOsEnvHost: Host | null = null;");
-    expect(source).toContain("let $gdOsEnvOverrides = new Map<string, string | null>();");
-    expect(source).toContain("function $gdOsEnvGet(host: Host, key: string): string {");
-    expect(source).toContain("function $gdOsEnvHas(host: Host, key: string): boolean {");
-    expect(source).toContain("function $gdOsEnvSet(host: Host, key: string, value: string): void {");
-    expect(source).toContain("function $gdOsEnvUnset(host: Host, key: string): void {");
-    expect(source).toContain('$gdOsEnvSet(host, "K", "V")');
-    expect(source).toContain('$gdOsEnvGet(host, "K")');
-    expect(source).toContain('$gdOsEnvHas(host, "K")');
-    expect(source).toContain('$gdOsEnvUnset(host, "K")');
+    expect(source).not.toContain("let gdOsEnvHost: Host | null = null;");
+    expect(source).not.toContain("let gdOsEnvOverrides = new Map<string, string | null>();");
+    expect(source).not.toContain("function gdOsEnvGet(host: Host, key: string): string {");
+    expect(source).not.toContain("function gdOsEnvHas(host: Host, key: string): boolean {");
+    expect(source).not.toContain("function gdOsEnvSet(host: Host, key: string, value: string): void {");
+    expect(source).not.toContain("function gdOsEnvUnset(host: Host, key: string): void {");
+    expect(source).toContain('gdOsEnvSet(host, "K", "V")');
+    expect(source).toContain('gdOsEnvGet(host, "K")');
+    expect(source).toContain('gdOsEnvHas(host, "K")');
+    expect(source).toContain('gdOsEnvUnset(host, "K")');
   });
 
   it.each([
@@ -3811,24 +3811,24 @@ describe("P199 ProjectSettings path roundtrip compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tprint(ProjectSettings.globalize_path("res://a.txt"), ProjectSettings.localize_path("foo/../bar.txt"))\n',
     );
-    expect(source).toContain("function $gdProjectSettingsProjectRoot(host: Host): string {");
-    expect(source).toContain("function $gdProjectSettingsJoinPath(base: string, rest: string): string {");
-    expect(source).toContain("function $gdProjectSettingsGlobalize(host: Host, path: string): string {");
-    expect(source).toContain("function $gdProjectSettingsLocalize(host: Host, path: string): string {");
-    expect(source).toContain('const $raw = host.os.getEnvironment("GD2JS_PROJECT_ROOT");');
-    expect(source).toContain("return gdStringSimplifyPath($raw);");
-    expect(source).toContain("const $simplified = gdStringSimplifyPath(path);");
-    expect(source).toContain("if ($simplified.includes(\"://\")) return $simplified;");
-    expect(source).toContain("if (gdStringIsAbsolutePath($simplified)) return $simplified;");
-    expect(source).toContain('$gdProjectSettingsGlobalize(host, "res://a.txt")');
-    expect(source).toContain('$gdProjectSettingsLocalize(host, "foo/../bar.txt")');
+    expect(source).not.toContain("function gdProjectSettingsProjectRoot(host: Host): string {");
+    expect(source).not.toContain("function gdProjectSettingsJoinPath(base: string, rest: string): string {");
+    expect(source).not.toContain("function gdProjectSettingsGlobalize(host: Host, path: string): string {");
+    expect(source).not.toContain("function gdProjectSettingsLocalize(host: Host, path: string): string {");
+    expect(source).not.toContain('const $raw = host.os.getEnvironment("GD2JS_PROJECT_ROOT");');
+    expect(source).not.toContain("return gdStringSimplifyPath($raw);");
+    expect(source).not.toContain("const $simplified = gdStringSimplifyPath(path);");
+    expect(source).not.toContain("if ($simplified.includes(\"://\")) return $simplified;");
+    expect(source).not.toContain("if (gdStringIsAbsolutePath($simplified)) return $simplified;");
+    expect(source).toContain('gdProjectSettingsGlobalize(host, "res://a.txt")');
+    expect(source).toContain('gdProjectSettingsLocalize(host, "foo/../bar.txt")');
   });
 
   it("emits only path helpers when state APIs are not used", () => {
     const source = compileGd('func run() -> void:\n\tprint(ProjectSettings.globalize_path("res://"))\n');
-    expect(source).toContain("function $gdProjectSettingsGlobalize(host: Host, path: string): string {");
-    expect(source).not.toContain("function $gdProjectSettingsLocalize(host: Host, path: string): string {");
-    expect(source).not.toContain("function $gdProjectSettingsGet(host: Host, name: string, fallback: Variant): Variant {");
+    expect(source).not.toContain("function gdProjectSettingsGlobalize(host: Host, path: string): string {");
+    expect(source).not.toContain("function gdProjectSettingsLocalize(host: Host, path: string): string {");
+    expect(source).not.toContain("function gdProjectSettingsGet(host: Host, name: string, fallback: Variant): Variant {");
   });
 });
 
@@ -4087,11 +4087,11 @@ describe("P208 OS environment info compiler slices", () => {
     expect(source).toContain("new GdPackedStringArray($raw.split(\"\\n\"))");
     expect(source).toContain('host.os.getEnvironment("GD2JS_SYSTEM_CA_CERTIFICATES")');
     expect(source).toContain('"-----BEGIN CERTIFICATE-----\\n" + "A".repeat(80) + "\\n-----END CERTIFICATE-----\\n"');
-    expect(source).toContain("function $gdOsMemoryRead(host: Host, key: string, fallback: number): number {");
-    expect(source).toContain("function $gdOsMemoryInfo(host: Host): GdDict {");
-    expect(source).toContain('["physical", variantInt($gdOsMemoryRead(host, "GD2JS_MEMORY_PHYSICAL", 4096))]');
-    expect(source).toContain('["stack", variantInt($gdOsMemoryRead(host, "GD2JS_MEMORY_STACK", 512))]');
-    expect(source).toContain("$gdOsMemoryInfo(host)");
+    expect(source).not.toContain("function gdOsMemoryRead(host: Host, key: string, fallback: number): number {");
+    expect(source).not.toContain("function gdOsMemoryInfo(host: Host): GdDict {");
+    expect(source).not.toContain('["physical", variantInt(gdOsMemoryRead(host, "GD2JS_MEMORY_PHYSICAL", 4096))]');
+    expect(source).not.toContain('["stack", variantInt(gdOsMemoryRead(host, "GD2JS_MEMORY_STACK", 512))]');
+    expect(source).toContain("gdOsMemoryInfo(host)");
   });
 
   it.each([
@@ -4456,13 +4456,13 @@ describe("P225 Engine state and StreamPeerBuffer partial data compiler slices", 
     const source = compileGd(
       'func run() -> void:\n\tEngine.set_physics_ticks_per_second(30)\n\tEngine.set_max_physics_steps_per_frame(4)\n\tEngine.set_physics_jitter_fix(0.25)\n\tEngine.set_max_fps(120)\n\tEngine.set_time_scale(2.0)\n\tEngine.set_print_to_stdout(false)\n\tEngine.set_print_error_messages(false)\n\tprint(Engine.get_physics_ticks_per_second(), Engine.get_max_physics_steps_per_frame(), Engine.get_physics_jitter_fix(), Engine.get_physics_interpolation_fraction(), Engine.get_max_fps(), Engine.get_time_scale())\n\tprint(Engine.get_frames_drawn(), Engine.get_physics_frames(), Engine.get_process_frames(), Engine.is_embedded_in_editor(), Engine.is_printing_to_stdout(), Engine.is_printing_error_messages())\n\tprint(Engine.has_singleton("Engine"), Engine.get_singleton_list(), Engine.get_architecture_name(), Engine.get_script_language_count())\n\tvar b := StreamPeerBuffer.new()\n\tprint(b.has_method("put_partial_data"), b.put_partial_data(PackedByteArray([1, 2])))\n',
     );
-    expect(source).toContain("function $gdEngineStateGet(host: Host): { physicsTicks: number;");
-    expect(source).toContain("$gdEngineStateGet(host).physicsTicks = Math.trunc(30);");
-    expect(source).toContain("$gdEngineStateGet(host).physicsJitterFix = Number(0.25);");
-    expect(source).toContain("$gdEngineStateGet(host).maxFps = Math.trunc(120);");
-    expect(source).toContain("$gdEngineStateGet(host).timeScale = Number(2.0);");
-    expect(source).toContain("$gdEngineStateGet(host).printingToStdout = false;");
-    expect(source).toContain("$gdEngineStateGet(host).printingErrorMessages = false;");
+    expect(source).not.toContain("function gdEngineStateGet(host: Host): { physicsTicks: number;");
+    expect(source).toContain("gdEngineStateGet(host).physicsTicks = Math.trunc(30);");
+    expect(source).toContain("gdEngineStateGet(host).physicsJitterFix = Number(0.25);");
+    expect(source).toContain("gdEngineStateGet(host).maxFps = Math.trunc(120);");
+    expect(source).toContain("gdEngineStateGet(host).timeScale = Number(2.0);");
+    expect(source).toContain("gdEngineStateGet(host).printingToStdout = false;");
+    expect(source).toContain("gdEngineStateGet(host).printingErrorMessages = false;");
     expect(source).toContain('const $value = host.os.getEnvironment("GD2JS_ARCHITECTURE_NAME");');
     expect(source).toContain('["Engine", "OS", "ProjectSettings", "Time", "ResourceLoader"');
     expect(source).toContain('const $names = ["Engine", "OS", "ProjectSettings"');
@@ -4580,13 +4580,13 @@ describe("P230 Engine singleton registry compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar res = ResourceLoader.load("res://a.tres")\n\tEngine.register_singleton("TestCustom", res)\n\tprint(Engine.has_singleton("TestCustom"), Engine.get_singleton("TestCustom"), Engine.get_singleton_list())\n\tEngine.unregister_singleton("TestCustom")\n\tprint(Engine.is_editor_hint(), Engine.get_frames_per_second())\n',
     );
-    expect(source).toContain("singletons: new Map<string, Variant>()");
-    expect(source).toContain('$gdEngineStateGet(host).singletons.set(String("TestCustom"), res);');
-    expect(source).toContain("$gdEngineStateGet(host).singletons.has($name)");
-    expect(source).toContain("$gdEngineStateGet(host).singletons.get(String(");
+    expect(source).not.toContain("singletons: new Map<string, Variant>()");
+    expect(source).toContain('gdEngineStateGet(host).singletons.set(String("TestCustom"), res);');
+    expect(source).toContain("gdEngineStateGet(host).singletons.has($name)");
+    expect(source).toContain("gdEngineStateGet(host).singletons.get(String(");
     expect(source).toContain("variantNull() : $value");
-    expect(source).toContain("for (const $name of $gdEngineStateGet(host).singletons.keys())");
-    expect(source).toContain('$gdEngineStateGet(host).singletons.delete(String("TestCustom"));');
+    expect(source).toContain("for (const $name of gdEngineStateGet(host).singletons.keys())");
+    expect(source).toContain('gdEngineStateGet(host).singletons.delete(String("TestCustom"));');
     expect(source).toContain('host.os.getEnvironment("GD2JS_IS_EDITOR_HINT")');
     expect(source).toContain('host.os.getEnvironment("GD2JS_ENGINE_FPS")');
   });
@@ -7534,9 +7534,9 @@ describe("P271 RegExMatch and ProjectSettings save compiler slices", () => {
     expect(source).toContain("to_string(_host: Host): string { return \"<RegExMatch#\" + String(this.instanceId) + \">\"; }");
     expect(source).toContain("get_instance_id(_host: Host): number { return this.instanceId; }");
     expect(source).toContain('if ($className === "RegExMatch") { const $match = new $GdRegExMatch');
-    expect(source).toContain("function $gdProjectSettingsSaveCustom(host: Host, path: string): number {");
-    expect(source).toContain('$gdProjectSettingsSaveCustom(host, "res://tmp/project.godot")');
-    expect(source).toContain('$gdProjectSettingsSaveCustom(host, "res://project.godot")');
+    expect(source).not.toContain("function gdProjectSettingsSaveCustom(host: Host, path: string): number {");
+    expect(source).toContain('gdProjectSettingsSaveCustom(host, "res://tmp/project.godot")');
+    expect(source).toContain('gdProjectSettingsSaveCustom(host, "res://project.godot")');
     expect(source).toContain('$meta.kind === "int"');
   });
 
@@ -7748,10 +7748,10 @@ describe("P263 DirAccess temp and ProjectSettings compiler slices", () => {
     expect(source).toContain('gdDirCreateTemp(host, "p_", true)');
     expect(source).toContain("Math.trunc(0)");
     expect(source).toContain('return $index === 0 ? "res://" : "";');
-    expect(source).toContain("let $gdProjectSettingsChanged = new Set<string>();");
-    expect(source).toContain("$gdProjectSettingsChanged.add(name);");
-    expect(source).toContain("(() => { $gdProjectSettingsReset(host); return new GdPackedStringArray([...$gdProjectSettingsChanged].sort()); })()");
-    expect(source).toContain("for (const $name of $gdProjectSettingsChanged) if ($name.startsWith($prefix)) return true; return false;");
+    expect(source).not.toContain("let gdProjectSettingsChanged = new Set<string>();");
+    expect(source).not.toContain("gdProjectSettingsChanged.add(name);");
+    expect(source).toContain("(() => { gdProjectSettingsReset(host); return new GdPackedStringArray([...gdProjectSettingsChanged].sort()); })()");
+    expect(source).toContain("for (const $name of gdProjectSettingsChanged) if ($name.startsWith($prefix)) return true; return false;");
     expect(source).toContain("void (variantInt(7));");
   });
 

@@ -1122,6 +1122,21 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
   if (sets.audioStreamHelper || sets.classDbStaticHelper) {
     for (const $name of ["gdClassCallAudioStreamObject", "gdAudioStreamNew", "gdAudioStreamLoadFromBytes", "gdAudioStreamLoadFromFile"]) sets.runtimeValues.add($name);
   }
+  if (sets.osStateHelper) {
+    for (const $name of ["gdOsIsLowProcessorUsageMode", "gdOsSetLowProcessorUsageMode", "gdOsGetLowProcessorSleepUsec", "gdOsSetLowProcessorSleepUsec", "gdOsIsDeltaSmoothing", "gdOsSetDeltaSmoothing", "gdOsIsRestartOnExit", "gdOsGetRestartArguments", "gdOsSetRestartOnExit"]) sets.runtimeValues.add($name);
+  }
+  if (sets.engineStateHelper) sets.runtimeValues.add("gdEngineStateGet");
+  if (sets.osMemoryHelper) {
+    for (const $name of ["gdOsMemoryRead", "gdOsMemoryInfo"]) sets.runtimeValues.add($name);
+  }
+  if (sets.projectSettingsHelper || sets.projectSettingsSaveHelper) {
+    for (const $name of ["gdProjectSettingsChanged", "gdProjectSettingsReset", "gdProjectSettingsGet", "gdProjectSettingsSet", "gdProjectSettingsHas", "gdProjectSettingsClear", "gdProjectSettingsSetOrder", "gdProjectSettingsGetOrder", "gdProjectSettingsSaveCustom"]) sets.runtimeValues.add($name);
+  }
+  if (sets.projectSettingsGlobalizeHelper) sets.runtimeValues.add("gdProjectSettingsGlobalize");
+  if (sets.projectSettingsLocalizeHelper) sets.runtimeValues.add("gdProjectSettingsLocalize");
+  if (sets.osEnvHelper) {
+    for (const $name of ["gdOsEnvGet", "gdOsEnvHas", "gdOsEnvSet", "gdOsEnvUnset"]) sets.runtimeValues.add($name);
+  }
   if (sets.audioServerHelper) {
     for (const $name of ["gdAudioEffectNew", "gdAudioServerGet"]) sets.runtimeValues.add($name);
   }
@@ -3556,78 +3571,6 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
         "",
       ]
     : [];
-  const osStateHelper = sets.osStateHelper
-    ? [
-        "let $gdOsStateHost: Host | null = null;",
-        "let $gdOsLowProcessorUsageMode = true;",
-        "let $gdOsLowProcessorSleepUsec = 6900;",
-        "let $gdOsDeltaSmoothing = true;",
-        "let $gdOsRestartOnExit = false;",
-        "let $gdOsRestartArguments: string[] = [];",
-        "function $gdOsResetState(host: Host): void {",
-        "  if ($gdOsStateHost !== host) {",
-        "    $gdOsStateHost = host;",
-        "    $gdOsLowProcessorUsageMode = true;",
-        "    $gdOsLowProcessorSleepUsec = 6900;",
-        "    $gdOsDeltaSmoothing = true;",
-        "    $gdOsRestartOnExit = false;",
-        "    $gdOsRestartArguments = [];",
-        "  }",
-        "}",
-        "function $gdOsIsLowProcessorUsageMode(host: Host): boolean {",
-        "  $gdOsResetState(host);",
-        "  return $gdOsLowProcessorUsageMode;",
-        "}",
-        "function $gdOsSetLowProcessorUsageMode(host: Host, enable: boolean): void {",
-        "  $gdOsResetState(host);",
-        "  $gdOsLowProcessorUsageMode = enable;",
-        "}",
-        "function $gdOsGetLowProcessorSleepUsec(host: Host): number {",
-        "  $gdOsResetState(host);",
-        "  return $gdOsLowProcessorSleepUsec;",
-        "}",
-        "function $gdOsSetLowProcessorSleepUsec(host: Host, usec: number): void {",
-        "  $gdOsResetState(host);",
-        "  $gdOsLowProcessorSleepUsec = Math.trunc(usec);",
-        "}",
-        "function $gdOsIsDeltaSmoothing(host: Host): boolean {",
-        "  $gdOsResetState(host);",
-        "  return $gdOsDeltaSmoothing;",
-        "}",
-        "function $gdOsSetDeltaSmoothing(host: Host, enable: boolean): void {",
-        "  $gdOsResetState(host);",
-        "  $gdOsDeltaSmoothing = enable;",
-        "}",
-        "function $gdOsIsRestartOnExit(host: Host): boolean {",
-        "  $gdOsResetState(host);",
-        "  return $gdOsRestartOnExit;",
-        "}",
-        "function $gdOsGetRestartArguments(host: Host): GdPackedStringArray {",
-        "  $gdOsResetState(host);",
-        "  return new GdPackedStringArray($gdOsRestartArguments.slice());",
-        "}",
-        "function $gdOsSetRestartOnExit(host: Host, restart: boolean, args: GdPackedStringArray): void {",
-        "  $gdOsResetState(host);",
-        "  $gdOsRestartOnExit = restart;",
-        "  $gdOsRestartArguments = args.values().slice();",
-        "}",
-        "",
-      ]
-    : [];
-  const engineStateHelper = sets.engineStateHelper
-    ? [
-        "let $gdEngineStateHost: Host | null = null;",
-        "let $gdEngineState = { physicsTicks: 60, maxPhysicsSteps: 8, physicsJitterFix: 0.5, maxFps: 0, timeScale: 1.0, printingToStdout: true, printingErrorMessages: true, singletons: new Map<string, Variant>() };",
-        "function $gdEngineStateGet(host: Host): { physicsTicks: number; maxPhysicsSteps: number; physicsJitterFix: number; maxFps: number; timeScale: number; printingToStdout: boolean; printingErrorMessages: boolean; singletons: Map<string, Variant> } {",
-        "  if ($gdEngineStateHost !== host) {",
-        "    $gdEngineStateHost = host;",
-        "    $gdEngineState = { physicsTicks: 60, maxPhysicsSteps: 8, physicsJitterFix: 0.5, maxFps: 0, timeScale: 1.0, printingToStdout: true, printingErrorMessages: true, singletons: new Map<string, Variant>() };",
-        "  }",
-        "  return $gdEngineState;",
-        "}",
-        "",
-      ]
-    : [];
   const engineMetadataHelper = sets.engineMetadataHelper
     ? [
         `const $gdEngineMetaAuthorsJson = ${emitMetadataStringLiteral(ENGINE_METADATA_AUTHORS_JSON)};`,
@@ -3671,149 +3614,6 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
         "  }",
         "  if (kind === \"licenses\") return (gdJsonParse($gdEngineMetaLicensesJson) as never as { rawValue: GdDict }).rawValue;",
         "  return $gdEngineMetaLicenseTextJson;",
-        "}",
-        "",
-      ]
-    : [];
-  const osMemoryHelper = sets.osMemoryHelper
-    ? [
-        "function $gdOsMemoryRead(host: Host, key: string, fallback: number): number {",
-        "  const $raw = host.os.getEnvironment(key);",
-        "  if ($raw === \"\") return fallback;",
-        "  const $parsed = Math.trunc(Number($raw));",
-        "  return Number.isFinite($parsed) && $parsed > 0 ? $parsed : fallback;",
-        "}",
-        "function $gdOsMemoryInfo(host: Host): GdDict {",
-        "  return new GdDict([",
-        "    [\"physical\", variantInt($gdOsMemoryRead(host, \"GD2JS_MEMORY_PHYSICAL\", 4096))],",
-        "    [\"free\", variantInt($gdOsMemoryRead(host, \"GD2JS_MEMORY_FREE\", 2048))],",
-        "    [\"available\", variantInt($gdOsMemoryRead(host, \"GD2JS_MEMORY_AVAILABLE\", 2048))],",
-        "    [\"stack\", variantInt($gdOsMemoryRead(host, \"GD2JS_MEMORY_STACK\", 512))]",
-        "  ], \"Variant\");",
-        "}",
-        "",
-      ]
-    : [];
-  const projectSettingsHelper = sets.projectSettingsHelper
-    ? [
-        "let $gdProjectSettingsHost: Host | null = null;",
-        "let $gdProjectSettingsValues = new Map<string, Variant>();",
-        "let $gdProjectSettingsOrders = new Map<string, number>();",
-        "let $gdProjectSettingsChanged = new Set<string>();",
-        "function $gdProjectSettingsReset(host: Host): void {",
-        "  if ($gdProjectSettingsHost !== host) {",
-        "    $gdProjectSettingsHost = host;",
-        "    $gdProjectSettingsValues = new Map<string, Variant>();",
-        "    $gdProjectSettingsOrders = new Map<string, number>();",
-        "    $gdProjectSettingsChanged = new Set<string>();",
-        "  }",
-        "}",
-        "function $gdProjectSettingsGet(host: Host, name: string, fallback: Variant): Variant {",
-        "  $gdProjectSettingsReset(host);",
-        "  const $value = $gdProjectSettingsValues.get(name);",
-        "  return $value === undefined ? fallback : $value;",
-        "}",
-        "function $gdProjectSettingsSet(host: Host, name: string, value: Variant): void {",
-        "  $gdProjectSettingsReset(host);",
-        "  $gdProjectSettingsChanged.add(name);",
-        "  if (value.kind === \"null\") $gdProjectSettingsValues.delete(name);",
-        "  else $gdProjectSettingsValues.set(name, value);",
-        "}",
-        "function $gdProjectSettingsHas(host: Host, name: string): boolean {",
-        "  $gdProjectSettingsReset(host);",
-        "  return $gdProjectSettingsValues.has(name);",
-        "}",
-        "function $gdProjectSettingsClear(host: Host, name: string): void {",
-        "  $gdProjectSettingsReset(host);",
-        "  $gdProjectSettingsValues.delete(name);",
-        "}",
-        "function $gdProjectSettingsSetOrder(host: Host, name: string, position: number): void {",
-        "  $gdProjectSettingsReset(host);",
-        "  $gdProjectSettingsOrders.set(name, Math.trunc(position));",
-        "}",
-        "function $gdProjectSettingsGetOrder(host: Host, name: string): number {",
-        "  $gdProjectSettingsReset(host);",
-        "  return $gdProjectSettingsOrders.get(name) ?? 0;",
-        "}",
-        "",
-      ]
-    : [];
-  const projectSettingsSaveHelper = sets.projectSettingsSaveHelper
-    ? [
-        `function $gdProjectSettingsSaveCustom(host: Host, path: string): number {`,
-        `  $gdProjectSettingsReset(host);`,
-        `  if (path === "") return 31;`,
-        `  const $sections = new Map<string, string[]>();`,
-        `  for (const [$name, $value] of $gdProjectSettingsValues) {`,
-        `    const $slash = $name.indexOf("/");`,
-        `    const $section = $slash > 0 ? $name.slice(0, $slash) : "";`,
-        `    const $key = $slash > 0 ? $name.slice($slash + 1) : $name;`,
-        `    let $rendered = "null";`,
-        `    const $meta = $value as never as { kind?: string; value?: object | number | string | boolean | null };`,
-        `    if ($meta.kind === "int" || $meta.kind === "float") $rendered = String($meta.value);`,
-        `    else if ($meta.kind === "bool") $rendered = $meta.value ? "true" : "false";`,
-        `    else if ($meta.kind === "string") $rendered = "\\\"" + String($meta.value).split("\\\\").join("\\\\\\\\").split("\\\"").join("\\\\\\\"") + "\\\"";`,
-        `    else if ($meta.value !== undefined && $meta.value !== null) $rendered = String($meta.value);`,
-        `    let $lines = $sections.get($section);`,
-        `    if ($lines === undefined) { $lines = []; $sections.set($section, $lines); }`,
-        `    $lines.push($key + "=" + $rendered);`,
-        `  }`,
-        `  let $text = "; gd2js project settings\\n";`,
-        `  for (const [$section, $lines] of $sections) { $text += "\\n[" + $section + "]\\n" + $lines.join("\\n") + "\\n"; }`,
-        `  const $handle = host.fs.open(path, "write");`,
-        `  if ($handle === null) return 7;`,
-        `  host.fs.storeString($handle, $text);`,
-        `  host.fs.close($handle);`,
-        `  return 0;`,
-        `}`,
-        ``,
-      ]
-    : [];
-  const projectSettingsPathHelper =
-    sets.projectSettingsGlobalizeHelper || sets.projectSettingsLocalizeHelper
-      ? [
-          "function $gdProjectSettingsProjectRoot(host: Host): string {",
-          "  const $raw = host.os.getEnvironment(\"GD2JS_PROJECT_ROOT\");",
-          "  if ($raw === \"\") return \"\";",
-          "  return gdStringSimplifyPath($raw);",
-          "}",
-          "",
-        ]
-      : [];
-  const projectSettingsGlobalizeHelper = sets.projectSettingsGlobalizeHelper
-    ? [
-        "function $gdProjectSettingsJoinPath(base: string, rest: string): string {",
-        "  const $normalized = base.split(\"\\\\\").join(\"/\");",
-        "  if ($normalized === \"\") return \"\";",
-        "  if (rest === \"\") return $normalized.endsWith(\"/\") ? $normalized : $normalized + \"/\";",
-        "  return $normalized.endsWith(\"/\") ? $normalized + rest : $normalized + \"/\" + rest;",
-        "}",
-        "function $gdProjectSettingsGlobalize(host: Host, path: string): string {",
-        "  if (path.startsWith(\"user://\")) return $gdProjectSettingsJoinPath(host.os.getUserDataDir(), path.slice(7));",
-        "  if (path.startsWith(\"res://\")) {",
-        "    const $root = $gdProjectSettingsProjectRoot(host);",
-        "    if ($root === \"\") return path;",
-        "    return $gdProjectSettingsJoinPath($root, path.slice(6));",
-        "  }",
-        "  return path;",
-        "}",
-        "",
-      ]
-    : [];
-  const projectSettingsLocalizeHelper = sets.projectSettingsLocalizeHelper
-    ? [
-        "function $gdProjectSettingsLocalize(host: Host, path: string): string {",
-        "  const $simplified = gdStringSimplifyPath(path);",
-        "  if ($simplified.includes(\"://\")) return $simplified;",
-        "  const $root = $gdProjectSettingsProjectRoot(host);",
-        "  if ($root !== \"\") {",
-        "    const $prefix = $root.endsWith(\"/\") ? $root : $root + \"/\";",
-        "    if ($simplified === $root || $simplified === $prefix) return \"res://\";",
-        "    if ($simplified.startsWith($prefix)) return \"res://\" + $simplified.slice($prefix.length);",
-        "  }",
-        "  if (gdStringIsAbsolutePath($simplified)) return $simplified;",
-        "  if ($simplified === \"..\" || $simplified.startsWith(\"../\")) return $simplified;",
-        "  return $simplified === \"\" ? \"res://\" : \"res://\" + $simplified;",
         "}",
         "",
       ]
@@ -3864,40 +3664,6 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
         "  for (const $name of host.fs.listDirs($handle)) $entries.push($name + \"/\");",
         "  $entries.sort();",
         "  return new GdPackedStringArray($entries);",
-        "}",
-        "",
-      ]
-    : [];
-  const osEnvHelper = sets.osEnvHelper
-    ? [
-        "let $gdOsEnvHost: Host | null = null;",
-        "let $gdOsEnvOverrides = new Map<string, string | null>();",
-        "function $gdOsEnvReset(host: Host): void {",
-        "  if ($gdOsEnvHost !== host) {",
-        "    $gdOsEnvHost = host;",
-        "    $gdOsEnvOverrides = new Map<string, string | null>();",
-        "  }",
-        "}",
-        "function $gdOsEnvGet(host: Host, key: string): string {",
-        "  $gdOsEnvReset(host);",
-        "  if ($gdOsEnvOverrides.has(key)) {",
-        "    const $value = $gdOsEnvOverrides.get(key);",
-        "    return $value === null || $value === undefined ? \"\" : $value;",
-        "  }",
-        "  return host.os.getEnvironment(key);",
-        "}",
-        "function $gdOsEnvHas(host: Host, key: string): boolean {",
-        "  $gdOsEnvReset(host);",
-        "  if ($gdOsEnvOverrides.has(key)) return $gdOsEnvOverrides.get(key) !== null;",
-        "  return host.os.hasEnvironment(key);",
-        "}",
-        "function $gdOsEnvSet(host: Host, key: string, value: string): void {",
-        "  $gdOsEnvReset(host);",
-        "  $gdOsEnvOverrides.set(key, value);",
-        "}",
-        "function $gdOsEnvUnset(host: Host, key: string): void {",
-        "  $gdOsEnvReset(host);",
-        "  $gdOsEnvOverrides.set(key, null);",
         "}",
         "",
       ]
@@ -13362,17 +13128,9 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
     ...jsonClassHelper,
     ...streamPeerBufferHelper,
     ...streamPeerBufferVarHelper,
-    ...osStateHelper,
-    ...engineStateHelper,
     ...engineMetadataHelper,
-    ...osMemoryHelper,
-    ...projectSettingsHelper,
-    ...projectSettingsSaveHelper,
     ...classDbStaticHelper,
     ...classDbHelper,
-    ...projectSettingsPathHelper,
-    ...projectSettingsGlobalizeHelper,
-    ...projectSettingsLocalizeHelper,
     ...nodeMethodListHelper,
     ...resourceMethodListHelper,
     ...sceneNodeHelper,
@@ -13394,7 +13152,6 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
     ...resourceUidMetadataHelper,
     ...resourceUidHelper,
     ...resourceLoaderUidHelper,
-    ...osEnvHelper,
     ...deferredCallHelper,
     ...weakRefHelper,
     ...isInstanceValidHelper,
@@ -13528,6 +13285,13 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
     ...(sets.dirHandleHelper ? ["  void gdDirResolve;"] : []),
     ...(sets.dirChangeHelper ? ["  void gdDirChangeDir;"] : []),
     ...(sets.audioStreamHelper || sets.classDbStaticHelper ? ["  void gdClassCallAudioStreamObject;", "  void gdAudioStreamNew;", "  void gdAudioStreamLoadFromBytes;", "  void gdAudioStreamLoadFromFile;"] : []),
+    ...(sets.osStateHelper ? ["  void gdOsIsLowProcessorUsageMode;", "  void gdOsSetLowProcessorUsageMode;", "  void gdOsGetLowProcessorSleepUsec;", "  void gdOsSetLowProcessorSleepUsec;", "  void gdOsIsDeltaSmoothing;", "  void gdOsSetDeltaSmoothing;", "  void gdOsIsRestartOnExit;", "  void gdOsGetRestartArguments;", "  void gdOsSetRestartOnExit;"] : []),
+    ...(sets.engineStateHelper ? ["  void gdEngineStateGet;"] : []),
+    ...(sets.osMemoryHelper ? ["  void gdOsMemoryRead;", "  void gdOsMemoryInfo;"] : []),
+    ...(sets.projectSettingsHelper || sets.projectSettingsSaveHelper ? ["  void gdProjectSettingsChanged;", "  void gdProjectSettingsReset;", "  void gdProjectSettingsGet;", "  void gdProjectSettingsSet;", "  void gdProjectSettingsHas;", "  void gdProjectSettingsClear;", "  void gdProjectSettingsSetOrder;", "  void gdProjectSettingsGetOrder;", "  void gdProjectSettingsSaveCustom;"] : []),
+    ...(sets.projectSettingsGlobalizeHelper ? ["  void gdProjectSettingsGlobalize;"] : []),
+    ...(sets.projectSettingsLocalizeHelper ? ["  void gdProjectSettingsLocalize;"] : []),
+    ...(sets.osEnvHelper ? ["  void gdOsEnvGet;", "  void gdOsEnvHas;", "  void gdOsEnvSet;", "  void gdOsEnvUnset;"] : []),
     ...(sets.compressionHelpers ? ["  void gdCompressBytes;", "  void gdDecompressBytes;", "  void gdDecompressDynamicBytes;"] : []),
     ...(sets.customMathKinds.has("transform2d") ? ["  void GdTransform2D;"] : []),
     ...(sets.customMathKinds.has("basis") ? ["  void GdBasis;"] : []),
