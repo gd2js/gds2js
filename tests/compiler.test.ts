@@ -5584,21 +5584,21 @@ describe("P353 Tween runtime compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar n = Node2D.new()\n\tvar t = n.create_tween()\n\tt.set_loops(2)\n\tt.tween_property(n, "position", Vector2(10, 0), 1.0).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)\n\tt.tween_method(func(v): print(v), 0.0, 10.0, 1.0)\n\tt.tween_callback(func(): print("done"))\n\tt.custom_step(0.25)\n\tvar p = t.tween_property(n, "scale", Vector2(2, 2), 1.0).from_current().as_relative()\n\tp.set_delay(0.5)\n\tp.set_custom_interpolator(func(w): return w * 2.0)\n\tprint(t.get_total_elapsed_time(), t.get_loops_left(), Tween.TWEEN_PROCESS_IDLE)\n',
     );
-    expect(source).toContain("class $GdTween {");
-    expect(source).toContain("class $GdTweener {");
-    expect(source).toContain("create_tween(_host: Host): Variant { return $gdTweenCreate(this); }");
+    expect(source).not.toContain("class GdTween {");
+    expect(source).not.toContain("class GdTweener {");
+    expect(source).toContain("create_tween(_host: Host): Variant { return gdTweenCreate(this); }");
     expect(source).toContain("const $keepArgs = ($meta.$object as never as { $gdKeepVariantArgs?: boolean }).$gdKeepVariantArgs === true;");
-    expect(source).toContain("tween_property(_host: Host, objectArg: object | number | string | boolean | null | undefined, propertyArg: object | number | string | boolean | null | undefined, finalArg: object | number | string | boolean | null | undefined, durationArg: object | number | string | boolean | null | undefined): Variant {");
-    expect(source).toContain("tween_callback(_host: Host, callbackArg: object | number | string | boolean | null | undefined): Variant {");
-    expect(source).toContain("tween_method(_host: Host, methodArg: object | number | string | boolean | null | undefined, fromArg: object | number | string | boolean | null | undefined, toArg: object | number | string | boolean | null | undefined, durationArg: object | number | string | boolean | null | undefined): Variant {");
-    expect(source).toContain("custom_step(_host: Host, deltaArg: object | number | string | boolean | null | undefined): boolean {");
-    expect(source).toContain("set_delay(_host: Host, delay: object | number | string | boolean | null | undefined): Variant {");
-    expect(source).toContain("from_current(_host: Host): Variant {");
-    expect(source).toContain("as_relative(_host: Host): Variant {");
-    expect(source).toContain("set_custom_interpolator(_host: Host, callable: object | number | string | boolean | null | undefined): Variant {");
-    expect(source).toContain("function $gdTweenInterpolateRaw(");
-    expect(source).toContain("function $gdTweenApplyEase(");
-    expect(source).toContain("function $gdTweenCreate(boundNode: object | null): Variant {");
+    expect(source).not.toContain("tween_property(_host: Host, objectArg: object | number | string | boolean | null | undefined, propertyArg: object | number | string | boolean | null | undefined, finalArg: object | number | string | boolean | null | undefined, durationArg: object | number | string | boolean | null | undefined): Variant {");
+    expect(source).not.toContain("tween_callback(_host: Host, callbackArg: object | number | string | boolean | null | undefined): Variant {");
+    expect(source).not.toContain("tween_method(_host: Host, methodArg: object | number | string | boolean | null | undefined, fromArg: object | number | string | boolean | null | undefined, toArg: object | number | string | boolean | null | undefined, durationArg: object | number | string | boolean | null | undefined): Variant {");
+    expect(source).not.toContain("custom_step(_host: Host, deltaArg: object | number | string | boolean | null | undefined): boolean {");
+    expect(source).not.toContain("set_delay(_host: Host, delay: object | number | string | boolean | null | undefined): Variant {");
+    expect(source).not.toContain("from_current(_host: Host): Variant {");
+    expect(source).not.toContain("as_relative(_host: Host): Variant {");
+    expect(source).not.toContain("set_custom_interpolator(_host: Host, callable: object | number | string | boolean | null | undefined): Variant {");
+    expect(source).not.toContain("function gdTweenInterpolateRaw(");
+    expect(source).not.toContain("function gdTweenApplyEase(");
+    expect(source).not.toContain("function gdTweenCreate(boundNode: object | null): Variant {");
     expect(source).toContain('$variantMemberCall(host, t, "set_loops", variantInt(2));');
     expect(source).toContain('$variantMemberCall(host, $variantMemberCall(host, $variantMemberCall(host, t, "tween_property", n, variantString("position"), ({ kind: "vector2" as const, value: new GdVector2(10, 0) }), variantFloat(1.0)), "set_trans", variantInt(7)), "set_ease", variantInt(1));');
     expect(source).toContain('$variantMemberCall(host, t, "custom_step", variantFloat(0.25));');
@@ -6350,7 +6350,7 @@ describe("P323 Image BMP Ogg importer static and expanded metadata compiler slic
     expect(source).toContain("function $gdClassCallImageLoadFile(host: Host, path: string): Variant {");
     expect(source).toContain('if (methodName === "load_from_file") return $gdClassCallImageLoadFile(host, $stringArg(0));');
     expect(source).toContain('if (className === "ResourceImporterOggVorbis") {');
-    expect(source).toContain('if (methodName === "load_from_buffer") { const $raw = $gdClassCallRaw($arg(0)); const $bytes = $raw instanceof GdPackedByteArray ? $raw : new GdPackedByteArray([]); return $gdClassCallAudioStreamObject("AudioStreamOggVorbis", $bytes); }');
+    expect(source).toContain('if (methodName === "load_from_buffer") { const $raw = gdClassCallRaw($arg(0)); const $bytes = $raw instanceof GdPackedByteArray ? $raw : new GdPackedByteArray([]); return $gdClassCallAudioStreamObject("AudioStreamOggVorbis", $bytes); }');
     expect(source).toContain('if (methodName === "load_from_file") return $gdClassCallAudioStreamObject("AudioStreamOggVorbis", $gdFileStaticBytes(host, $stringArg(0)));');
     expect(source).toContain("void $gdClassCallImageLoadFile;");
     expect(source).toContain('$gdClassCallStatic(host, "Image", "load_from_file", new GdArray([variantString("res://a.bmp")], "Variant"))');
@@ -6380,7 +6380,7 @@ describe("P322 DPITexture FileDialog and expanded metadata compiler slices", () 
     expect(source).toContain("function $gdClassCallDPITextureObject(source: string, scale: number): Variant {");
     expect(source).toContain("function $gdFileDialogSetList(host: Host, kind: string, value: object | number | string | boolean | null | undefined): void {");
     expect(source).toContain("if (className === \"DPITexture\") {");
-    expect(source).toContain('if (methodName === "create_from_string") { const $scale = args.size() > 1 ? Number($gdClassCallRaw($arg(1)) ?? 1) : 1; return $gdClassCallDPITextureObject($stringArg(0), $scale); }');
+    expect(source).toContain('if (methodName === "create_from_string") { const $scale = args.size() > 1 ? Number(gdClassCallRaw($arg(1)) ?? 1) : 1; return $gdClassCallDPITextureObject($stringArg(0), $scale); }');
     expect(source).toContain('if (methodName === "set_favorite_list") { $gdFileDialogSetList(host, "fav", $arg(0)); return variantNull(); }');
     expect(source).toContain('if (methodName === "get_favorite_list") return $packedString($gdFileDialogGetList(host, "fav"));');
     expect(source).toContain('if (methodName === "set_recent_list") { $gdFileDialogSetList(host, "recent", $arg(0)); return variantNull(); }');
@@ -6437,12 +6437,12 @@ describe("P320 Tween static interpolation and expanded metadata compiler slices"
     expect(extraText).toContain('\\"AnimationNodeBlendSpace2D\\":{\\"constants\\"');
     expect(extraText).toContain('\\"VehicleWheel3D\\":{\\"constants\\"');
     expect(extraText).toContain('\\"GridMap\\":{\\"constants\\"');
-    expect(source).toContain("function $gdTweenEase(trans: number, ease: number, time: number, b: number, c: number, d: number): number {");
-    expect(source).toContain("function $gdTweenInterpolateValue(initialArg: object | number | string | boolean | null | undefined, deltaArg: object | number | string | boolean | null | undefined, elapsed: number, duration: number, trans: number, ease: number): Variant {");
-    expect(source).toContain('if (className === "Tween" && methodName === "interpolate_value") return $gdTweenInterpolateValue($arg(0), $arg(1), Number($gdClassCallRaw($arg(2)) ?? 0), Number($gdClassCallRaw($arg(3)) ?? 0), $intArg(4, 0), $intArg(5, 0));');
+    expect(source).not.toContain("function gdTweenEase(trans: number, ease: number, time: number, b: number, c: number, d: number): number {");
+    expect(source).not.toContain("function gdTweenInterpolateValue(initialArg: object | number | string | boolean | null | undefined, deltaArg: object | number | string | boolean | null | undefined, elapsed: number, duration: number, trans: number, ease: number): Variant {");
+    expect(source).toContain('if (className === "Tween" && methodName === "interpolate_value") return gdTweenInterpolateValue($arg(0), $arg(1), Number(gdClassCallRaw($arg(2)) ?? 0), Number(gdClassCallRaw($arg(3)) ?? 0), $intArg(4, 0), $intArg(5, 0));');
     expect(source).toContain('if (className === "Thread" && methodName === "is_main_thread") return variantBool(true);');
-    expect(source).toContain("void $gdTweenInterpolateValue;");
-    expect(source).toContain("void $gdTweenEase;");
+    expect(source).toContain("void gdTweenInterpolateValue;");
+    expect(source).not.toContain("void gdTweenEase;");
     expect(source).toContain('$gdClassDbHasMethod("Thread", "is_main_thread", false)');
     expect(source).toContain('$gdClassDbMethodList("GridMap", true)');
   });
@@ -6550,7 +6550,7 @@ describe("P316 ClassDB audio streams and FileAccess static compiler slices", () 
     expect(source).toContain("class $GdClassDbAudioStream {");
     expect(source).toContain("function $gdClassCallAudioStreamObject(className: string, bytes: GdPackedByteArray): Variant {");
     expect(source).toContain('if (className === "AudioStreamWAV" || className === "AudioStreamMP3" || className === "AudioStreamOggVorbis") {');
-    expect(source).toContain('if (methodName === "load_from_buffer") { const $raw = $gdClassCallRaw($arg(0)); const $bytes = $raw instanceof GdPackedByteArray ? $raw : new GdPackedByteArray([]); return $gdClassCallAudioStreamObject(className, $bytes); }');
+    expect(source).toContain('if (methodName === "load_from_buffer") { const $raw = gdClassCallRaw($arg(0)); const $bytes = $raw instanceof GdPackedByteArray ? $raw : new GdPackedByteArray([]); return $gdClassCallAudioStreamObject(className, $bytes); }');
     expect(source).toContain('if (methodName === "load_from_file") return $gdClassCallAudioStreamObject(className, $gdFileStaticBytes(host, $stringArg(0)));');
     expect(source).toContain('if (methodName === "get_file_as_bytes") return $packedByte($gdFileStaticBytes(host, $stringArg(0)));');
     expect(source).toContain("function $gdFileStaticBytes(host: Host, path: string): GdPackedByteArray {");
@@ -6583,7 +6583,7 @@ describe("P315 ClassDB extra metadata and ImageTexture compiler slices", () => {
     expect(source).toContain("class $GdClassDbImageTexture {");
     expect(source).toContain("function $gdClassCallImageTextureObject(image: GdImage | null): Variant {");
     expect(source).toContain('if (className === "ImageTexture") {');
-    expect(source).toContain('if (methodName === "create_from_image") { const $raw = $gdClassCallRaw($arg(0)); return $gdClassCallImageTextureObject($raw instanceof GdImage ? $raw : null); }');
+    expect(source).toContain('if (methodName === "create_from_image") { const $raw = gdClassCallRaw($arg(0)); return $gdClassCallImageTextureObject($raw instanceof GdImage ? $raw : null); }');
     expect(source).toContain('$variantMemberCall(host, tex, "update", img)');
     expect(source).toContain('$variantMemberCall(host, tex, "set_image", img)');
     expect(source).toContain('$gdClassDbMethodList("TextEdit", false)');
@@ -6748,7 +6748,7 @@ describe("P307 ClassDB Image static call compiler slices", () => {
     expect(source).toContain('if (className === "Image") {');
     expect(source).toContain('if (methodName === "new") return gdTextureClassNew("Image");');
     expect(source).toContain('if (methodName === "create" || methodName === "create_empty") { const $image = GdImage.create(');
-    expect(source).toContain('if (methodName === "create_from_data") { const $rawData = $gdClassCallRaw($arg(4));');
+    expect(source).toContain('if (methodName === "create_from_data") { const $rawData = gdClassCallRaw($arg(4));');
     expect(source).toContain("const $image = GdImage.createFromData($intArg(0), $intArg(1), $boolArg(2, false), $intArg(3, 0), $bytes);");
     expect(source).not.toContain('class GdImage extends GdTextureBase {');
     expect(source).toContain('$gdClassCallStatic(host, "Image", "create", new GdArray([variantInt(2), variantInt(2), variantBool(false), variantInt(5)], "Variant"))');
