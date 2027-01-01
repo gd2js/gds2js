@@ -757,17 +757,17 @@ describe("P14 host api slices", () => {
     expect(source).toContain("GdDirHandle");
     expect(source).toContain("host.fs.openDir(\"res://dir\")");
     expect(source).toContain("host.fs.getDirOpenError()");
-    expect(source).toContain("host.fs.getCurrentDir($gdDirResolve(host, d), true)");
-    expect(source).toContain("host.fs.getCurrentDir($gdDirResolve(host, d), false)");
-    expect(source).toContain("$gdDirCurrentIsDir(host, d)");
-    expect(source).toContain("new GdPackedStringArray($gdDirFiles(host, d))");
-    expect(source).toContain("new GdPackedStringArray($gdDirDirectories(host, d))");
-    expect(source).toContain("host.fs.dirExists($gdDirResolve(host, d), \"a\")");
-    expect(source).toContain("host.fs.dirFileExists($gdDirResolve(host, d), \"a.txt\")");
-    expect(source).toContain("host.fs.makeDir($gdDirResolve(host, d), \"x\")");
-    expect(source).toContain("host.fs.makeDirRecursive($gdDirResolve(host, d), \"y/z\")");
-    expect(source).toContain("host.fs.renameEntry($gdDirResolve(host, d), \"a\", \"b\")");
-    expect(source).toContain("host.fs.removeEntry($gdDirResolve(host, d), \"a\")");
+    expect(source).toContain("host.fs.getCurrentDir(gdDirResolve(host, d), true)");
+    expect(source).toContain("host.fs.getCurrentDir(gdDirResolve(host, d), false)");
+    expect(source).toContain("gdDirCurrentIsDir(host, d)");
+    expect(source).toContain("new GdPackedStringArray(gdDirFiles(host, d))");
+    expect(source).toContain("new GdPackedStringArray(gdDirDirectories(host, d))");
+    expect(source).toContain("host.fs.dirExists(gdDirResolve(host, d), \"a\")");
+    expect(source).toContain("host.fs.dirFileExists(gdDirResolve(host, d), \"a.txt\")");
+    expect(source).toContain("host.fs.makeDir(gdDirResolve(host, d), \"x\")");
+    expect(source).toContain("host.fs.makeDirRecursive(gdDirResolve(host, d), \"y/z\")");
+    expect(source).toContain("host.fs.renameEntry(gdDirResolve(host, d), \"a\", \"b\")");
+    expect(source).toContain("host.fs.removeEntry(gdDirResolve(host, d), \"a\")");
   });
 
   it("compiles OS info and feature queries", () => {
@@ -3393,17 +3393,17 @@ describe("P185 DirAccess absolute helpers compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar base := "res://x/"\n\tvar d = DirAccess.open(base)\n\tprint(DirAccess.make_dir_absolute(base + "a"), DirAccess.make_dir_recursive_absolute(base + "b/c"), DirAccess.rename_absolute(base + "f", base + "g"), DirAccess.remove_absolute(base + "g"), DirAccess.copy_absolute(base + "a", base + "b", 0), d.copy(base + "a", base + "b"))\n',
     );
-    expect(source).toContain("function $gdDirSplitPath(path: string): { parent: string; name: string } {");
-    expect(source).toContain("function $gdDirMakeDirAbsolute(host: Host, path: string): number {");
-    expect(source).toContain("function $gdDirMakeDirRecursiveAbsolute(host: Host, path: string): number {");
-    expect(source).toContain("function $gdDirRemoveAbsolute(host: Host, path: string): number {");
-    expect(source).toContain("function $gdDirRenameAbsolute(host: Host, from: string, to: string): number {");
-    expect(source).toContain("function $gdDirCopy(host: Host, from: string, to: string): number {");
-    expect(source).toContain("$gdDirMakeDirAbsolute(host,");
-    expect(source).toContain("$gdDirMakeDirRecursiveAbsolute(host,");
-    expect(source).toContain("$gdDirRenameAbsolute(host,");
-    expect(source).toContain("$gdDirRemoveAbsolute(host,");
-    expect(source).toContain("$gdDirCopy(host,");
+    expect(source).not.toContain("function gdDirSplitPath(path: string): { parent: string; name: string } {");
+    expect(source).not.toContain("function gdDirMakeDirAbsolute(host: Host, path: string): number {");
+    expect(source).not.toContain("function gdDirMakeDirRecursiveAbsolute(host: Host, path: string): number {");
+    expect(source).not.toContain("function gdDirRemoveAbsolute(host: Host, path: string): number {");
+    expect(source).not.toContain("function gdDirRenameAbsolute(host: Host, from: string, to: string): number {");
+    expect(source).not.toContain("function gdDirCopy(host: Host, from: string, to: string): number {");
+    expect(source).toContain("gdDirMakeDirAbsolute(host,");
+    expect(source).toContain("gdDirMakeDirRecursiveAbsolute(host,");
+    expect(source).toContain("gdDirRenameAbsolute(host,");
+    expect(source).toContain("gdDirRemoveAbsolute(host,");
+    expect(source).toContain("gdDirCopy(host,");
   });
 
   it.each([
@@ -3425,19 +3425,19 @@ describe("P186 DirAccess iteration compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar d = DirAccess.open("res://")\n\tprint(d.list_dir_begin())\n\tvar n = d.get_next()\n\tprint(n, d.current_is_dir())\n\td.list_dir_end()\n\td.set_include_hidden(true)\n\td.set_include_navigational(true)\n\tprint(d.get_include_hidden(), d.get_include_navigational(), d.get_files(), d.get_directories())\n',
     );
-    expect(source).toContain("let $gdDirStateHost: Host | null = null;");
-    expect(source).toContain("function $gdDirListBegin(host: Host, handle: number | null): number {");
-    expect(source).toContain("function $gdDirGetNext(host: Host, handle: number | null): string {");
-    expect(source).toContain("function $gdDirCurrentIsDir(host: Host, handle: number | null): boolean {");
-    expect(source).toContain("function $gdDirListEnd(host: Host, handle: number | null): void {");
-    expect(source).toContain("function $gdDirSetIncludeHidden(host: Host, handle: number | null, enable: boolean): void {");
-    expect(source).toContain("function $gdDirSetIncludeNavigational(host: Host, handle: number | null, enable: boolean): void {");
-    expect(source).toContain("$gdDirListBegin(host,");
-    expect(source).toContain("$gdDirGetNext(host,");
-    expect(source).toContain("$gdDirCurrentIsDir(host,");
-    expect(source).toContain("$gdDirListEnd(host,");
-    expect(source).toContain("$gdDirFiles(host,");
-    expect(source).toContain("$gdDirDirectories(host,");
+    expect(source).not.toContain("let gdDirStateHost: Host | null = null;");
+    expect(source).not.toContain("function gdDirListBegin(host: Host, handle: number | null): number {");
+    expect(source).not.toContain("function gdDirGetNext(host: Host, handle: number | null): string {");
+    expect(source).not.toContain("function gdDirCurrentIsDir(host: Host, handle: number | null): boolean {");
+    expect(source).not.toContain("function gdDirListEnd(host: Host, handle: number | null): void {");
+    expect(source).not.toContain("function gdDirSetIncludeHidden(host: Host, handle: number | null, enable: boolean): void {");
+    expect(source).not.toContain("function gdDirSetIncludeNavigational(host: Host, handle: number | null, enable: boolean): void {");
+    expect(source).toContain("gdDirListBegin(host,");
+    expect(source).toContain("gdDirGetNext(host,");
+    expect(source).toContain("gdDirCurrentIsDir(host,");
+    expect(source).toContain("gdDirListEnd(host,");
+    expect(source).toContain("gdDirFiles(host,");
+    expect(source).toContain("gdDirDirectories(host,");
   });
 
   it.each([
@@ -3457,11 +3457,11 @@ describe("P187 DirAccess change_dir compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar d = DirAccess.open("res://")\n\tprint(d.change_dir("sub"), d.get_current_dir(), d.get_files())\n',
     );
-    expect(source).toContain("function $gdDirResolve(host: Host, handle: GdDirHandle | null): GdDirHandle | null {");
-    expect(source).toContain("function $gdDirNormalizePath(path: string): string {");
-    expect(source).toContain("function $gdDirChangeDir(host: Host, handle: GdDirHandle | null, toDir: string): number {");
-    expect(source).toContain('$gdDirChangeDir(host, d, "sub")');
-    expect(source).toContain("$gdDirResolve(host, d)");
+    expect(source).not.toContain("function gdDirResolve(host: Host, handle: GdDirHandle | null): GdDirHandle | null {");
+    expect(source).not.toContain("function gdDirNormalizePath(path: string): string {");
+    expect(source).not.toContain("function gdDirChangeDir(host: Host, handle: GdDirHandle | null, toDir: string): number {");
+    expect(source).toContain('gdDirChangeDir(host, d, "sub")');
+    expect(source).toContain("gdDirResolve(host, d)");
   });
 
   it.each([
@@ -4611,7 +4611,7 @@ describe("P231 DirAccess queries and FileAccess attributes compiler slices", () 
     expect(source).toContain("function $gdFileAttrState(host: Host): { hidden: Map<string, boolean>; readOnly: Map<string, boolean> } {");
     expect(source).toContain('host.os.getEnvironment("GD2JS_FILESYSTEM_TYPE")');
     expect(source).toContain('host.os.getEnvironment("GD2JS_CASE_SENSITIVE")');
-    expect(source).toContain("$gdDirResolve(host, d)");
+    expect(source).toContain("gdDirResolve(host, d)");
     expect(source).toContain("gdStringSimplifyPath($joined)");
     expect(source).toContain("$gdFileAttrState(host).hidden.set($path, $value); return 0;");
     expect(source).toContain("$gdFileAttrState(host).readOnly.set($path, $value); return 0;");
@@ -6658,12 +6658,12 @@ describe("P311 ClassDB DirAccess static call compiler slices", () => {
     expect(source).toContain("class $GdClassDbDir {");
     expect(source).toContain("function $gdClassCallDirObject(handle: number | null): Variant {");
     expect(source).toContain('if (methodName === "open") return $gdClassCallDirObject(host.fs.openDir($stringArg(0)));');
-    expect(source).toContain('if (methodName === "create_temp") return $gdClassCallDirObject($gdDirCreateTemp(host, $stringArg(0), $boolArg(1, false)));');
-    expect(source).toContain("change_dir(host: Host, toDir: string): number { return $gdDirChangeDir(host, this.handle, String(toDir)); }");
-    expect(source).toContain("get_files(host: Host): GdPackedStringArray { return new GdPackedStringArray($gdDirFiles(host, this.handle)); }");
-    expect(source).toContain("list_dir_begin(host: Host): number { return $gdDirListBegin(host, this.handle); }");
-    expect(source).toContain("current_is_dir(host: Host): boolean { return $gdDirCurrentIsDir(host, this.handle); }");
-    expect(source).toContain("copy(host: Host, from: string, to: string): number { return $gdDirCopy(host, String(from), String(to)); }");
+    expect(source).toContain('if (methodName === "create_temp") return $gdClassCallDirObject(gdDirCreateTemp(host, $stringArg(0), $boolArg(1, false)));');
+    expect(source).toContain("change_dir(host: Host, toDir: string): number { return gdDirChangeDir(host, this.handle, String(toDir)); }");
+    expect(source).toContain("get_files(host: Host): GdPackedStringArray { return new GdPackedStringArray(gdDirFiles(host, this.handle)); }");
+    expect(source).toContain("list_dir_begin(host: Host): number { return gdDirListBegin(host, this.handle); }");
+    expect(source).toContain("current_is_dir(host: Host): boolean { return gdDirCurrentIsDir(host, this.handle); }");
+    expect(source).toContain("copy(host: Host, from: string, to: string): number { return gdDirCopy(host, String(from), String(to)); }");
     expect(source).toContain('$gdClassCallStatic(host, "DirAccess", "open", new GdArray([variantString("res://tmp")], "Variant"))');
     expect(source).toContain('$gdClassCallStatic(host, "DirAccess", "create_temp", new GdArray([variantString("tmp_"), variantBool(false)], "Variant"))');
   });
@@ -7651,7 +7651,7 @@ describe("P266 ClassDB class_call_static compiler slices", () => {
     expect(source).toContain('if (methodName === "create_from_string") return $gdRegExCreateFromString($stringArg(0));');
     expect(source).toContain('if (methodName === "file_exists") return variantBool(host.fs.exists($stringArg(0)));');
     expect(source).toContain('if (methodName === "get_md5") return variantString(gdFileMd5Text(host, $stringArg(0)));');
-    expect(source).toContain('if (methodName === "make_dir_absolute") return variantInt($gdDirMakeDirAbsolute(host, $stringArg(0)));');
+    expect(source).toContain('if (methodName === "make_dir_absolute") return variantInt(gdDirMakeDirAbsolute(host, $stringArg(0)));');
     expect(source).toContain('if (methodName === "get_drive_count") return variantInt(1);');
     expect(source).toContain('if ($className === "StreamPeerBuffer") return $gdStreamPeerBufferNew();');
     expect(source).toContain("get_class: (_host: Host): string => 'StreamPeerBuffer',");
@@ -7744,8 +7744,8 @@ describe("P263 DirAccess temp and ProjectSettings compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar d := DirAccess.create_temp("p_", true)\n\tprint(d != null, d.make_dir("sub"), d.get_current_drive(), d.get_drive_count(), d.get_drive_name(0))\n\tProjectSettings.set_setting("a/b", 42)\n\tprint(ProjectSettings.get_changed_settings().has("a/b"), ProjectSettings.check_changed_settings_in_group("a"), ProjectSettings.get_setting_with_override_and_custom_features("a/b", PackedStringArray(["x"])), ProjectSettings.get_setting("a/b", "fb"))\n\tProjectSettings.set_initial_value("a/b", 7)\n',
     );
-    expect(source).toContain("function $gdDirCreateTemp(host: Host, prefix: string, keep: boolean): number | null");
-    expect(source).toContain('$gdDirCreateTemp(host, "p_", true)');
+    expect(source).not.toContain("function gdDirCreateTemp(host: Host, prefix: string, keep: boolean): number | null");
+    expect(source).toContain('gdDirCreateTemp(host, "p_", true)');
     expect(source).toContain("Math.trunc(0)");
     expect(source).toContain('return $index === 0 ? "res://" : "";');
     expect(source).toContain("let $gdProjectSettingsChanged = new Set<string>();");

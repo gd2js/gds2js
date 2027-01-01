@@ -1594,7 +1594,7 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
     }
   }
   if (expression.object.type === "dir") {
-    const resolved = `$gdDirResolve(host, ${object})`;
+    const resolved = `gdDirResolve(host, ${object})`;
     switch (method) {
       case "dir_exists":
         return `host.fs.dirExists(${resolved}, ${first})`;
@@ -1609,31 +1609,31 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
       case "rename":
         return `host.fs.renameEntry(${resolved}, ${first}, ${second})`;
       case "copy":
-        return `$gdDirCopy(host, ${first}, ${second})`;
+        return `gdDirCopy(host, ${first}, ${second})`;
       case "change_dir":
-        return `$gdDirChangeDir(host, ${object}, ${first})`;
+        return `gdDirChangeDir(host, ${object}, ${first})`;
       case "get_files":
-        return `new GdPackedStringArray($gdDirFiles(host, ${object}))`;
+        return `new GdPackedStringArray(gdDirFiles(host, ${object}))`;
       case "get_directories":
-        return `new GdPackedStringArray($gdDirDirectories(host, ${object}))`;
+        return `new GdPackedStringArray(gdDirDirectories(host, ${object}))`;
       case "get_current_dir":
         return `host.fs.getCurrentDir(${resolved}, ${args[0] ?? "true"})`;
       case "current_is_dir":
-        return `$gdDirCurrentIsDir(host, ${object})`;
+        return `gdDirCurrentIsDir(host, ${object})`;
       case "list_dir_begin":
-        return `$gdDirListBegin(host, ${object})`;
+        return `gdDirListBegin(host, ${object})`;
       case "get_next":
-        return `$gdDirGetNext(host, ${object})`;
+        return `gdDirGetNext(host, ${object})`;
       case "list_dir_end":
-        return `$gdDirListEnd(host, ${object})`;
+        return `gdDirListEnd(host, ${object})`;
       case "get_include_hidden":
-        return `$gdDirGetIncludeHidden(host, ${object})`;
+        return `gdDirGetIncludeHidden(host, ${object})`;
       case "set_include_hidden":
-        return `$gdDirSetIncludeHidden(host, ${object}, ${first})`;
+        return `gdDirSetIncludeHidden(host, ${object}, ${first})`;
       case "get_include_navigational":
-        return `$gdDirGetIncludeNavigational(host, ${object})`;
+        return `gdDirGetIncludeNavigational(host, ${object})`;
       case "set_include_navigational":
-        return `$gdDirSetIncludeNavigational(host, ${object}, ${first})`;
+        return `gdDirSetIncludeNavigational(host, ${object}, ${first})`;
       case "get_filesystem_type":
         return '(() => { const $raw = host.os.getEnvironment("GD2JS_FILESYSTEM_TYPE"); if ($raw !== "") return $raw; const $name = host.os.getName(); return $name === "Windows" ? "NTFS" : $name === "macOS" ? "APFS" : "ext4"; })()';
       case "get_space_left":
@@ -1651,7 +1651,7 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
       case "is_link":
         return `(() => { void (${first}); return false; })()`;
       case "is_equivalent":
-        return `(() => { const $resolved = $gdDirResolve(host, ${object}); const $current = host.fs.getCurrentDir($resolved, true); const $normalize = (path: string): string => { const $absolute = path.startsWith("res://") || path.startsWith("/") || path.includes("://") || /^[A-Za-z]:[\\\\/]/.test(path); const $joined = $absolute ? path : ($current.endsWith("/") ? $current + path : $current + "/" + path); return gdStringSimplifyPath($joined); }; const $raw = host.os.getEnvironment("GD2JS_CASE_SENSITIVE"); const $sensitive = $raw === "" ? host.os.getName() !== "Windows" : !($raw === "0" || $raw.toLowerCase() === "false"); let $a = $normalize(${first}); let $b = $normalize(${second}); if (!$sensitive) { $a = $a.toLowerCase(); $b = $b.toLowerCase(); } return $a === $b; })()`;
+        return `(() => { const $resolved = gdDirResolve(host, ${object}); const $current = host.fs.getCurrentDir($resolved, true); const $normalize = (path: string): string => { const $absolute = path.startsWith("res://") || path.startsWith("/") || path.includes("://") || /^[A-Za-z]:[\\\\/]/.test(path); const $joined = $absolute ? path : ($current.endsWith("/") ? $current + path : $current + "/" + path); return gdStringSimplifyPath($joined); }; const $raw = host.os.getEnvironment("GD2JS_CASE_SENSITIVE"); const $sensitive = $raw === "" ? host.os.getName() !== "Windows" : !($raw === "0" || $raw.toLowerCase() === "false"); let $a = $normalize(${first}); let $b = $normalize(${second}); if (!$sensitive) { $a = $a.toLowerCase(); $b = $b.toLowerCase(); } return $a === $b; })()`;
     }
   }
   throw new UnsupportedError(`cannot emit method '${method}'`, expression.span);

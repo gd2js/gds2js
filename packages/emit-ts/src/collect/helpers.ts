@@ -990,7 +990,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.dirIterationHelper = true;
             sets.dirHandleHelper = true;
             sets.dirChangeHelper = true;
-            sets.runtimeTypes.add("GdDirHandle");
             sets.fileAttrHelper = true;
             sets.fileExtendedAttrHelper = true;
             sets.fileGetOpenErrorHelper = true;
@@ -2484,7 +2483,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           sets.dirHandleHelper = true;
         }
         if (expression.method === "is_equivalent") sets.runtimeValues.add("gdStringSimplifyPath");
-        if (sets.dirHandleHelper) sets.runtimeTypes.add("GdDirHandle");
       }
       const castMethods: readonly string[] = [
         "front",
