@@ -1,0 +1,14 @@
+{
+  "id": "p354_sprite_frames_runtime",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedRuntimeError": false,
+  "expectedStderr": "",
+  "features": [
+    "SpriteFrames default animation construction, animation queries and frame texture duration lookup",
+    "SpriteFrames animation addition duplicate rename remove clear and clear_all reset semantics",
+    "SpriteFrames frame insertion at positions removal replacement duration float precision and missing index handling",
+    "SpriteFrames animations property dictionaries deep copying mutation application and SpriteFrames duplicate isolation"
+  ]
+}

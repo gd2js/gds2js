@@ -1,0 +1,29 @@
+class:SpriteFrames|true|true|true|false
+defaults:["default"]|5.0|true|0|1.0|true
+missing:0.0|false|0|true|1.0
+--- default animation frames
+default-set:2|10.0|false|true|1.5|true|2.25
+default-order:4|3.5|1.5|2.25|4.5|true
+set-frame:true|5.5
+invalid-frame-ops:4|5.5
+remove-frame:3|5.5|true
+--- animations and duplicates
+walk:["default", "walk"]|5.0|true|0
+dup-run:["default", "run", "walk"]|2|8.0|false|true|0.75|true|1.25
+dup-existing:3|8.0|false|false|0.75
+dup-props:false|12.5|false|2
+remove-walk:1|true|1.25
+rename:["copy2", "default", "jog", "run"]|false|true|1
+sorted:["a", "b", "copy2", "default", "jog", "run"]
+clear-run:true|0|8.0|false
+remove-default:["a", "b", "copy2", "jog", "run"]|false
+--- animations property
+prop-shape:2|a|21|7.5|false|2|true|1.25
+prop-copy:7.5|99.0
+prop-set:42.0|3.75|true|["a", "default"]
+custom-prop:["a", "z"]|1|9.0|false|true|0.5|true|0
+underscore:a|["a", "z"]
+duplicate:["a", "z"]|3.25|0.5|1.0
+clear-all:["default"]|5.0|true|0
+--- precision and negative positions
+precision:0.1|0.10000000149012|3|true|true|3.0

@@ -5181,6 +5181,34 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P354 SpriteFrames runtime compiler slices", () => {
+  it("compiles dedicated SpriteFrames animation frames animations property duplicate and dict member access", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar sf = SpriteFrames.new()\n\tsf.add_animation("walk")\n\tsf.add_frame("walk", ImageTexture.new(), 1.5, 0)\n\tsf.set_animation_loop("walk", false)\n\tsf.duplicate_animation("walk", "run")\n\tvar anims = sf.animations\n\tanims[0].speed = 8.0\n\tsf.animations = anims\n\tprint(anims[0].speed, sf.get_animation_names(), sf.get_frame_duration("walk", 0), sf.get_frame_texture("walk", 0) == null)\n',
+    );
+    expect(source).toContain("class $GdSpriteFrames extends $GdGenericObject {");
+    expect(source).toContain('$name === "SpriteFrames" ? new $GdSpriteFrames($name)');
+    expect(source).toContain('let sf: Variant = $gdGenericObjectNew("SpriteFrames");');
+    expect(source).toContain("add_animation(_host: Host, anim: string): void {");
+    expect(source).toContain("add_frame(_host: Host, anim: string, texture: object | number | string | boolean | null | undefined, duration: number = 1.0, atPosition: number = -1): void {");
+    expect(source).toContain("duplicate_animation(_host: Host, animFrom: string, animTo: string): void {");
+    expect(source).toContain("get_animation_names(_host: Host): GdPackedStringArray {");
+    expect(source).toContain("get_animation_speed(_host: Host, anim: string): Variant {");
+    expect(source).toContain("get_frame_texture(_host: Host, anim: string, idx: number): object | null {");
+    expect(source).toContain("get_frame_duration(_host: Host, anim: string, idx: number): Variant {");
+    expect(source).toContain("$gdSpriteFramesAnimationsDictionaries(): Variant {");
+    expect(source).toContain("$gdSpriteFramesSetAnimations(value: object | number | string | boolean | null | undefined): void {");
+    expect(source).toContain('if (name === "animations") return this.$gdSpriteFramesAnimationsDictionaries();');
+    expect(source).toContain('if (name === "animations") {');
+    expect(source).toContain("override duplicate(_host: Host, subresources: boolean = false): object {");
+    expect(source).toContain('if (receiver.kind === "dict") return $variantBoxRaw(receiver.value.get(name) as never);');
+    expect(source).toContain('if (receiver.kind === "dict") { receiver.value.set(name, value as never); return; }');
+    expect(source).toContain('$variantMemberCall(host, sf, "add_animation", "walk");');
+    expect(source).toContain('$variantMemberCall(host, sf, "duplicate_animation", "walk", "run");');
+    expect(source).toContain('$variantMemberWrite($variantIndexGet(anims, 0), "speed", variantFloat(8.0));');
+  });
+});
+
 describe("P353 Tween runtime compiler slices", () => {
   it("compiles dedicated Tween and Tweener runtime with boxed variant arguments chaining and constants", () => {
     const source = compileGd(

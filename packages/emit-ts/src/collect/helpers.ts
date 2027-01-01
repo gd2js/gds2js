@@ -320,6 +320,10 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           if (["StyleBox", "StyleBoxFlat", "StyleBoxLine", "StyleBoxEmpty", "StyleBoxTexture"].includes(expression.callee.slice(0, -4))) {
             sets.styleBoxHelper = true;
           }
+          if (expression.callee === "SpriteFrames.new") {
+            sets.spriteFramesHelper = true;
+            sets.variantMemberCallHelper = true;
+          }
         }
         if (expression.callee.startsWith("Variant.")) {
           sets.containerTypes.add("Variant");

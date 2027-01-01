@@ -145,6 +145,7 @@ export interface ImportSets {
   inputEventHelper: boolean;
   styleBoxHelper: boolean;
   tweenHelper: boolean;
+  spriteFramesHelper: boolean;
   translationHelper: boolean;
   osEnvHelper: boolean;
   isSameHelper: boolean;
