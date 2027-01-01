@@ -5181,6 +5181,33 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P357 navigation path query runtime compiler slices", () => {
+  it("compiles dedicated NavigationPathQuery parameter and result classes with RID arrays constants and properties", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar p2 = NavigationPathQueryParameters2D.new()\n\tp2.set_map(rid_from_int64(42))\n\tp2.set_included_regions([rid_from_int64(1)])\n\tp2.set_start_position(Vector2(1.0, 2.0))\n\tp2.set_simplify_epsilon(0.6)\n\tp2.set_metadata_flags(NavigationPathQueryParameters2D.PATH_METADATA_INCLUDE_ALL)\n\tvar r2 = NavigationPathQueryResult2D.new()\n\tr2.set_path(PackedVector2Array([Vector2(0, 0), Vector2(1, 1)]))\n\tr2.set_path_rids([rid_from_int64(3)])\n\tr2.set_path_owner_ids(PackedInt64Array([10000000000]))\n\tr2.reset()\n\tprint(p2.map, p2.included_regions, p2.start_position, p2.simplify_epsilon, r2.path, r2.path_rids, r2.path_owner_ids, r2.path_length, NavigationPathQueryResult2D.PATH_SEGMENT_TYPE_LINK)\n',
+    );
+    expect(source).toContain("class $GdNavigationPathQueryParameters extends $GdGenericObject {");
+    expect(source).toContain("class $GdNavigationPathQueryResult {");
+    expect(source).toContain('$name === "NavigationPathQueryParameters2D" ? new $GdNavigationPathQueryParameters($name)');
+    expect(source).toContain('$name === "NavigationPathQueryParameters3D" ? new $GdNavigationPathQueryParameters($name)');
+    expect(source).toContain('$name === "NavigationPathQueryResult2D" ? new $GdNavigationPathQueryResult($name)');
+    expect(source).toContain('$name === "NavigationPathQueryResult3D" ? new $GdNavigationPathQueryResult($name)');
+    expect(source).toContain('let p2: Variant = $gdGenericObjectNew("NavigationPathQueryParameters2D");');
+    expect(source).toContain('let r2: Variant = $gdGenericObjectNew("NavigationPathQueryResult2D");');
+    expect(source).toContain("set_map(_host: Host, mapArg: object | number | string | boolean | null | undefined): void {");
+    expect(source).toContain("get_start_position(_host: Host): object {");
+    expect(source).toContain("set_path(_host: Host, pathArg: object | number | string | boolean | null | undefined): void {");
+    expect(source).toContain("set_path_owner_ids(_host: Host, idsArg: object | number | string | boolean | null | undefined): void {");
+    expect(source).toContain("get_path_owner_ids(_host: Host): GdPackedInt64Array {");
+    expect(source).toContain("reset(_host: Host): void {");
+    expect(source).toContain('$variantMemberCall(host, p2, "set_map", $gdRidFromInt64(42));');
+    expect(source).toContain('$variantMemberCall(host, p2, "set_metadata_flags", 7);');
+    expect(source).toContain('$variantMemberCall(host, r2, "set_path", new GdPackedVector2Array([new GdVector2(0, 0), new GdVector2(1, 1)]));');
+    expect(source).toContain('$variantMemberCall(host, r2, "reset");');
+    expect(source).toContain('if ($meta.$variantType === "rid") return value as never as object;');
+  });
+});
+
 describe("P356 navigation resource runtime compiler slices", () => {
   it("compiles dedicated NavigationPolygon and NavigationMesh runtime geometry masks AABB properties and constants", () => {
     const source = compileGd(

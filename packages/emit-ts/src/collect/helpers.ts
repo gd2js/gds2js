@@ -333,6 +333,9 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.navigationResourceHelper = true;
             sets.customMathKinds.add("aabb");
           }
+          if (["NavigationPathQueryParameters2D.new", "NavigationPathQueryParameters3D.new", "NavigationPathQueryResult2D.new", "NavigationPathQueryResult3D.new"].includes(expression.callee)) {
+            sets.navigationPathQueryHelper = true;
+          }
         }
         if (expression.callee.startsWith("Variant.")) {
           sets.containerTypes.add("Variant");

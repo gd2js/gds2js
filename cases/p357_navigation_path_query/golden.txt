@@ -1,0 +1,20 @@
+p2-class:NavigationPathQueryParameters2D|true|true|true|false
+p2-defaults:0|0|RID(0)|(0.0, 0.0)|(0.0, 0.0)|1|7|false|0.0|[]|[]|0.0|0.0|4096|0.0
+p2-regions:RID(42)|[RID(1), RID(2)]|[RID(7)]|RID(42)
+p2-set:0|1|(1.1, 2.2)|(3.3, 4.4)|5|5|true|0.60000002384186|3.5|2.5|123|7.5
+p2-properties:0|2|RID(11)|(0.5, 1.5)|(2.5, 3.5)|9|7|false|0.10000000149012|[RID(3)]|[RID(4)]|0.60000002384186|0.69999998807907|2048|0.80000001192093
+p3-class:NavigationPathQueryParameters3D|true
+p3-defaults:RID(0)|(0.0, 0.0, 0.0)|(0.0, 0.0, 0.0)|1|7|4096
+p3-props:NavigationPathQueryParameters3D|RID(42)|(1.1, 2.2, 3.3)|(4.4, 5.5, 6.6)|9|0.60000002384186|[RID(5)]
+--- result 2D
+r2-class:NavigationPathQueryResult2D|true|true|false
+r2-defaults:[]|[]|[]|[]|0.0
+r2-set:[(1.0, 2.0), (3.0, 4.0)]|[0, 1]|[RID(42), RID(7)]|[10000000000, 2]|0.60000002384186
+r2-props:[(9.0, 8.0)]|[1]|[RID(3)]|[7]|5.5
+r2-reset:[]|[]|[]|[]|5.5
+--- result 3D
+r3-class:NavigationPathQueryResult3D|true|true
+r3-defaults:[]|[]|[]|[]|0.0
+r3-set:[(1.0, 2.0, 3.0), (4.0, 5.0, 6.0)]|[1, 0]|[RID(8), RID(9)]|[7, 8]|8.25
+r3-props:[(9.0, 8.0, 7.0)]|[0]|[]|[3]|2.5
+r3-reset:[]|[]|[]|[]|2.5

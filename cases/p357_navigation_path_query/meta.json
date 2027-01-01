@@ -1,0 +1,14 @@
+{
+  "id": "p357_navigation_path_query",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedRuntimeError": false,
+  "expectedStderr": "",
+  "features": [
+    "NavigationPathQueryParameters2D defaults properties methods RID map region copy semantics constants and float precision",
+    "NavigationPathQueryParameters3D vector positions map regions constants and shared option storage",
+    "NavigationPathQueryResult2D path types RID arrays int64 owner ids path length property access and reset preserving length",
+    "NavigationPathQueryResult3D path data properties reset preserving path length and class queries"
+  ]
+}

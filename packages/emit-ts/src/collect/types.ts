@@ -148,6 +148,7 @@ export interface ImportSets {
   spriteFramesHelper: boolean;
   bitmapHelper: boolean;
   navigationResourceHelper: boolean;
+  navigationPathQueryHelper: boolean;
   translationHelper: boolean;
   osEnvHelper: boolean;
   isSameHelper: boolean;
