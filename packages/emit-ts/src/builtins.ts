@@ -257,9 +257,9 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
   }
   if (expression.callee === "PackedScene.new") return '$gdResourceLoaderTextResource("", "tscn", "PackedScene")';
   if (expression.callee === "Resource.new") return '$gdResourceLoaderTextResource("", "tres", "Resource")';
-  if (expression.callee === "AudioStreamWAV.new") return '$gdAudioStreamNew("AudioStreamWAV")';
-  if (expression.callee === "AudioStreamMP3.new") return '$gdAudioStreamNew("AudioStreamMP3")';
-  if (expression.callee === "AudioStreamOggVorbis.new") return '$gdAudioStreamNew("AudioStreamOggVorbis")';
+  if (expression.callee === "AudioStreamWAV.new") return 'gdAudioStreamNew("AudioStreamWAV")';
+  if (expression.callee === "AudioStreamMP3.new") return 'gdAudioStreamNew("AudioStreamMP3")';
+  if (expression.callee === "AudioStreamOggVorbis.new") return 'gdAudioStreamNew("AudioStreamOggVorbis")';
   const classNew = /^([A-Za-z_][A-Za-z0-9_]*)\.(new|new_init)$/.exec(expression.callee);
   if (classNew !== null) {
     const className = classNew[1] ?? "Object";
@@ -2264,18 +2264,18 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
     case "Resource.new":
       return '$gdResourceLoaderTextResource("", "tres", "Resource")';
     case "AudioStreamWAV.new":
-      return '$gdAudioStreamNew("AudioStreamWAV")';
+      return 'gdAudioStreamNew("AudioStreamWAV")';
     case "AudioStreamMP3.new":
-      return '$gdAudioStreamNew("AudioStreamMP3")';
+      return 'gdAudioStreamNew("AudioStreamMP3")';
     case "AudioStreamOggVorbis.new":
-      return '$gdAudioStreamNew("AudioStreamOggVorbis")';
+      return 'gdAudioStreamNew("AudioStreamOggVorbis")';
     case "AudioStreamWAV.load_from_buffer":
     case "AudioStreamMP3.load_from_buffer":
     case "AudioStreamOggVorbis.load_from_buffer": {
       const bytes = args[0];
       if (bytes === undefined) throw new UnsupportedError(`${expression.callee} is missing its bytes`, expression.span);
       const className = expression.callee.slice(0, expression.callee.indexOf("."));
-      return `$gdAudioStreamLoadFromBytes(${JSON.stringify(className)}, ${emitExpression(bytes)})`;
+      return `gdAudioStreamLoadFromBytes(${JSON.stringify(className)}, ${emitExpression(bytes)})`;
     }
     case "AudioStreamWAV.load_from_file":
     case "AudioStreamMP3.load_from_file":
@@ -2283,7 +2283,7 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       const path = args[0];
       if (path === undefined) throw new UnsupportedError(`${expression.callee} is missing its path`, expression.span);
       const className = expression.callee.slice(0, expression.callee.indexOf("."));
-      return `$gdAudioStreamLoadFromFile(host, ${JSON.stringify(className)}, ${emitExpression(path)})`;
+      return `gdAudioStreamLoadFromFile(host, ${JSON.stringify(className)}, ${emitExpression(path)})`;
     }
     case "JSON.from_native": {
       const value = args[0];

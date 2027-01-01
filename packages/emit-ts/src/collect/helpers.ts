@@ -1439,14 +1439,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           case "AudioStreamMP3.load_from_file":
           case "AudioStreamOggVorbis.load_from_file":
             sets.audioStreamHelper = true;
-            sets.fileBinaryHelper = true;
-            sets.fileStaticBytesHelper = true;
-            sets.fileOpenHelper = true;
-            sets.runtimeValues.add("gdStringToUtf8Buffer");
-            sets.containerTypes.add("Variant");
-            sets.containerValues.add("GdPackedByteArray");
-            sets.containerValues.add("GdDict");
-            sets.containerValues.add("variantNull");
             break;
           case "Expression.new":
             sets.expressionHelper = true;
