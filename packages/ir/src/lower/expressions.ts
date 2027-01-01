@@ -1,5 +1,5 @@
 import { GLOBAL_BUILTINS, GLOBAL_CONSTANTS, GLOBAL_INT_CONSTANTS } from "../constants/builtins.ts";
-import { ASTAR_GRID_CONSTANT_VALUES, AUDIO_EFFECT_CLASS_NAMES, DIRECT_NODE_CLASS_NAMES, GENERIC_DIRECT_CLASS_NAMES, CURVE_CONSTANT_VALUES, CURVE_TEXTURE_CONSTANT_VALUES, FILE_MODE_VALUES, GRADIENT_CONSTANT_VALUES, GRADIENT_TEXTURE_2D_CONSTANT_VALUES, HOST_NAMESPACES, IMAGE_CONSTANT_VALUES, MATH_TYPE_NAMES, NODE_CONSTANT_VALUES, OS_SYSTEM_DIR_VALUES, PACKED_TYPE_NAMES, RESOURCE_CONSTANT_VALUES, RESOURCE_LOADER_CONSTANT_VALUES, RESOURCE_SAVER_CONSTANT_VALUES, HASHING_CONTEXT_CONSTANT_VALUES, AES_CONTEXT_CONSTANT_VALUES, TIMER_CONSTANT_VALUES, TWEEN_CONSTANT_VALUES, THEME_DATA_TYPE_VALUES, ANIMATION_CONSTANT_VALUES, AUDIO_STREAM_WAV_CONSTANT_VALUES, RESOURCE_UID_CONSTANT_VALUES, VECTOR_AXIS_VALUES, VECTOR_CONSTANT_VALUES } from "../constants/runtime.ts";
+import { ASTAR_GRID_CONSTANT_VALUES, AUDIO_EFFECT_CLASS_NAMES, DIRECT_NODE_CLASS_NAMES, GENERIC_DIRECT_CLASS_NAMES, CURVE_CONSTANT_VALUES, CURVE_TEXTURE_CONSTANT_VALUES, FILE_MODE_VALUES, GRADIENT_CONSTANT_VALUES, GRADIENT_TEXTURE_2D_CONSTANT_VALUES, HOST_NAMESPACES, IMAGE_CONSTANT_VALUES, MATH_TYPE_NAMES, NAVIGATION_MESH_CONSTANT_VALUES, NAVIGATION_POLYGON_CONSTANT_VALUES, NODE_CONSTANT_VALUES, OS_SYSTEM_DIR_VALUES, PACKED_TYPE_NAMES, RESOURCE_CONSTANT_VALUES, RESOURCE_LOADER_CONSTANT_VALUES, RESOURCE_SAVER_CONSTANT_VALUES, HASHING_CONTEXT_CONSTANT_VALUES, AES_CONTEXT_CONSTANT_VALUES, TIMER_CONSTANT_VALUES, TWEEN_CONSTANT_VALUES, THEME_DATA_TYPE_VALUES, ANIMATION_CONSTANT_VALUES, AUDIO_STREAM_WAV_CONSTANT_VALUES, RESOURCE_UID_CONSTANT_VALUES, VECTOR_AXIS_VALUES, VECTOR_CONSTANT_VALUES } from "../constants/runtime.ts";
 import { mathContainer, mathFields } from "../helpers/math.ts";
 import { packedMathKind } from "../helpers/packed.ts";
 import { hasValueReturn, isNumeric, sameType } from "../helpers/type-utils.ts";
@@ -1770,6 +1770,20 @@ if (namespace === "StreamPeerBuffer" && expression.method === "new") {
             const value = TWEEN_CONSTANT_VALUES[expression.member];
             if (value === undefined) {
               throw new UnsupportedError(`Tween.${expression.member} is not a supported constant`, expression.span);
+            }
+            return { kind: "intLiteral", value, type: "int", container: NO_CONTAINER, span: expression.span };
+          }
+          if (expression.object.name === "NavigationPolygon") {
+            const value = NAVIGATION_POLYGON_CONSTANT_VALUES[expression.member];
+            if (value === undefined) {
+              throw new UnsupportedError(`NavigationPolygon.${expression.member} is not a supported constant`, expression.span);
+            }
+            return { kind: "intLiteral", value, type: "int", container: NO_CONTAINER, span: expression.span };
+          }
+          if (expression.object.name === "NavigationMesh") {
+            const value = NAVIGATION_MESH_CONSTANT_VALUES[expression.member];
+            if (value === undefined) {
+              throw new UnsupportedError(`NavigationMesh.${expression.member} is not a supported constant`, expression.span);
             }
             return { kind: "intLiteral", value, type: "int", container: NO_CONTAINER, span: expression.span };
           }

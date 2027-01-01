@@ -1,0 +1,14 @@
+{
+  "id": "p356_navigation_resources",
+  "status": "pass",
+  "expectedReject": false,
+  "expectedExitCode": 0,
+  "expectedRuntimeError": false,
+  "expectedStderr": "",
+  "features": [
+    "NavigationPolygon vertices polygons copy semantics serialization outlines insertion replacement removal and clear behavior",
+    "NavigationPolygon outline polygonization for convex components and conversion to NavigationMesh",
+    "NavigationPolygon geometry cell collision mask layer flags baking rect and source group properties plus duplicate isolation",
+    "NavigationMesh polygon data properties geometry and agent settings filters mask layers AABB settings clear and duplicate isolation"
+  ]
+}

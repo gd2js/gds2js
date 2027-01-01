@@ -329,6 +329,10 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.textureHelper = true;
             sets.variantMemberCallHelper = true;
           }
+          if (expression.callee === "NavigationPolygon.new" || expression.callee === "NavigationMesh.new") {
+            sets.navigationResourceHelper = true;
+            sets.customMathKinds.add("aabb");
+          }
         }
         if (expression.callee.startsWith("Variant.")) {
           sets.containerTypes.add("Variant");

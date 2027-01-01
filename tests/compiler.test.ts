@@ -5181,6 +5181,35 @@ describe("P260 PackedScene resource saver compiler slices", () => {
   });
 });
 
+describe("P356 navigation resource runtime compiler slices", () => {
+  it("compiles dedicated NavigationPolygon and NavigationMesh runtime geometry masks AABB properties and constants", () => {
+    const source = compileGd(
+      'func run() -> void:\n\tvar np = NavigationPolygon.new()\n\tnp.set_cell_size(0.5)\n\tnp.add_outline(PackedVector2Array([Vector2(0, 0), Vector2(4, 0), Vector2(4, 4), Vector2(0, 4)]))\n\tnp.make_polygons_from_outlines()\n\tnp.set_parsed_collision_mask_value(2, false)\n\tvar nm = np.get_navigation_mesh()\n\tvar nm2 = NavigationMesh.new()\n\tnm2.set_vertices(PackedVector3Array([Vector3(0, 0, 0), Vector3(1, 0, 0), Vector3(0, 0, 1)]))\n\tnm2.add_polygon(PackedInt32Array([0, 1, 2]))\n\tnm2.set_collision_mask_value(2, false)\n\tnm2.set_filter_baking_aabb(AABB(Vector3(0, 0, 0), Vector3(1, 2, 3)))\n\tnm2.set_agent_radius(0.6)\n\tnm2.set_sample_partition_type(NavigationMesh.SAMPLE_PARTITION_LAYERS)\n\tnp.set_sample_partition_type(NavigationPolygon.SAMPLE_PARTITION_TRIANGULATE)\n\tprint(np.vertices, np.polygons, np.outlines, np.agent_radius, nm.get_class(), nm2.get_agent_radius(), NavigationMesh.SOURCE_GEOMETRY_GROUPS_EXPLICIT)\n',
+    );
+    expect(source).toContain("class $GdAABB {");
+    expect(source).toContain("class $GdNavigationData extends $GdGenericObject {");
+    expect(source).toContain("class $GdNavigationPolygon extends $GdNavigationData {");
+    expect(source).toContain("class $GdNavigationMesh extends $GdNavigationData {");
+    expect(source).toContain('$name === "NavigationPolygon" ? new $GdNavigationPolygon($name)');
+    expect(source).toContain('$name === "NavigationMesh" ? new $GdNavigationMesh($name)');
+    expect(source).toContain('let np: Variant = $gdGenericObjectNew("NavigationPolygon");');
+    expect(source).toContain('let nm2: Variant = $gdGenericObjectNew("NavigationMesh");');
+    expect(source).toContain("get_navigation_mesh(_host: Host): Variant {");
+    expect(source).toContain("make_polygons_from_outlines(_host: Host): void {");
+    expect(source).toContain("add_outline_at_index(_host: Host, outlineArg: object | number | string | boolean | null | undefined, indexArg: number): void {");
+    expect(source).toContain("_set_outlines(_host: Host, outlinesArg: object | number | string | boolean | null | undefined): void {");
+    expect(source).toContain("set_parsed_collision_mask_value(_host: Host, layerNumber: number, value: boolean): void {");
+    expect(source).toContain("set_collision_mask_value(_host: Host, layerNumber: number, value: boolean): void {");
+    expect(source).toContain("set_filter_baking_aabb(_host: Host, value: object | number | string | boolean | null | undefined): void {");
+    expect(source).toContain("override $gdCreateCopy(): $GdGenericObject { return new $GdNavigationPolygon(this.className); }");
+    expect(source).toContain("override $gdCreateCopy(): $GdGenericObject { return new $GdNavigationMesh(this.className); }");
+    expect(source).toContain('$variantMemberCall(host, np, "make_polygons_from_outlines");');
+    expect(source).toContain('$variantMemberCall(host, np, "set_sample_partition_type", 1);');
+    expect(source).toContain('$variantMemberCall(host, nm2, "set_sample_partition_type", 2);');
+    expect(source).toContain('$variantMemberCall(host, nm2, "set_filter_baking_aabb", new $GdAABB(new GdVector3(0, 0, 0), new GdVector3(1, 2, 3)));');
+  });
+});
+
 describe("P355 BitMap runtime compiler slices", () => {
   it("compiles dedicated BitMap bit operations image conversion resizing grow mask and polygons", () => {
     const source = compileGd(
