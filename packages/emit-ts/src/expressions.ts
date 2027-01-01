@@ -46,7 +46,7 @@ export function emitIndex(expression: IrIndex): string {
     return `${emitExpression(expression.object)}.at(${emitExpression(expression.index)})`;
   }
   if (expression.object.type === "dict" && expression.object.container.valueType === "variant") {
-    return `$dictGetVariant(${emitExpression(expression.object)}, ${emitDictionaryKey(expression.index, expression.object.container.keyType, expression.object.container.keyContainer)}, undefined)`;
+    return `dictGetVariant(${emitExpression(expression.object)}, ${emitDictionaryKey(expression.index, expression.object.container.keyType, expression.object.container.keyContainer)}, undefined)`;
   }
   const indexValue =
     expression.object.type === "dict"
@@ -186,7 +186,7 @@ export function emitExpression(expression: IrExpression): string {
     case "memberRef": {
       const object = emitExpression(expression.object);
       if (expression.object.type === "variant") {
-        return `$variantMemberRead(${object}, ${JSON.stringify(expression.member)})`;
+        return `variantMemberRead(${object}, ${JSON.stringify(expression.member)})`;
       }
       if (expression.object.type === "math") {
         const kind = expression.object.container.mathKind;
@@ -411,11 +411,11 @@ export function emitExpression(expression: IrExpression): string {
           return expression.op === "is" ? `(${value} instanceof ${className})` : `(${value} as ${className})`;
         }
         if (expression.op === "is" && expression.left.type === "variant") {
-          if (expression.right.container.rid === true) return `($variantTypeCode(${value}) === 23)`;
+          if (expression.right.container.rid === true) return `(gdVariantTypeCode(${value}) === 23)`;
           if (expression.right.type === "array") {
             const elementType = expression.right.container.elementType;
             if (elementType === undefined || elementType === "variant") {
-              return `($variantTypeCode(${value}) === 28)`;
+              return `(gdVariantTypeCode(${value}) === 28)`;
             }
             return `variantIsTypedArray(${value}, "${elementKind(elementType)}")`;
           }
@@ -425,25 +425,25 @@ export function emitExpression(expression: IrExpression): string {
             const untypedKey = keyType === undefined || keyType === "variant";
             const untypedValue = valueType === undefined || valueType === "variant";
             if (untypedKey && untypedValue) {
-              return `($variantTypeCode(${value}) === 27)`;
+              return `(gdVariantTypeCode(${value}) === 27)`;
             }
             if (!untypedValue && valueType !== undefined) {
               return `variantIsTypedDict(${value}, "${elementKind(valueType)}")`;
             }
-            return `($variantTypeCode(${value}) === 27)`;
+            return `(gdVariantTypeCode(${value}) === 27)`;
           }
           const code = godotTypeCode(expression.right.type, expression.right.container);
           if (code === undefined) {
             throw new UnsupportedError("cannot emit built-in type test for this type", expression.span);
           }
-          return `($variantTypeCode(${value}) === ${String(code)})`;
+          return `(gdVariantTypeCode(${value}) === ${String(code)})`;
         }
         if (expression.op === "as" && expression.left.type === "variant") {
           const site = currentFunctionSite();
           const line = String(expression.span.start.line);
           const location = `, ${line}, ${JSON.stringify(site.name)}, ${JSON.stringify(site.owner)}`;
           if (expression.right.container.rid === true) {
-            return `(() => { const $v = ${value}; if ($variantTypeCode($v) === 23) return $v; throw $gdInvalidCast("RID", ${line}, ${JSON.stringify(site.name)}, ${JSON.stringify(site.owner)}); })()`;
+            return `(() => { const $v = ${value}; if (gdVariantTypeCode($v) === 23) return $v; throw $gdInvalidCast("RID", ${line}, ${JSON.stringify(site.name)}, ${JSON.stringify(site.owner)}); })()`;
           }
           switch (expression.right.type) {
             case "int":

@@ -1377,7 +1377,7 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
       if (keyArg === undefined) {
         throw new UnsupportedError("Dictionary.get is missing its key", expression.span);
       }
-      const raw = `$dictGetVariant(${object}, ${keyArg}, ${dictArgs[1] ?? "undefined"})`;
+      const raw = `dictGetVariant(${object}, ${keyArg}, ${dictArgs[1] ?? "undefined"})`;
       return untypedValue ? raw : unboxVariantValue(raw, expression.type, expression.container);
     }
     if (method === "has_all" && keyType === "math") {

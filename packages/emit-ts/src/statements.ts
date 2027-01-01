@@ -64,7 +64,7 @@ export function emitStatements(statements: readonly IrStatement[], indent: strin
           const object = emitExpression(statement.target.object);
           const objectKind = statement.target.object.type === "math" ? statement.target.object.container.mathKind : undefined;
           if (statement.target.object.type === "variant") {
-            lines.push(`${indent}$variantMemberWrite(${object}, ${JSON.stringify(statement.target.member)}, ${value});`);
+            lines.push(`${indent}variantMemberWrite(${object}, ${JSON.stringify(statement.target.member)}, ${value});`);
           } else if (objectKind === "rect2" || objectKind === "rect2i") {
             const setter = rectSetterName(statement.target.member);
             if (setter === undefined) {

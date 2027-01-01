@@ -741,9 +741,8 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
   if (sets.nodePathHashHelper) sets.runtimeValues.add("gdNodePathHash");
   if (sets.errorStringHelper) sets.runtimeValues.add("gdErrorString");
   if (sets.randFromSeedHelper) sets.runtimeValues.add("gdRandFromSeed");
-  const variantMemberBox = sets.variantMemberReadHelper || sets.variantMemberCallHelper || sets.variantIndexReadHelper;
-  const variantMemberUnwrap =
-    sets.variantMemberWriteHelper || sets.variantMemberCallHelper || sets.variantIndexReadHelper || sets.variantIndexWriteHelper;
+  const variantMemberBox = sets.variantMemberCallHelper;
+  const variantMemberUnwrap = sets.variantMemberCallHelper;
   if (variantMemberBox || variantMemberUnwrap) {
     sets.containerTypes.add("Variant");
   }
@@ -1051,15 +1050,8 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
   }
   if (sets.particleProcessMaterialHelper && sets.materialHelper && sets.genericObjectHelper) sets.runtimeValues.add("GdParticleProcessMaterial");
   if (variantMemberBox || variantMemberUnwrap) sets.containerTypes.add("Variant");
-  if (sets.variantMemberReadHelper) {
-    sets.containerValues.add("variantInt");
-    sets.containerValues.add("variantFloat");
-  }
   if (sets.variantMemberCallHelper) {
     for (const $name of ["GdArray", "GdDict", "GdPackedByteArray", "GdPackedFloat64Array", "GdPackedStringArray", "variantBool", "variantFloat", "variantInt", "variantNull", "variantString"]) sets.containerValues.add($name);
-  }
-  if (sets.variantIndexReadHelper) {
-    for (const $name of ["GdArray", "GdDict", "variantString"]) sets.containerValues.add($name);
   }
   if (sets.animationPlayerHelper && sets.sceneNodeHelper && sets.animationHelper) {
     sets.containerTypes.add("Variant");
@@ -1127,6 +1119,12 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
     for (const $name of ["gdResourceUidDecode", "gdResourceUidRegistryReset", "gdResourceUidResolve", "gdResourceUidMetadata", "gdResourceUidReset", "gdResourceUidToBig", "gdResourceUidKey", "gdResourceUidEncode", "gdResourceUidTextToId", "gdResourceUidIdToText", "gdResourceUidCreateId", "gdResourceUidCreateIdForPath", "gdResourceUidHasId", "gdResourceUidAddId", "gdResourceUidSetId", "gdResourceUidGetIdPath", "gdResourceUidRemoveId", "gdResourceUidUidToPath", "gdResourceUidPathToUid", "gdResourceUidEnsurePath", "gdResourceLoaderGetResourceUid", "gdResourceLoaderAllExtensions", "gdResourceLoaderTypeExtensions", "gdResourceLoaderExtensions", "gdResourceLoaderPathExtension", "gdResourceLoaderExists", "gdResourceLoaderExtensionsForType", "gdResourceLoaderListDirectory", "gdResourceLoaderHeaderAttribute", "gdResourceLoaderDependencies"]) sets.runtimeValues.add($name);
   }
   if (sets.typeConvertHelper) sets.runtimeValues.add("gdTypeConvert");
+  if (sets.variantMemberReadHelper) sets.runtimeValues.add("variantMemberRead");
+  if (sets.variantMemberWriteHelper) sets.runtimeValues.add("variantMemberWrite");
+  if (sets.variantIndexReadHelper) sets.runtimeValues.add("variantIndexGet");
+  if (sets.variantIndexWriteHelper) sets.runtimeValues.add("variantIndexSet");
+  if (sets.dictGetVariantHelper) sets.runtimeValues.add("dictGetVariant");
+  if (sets.variantTypeCodeHelper) sets.runtimeValues.add("gdVariantTypeCode");
   if (sets.osStateHelper) {
     for (const $name of ["gdOsIsLowProcessorUsageMode", "gdOsSetLowProcessorUsageMode", "gdOsGetLowProcessorSleepUsec", "gdOsSetLowProcessorSleepUsec", "gdOsIsDeltaSmoothing", "gdOsSetDeltaSmoothing", "gdOsIsRestartOnExit", "gdOsGetRestartArguments", "gdOsSetRestartOnExit"]) sets.runtimeValues.add($name);
   }
@@ -1522,21 +1520,6 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
         "",
       ]
     : [];
-  const variantTypeCodeHelper = sets.variantTypeCodeHelper
-    ? [
-        "function $variantTypeCode(value: Variant): number {",
-        "  const custom = (value as never as { $typeCode?: number }).$typeCode;",
-        "  if (custom !== undefined) return custom;",
-        "  if (value.kind === \"string\") {",
-        "    const stringKind = (value as never as { readonly $stringKind?: string }).$stringKind;",
-        "    if (stringKind === \"stringName\") return 21;",
-        "    if (stringKind === \"nodePath\") return 22;",
-        "  }",
-        "  return variantTypeCode(value);",
-        "}",
-        "",
-      ]
-    : [];
   const typedScriptHelper = sets.typedScriptHelper
     ? [
         "const $typedScripts = new Map<string, Variant>();",
@@ -1616,62 +1599,6 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
         "    if ($meta.$variant !== undefined) return $meta.$variant;",
         "  }",
         "  return variantNull();",
-        "}",
-        "",
-      ]
-    : [];
-  const variantMemberReadHelper = sets.variantMemberReadHelper
-    ? [
-        "function $variantMemberRead(receiver: Variant, name: string): Variant {",
-        "  if (receiver.kind === \"vector2\") { const $v = receiver.value; if (name === \"x\") return variantFloat($v.x); if (name === \"y\") return variantFloat($v.y); }",
-        "  if (receiver.kind === \"vector3\") { const $v = receiver.value; if (name === \"x\") return variantFloat($v.x); if (name === \"y\") return variantFloat($v.y); if (name === \"z\") return variantFloat($v.z); }",
-        "  if (receiver.kind === \"vector4\") { const $v = receiver.value; if (name === \"x\") return variantFloat($v.x); if (name === \"y\") return variantFloat($v.y); if (name === \"z\") return variantFloat($v.z); if (name === \"w\") return variantFloat($v.w); }",
-        "  if (receiver.kind === \"vector2i\") { const $v = receiver.value; if (name === \"x\") return variantInt($v.x); if (name === \"y\") return variantInt($v.y); }",
-        "  if (receiver.kind === \"vector3i\") { const $v = receiver.value; if (name === \"x\") return variantInt($v.x); if (name === \"y\") return variantInt($v.y); if (name === \"z\") return variantInt($v.z); }",
-        "  if (receiver.kind === \"vector4i\") { const $v = receiver.value; if (name === \"x\") return variantInt($v.x); if (name === \"y\") return variantInt($v.y); if (name === \"z\") return variantInt($v.z); if (name === \"w\") return variantInt($v.w); }",
-        "  if (receiver.kind === \"color\") { const $v = receiver.value; if (name === \"r\") return variantFloat($v.r); if (name === \"g\") return variantFloat($v.g); if (name === \"b\") return variantFloat($v.b); if (name === \"a\") return variantFloat($v.a); }",
-        "  if (receiver.kind === \"plane\") { const $v = receiver.value; if (name === \"normal\") return ({ kind: \"vector3\", value: $v.normal } as never as Variant); if (name === \"d\") return variantFloat($v.d); }",
-        "  if (receiver.kind === \"quaternion\") { const $v = receiver.value; if (name === \"x\") return variantFloat($v.x); if (name === \"y\") return variantFloat($v.y); if (name === \"z\") return variantFloat($v.z); if (name === \"w\") return variantFloat($v.w); }",
-        "  if (receiver.kind === \"rect2\") { const $v = receiver.value; if (name === \"position\") return ({ kind: \"vector2\", value: $v.getPosition() } as never as Variant); if (name === \"size\") return ({ kind: \"vector2\", value: $v.getSize() } as never as Variant); if (name === \"end\") return ({ kind: \"vector2\", value: $v.getEnd() } as never as Variant); }",
-        "  if (receiver.kind === \"rect2i\") { const $v = receiver.value; if (name === \"position\") return ({ kind: \"vector2i\", value: $v.getPosition() } as never as Variant); if (name === \"size\") return ({ kind: \"vector2i\", value: $v.getSize() } as never as Variant); if (name === \"end\") return ({ kind: \"vector2i\", value: $v.getEnd() } as never as Variant); }",
-        "  if (receiver.kind === \"dict\") return gdVariantBoxRaw(receiver.value.get(name) as never);",
-        "  if (receiver.kind === \"json\") {",
-        "    const $meta = receiver as never as { $variantType?: string; $transform2d?: { x: object; y: object; origin: object }; $mathValue?: { x?: object; y?: object; z?: object; w?: object; position?: object; size?: object; basis?: object; origin?: object }; $object?: object };",
-        "    if ($meta.$variantType === \"transform2d\" && $meta.$transform2d !== undefined) { const $t = $meta.$transform2d; if (name === \"x\") return ({ kind: \"vector2\", value: $t.x } as never as Variant); if (name === \"y\") return ({ kind: \"vector2\", value: $t.y } as never as Variant); if (name === \"origin\") return ({ kind: \"vector2\", value: $t.origin } as never as Variant); }",
-        "    if ($meta.$variantType === \"basis\" && $meta.$mathValue !== undefined) { const $m = $meta.$mathValue; if (name === \"x\" && $m.x !== undefined) return ({ kind: \"vector3\", value: $m.x } as never as Variant); if (name === \"y\" && $m.y !== undefined) return ({ kind: \"vector3\", value: $m.y } as never as Variant); if (name === \"z\" && $m.z !== undefined) return ({ kind: \"vector3\", value: $m.z } as never as Variant); }",
-        "    if ($meta.$variantType === \"transform3d\" && $meta.$mathValue !== undefined) { const $m = $meta.$mathValue; if (name === \"basis\" && $m.basis !== undefined) return ({ kind: \"json\", printValue: ($m.basis as never as { toPrintString(): string }).toPrintString(), jsonValue: \"null\", rawValue: null, $variantType: \"basis\", $typeCode: 17, $mathValue: $m.basis } as never as Variant); if (name === \"origin\" && $m.origin !== undefined) return ({ kind: \"vector3\", value: $m.origin } as never as Variant); }",
-        "    if ($meta.$variantType === \"aabb\" && $meta.$mathValue !== undefined) { const $m = $meta.$mathValue; if (name === \"position\" && $m.position !== undefined) return ({ kind: \"vector3\", value: $m.position } as never as Variant); if (name === \"size\" && $m.size !== undefined) return ({ kind: \"vector3\", value: $m.size } as never as Variant); }",
-        "    if ($meta.$variantType === \"projection\" && $meta.$mathValue !== undefined) { const $m = $meta.$mathValue; if (name === \"x\" && $m.x !== undefined) return ({ kind: \"vector4\", value: $m.x } as never as Variant); if (name === \"y\" && $m.y !== undefined) return ({ kind: \"vector4\", value: $m.y } as never as Variant); if (name === \"z\" && $m.z !== undefined) return ({ kind: \"vector4\", value: $m.z } as never as Variant); if (name === \"w\" && $m.w !== undefined) return ({ kind: \"vector4\", value: $m.w } as never as Variant); }",
-        "    if ($meta.$variantType === \"object\" && $meta.$object !== undefined) { const $obj = $meta.$object as never as { [key: string]: object | number | string | boolean | null | undefined }; const $getter = ($meta.$object as never as { $gdGetProperty?: (property: string) => object | number | string | boolean | null | undefined }).$gdGetProperty; if (typeof $getter === \"function\") { const $custom = $getter.call($meta.$object, name); if ($custom !== undefined) return gdVariantBoxRaw($custom); } return gdVariantBoxRaw($obj[name]); }",
-        "  }",
-        "  throw new Error(\"Invalid member '\" + name + \"' on Variant\");",
-        "}",
-        "",
-      ]
-    : [];
-  const variantMemberWriteHelper = sets.variantMemberWriteHelper
-    ? [
-        "function $variantMemberWrite(receiver: Variant, name: string, value: Variant): void {",
-        "  const $raw = gdVariantUnwrapRaw(value);",
-        "  if (receiver.kind === \"vector2\" || receiver.kind === \"vector3\" || receiver.kind === \"vector4\" || receiver.kind === \"vector2i\" || receiver.kind === \"vector3i\" || receiver.kind === \"vector4i\" || receiver.kind === \"color\" || receiver.kind === \"quaternion\" || receiver.kind === \"plane\") {",
-        "    const $target = receiver.value as never as { [key: string]: object | number | string | boolean | null | undefined };",
-        "    $target[name] = $raw;",
-        "    return;",
-        "  }",
-        "  if (receiver.kind === \"rect2\" || receiver.kind === \"rect2i\") {",
-        "    const $target = receiver.value as never as { setPosition(value: never): void; setSize(value: never): void; setEnd(value: never): void };",
-        "    if (name === \"position\") { $target.setPosition($raw as never); return; }",
-        "    if (name === \"size\") { $target.setSize($raw as never); return; }",
-        "    if (name === \"end\") { $target.setEnd($raw as never); return; }",
-        "  }",
-        "  if (receiver.kind === \"dict\") { receiver.value.set(name, value as never); return; }",
-        "  if (receiver.kind === \"json\") {",
-        "    const $meta = receiver as never as { $transform2d?: object; $mathValue?: object; $object?: object };",
-        "    if ($meta.$transform2d !== undefined) { const $target = $meta.$transform2d as never as { [key: string]: object | number | string | boolean | null | undefined }; $target[name] = $raw; return; }",
-        "    if ($meta.$mathValue !== undefined) { const $target = $meta.$mathValue as never as { [key: string]: object | number | string | boolean | null | undefined }; $target[name] = $raw; return; }",
-        "    if ($meta.$object !== undefined) { const $target = $meta.$object as never as { [key: string]: object | number | string | boolean | null | undefined }; const $setter = ($target as never as { $gdSetProperty?: (name: string, value: object | number | string | boolean | null | undefined) => void }).$gdSetProperty; if (typeof $setter === \"function\") { $setter.call($target, name, $raw); return; } const $current = $target[name]; if ($current !== null && $current !== undefined && typeof $current === \"object\" && \"kind\" in $current) { $target[name] = value as never; } else { $target[name] = $raw; } return; }",
-        "  }",
-        "  throw new Error(\"Cannot assign member '\" + name + \"' on Variant\");",
         "}",
         "",
       ]
@@ -2666,40 +2593,6 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
         "    $items.push($entry(\"metadata/\" + $key, \"\", $gdLightObjectMetaTypeCode($value), 0, \"\", 6));",
         "  }",
         "  return new GdArray($items, \"Variant\");",
-        "}",
-        "",
-      ]
-    : [];
-  const variantIndexReadHelper = sets.variantIndexReadHelper
-    ? [
-        "function variantIndexGet(receiver: Variant, index: object | number | string | boolean | null | undefined): Variant {",
-        "  const $rawIndex = gdVariantUnwrapRaw(index);",
-        "  if (receiver.kind === \"array\") { const $array = receiver.value; const $i = Number($rawIndex); return gdVariantBoxRaw($array.get($i) as never); }",
-        "  if (receiver.kind === \"dict\") { const $dict = receiver.value; return gdVariantBoxRaw($dict.get($rawIndex as never) as never); }",
-        "  if (receiver.kind === \"string\") { const $text = receiver.value; return variantString($text.charAt(Number($rawIndex))); }",
-        "  if (receiver.kind === \"json\") { const $meta = receiver as never as { rawValue?: object | number | string | boolean | null; $object?: { $gdIndexGet?: (index: object | number | string | boolean | null | undefined) => Variant } | null }; if ($meta.rawValue instanceof GdArray) return gdVariantBoxRaw($meta.rawValue.get(Number($rawIndex)) as never); if ($meta.rawValue instanceof GdDict) return gdVariantBoxRaw($meta.rawValue.get($rawIndex as never) as never); if ($meta.$object !== undefined && $meta.$object !== null && typeof $meta.$object.$gdIndexGet === \"function\") return $meta.$object.$gdIndexGet($rawIndex); }",
-        "  throw new Error(\"Invalid Variant index read\");",
-        "}",
-        "",
-      ]
-    : [];
-  const variantIndexWriteHelper = sets.variantIndexWriteHelper
-    ? [
-        "function variantIndexSet(receiver: Variant, index: object | number | string | boolean | null | undefined, value: Variant): void {",
-        "  const $rawIndex = gdVariantUnwrapRaw(index);",
-        "  const $rawValue = gdVariantUnwrapRaw(value);",
-        "  if (receiver.kind === \"array\") { const $array = receiver.value; if ((($array) as never as { $readOnly?: boolean }).$readOnly === true) return; const $stored = $array.elementKind === undefined || $array.elementKind === \"Variant\" ? value : $rawValue; $array.set(Number($rawIndex), $stored as never); return; }",
-        "  if (receiver.kind === \"dict\") { const $dict = receiver.value; if ((($dict) as never as { $readOnly?: boolean }).$readOnly === true) return; const $stored = $dict.valueKind === undefined || $dict.valueKind === \"Variant\" ? value : $rawValue; $dict.set($rawIndex as never, $stored as never); return; }",
-        "  throw new Error(\"Invalid Variant index write\");",
-        "}",
-        "",
-      ]
-    : [];
-  const dictGetVariantHelper = sets.dictGetVariantHelper
-    ? [
-        "function $dictGetVariant(dict: GdDict, key: number | string | boolean | object | null, fallback: Variant | undefined): Variant {",
-        "  if (dict.has(key as never)) return dict.get(key as never) as Variant;",
-        "  return fallback === undefined ? variantNull() : fallback;",
         "}",
         "",
       ]
@@ -12555,24 +12448,18 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
     ...invalidCastHelper,
     ...variantAsArrayHelper,
     ...variantAsDictionaryHelper,
-    ...variantTypeCodeHelper,
     ...typedScriptHelper,
     ...variantAsStringNameHelper,
     ...variantAsNodePathHelper,
     ...boxDictKeyHelper,
     ...untypedDictBoxKeyHelper,
-    ...variantMemberReadHelper,
-    ...variantMemberWriteHelper,
     ...variantMemberCallHelper,
-    ...variantIndexReadHelper,
-    ...variantIndexWriteHelper,
     ...lightObjectCallHelper,
     ...plainObjectHelper,
     ...genericObjectHelper,
     ...animationPlayerHelper,
     ...lightObjectReflectionHelper,
     ...godotObjectIdHelpers,
-    ...dictGetVariantHelper,
     ...variantArrayHelpers,
     ...callableResultHelper,
     ...variantAsIntHelper,
@@ -12721,6 +12608,12 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
     ...(sets.particleProcessMaterialHelper && sets.materialHelper && sets.genericObjectHelper ? ["  void GdParticleProcessMaterial;"] : []),
     ...($usesResourceLoaderHelpers ? ["  void gdResourceUidDecode;", "  void gdResourceUidRegistryReset;", "  void gdResourceUidResolve;", "  void gdResourceUidMetadata;", "  void gdResourceUidReset;", "  void gdResourceUidToBig;", "  void gdResourceUidKey;", "  void gdResourceUidEncode;", "  void gdResourceUidTextToId;", "  void gdResourceUidIdToText;", "  void gdResourceUidCreateId;", "  void gdResourceUidCreateIdForPath;", "  void gdResourceUidHasId;", "  void gdResourceUidAddId;", "  void gdResourceUidSetId;", "  void gdResourceUidGetIdPath;", "  void gdResourceUidRemoveId;", "  void gdResourceUidUidToPath;", "  void gdResourceUidPathToUid;", "  void gdResourceUidEnsurePath;", "  void gdResourceLoaderGetResourceUid;", "  void gdResourceLoaderAllExtensions;", "  void gdResourceLoaderTypeExtensions;", "  void gdResourceLoaderExtensions;", "  void gdResourceLoaderPathExtension;", "  void gdResourceLoaderExists;", "  void gdResourceLoaderExtensionsForType;", "  void gdResourceLoaderListDirectory;", "  void gdResourceLoaderHeaderAttribute;", "  void gdResourceLoaderDependencies;"] : []),
     ...(sets.typeConvertHelper ? ["  void gdTypeConvert;"] : []),
+    ...(sets.variantMemberReadHelper ? ["  void variantMemberRead;"] : []),
+    ...(sets.variantMemberWriteHelper ? ["  void variantMemberWrite;"] : []),
+    ...(sets.variantIndexReadHelper ? ["  void variantIndexGet;"] : []),
+    ...(sets.variantIndexWriteHelper ? ["  void variantIndexSet;"] : []),
+    ...(sets.dictGetVariantHelper ? ["  void dictGetVariant;"] : []),
+    ...(sets.variantTypeCodeHelper ? ["  void gdVariantTypeCode;"] : []),
     ...(sets.resourceSaverHelper ? ["  void gdResourceSaverSave;", "  void gdResourceSaverExtensions;", "  void gdResourceSaverResourceId;"] : []),
     ...(sets.cryptoContextHelper ? ["  void gdHashingContextNew;", "  void gdHmacContextNew;", "  void gdAesContextNew;", "  void gdCryptoNew;", "  void gdCryptoKeyNew;", "  void gdX509CertificateNew;"] : []),
     ...(sets.expressionHelper ? ["  void gdExpressionNew;"] : []),

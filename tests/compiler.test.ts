@@ -34,7 +34,7 @@ describe("compiler slices", () => {
 
   it("compiles typeof on Variant through a runtime helper", () => {
     const source = compileGd("var v: Variant = 1\nprint(typeof(v))\n");
-    expect(source).toContain("variantTypeCode(v)");
+    expect(source).toContain("gdVariantTypeCode(v)");
   });
 
   it("compiles String method whitelist", () => {
@@ -1100,7 +1100,7 @@ describe("P27 plane intersection and octahedron slices", () => {
     expect(source).toContain("p.intersectsRay(new GdVector3(0.0, 0.0, 0.0), new GdVector3(1.0, 1.0, 1.0))");
     expect(source).toContain("p.intersectsSegment(new GdVector3(0.0, 0.0, 0.0), new GdVector3(1.0, 1.0, 1.0))");
     expect(source).toContain("variantToPrint(");
-    expect(source).toContain("variantTypeCode(");
+    expect(source).not.toContain("variantTypeCode(");
     expect(source).toContain("octahedronEncode()");
     expect(source).toContain("gdVector3OctahedronDecode(new GdVector2(0.5, 0.5))");
   });
@@ -1120,7 +1120,7 @@ describe("P28 variant text serialization slices", () => {
     expect(source).toContain('gdVarToStr(d, "dict:String:float")');
     expect(source).toContain('gdStrToVar("42")');
     expect(source).toContain('variantToPrint(gdStrToVar("42"))');
-    expect(source).toContain('variantTypeCode(gdStrToVar("[1, 2]"))');
+    expect(source).toContain('gdVariantTypeCode(gdStrToVar("[1, 2]"))');
   });
 });
 
@@ -1138,7 +1138,7 @@ describe("P29 variant binary serialization slices", () => {
     expect(source).toContain('new GdPackedByteArray(gdVarToBytes(d, "dict:String:float"))');
     expect(source).toContain("gdBytesToVar(");
     expect(source).toContain("variantToPrint(gdBytesToVar(");
-    expect(source).toContain("variantTypeCode(gdBytesToVar(");
+    expect(source).toContain("gdVariantTypeCode(gdBytesToVar(");
   });
 });
 
@@ -1831,7 +1831,7 @@ describe("P54 built-in is/as compiler slices", () => {
     const source = compileGd(
       'var i: int = 1\nvar a: Array[int] = [1]\nvar v: Variant = 2\nprint(i is int, a is Array[int], v is int, v is String)\nprint(i as int)\n',
     );
-    expect(source).toContain("variantTypeCode(");
+    expect(source).not.toContain("variantTypeCode(");
     expect(source).toContain("=== 2");
     expect(source).toContain("=== 4");
   });
@@ -2168,7 +2168,7 @@ describe("P74 untyped Dictionary compiler slices", () => {
       'var d: Dictionary = {}\nd["a"] = 1\nd["b"] = "x"\nprint(d.size(), d.has("a"), d.get("a"), d.get("z"), d["a"])\nvar e := {}\ne["k"] = 2.5\nprint(e, e["k"])\nvar keys := d.keys()\nprint(keys.size(), keys.has("a"))\nfor k in d:\n\tprint(typeof(k), k)\nd.erase("a")\nprint(d.has("a"), d.size())\n',
     );
     expect(source).toContain("new GdDict(");
-    expect(source).toContain("$dictGetVariant(");
+    expect(source).toContain("dictGetVariant(");
     expect(source).toContain("$boxUntypedDictKey(");
     expect(source).toContain("variantInt(1)");
   });
@@ -2199,7 +2199,7 @@ describe("P75 Variant container boxing and is checks compiler slices", () => {
     );
     expect(source).toContain('$stringKind: "stringName"');
     expect(source).toContain('$stringKind: "nodePath"');
-    expect(source).toContain("$variantTypeCode(");
+    expect(source).toContain("gdVariantTypeCode(");
     expect(source).toContain("$variantAsStringName(");
     expect(source).toContain("$variantAsNodePath(");
   });
@@ -2426,7 +2426,7 @@ describe("P91 complex values in untyped containers compiler slices", () => {
     expect(source).toContain('kind: "dict"');
     expect(source).toContain('kind: "vector2"');
     expect(source).toContain('kind: "packed"');
-    expect(source).toContain("$dictGetVariant(");
+    expect(source).toContain("dictGetVariant(");
   });
 });
 
@@ -2558,7 +2558,7 @@ describe("P100 syntax extensions compiler slices", () => {
     const source = compileGd(
       'var v: Variant = 1\nprint(v is int, v is not int, v is not String, !(v is String))\nclass A:\n\tvar x := 1\nclass B extends A:\n\tvar y := 2\nvar b := B.new()\nprint(b is A, b is not A)\n',
     );
-    expect(source).toContain("variantTypeCode(v) === 2");
+    expect(source).toContain("gdVariantTypeCode(v) === 2");
     expect(source).toContain("!(b instanceof A)");
   });
 
@@ -3265,7 +3265,7 @@ describe("P125 Variant callables and dictionary boundary compiler slices", () =>
       'signal changed(v: int)\nvar cb: Variant = func(x: int) -> int: return x + 1\nprint(cb is Callable, cb.call(2), cb.callv([3]), cb.bind(4).call(), cb is Signal, cb is int)\nvar c2: Callable = cb as Callable\nprint(c2.call(5), typeof(cb))\nvar sv: Variant = changed\nprint(sv is Signal, typeof(sv))\nvar ss: Signal = sv as Signal\nprint(ss is Signal)\nprint(cb)\n',
     );
     expect(source).toContain("$boxCallableResult");
-    expect(source).toContain("$variantTypeCode");
+    expect(source).toContain("gdVariantTypeCode");
     expect(source).toContain("$callable");
     expect(source).toContain("$variantType");
   });
@@ -3324,7 +3324,7 @@ describe("P182 JSON instance API compiler slices", () => {
     expect(source).toContain('gdJsonParse($gdJsonNormalize(text))');
     expect(source).toContain("$variantMemberCall(host, j, \"parse\", \"[1, 2]\", true)");
     expect(source).toContain("$variantMemberCall(host, j, \"get_data\")");
-    expect(source).toContain("$variantMemberRead(j, \"data\")");
+    expect(source).toContain("variantMemberRead(j, \"data\")");
   });
 
   it.each([
@@ -4646,7 +4646,7 @@ describe("P232 PackedScene compiler slices", () => {
     expect(source).toContain('new $GdSceneNode($record.name, $record.type === "" ? "Node" : $record.type, $record.parent)');
     expect(source).toContain("$node.$gdSetProperty($key, $value as never);");
     expect(source).toContain('return $root === null ? variantNull() : ({ kind: "json", printValue: "<Node#-1>"');
-    expect(source).toContain("const $setter = ($target as never as { $gdSetProperty?:");
+    expect(source).not.toContain("const $setter = ($target as never as { $gdSetProperty?:");
   });
 });
 
@@ -5117,7 +5117,7 @@ describe("P257 PackedDataContainer compiler slices", () => {
     expect(source).toContain("function $gdPdcItem(value: object | number | string | boolean | null | undefined): Variant");
     expect(source).toContain("function $gdPdcIndex(data: GdArray | GdDict | null, index: object | number | string | boolean | null | undefined): Variant");
     expect(source).toContain("$gdIndexGet(index: object | number | string | boolean | null | undefined): Variant");
-    expect(source).toContain("if ($meta.$object !== undefined && $meta.$object !== null && typeof $meta.$object.$gdIndexGet === \"function\") return $meta.$object.$gdIndexGet($rawIndex);");
+    expect(source).not.toContain("if ($meta.$object !== undefined && $meta.$object !== null && typeof $meta.$object.$gdIndexGet === \"function\") return $meta.$object.$gdIndexGet($rawIndex);");
     expect(source).toContain("pack(_host: Host, value: object | number | string | boolean | null | undefined): number");
   });
 
@@ -5237,9 +5237,9 @@ describe("P364 GPU particle runtime compiler slices", () => {
     expect(source).toContain("set_transform_align(_host: Host, align: number): void");
     expect(source).toContain("void $gdGpu3DParticlesNextSeed;");
     expect(source).not.toContain("class GdAABB {");
-    expect(source).toContain('$variantMemberWrite(p, "amount", variantInt(12));');
-    expect(source).toContain('$variantMemberWrite(p, "visibility_rect", ({ kind: "rect2" as const, value: new GdRect2(1, 2, 3, 4) }));');
-    expect(source).toContain('$variantMemberWrite(p, "sub_emitter", ({ kind: "string" as const, value: "Other/Particles", $stringKind: "nodePath" } as never));');
+    expect(source).toContain('variantMemberWrite(p, "amount", variantInt(12));');
+    expect(source).toContain('variantMemberWrite(p, "visibility_rect", ({ kind: "rect2" as const, value: new GdRect2(1, 2, 3, 4) }));');
+    expect(source).toContain('variantMemberWrite(p, "sub_emitter", ({ kind: "string" as const, value: "Other/Particles", $stringKind: "nodePath" } as never));');
     expect(source).toContain('$variantMemberCall(host, p, "set_amount_ratio", 0.5);');
     expect(source).toContain('$variantMemberCall(host, p, "set_process_material", $gdGenericObjectNew("ParticleProcessMaterial"));');
     expect(source).toContain('$variantMemberCall(host, p, "restart", true);');
@@ -5275,11 +5275,11 @@ describe("P363 CPUParticles3D runtime compiler slices", () => {
     expect(source).toContain("void $gdCpu3DParamMinProps;");
     expect(source).toContain("void $gdCpu3DParamMaxProps;");
     expect(source).toContain("void $gdCpu3DParamCurveProps;");
-    expect(source).toContain('$variantMemberWrite(p, "amount", variantInt(12));');
-    expect(source).toContain('$variantMemberWrite(p, "direction", ({ kind: "vector3" as const, value: new GdVector3(3, 4, 5) }));');
-    expect(source).toContain('$variantMemberWrite(p, "visibility_aabb", ({ kind: "json", printValue: (new GdAABB(new GdVector3(1, 2, 3), new GdVector3(4, 5, 6))).toPrintString(), jsonValue: "null", rawValue: null, $variantType: "aabb", $typeCode: 16, $mathValue: new GdAABB(new GdVector3(1, 2, 3), new GdVector3(4, 5, 6)) } as never));');
-    expect(source).toContain('$variantMemberWrite(p, "emission_points", ({ kind: "packed" as const, packedKind: "vector3", value: new GdPackedVector3Array([new GdVector3(1, 2, 3)]) }));');
-    expect(source).toContain('$variantMemberWrite(p, "emission_colors", ({ kind: "packed" as const, packedKind: "color", value: new GdPackedColorArray([new GdColor(1, 0, 0, 1)]) }));');
+    expect(source).toContain('variantMemberWrite(p, "amount", variantInt(12));');
+    expect(source).toContain('variantMemberWrite(p, "direction", ({ kind: "vector3" as const, value: new GdVector3(3, 4, 5) }));');
+    expect(source).toContain('variantMemberWrite(p, "visibility_aabb", ({ kind: "json", printValue: (new GdAABB(new GdVector3(1, 2, 3), new GdVector3(4, 5, 6))).toPrintString(), jsonValue: "null", rawValue: null, $variantType: "aabb", $typeCode: 16, $mathValue: new GdAABB(new GdVector3(1, 2, 3), new GdVector3(4, 5, 6)) } as never));');
+    expect(source).toContain('variantMemberWrite(p, "emission_points", ({ kind: "packed" as const, packedKind: "vector3", value: new GdPackedVector3Array([new GdVector3(1, 2, 3)]) }));');
+    expect(source).toContain('variantMemberWrite(p, "emission_colors", ({ kind: "packed" as const, packedKind: "color", value: new GdPackedColorArray([new GdColor(1, 0, 0, 1)]) }));');
     expect(source).toContain('$variantMemberCall(host, p, "set_param_min", 8, 0.5);');
     expect(source).toContain('$variantMemberCall(host, p, "set_particle_flag", 1, true);');
     expect(source).toContain('$variantMemberCall(host, p, "restart", true);');
@@ -5318,10 +5318,10 @@ describe("P362 CPUParticles2D runtime compiler slices", () => {
     expect(source).toContain("void $gdCpuParamMinProps;");
     expect(source).toContain("void $gdCpuParamMaxProps;");
     expect(source).toContain("void $gdCpuParamCurveProps;");
-    expect(source).toContain('$variantMemberWrite(p, "amount", variantInt(12));');
-    expect(source).toContain('$variantMemberWrite(p, "direction", ({ kind: "vector2" as const, value: new GdVector2(3, 4) }));');
-    expect(source).toContain('$variantMemberWrite(p, "particle_flag_align_y", variantBool(true));');
-    expect(source).toContain('$variantMemberWrite(p, "emission_points", ({ kind: "packed" as const, packedKind: "vector2", value: new GdPackedVector2Array([new GdVector2(1, 2)]) }));');
+    expect(source).toContain('variantMemberWrite(p, "amount", variantInt(12));');
+    expect(source).toContain('variantMemberWrite(p, "direction", ({ kind: "vector2" as const, value: new GdVector2(3, 4) }));');
+    expect(source).toContain('variantMemberWrite(p, "particle_flag_align_y", variantBool(true));');
+    expect(source).toContain('variantMemberWrite(p, "emission_points", ({ kind: "packed" as const, packedKind: "vector2", value: new GdPackedVector2Array([new GdVector2(1, 2)]) }));');
     expect(source).toContain('$variantMemberCall(host, p, "set_param_min", 8, 0.5);');
     expect(source).toContain('$variantMemberCall(host, p, "set_particle_flag", 0, true);');
     expect(source).toContain('$variantMemberCall(host, p, "restart", true);');
@@ -5364,8 +5364,8 @@ describe("P361 particle process material runtime compiler slices", () => {
     expect(source).toContain('$variantMemberCall(host, pm, "set_param_max", 8, 3.5);');
     expect(source).toContain('$variantMemberCall(host, pm, "set_param_texture", 8, gdTextureClassNew("CurveTexture"));');
     expect(source).toContain('$variantMemberCall(host, pm, "set_particle_flag", 0, true);');
-    expect(source).toContain('$variantMemberWrite(pm, "initial_velocity_min", variantFloat(1.5));');
-    expect(source).toContain('$variantMemberWrite(pm, "turbulence_enabled", variantBool(true));');
+    expect(source).toContain('variantMemberWrite(pm, "initial_velocity_min", variantFloat(1.5));');
+    expect(source).toContain('variantMemberWrite(pm, "turbulence_enabled", variantBool(true));');
     expect(source).not.toContain("void gdParticleDefaults;");
     expect(source).not.toContain("void gdParticleKinds;");
     expect(source).not.toContain("void gdParticleParamProps;");
@@ -5404,7 +5404,7 @@ describe("P360 material resource runtime compiler slices", () => {
     expect(source).toContain('$variantMemberCall(host, sm, "set_shader_parameter", variantString("foo"), variantFloat(5.0));');
     expect(source).toContain('$variantMemberCall(host, std, "set_albedo", new GdColor(1, 0, 0, 1));');
     expect(source).toContain('$variantMemberCall(host, std, "set_flag", 3, true);');
-    expect(source).toContain('$variantMemberWrite(std, "texture_filter", variantInt(0));');
+    expect(source).toContain('variantMemberWrite(std, "texture_filter", variantInt(0));');
   });
 });
 
@@ -5571,11 +5571,11 @@ describe("P354 SpriteFrames runtime compiler slices", () => {
     expect(source).not.toContain('if (name === "animations") return this.$gdSpriteFramesAnimationsDictionaries();');
     expect(source).not.toContain('if (name === "animations") {');
     expect(source).not.toContain("override duplicate(_host: Host, subresources: boolean = false): object {");
-    expect(source).toContain('if (receiver.kind === "dict") return gdVariantBoxRaw(receiver.value.get(name) as never);');
-    expect(source).toContain('if (receiver.kind === "dict") { receiver.value.set(name, value as never); return; }');
+    expect(source).not.toContain('if (receiver.kind === "dict") return gdVariantBoxRaw(receiver.value.get(name) as never);');
+    expect(source).not.toContain('if (receiver.kind === "dict") { receiver.value.set(name, value as never); return; }');
     expect(source).toContain('$variantMemberCall(host, sf, "add_animation", "walk");');
     expect(source).toContain('$variantMemberCall(host, sf, "duplicate_animation", "walk", "run");');
-    expect(source).toContain('$variantMemberWrite(variantIndexGet(anims, 0), "speed", variantFloat(8.0));');
+    expect(source).toContain('variantMemberWrite(variantIndexGet(anims, 0), "speed", variantFloat(8.0));');
   });
 });
 
@@ -6018,8 +6018,8 @@ describe("P335 direct audio stream compiler slices", () => {
     expect(source).not.toContain('if (data.values().length > 0) {');
     expect(source).not.toContain("get_packet_sequence(_host: Host): object | null { return this.packetSequence; }");
     expect(source).not.toContain("AudioStreamWAV.FORMAT_16_BITS");
-    expect(source).toContain("$variantMemberWrite(wav, \"format\", variantInt(1));");
-    expect(source).toContain('$variantMemberWrite(wav, "mix_rate", variantInt(22050));');
+    expect(source).toContain("variantMemberWrite(wav, \"format\", variantInt(1));");
+    expect(source).toContain('variantMemberWrite(wav, "mix_rate", variantInt(22050));');
   });
 });
 
@@ -6416,7 +6416,7 @@ describe("P321 Physics ray query static and expanded metadata compiler slices", 
     expect(source).toContain('return $gdClassCallRayQueryObject(className, $from, $to, $mask, $exclude);');
     expect(source).toContain('if (className === "Window" && methodName === "get_focused_window") return variantNull();');
     expect(source).toContain("void $gdClassCallRayQueryObject;");
-    expect(source).toContain('$variantMemberWrite(q, "collision_mask", variantInt(5))');
+    expect(source).toContain('variantMemberWrite(q, "collision_mask", variantInt(5))');
     expect(source).toContain('$variantMemberCall(host, q, "get_class")');
     expect(source).toContain('$gdClassDbHasMethod("InputEventKey", "is_pressed", false)');
   });
@@ -6768,7 +6768,7 @@ describe("P306 ClassDB metadata compiler slices", () => {
     expect(source).toContain('if (name === "editor_description") return this.editorDescription;');
     expect(source).toContain('$gdClassDbPropertyList("Node2D", false)');
     expect(source).toContain('$gdClassDbEnumConstants("Node", "ProcessMode", true)');
-    expect(source).toContain('$variantMemberRead(n, "editor_description")');
+    expect(source).toContain('variantMemberRead(n, "editor_description")');
   });
 });
 
@@ -6809,7 +6809,7 @@ describe("P304 int64 literal compiler slices", () => {
     expect(source).toContain("$gdVariantAdd(v, variantInt(1))");
     expect(source).toContain("$gdIntToFloat(x)");
     expect(source).toContain("void $gdIntAdd;");
-    expect(source).toContain('$variantMemberWrite(r, "seed", variantInt((1234567890123456789n as never as number)))');
+    expect(source).toContain('variantMemberWrite(r, "seed", variantInt((1234567890123456789n as never as number)))');
   });
 });
 
@@ -7070,12 +7070,12 @@ describe("P291 texture resource compiler slices", () => {
     expect(source).toContain('gdTextureClassNew("CurveXYZTexture")');
     expect(source).toContain('gdTextureClassNew("GradientTexture1D")');
     expect(source).toContain('gdTextureClassNew("GradientTexture2D")');
-    expect(source).toContain('$variantMemberWrite(ct, "width", variantInt(128))');
-    expect(source).toContain('$variantMemberWrite(ct, "texture_mode", variantInt(1))');
-    expect(source).toContain('$variantMemberWrite(ct, "curve", curve)');
-    expect(source).toContain('$variantMemberWrite(g2, "fill", variantInt(1))');
-    expect(source).toContain('$variantMemberWrite(g2, "repeat", variantInt(2))');
-    expect(source).toContain('$variantMemberWrite(g2, "fill_from", ({ kind: "vector2" as const, value: new GdVector2(0.1, 0.2) }))');
+    expect(source).toContain('variantMemberWrite(ct, "width", variantInt(128))');
+    expect(source).toContain('variantMemberWrite(ct, "texture_mode", variantInt(1))');
+    expect(source).toContain('variantMemberWrite(ct, "curve", curve)');
+    expect(source).toContain('variantMemberWrite(g2, "fill", variantInt(1))');
+    expect(source).toContain('variantMemberWrite(g2, "repeat", variantInt(2))');
+    expect(source).toContain('variantMemberWrite(g2, "fill_from", ({ kind: "vector2" as const, value: new GdVector2(0.1, 0.2) }))');
     expect(source).toContain("const $textureClass = gdTextureClassNew($className);");
   });
 
@@ -7125,7 +7125,7 @@ describe("P289 Curve and Gradient resource compiler slices", () => {
     expect(source).not.toContain("$sampleColor(offset: number): GdColor {");
     expect(source).toContain('$variantMemberCall(host, c, "add_point", new GdVector2(0, 0), 0.0, 0.0, 0, 1)');
     expect(source).toContain('$variantMemberCall(host, g, "set_interpolation_mode", 2)');
-    expect(source).toContain('$variantMemberWrite(g, "interpolation_mode"');
+    expect(source).toContain('variantMemberWrite(g, "interpolation_mode"');
     expect(source).toContain("const $curveClass = gdCurveClassNew($className);");
   });
 
@@ -7195,7 +7195,7 @@ describe("P286 AStar pathfinding compiler slices", () => {
     expect(source).toContain('gdAStarClassNew("AStarGrid2D")');
     expect(source).not.toContain("get_point_data_in_region(_host: Host, region: object): GdArray {");
     expect(source).not.toContain("$heuristic(mode: number, ax: number, ay: number, bx: number, by: number): number {");
-    expect(source).toContain('$variantMemberWrite(g, "region"');
+    expect(source).toContain('variantMemberWrite(g, "region"');
     expect(source).toContain('$variantMemberCall(host, g, "set_diagonal_mode", 1)');
     expect(source).toContain('$variantMemberCall(host, g, "set_cell_shape", 1)');
     expect(source).toContain("const $astarClass = gdAStarClassNew($className);");
@@ -7450,8 +7450,8 @@ describe("P274 lightweight object call and property compiler slices", () => {
     expect(source).toContain('if ($key === "seed") return this.$intVariant(this.seedBig) as never as object;');
     expect(source).toContain('if (String(name) === "data") return $wrapper.data;');
     expect(source).toContain("if (String(name) === 'big_endian') $state.big = Boolean(value);");
-    expect(source).toContain("if ($meta.rawValue instanceof GdArray) return gdVariantBoxRaw($meta.rawValue.get(Number($rawIndex)) as never);");
-    expect(source).toContain("if ($meta.rawValue instanceof GdDict) return gdVariantBoxRaw($meta.rawValue.get($rawIndex as never) as never);");
+    expect(source).not.toContain("if ($meta.rawValue instanceof GdArray) return gdVariantBoxRaw($meta.rawValue.get(Number($rawIndex)) as never);");
+    expect(source).not.toContain("if ($meta.rawValue instanceof GdDict) return gdVariantBoxRaw($meta.rawValue.get($rawIndex as never) as never);");
     expect(source).toContain('"get", "set", "call", "callv", "call_deferred", "set_deferred"');
   });
 
@@ -7615,8 +7615,8 @@ describe("P268 ClassDB Resource and PackedScene compiler slices", () => {
     expect(source).toContain('$methods.can_instantiate = (_host: Host): boolean =>');
     expect(source).toContain('$methods.pack = (_host: Host, node: $GdSceneNode | null): number =>');
     expect(source).toContain('$methods.instantiate = (_host: Host, editState: number = 0): Variant =>');
-    expect(source).toContain('$variantMemberWrite(res, "resource_name", variantString("MyRes"))');
-    expect(source).toContain('$variantMemberRead(res, "resource_name")');
+    expect(source).toContain('variantMemberWrite(res, "resource_name", variantString("MyRes"))');
+    expect(source).toContain('variantMemberRead(res, "resource_name")');
   });
 });
 
@@ -7679,9 +7679,9 @@ describe("P265 ClassDB instantiate and property compiler slices", () => {
     expect(source).toContain('if ($className === "RandomNumberGenerator") return $gdRandomNumberGeneratorNew();');
     expect(source).toContain('if ($className === "PackedDataContainer") return $gdPackedDataContainerNew();');
     expect(source).toContain('if ($className === "JSON") return $gdJsonNew();');
-    expect(source).toContain('$variantMemberRead(node, "name")');
-    expect(source).toContain('$variantMemberWrite(node, "editor_description", variantString("value"))');
-    expect(source).toContain('$variantMemberWrite(rng, "seed", variantInt(7))');
+    expect(source).toContain('variantMemberRead(node, "name")');
+    expect(source).toContain('variantMemberWrite(node, "editor_description", variantString("value"))');
+    expect(source).toContain('variantMemberWrite(rng, "seed", variantInt(7))');
     expect(source).toContain('class $GdRegEx {');
     expect(source).toContain('get_class(_host: Host): string { return "RegEx"; }');
   });
@@ -7836,10 +7836,10 @@ describe("P181 RID type annotations compiler slices", () => {
       'func get_rid() -> RID:\n\treturn rid_from_int64(7)\nfunc take(value: RID) -> String:\n\treturn str(value.get_id())\nfunc run() -> void:\n\tvar r: RID = get_rid()\n\tvar v: Variant = rid_from_int64(9)\n\tprint(r.get_id(), take(r), r is RID, v is RID, (v as RID).get_id())\n',
     );
     expect(source).toContain("function take(host: Host, value: Variant): string {");
-    expect(source).toContain("($variantTypeCode(r) === 23)");
-    expect(source).toContain("($variantTypeCode(v) === 23)");
+    expect(source).toContain("(gdVariantTypeCode(r) === 23)");
+    expect(source).toContain("(gdVariantTypeCode(v) === 23)");
     expect(source).toContain('throw $gdInvalidCast("RID",');
-    expect(source).toContain("$variantTypeCode($v) === 23");
+    expect(source).toContain("gdVariantTypeCode($v) === 23");
     expect(source).toContain('function $gdInvalidCast(target: string, line: number, fn: string, owner: string): Error {');
   });
 
@@ -8796,10 +8796,10 @@ describe("P137 Variant member access compiler slices", () => {
     const source = compileGd(
       'class K:\n\tvar id: int = 3\nvar v: Variant = Vector2(1, 2)\nprint(v.x, v.y)\nv.x = 5\nvar k: K = K.new()\nvar kv: Variant = k\nprint(kv.id)\nkv.id = 9\nprint(k.id)\n',
     );
-    expect(source).toContain("$variantMemberRead(");
-    expect(source).toContain("$variantMemberWrite(");
-    expect(source).toContain("gdVariantUnwrapRaw(");
-    expect(source).toContain("gdVariantBoxRaw(");
+    expect(source).toContain("variantMemberRead(");
+    expect(source).toContain("variantMemberWrite(");
+    expect(source).not.toContain("gdVariantUnwrapRaw(");
+    expect(source).not.toContain("gdVariantBoxRaw(");
   });
 
   it("compiles dynamic method calls and indexing on Variant", () => {

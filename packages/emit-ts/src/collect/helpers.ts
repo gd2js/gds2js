@@ -462,8 +462,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           case "typeof":
             if (expression.args[0]?.type === "variant") {
               sets.variantTypeCodeHelper = true;
-              sets.containerTypes.add("Variant");
-              sets.containerValues.add("variantTypeCode");
             }
             break;
           case "type_convert": {
@@ -1643,9 +1641,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
       }
       if (expression.object.type === "dict" && expression.object.container.valueType === "variant") {
         sets.dictGetVariantHelper = true;
-        sets.containerTypes.add("GdDict");
-        sets.containerTypes.add("Variant");
-        sets.containerValues.add("variantNull");
       }
       if (expression.object.type === "dict" && expression.object.container.keyType === "math") {
         const keyContainer = expression.object.container.keyContainer;
@@ -1984,8 +1979,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           }
           if (expression.method === "get") {
             sets.dictGetVariantHelper = true;
-            sets.containerTypes.add("GdDict");
-            sets.containerValues.add("variantNull");
           }
         }
         if (untypedKey && expression.method === "keys") {
@@ -1993,9 +1986,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
         }
         if (untypedValue && expression.method === "get") {
           sets.dictGetVariantHelper = true;
-          sets.containerTypes.add("Variant");
-          sets.containerTypes.add("GdDict");
-          sets.containerValues.add("variantNull");
           const fallback = expression.args[1];
           if (fallback !== undefined && fallback.type !== "variant") {
             addBoxHelper(fallback.type, sets);
@@ -2402,7 +2392,7 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
         "merged",
         "duplicate_deep",
       ];
-      if (castMethods.includes(expression.method)) {
+      if (castMethods.includes(expression.method) && expression.type !== "variant") {
         addTypeHelpers(expression.type, expression.container, sets);
       }
       break;
@@ -2577,7 +2567,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             }
           } else {
             sets.variantTypeCodeHelper = true;
-            sets.containerValues.add("variantTypeCode");
           }
         } else {
           sets.invalidCastHelper = true;
@@ -2610,7 +2599,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.signalType = true;
           } else if (target.container.rid === true) {
             sets.variantTypeCodeHelper = true;
-            sets.containerValues.add("variantTypeCode");
           }
         }
       }

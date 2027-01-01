@@ -636,7 +636,7 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
         throw new UnsupportedError("typeof is missing its argument", expression.span);
       }
       if (argument.type === "variant") {
-        return `$variantTypeCode(${emitExpression(argument)})`;
+        return `gdVariantTypeCode(${emitExpression(argument)})`;
       }
       if (argument.type === "packed") {
         const code = PACKED_TYPE_CODES[argument.container.packedKind ?? ""];
@@ -1911,9 +1911,9 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       return `(() => { const $className: string = ${className}; if ($className === "Node2D") { const $node = new $GdNode2D("", "Node2D", ""); return ({ kind: "json", printValue: "<Node#-1>", jsonValue: "null", rawValue: null, $variantType: "object", $typeCode: 24, $object: $node } as never as Variant); } if ($className === "Node") { const $node = new $GdSceneNode("", "Node", ""); return ({ kind: "json", printValue: "<Node#-1>", jsonValue: "null", rawValue: null, $variantType: "object", $typeCode: 24, $object: $node } as never as Variant); } if ($className === "Resource") return $gdResourceLoaderTextResource("", "tres", "Resource"); if ($className === "PackedScene") return $gdResourceLoaderTextResource("", "tscn", "PackedScene"); if ($className === "ConfigFile") return $gdConfigFileNew(); if ($className === "RegExMatch") { const $match = new $GdRegExMatch("", [], [], [], [], new Map()); return ({ kind: "json", printValue: "<RegExMatch#-1>", jsonValue: "null", rawValue: null, $variantType: "object", $typeCode: 24, $object: $match } as never as Variant); } if ($className === "RegEx") return $gdRegExNew(); if ($className === "RandomNumberGenerator") return $gdRandomNumberGeneratorNew(); if ($className === "PackedDataContainer") return $gdPackedDataContainerNew(); if ($className === "JSON") return $gdJsonNew(); if ($className === "StreamPeerBuffer") return $gdStreamPeerBufferNew(); if ($className === "Object") return $gdPlainObjectNew("Object"); if ($className === "RefCounted") return $gdPlainObjectNew("RefCounted"); if ($className === "GDScript") return $gdScriptResourceNew(host, "", ""); const $textureClass = gdTextureClassNew($className); if ($textureClass.kind !== "null") return $textureClass; const $curveClass = gdCurveClassNew($className); if ($curveClass.kind !== "null") return $curveClass; const $astarClass = gdAStarClassNew($className); if ($astarClass.kind !== "null") return $astarClass; const $auxClass = $gdAuxClassNew($className); if ($auxClass.kind !== "null") return $auxClass; return variantNull(); })()`;
     }
     case "ClassDB.class_get_property":
-      return `$variantMemberRead(${emitVariantOperand(args[0]!)}, ${emitExpression(args[1]!)})`;
+      return `variantMemberRead(${emitVariantOperand(args[0]!)}, ${emitExpression(args[1]!)})`;
     case "ClassDB.class_set_property":
-      return `$variantMemberWrite(${emitVariantOperand(args[0]!)}, ${emitExpression(args[1]!)}, ${emitVariantOperand(args[2]!)})`;
+      return `variantMemberWrite(${emitVariantOperand(args[0]!)}, ${emitExpression(args[1]!)}, ${emitVariantOperand(args[2]!)})`;
     case "ClassDB.class_exists":
       return `$gdClassDbClassExists(${emitExpression(args[0]!)})`;
     case "ClassDB.get_class_list":
