@@ -64,6 +64,10 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
     variantIsTypedDictHelper: false,
     variantAsArrayHelper: false,
     variantAsDictionaryHelper: false,
+    variantAsCallableHelper: false,
+    variantAsSignalHelper: false,
+    variantAsRidHelper: false,
+    variantClassHelper: false,
     variantTypeCodeHelper: false,
     typedScriptHelper: false,
     godotObjectFormatHelper: false,
@@ -486,6 +490,12 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
   }
   if (sets.variantAsArrayHelper) sets.runtimeValues.add("variantAsArray");
   if (sets.variantAsDictionaryHelper) sets.runtimeValues.add("variantAsDictionary");
+  if (sets.variantAsCallableHelper) sets.runtimeValues.add("variantAsCallable");
+  if (sets.variantAsSignalHelper) sets.runtimeValues.add("variantAsSignal");
+  if (sets.variantAsRidHelper) sets.runtimeValues.add("variantAsRid");
+  if (sets.variantClassHelper) {
+    for (const $name of ["variantIsClass", "variantAsClass"]) sets.runtimeValues.add($name);
+  }
   if (sets.variantAsStringNameHelper) sets.runtimeValues.add("variantAsStringName");
   if (sets.variantAsNodePathHelper) sets.runtimeValues.add("variantAsNodePath");
   if (sets.variantAsIntHelper) sets.runtimeValues.add("variantAsInt");
@@ -681,6 +691,10 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
     ...(sets.pushDiagnosticHelper ? ["  void gdSetSourcePath;", "  void gdPushError;", "  void gdPushWarning;"] : []),
     ...(sets.variantAsArrayHelper ? ["  void variantAsArray;"] : []),
     ...(sets.variantAsDictionaryHelper ? ["  void variantAsDictionary;"] : []),
+    ...(sets.variantAsCallableHelper ? ["  void variantAsCallable;"] : []),
+    ...(sets.variantAsSignalHelper ? ["  void variantAsSignal;"] : []),
+    ...(sets.variantAsRidHelper ? ["  void variantAsRid;"] : []),
+    ...(sets.variantClassHelper ? ["  void variantIsClass;", "  void variantAsClass;"] : []),
     ...(sets.variantAsStringNameHelper ? ["  void variantAsStringName;"] : []),
     ...(sets.variantAsNodePathHelper ? ["  void variantAsNodePath;"] : []),
     ...(sets.variantAsIntHelper ? ["  void variantAsInt;"] : []),

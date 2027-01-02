@@ -51,6 +51,10 @@ export interface ImportSets {
   variantIsTypedDictHelper: boolean;
   variantAsArrayHelper: boolean;
   variantAsDictionaryHelper: boolean;
+  variantAsCallableHelper: boolean;
+  variantAsSignalHelper: boolean;
+  variantAsRidHelper: boolean;
+  variantClassHelper: boolean;
   variantTypeCodeHelper: boolean;
   typedScriptHelper: boolean;
   godotObjectFormatHelper: boolean;

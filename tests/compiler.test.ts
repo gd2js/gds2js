@@ -3257,7 +3257,8 @@ describe("P126 class Variant boxing and printing compiler slices", () => {
     expect(source).toContain('$variantType: "object"');
     expect(source).toContain("$typeCode: 24");
     expect(source).toContain("gdFormatGodotObject");
-    expect(source).toContain("instanceof Base");
+    expect(source).toContain("variantIsClass(v, Base)");
+    expect(source).toContain("variantAsClass(v, Base)");
     expect(source).toContain("instanceof Child");
   });
 });
@@ -7704,8 +7705,9 @@ describe("P181 RID type annotations compiler slices", () => {
     expect(source).toContain("function take(host: Host, value: Variant): string {");
     expect(source).toContain("(gdVariantTypeCode(r) === 23)");
     expect(source).toContain("(gdVariantTypeCode(v) === 23)");
-    expect(source).toContain('throw gdInvalidCast("RID",');
-    expect(source).toContain("gdVariantTypeCode($v) === 23");
+    expect(source).toContain('variantAsRid(v, 8, "run", "")');
+    expect(source).toMatch(/import \{[^}]*\bvariantAsRid\b/);
+    expect(source).not.toContain("gdVariantTypeCode($v) === 23");
     expect(source).toMatch(/import \{[^}]*\bgdInvalidCast\b/);
     expect(source).not.toContain("function gdInvalidCast(");
   });
@@ -8069,7 +8071,8 @@ describe("P165 invalid cast error reporting compiler slices", () => {
 
   it("embeds inline callable cast location and formats Godot-style cast errors", () => {
     const source = compileGd('var v: Variant = "x"\nvar c := v as Callable\n');
-    expect(source).toContain('gdInvalidCast("Callable", 2, "_initialize", "")');
+    expect(source).toContain('variantAsCallable(v, 2, "_initialize", "")');
+    expect(source).toMatch(/import \{[^}]*\bvariantAsCallable\b/);
     const error = new Error("Invalid cast to GdVector2") as Error & {
       $gdLine?: number;
       $gdFunction?: string;

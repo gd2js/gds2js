@@ -2180,6 +2180,9 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
       if (expression.op === "as" && expression.left.type === "float" && expression.right.type === "int") {
         sets.runtimeValues.add("gdIntFromFloat");
       }
+      if ((expression.op === "is" || expression.op === "as") && expression.left.type === "variant" && expression.right.type === "class") {
+        sets.variantClassHelper = true;
+      }
       if ((expression.op === "is" || expression.op === "as") && expression.left.type === "variant" && expression.right.type !== "class") {
         sets.containerTypes.add("Variant");
         if (expression.op === "is") {
@@ -2224,10 +2227,13 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.variantAsMathKinds.add(target.container.mathKind);
           } else if (target.type === "packed" && target.container.packedKind !== undefined) {
             sets.variantAsPackedKinds.add(target.container.packedKind);
+          } else if (target.type === "callable") {
+            sets.variantAsCallableHelper = true;
           } else if (target.type === "signal") {
             sets.signalType = true;
+            sets.variantAsSignalHelper = true;
           } else if (target.container.rid === true) {
-            sets.variantTypeCodeHelper = true;
+            sets.variantAsRidHelper = true;
           }
         }
       }

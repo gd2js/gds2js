@@ -404,9 +404,9 @@ export function emitExpression(expression: IrExpression): string {
           }
           if (expression.left.type === "variant") {
             if (expression.op === "is") {
-              return `(() => { const $v = (${value}) as never as { $variantType?: string; $object?: object }; return $v.$variantType === "object" && $v.$object !== undefined && $v.$object instanceof ${className}; })()`;
+              return `variantIsClass(${value}, ${className})`;
             }
-            return `(() => { const $v = (${value}) as never as { $variantType?: string; $object?: object }; const $o = $v.$variantType === "object" ? $v.$object : undefined; return $o instanceof ${className} ? ($o as never as ${className}) : (null as never as ${className}); })()`;
+            return `(variantAsClass(${value}, ${className}) as never as ${className})`;
           }
           return expression.op === "is" ? `(${value} instanceof ${className})` : `(${value} as ${className})`;
         }
@@ -443,7 +443,7 @@ export function emitExpression(expression: IrExpression): string {
           const line = String(expression.span.start.line);
           const location = `, ${line}, ${JSON.stringify(site.name)}, ${JSON.stringify(site.owner)}`;
           if (expression.right.container.rid === true) {
-            return `(() => { const $v = ${value}; if (gdVariantTypeCode($v) === 23) return $v; throw gdInvalidCast("RID", ${line}, ${JSON.stringify(site.name)}, ${JSON.stringify(site.owner)}); })()`;
+            return `variantAsRid(${value}${location})`;
           }
           switch (expression.right.type) {
             case "int":
@@ -463,9 +463,9 @@ export function emitExpression(expression: IrExpression): string {
             case "dict":
               return `variantAsDictionary(${value}${location})`;
             case "callable":
-              return `(() => { const $v = (${value}) as never as { $variantType?: string; $callable?: object }; if ($v.$variantType === "callable" && $v.$callable !== undefined) return $v.$callable; throw gdInvalidCast("Callable", ${line}, ${JSON.stringify(site.name)}, ${JSON.stringify(site.owner)}); })()`;
+              return `variantAsCallable(${value}${location})`;
             case "signal":
-              return `(() => { const $v = (${value}) as never as { $variantType?: string; $signal?: object }; if ($v.$variantType === "signal" && $v.$signal !== undefined) return $v.$signal as never as GdSignal; throw gdInvalidCast("Signal", ${line}, ${JSON.stringify(site.name)}, ${JSON.stringify(site.owner)}); })()`;
+              return `variantAsSignal(${value}${location})`;
             case "math": {
               const kind = expression.right.container.mathKind;
               if (kind === undefined) {
