@@ -219,7 +219,7 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
     return `gdRegExCreateFromString(${emitExpression(pattern)})`;
   }
   if (expression.callee === "StreamPeerBuffer.new") return "gdStreamPeerBufferNew()";
-  if (expression.callee === "Node2D.new") return '(() => { const $node = new $GdNode2D("", "Node2D", ""); return ({ kind: "json", printValue: "<Node#-1>", jsonValue: "null", rawValue: null, $variantType: "object", $typeCode: 24, $object: $node } as never as Variant); })()';
+  if (expression.callee === "Node2D.new") return '(() => { const $node = new GdNode2D("", "Node2D", ""); return ({ kind: "json", printValue: "<Node#-1>", jsonValue: "null", rawValue: null, $variantType: "object", $typeCode: 24, $object: $node } as never as Variant); })()';
   if (expression.callee === "WeakRef.new") return '$gdAuxClassNew("WeakRef")';
   if (expression.callee === "XMLParser.new") return '$gdAuxClassNew("XMLParser")';
   if (expression.callee === "ResourcePreloader.new") return '$gdAuxClassNew("ResourcePreloader")';
@@ -253,7 +253,7 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
     return `(() => { const $img = GdImage.createFromData(${width}, ${height}, ${mipmaps}, ${format}, ${data}); return ({ kind: "json", printValue: "<Image#-1>", jsonValue: "null", rawValue: null, $variantType: "object", $typeCode: 24, $object: $img } as never as Variant); })()`;
   }
   if (expression.callee === "Node.new") {
-    return '(() => { const $node = new $GdSceneNode("Node", "Node", ""); $node.name = "Node"; return ({ kind: "json", printValue: "<Node#-1>", jsonValue: "null", rawValue: null, $variantType: "object", $typeCode: 24, $object: $node } as never as Variant); })()';
+    return '(() => { const $node = new GdSceneNode("Node", "Node", ""); $node.name = "Node"; return ({ kind: "json", printValue: "<Node#-1>", jsonValue: "null", rawValue: null, $variantType: "object", $typeCode: 24, $object: $node } as never as Variant); })()';
   }
   if (expression.callee === "PackedScene.new") return '$gdResourceLoaderTextResource("", "tscn", "PackedScene")';
   if (expression.callee === "Resource.new") return '$gdResourceLoaderTextResource("", "tres", "Resource")';
@@ -1632,7 +1632,7 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
     case "Engine.get_write_movie_path":
       return '""';
     case "Engine.get_main_loop":
-      return "$gdSceneTreeGet()";
+      return "gdSceneTreeGet()";
     case "Engine.is_in_physics_frame":
       return "false";
     case "Engine.get_physics_ticks_per_second":
@@ -1908,7 +1908,7 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
     }
     case "ClassDB.instantiate": {
       const className = emitExpression(args[0]!);
-      return `(() => { const $className: string = ${className}; if ($className === "Node2D") { const $node = new $GdNode2D("", "Node2D", ""); return ({ kind: "json", printValue: "<Node#-1>", jsonValue: "null", rawValue: null, $variantType: "object", $typeCode: 24, $object: $node } as never as Variant); } if ($className === "Node") { const $node = new $GdSceneNode("", "Node", ""); return ({ kind: "json", printValue: "<Node#-1>", jsonValue: "null", rawValue: null, $variantType: "object", $typeCode: 24, $object: $node } as never as Variant); } if ($className === "Resource") return $gdResourceLoaderTextResource("", "tres", "Resource"); if ($className === "PackedScene") return $gdResourceLoaderTextResource("", "tscn", "PackedScene"); if ($className === "ConfigFile") return gdConfigFileNew(); if ($className === "RegExMatch") return gdRegExMatchNew(); if ($className === "RegEx") return gdRegExNew(); if ($className === "RandomNumberGenerator") return gdRandomNumberGeneratorNew(); if ($className === "PackedDataContainer") return gdPackedDataContainerNew(); if ($className === "JSON") return gdJsonNew(); if ($className === "StreamPeerBuffer") return gdStreamPeerBufferNew(); if ($className === "Object") return gdPlainObjectNew("Object"); if ($className === "RefCounted") return gdPlainObjectNew("RefCounted"); if ($className === "GDScript") return $gdScriptResourceNew(host, "", ""); const $textureClass = gdTextureClassNew($className); if ($textureClass.kind !== "null") return $textureClass; const $curveClass = gdCurveClassNew($className); if ($curveClass.kind !== "null") return $curveClass; const $astarClass = gdAStarClassNew($className); if ($astarClass.kind !== "null") return $astarClass; const $auxClass = $gdAuxClassNew($className); if ($auxClass.kind !== "null") return $auxClass; return variantNull(); })()`;
+      return `(() => { const $className: string = ${className}; if ($className === "Node2D") { const $node = new GdNode2D("", "Node2D", ""); return ({ kind: "json", printValue: "<Node#-1>", jsonValue: "null", rawValue: null, $variantType: "object", $typeCode: 24, $object: $node } as never as Variant); } if ($className === "Node") { const $node = new GdSceneNode("", "Node", ""); return ({ kind: "json", printValue: "<Node#-1>", jsonValue: "null", rawValue: null, $variantType: "object", $typeCode: 24, $object: $node } as never as Variant); } if ($className === "Resource") return $gdResourceLoaderTextResource("", "tres", "Resource"); if ($className === "PackedScene") return $gdResourceLoaderTextResource("", "tscn", "PackedScene"); if ($className === "ConfigFile") return gdConfigFileNew(); if ($className === "RegExMatch") return gdRegExMatchNew(); if ($className === "RegEx") return gdRegExNew(); if ($className === "RandomNumberGenerator") return gdRandomNumberGeneratorNew(); if ($className === "PackedDataContainer") return gdPackedDataContainerNew(); if ($className === "JSON") return gdJsonNew(); if ($className === "StreamPeerBuffer") return gdStreamPeerBufferNew(); if ($className === "Object") return gdPlainObjectNew("Object"); if ($className === "RefCounted") return gdPlainObjectNew("RefCounted"); if ($className === "GDScript") return $gdScriptResourceNew(host, "", ""); const $textureClass = gdTextureClassNew($className); if ($textureClass.kind !== "null") return $textureClass; const $curveClass = gdCurveClassNew($className); if ($curveClass.kind !== "null") return $curveClass; const $astarClass = gdAStarClassNew($className); if ($astarClass.kind !== "null") return $astarClass; const $auxClass = $gdAuxClassNew($className); if ($auxClass.kind !== "null") return $auxClass; return variantNull(); })()`;
     }
     case "ClassDB.class_get_property":
       return `variantMemberRead(${emitVariantOperand(args[0]!)}, ${emitExpression(args[1]!)})`;
@@ -2258,7 +2258,7 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
     case "StreamPeerBuffer.new":
       return "gdStreamPeerBufferNew()";
     case "Node.new":
-      return '(() => { const $node = new $GdSceneNode("Node", "Node", ""); $node.name = "Node"; return ({ kind: "json", printValue: "<Node#-1>", jsonValue: "null", rawValue: null, $variantType: "object", $typeCode: 24, $object: $node } as never as Variant); })()';
+      return '(() => { const $node = new GdSceneNode("Node", "Node", ""); $node.name = "Node"; return ({ kind: "json", printValue: "<Node#-1>", jsonValue: "null", rawValue: null, $variantType: "object", $typeCode: 24, $object: $node } as never as Variant); })()';
     case "PackedScene.new":
       return '$gdResourceLoaderTextResource("", "tscn", "PackedScene")';
     case "Resource.new":

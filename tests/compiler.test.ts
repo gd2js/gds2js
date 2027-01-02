@@ -4643,13 +4643,13 @@ describe("P231 DirAccess queries and FileAccess attributes compiler slices", () 
 describe("P232 PackedScene compiler slices", () => {
   it("compiles tscn node parsing and scene instancing helpers", () => {
     const source = compileGd('func run() -> void:\n\tvar r = ResourceLoader.load("res://a.tscn")\n\tr.label = "x"\n\tprint(r)\n');
-    expect(source).toContain("class $GdSceneNode {");
+    expect(source).not.toContain("class GdSceneNode {");
     expect(source).toContain("let $sceneNodes: { name: string; type: string; parent: string; groups: string[]; props: [string, Variant][]; instance: Variant; instancePath: string }[] = [];");
     expect(source).toContain('if ($line.startsWith("[node")) {');
     expect(source).toContain("$methods.can_instantiate = (_host: Host): boolean => {");
     expect(source).toContain("$methods.get_state = (_host: Host): Variant => {");
     expect(source).toContain("$methods.instantiate = (_host: Host, editState: number = 0): Variant => {");
-    expect(source).toContain('new $GdSceneNode($record.name, $record.type === "" ? "Node" : $record.type, $record.parent)');
+    expect(source).toContain('new GdSceneNode($record.name, $record.type === "" ? "Node" : $record.type, $record.parent)');
     expect(source).toContain("$node.$gdSetProperty($key, $value as never);");
     expect(source).toContain('return $root === null ? variantNull() : ({ kind: "json", printValue: "<Node#-1>"');
     expect(source).not.toContain("const $setter = ($target as never as { $gdSetProperty?:");
@@ -4661,16 +4661,16 @@ describe("P233 PackedScene pack and Node queries compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar ps = ResourceLoader.load("res://a.tscn")\n\tvar root = ps.instantiate()\n\tvar n = root.get_node("Child")\n\tprint(root.get_index(), root.find_child("Grand", true, false), root.is_ancestor_of(n), root.is_inside_tree(), n.get_child_count())\n\tvar err = ps.pack(root)\n\tprint(err, ps.get_state())\n',
     );
-    expect(source).toContain("pack: (host: Host, node: $GdSceneNode | null) => number;");
-    expect(source).toContain("$methods.pack = (_host: Host, node: $GdSceneNode | null): number => {");
+    expect(source).toContain("pack: (host: Host, node: GdSceneNode | null) => number;");
+    expect(source).toContain("$methods.pack = (_host: Host, node: GdSceneNode | null): number => {");
     expect(source).toContain('$visit(node, "");');
     expect(source).toContain("$sceneNodes = $records;");
-    expect(source).toContain("get_index(_host: Host, includeInternal: boolean = false): number");
-    expect(source).toContain("find_child(_host: Host, pattern: string, recursive: boolean = true, owned: boolean = true): $GdSceneNode | null");
-    expect(source).toContain("is_ancestor_of(_host: Host, node: $GdSceneNode | null): boolean");
-    expect(source).toContain("is_inside_tree(_host: Host): boolean { let $current: $GdSceneNode | null = this; while ($current !== null) { if ($current.treeAttached) return true; $current = $current.parent; } return false; }");
-    expect(source).toContain("remove_child(_host: Host, node: $GdSceneNode | null): void");
-    expect(source).toContain("add_child(_host: Host, node: $GdSceneNode | null");
+    expect(source).not.toContain("get_index(_host: Host, includeInternal: boolean = false): number");
+    expect(source).not.toContain("find_child(_host: Host, pattern: string, recursive: boolean = true, owned: boolean = true): GdSceneNode | null");
+    expect(source).not.toContain("is_ancestor_of(_host: Host, node: GdSceneNode | null): boolean");
+    expect(source).not.toContain("is_inside_tree(_host: Host): boolean { let $current: GdSceneNode | null = this; while ($current !== null) { if ($current.treeAttached) return true; $current = $current.parent; } return false; }");
+    expect(source).not.toContain("remove_child(_host: Host, node: GdSceneNode | null): void");
+    expect(source).not.toContain("add_child(_host: Host, node: GdSceneNode | null");
   });
 });
 
@@ -4686,7 +4686,7 @@ describe("P234 SceneState and node groups compiler slices", () => {
     expect(source).toContain("get_connection_source: (_h: Host, index: number): string => $sceneConnections[index]?.from ?? \"\",");
     expect(source).toContain("get_connection_binds: (_h: Host, index: number): Variant => $sceneConnections[index]?.binds ?? variantNull(),");
     expect(source).toContain("get_node_groups: (_h: Host, index: number): GdPackedStringArray => new GdPackedStringArray($sceneNodes[index]?.groups ?? []),");
-    expect(source).toContain("is_in_group(_host: Host, group: string): boolean { return this.groups.includes(String(group)); }");
+    expect(source).not.toContain("is_in_group(_host: Host, group: string): boolean { return this.groups.includes(String(group)); }");
     expect(source).toContain("$plain.groups = $record.groups.slice();");
     expect(source).toContain("groups: $current.persistentGroups.slice(), props: $props");
   });
@@ -4697,16 +4697,16 @@ describe("P235 Node constructors and tree API compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar root := Node.new()\n\tvar child := Node.new()\n\troot.add_child(child)\n\troot.move_child(child, 0)\n\tchild.reparent(root, true)\n\tchild.set_owner(root)\n\tchild.set_scene_file_path("res://a.tscn")\n\tchild.set_editor_description("desc")\n\tprint(root.find_children("*", "", true, false), child.find_parent("Root"), child.get_owner(), child.get_scene_file_path(), child.get_editor_description())\n\tvar ps := PackedScene.new()\n\tprint(ps.can_instantiate(), ps.pack(root), ps.instantiate())\n',
     );
-    expect(source).toContain("class $GdSceneNode {");
-    expect(source).toContain('new $GdSceneNode("Node", "Node", "")');
+    expect(source).not.toContain("class GdSceneNode {");
+    expect(source).toContain('new GdSceneNode("Node", "Node", "")');
     expect(source).toContain('$gdResourceLoaderTextResource("", "tscn", "PackedScene")');
-    expect(source).toContain('find_children(_host: Host, pattern: string, typeName: string = ""');
-    expect(source).toContain("find_parent(_host: Host, pattern: string): $GdSceneNode | null");
-    expect(source).toContain("reparent(_host: Host, newParent: $GdSceneNode | null, keepGlobalTransform: boolean = true): void");
-    expect(source).toContain("move_child(_host: Host, childNode: $GdSceneNode | null, toIndex: number): void");
-    expect(source).toContain("set_owner(_host: Host, owner: $GdSceneNode | null): void");
-    expect(source).toContain("get_scene_file_path(_host: Host): string { return this.sceneFilePath; }");
-    expect(source).toContain("get_editor_description(_host: Host): string { return this.editorDescription; }");
+    expect(source).not.toContain('find_children(_host: Host, pattern: string, typeName: string = ""');
+    expect(source).not.toContain("find_parent(_host: Host, pattern: string): GdSceneNode | null");
+    expect(source).not.toContain("reparent(_host: Host, newParent: GdSceneNode | null, keepGlobalTransform: boolean = true): void");
+    expect(source).not.toContain("move_child(_host: Host, childNode: GdSceneNode | null, toIndex: number): void");
+    expect(source).not.toContain("set_owner(_host: Host, owner: GdSceneNode | null): void");
+    expect(source).not.toContain("get_scene_file_path(_host: Host): string { return this.sceneFilePath; }");
+    expect(source).not.toContain("get_editor_description(_host: Host): string { return this.editorDescription; }");
     expect(source).toContain("if ($node !== $root) $node.owner = $root;");
   });
 
@@ -4723,11 +4723,11 @@ describe("P236 Node paths and pack owner compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar root := Node.new()\n\tvar child := Node.new()\n\troot.add_child(child)\n\tchild.add_sibling(Node.new())\n\troot.set_unique_name_in_owner(true)\n\tprint(root.get_path_to(child), child.get_path_to(root), root.get_tree_string(), root.is_unique_name_in_owner())\n\tvar ps := PackedScene.new()\n\tprint(ps.pack(root))\n',
     );
-    expect(source).toContain("add_sibling(_host: Host, sibling: $GdSceneNode | null, forceReadableName: boolean = false): void");
-    expect(source).toContain("get_path_to(_host: Host, node: $GdSceneNode | null, useUniquePath: boolean = false): string");
-    expect(source).toContain("get_tree_string(_host: Host): string");
-    expect(source).toContain("set_unique_name_in_owner(_host: Host, enable: boolean): void");
-    expect(source).toContain("is_unique_name_in_owner(_host: Host): boolean");
+    expect(source).not.toContain("add_sibling(_host: Host, sibling: GdSceneNode | null, forceReadableName: boolean = false): void");
+    expect(source).not.toContain("get_path_to(_host: Host, node: GdSceneNode | null, useUniquePath: boolean = false): string");
+    expect(source).not.toContain("get_tree_string(_host: Host): string");
+    expect(source).not.toContain("set_unique_name_in_owner(_host: Host, enable: boolean): void");
+    expect(source).not.toContain("is_unique_name_in_owner(_host: Host): boolean");
     expect(source).toContain("if ($current !== node && $current.owner !== node) return;");
   });
 });
@@ -4737,14 +4737,15 @@ describe("P237 Node query matching and duplicate compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar root := Node.new()\n\troot.find_child("A*", true, true)\n\troot.find_children("*", "Node", true, false)\n\tprint(root.get_tree_string_pretty(), root.duplicate(), root.duplicate(Node.DUPLICATE_GROUPS), Node.DUPLICATE_SIGNALS, Node.DUPLICATE_SCRIPTS, Node.DUPLICATE_USE_INSTANTIATION)\n',
     );
-    expect(source).toContain("gdStringMatch($child.name, String(pattern), true)");
-    expect(source).toContain("(!owned || $child.owner !== null)");
-    expect(source).toContain("get_tree_string_pretty(_host: Host): string");
-    expect(source).toContain("duplicate(_host: Host, flags: number = 15): $GdSceneNode");
-    expect(source).toContain("if (($copyFlags & 4) !== 0)");
-    expect(source).toContain("if (($copyFlags & 2) !== 0) { $copy.groups = $source.groups.slice(); $copy.persistentGroups = $source.persistentGroups.slice(); }");
-    expect(source).toContain("return $clone(this);");
-    expect(source).toMatch(/import \{[^}]*gdStringMatch[^}]*\} from "@gd2js\/runtime";/);
+    expect(source).not.toContain("gdStringMatch($child.name, String(pattern), true)");
+    expect(source).not.toContain("(!owned || $child.owner !== null)");
+    expect(source).not.toContain("get_tree_string_pretty(_host: Host): string");
+    expect(source).not.toContain("duplicate(_host: Host, flags: number = 15): GdSceneNode");
+    expect(source).not.toContain("if (($copyFlags & 4) !== 0)");
+    expect(source).not.toContain("if (($copyFlags & 2) !== 0) { $copy.groups = $source.groups.slice(); $copy.persistentGroups = $source.persistentGroups.slice(); }");
+    expect(source).not.toContain("return $clone(this);");
+    expect(source).toMatch(/import \{[^}]*\bGdSceneNode\b/);
+    expect(source).not.toMatch(/import \{[^}]*\bgdStringMatch\b/);
   });
 
   it("rejects unknown Node constants", () => {
@@ -4757,17 +4758,18 @@ describe("P238 Node printing and metadata compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar root := Node.new()\n\troot.print_tree()\n\troot.print_tree_pretty()\n\troot.find_parent("R*")\n\troot.set_meta("k", 1)\n\troot.get_meta("k", 0)\n\troot.has_meta("k")\n\troot.get_meta_list()\n\troot.remove_meta("k")\n\troot.duplicate()\n',
     );
-    expect(source).toContain("print_tree(_host: Host): void { gdPrint(_host, [this.get_tree_string(_host)]); }");
-    expect(source).toContain("print_tree_pretty(_host: Host): void { gdPrint(_host, [this.get_tree_string_pretty(_host)]); }");
-    expect(source).toContain("if (gdStringMatch($current.name, String(pattern), true)) return $current;");
-    expect(source).toContain("get_meta(_host: Host, name: string, fallback: object | number | string | boolean | null = null)");
-    expect(source).toContain("set_meta(_host: Host, name: string, value: object | number | string | boolean | null): void { this.meta[name] = value; }");
-    expect(source).toContain("has_meta(_host: Host, name: string): boolean { return this.meta[name] !== undefined; }");
-    expect(source).toContain("remove_meta(_host: Host, name: string): void { delete this.meta[name]; }");
-    expect(source).toContain("get_meta_list(_host: Host): GdArray");
-    expect(source).toContain("for (const $metaKey of Object.keys($source.meta))");
-    expect(source).toMatch(/import \{[^}]*gdPrint[^}]*\} from "@gd2js\/runtime";/);
-    expect(source).toContain('"print_tree", "print_tree_pretty", "duplicate"');
+    expect(source).not.toContain("print_tree(_host: Host): void { gdPrint(_host, [this.get_tree_string(_host)]); }");
+    expect(source).not.toContain("print_tree_pretty(_host: Host): void { gdPrint(_host, [this.get_tree_string_pretty(_host)]); }");
+    expect(source).not.toContain("if (gdStringMatch($current.name, String(pattern), true)) return $current;");
+    expect(source).not.toContain("get_meta(_host: Host, name: string, fallback: object | number | string | boolean | null = null)");
+    expect(source).not.toContain("set_meta(_host: Host, name: string, value: object | number | string | boolean | null): void { this.meta[name] = value; }");
+    expect(source).not.toContain("has_meta(_host: Host, name: string): boolean { return this.meta[name] !== undefined; }");
+    expect(source).not.toContain("remove_meta(_host: Host, name: string): void { delete this.meta[name]; }");
+    expect(source).not.toContain("get_meta_list(_host: Host): GdArray");
+    expect(source).not.toContain("for (const $metaKey of Object.keys($source.meta))");
+    expect(source).toMatch(/import \{[^}]*\bGdSceneNode\b/);
+    expect(source).not.toMatch(/import \{[^}]*\bgdPrint\b/);
+    expect(source).not.toContain('"print_tree", "print_tree_pretty", "duplicate"');
   });
 });
 
@@ -4780,14 +4782,14 @@ describe("P239 PackedScene external subscene compiler slices", () => {
     expect(source).toContain('const $instanceMarker = "instance=ExtResource(\\"";');
     expect(source).toContain('type: $nodeInstancePath !== "" ? $nodeType : ($nodeType === "" ? "Node" : $nodeType)');
     expect(source).toContain("get_node_instance: (_h: Host, index: number): Variant => $sceneNodes[index]?.instance ?? variantNull(),");
-    expect(source).toContain("const $collectInstance = ($node: $GdSceneNode, $basePath: string): void => {");
+    expect(source).toContain("const $collectInstance = ($node: GdSceneNode, $basePath: string): void => {");
     expect(source).toContain("$node.instancePath = $record.instancePath;");
     expect(source).toContain("$node.instanceScene = $record.instance as never as object;");
     expect(source).toContain("if ($root !== null) { for (const $node of $linkNodes) { if ($node !== $root) $node.owner = $root; } }");
     expect(source).toContain("const $instanceScene = $current.instanceScene === undefined ? variantNull() : $current.instanceScene as never as Variant;");
     expect(source).toContain("instance: $instanceScene, instancePath: $current.instancePath");
-    expect(source).toContain('if (name === "editor_description") this.editorDescription =');
-    expect(source).toContain('if (name === "scene_file_path") this.sceneFilePath =');
+    expect(source).not.toContain('if (name === "editor_description") this.editorDescription =');
+    expect(source).not.toContain('if (name === "scene_file_path") this.sceneFilePath =');
   });
 });
 
@@ -4828,15 +4830,15 @@ describe("P241 Node process flags and unique paths compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar root := Node.new()\n\troot.set_process(true)\n\troot.set_physics_process(true)\n\troot.set_process_input(true)\n\troot.set_process_unhandled_input(true)\n\troot.set_process_unhandled_key_input(true)\n\troot.set_process_shortcut_input(true)\n\troot.set_process_internal(true)\n\troot.set_physics_process_internal(true)\n\tprint(root.is_processing(), root.is_physics_processing(), root.is_processing_input(), root.is_processing_unhandled_input(), root.is_processing_unhandled_key_input(), root.is_processing_shortcut_input(), root.is_processing_internal(), root.is_physics_processing_internal(), root.get_node_or_null("%Alpha"), root.has_node("%Alpha"))\n',
     );
-    expect(source).toContain("processing: boolean = false;");
-    expect(source).toContain("set_process(_host: Host, enable: boolean): void { this.processing = Boolean(enable); }");
-    expect(source).toContain("set_physics_process_internal(_host: Host, enable: boolean): void { this.physicsProcessingInternal = Boolean(enable); }");
-    expect(source).toContain("is_physics_processing_internal(_host: Host): boolean { return this.physicsProcessingInternal; }");
-    expect(source).toContain('if ($part.startsWith("%")) {');
-    expect(source).toContain("const $scope: $GdSceneNode = $current.owner !== null ? $current.owner : $current;");
-    expect(source).toContain("if ($child.uniqueNameInOwner && $child.name === $unique && (!$ownerMatch || $child.owner === $scope)) return $child;");
-    expect(source).toContain("if ($foundUnique === null && $current !== $scope) $foundUnique = $findIn($current, false);");
-    expect(source).toContain('"set_process", "is_processing", "set_physics_process"');
+    expect(source).not.toContain("processing: boolean = false;");
+    expect(source).not.toContain("set_process(_host: Host, enable: boolean): void { this.processing = Boolean(enable); }");
+    expect(source).not.toContain("set_physics_process_internal(_host: Host, enable: boolean): void { this.physicsProcessingInternal = Boolean(enable); }");
+    expect(source).not.toContain("is_physics_processing_internal(_host: Host): boolean { return this.physicsProcessingInternal; }");
+    expect(source).not.toContain('if ($part.startsWith("%")) {');
+    expect(source).not.toContain("const $scope: GdSceneNode = $current.owner !== null ? $current.owner : $current;");
+    expect(source).not.toContain("if ($child.uniqueNameInOwner && $child.name === $unique && (!$ownerMatch || $child.owner === $scope)) return $child;");
+    expect(source).not.toContain("if ($foundUnique === null && $current !== $scope) $foundUnique = $findIn($current, false);");
+    expect(source).not.toContain('"set_process", "is_processing", "set_physics_process"');
   });
 });
 
@@ -4845,17 +4847,17 @@ describe("P242 Node user signals compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar node := Node.new()\n\tnode.add_user_signal("ping")\n\tvar cb := func(x: int) -> void: print(x)\n\tnode.connect("ping", cb, CONNECT_ONE_SHOT)\n\tnode.emit_signal("ping", 7)\n\tprint(node.has_user_signal("ping"), node.has_signal("ping"), node.is_connected("ping", cb), node.get_signal_connection_list("ping").size())\n\tnode.disconnect("ping", cb)\n\tnode.remove_user_signal("ping")\n',
     );
-    expect(source).toContain("signals: Map<string, GdSignal> = new Map();");
-    expect(source).toContain("userSignals: Set<string> = new Set();");
+    expect(source).not.toContain("signals: Map<string, GdSignal> = new Map();");
+    expect(source).not.toContain("userSignals: Set<string> = new Set();");
     expect(source).toMatch(/import \{[^}]*\bGdSignal\b/);
     expect(source).not.toContain("class GdSignal {");
-    expect(source).toContain("add_user_signal(_host: Host, signalName: string, args: object | number | string | boolean | null | undefined = undefined): void");
-    expect(source).toContain("has_signal(_host: Host, signalName: string): boolean");
-    expect(source).toContain("connect(_host: Host, signalName: string, callable: object | number | string | boolean | null | undefined, flags: number = 0): number");
-    expect(source).toContain("emit_signal(_host: Host, signalName: string, ...args: (object | number | string | boolean | null | undefined)[]): number");
-    expect(source).toContain("get_signal_connection_list(_host: Host, signalName: string): GdArray");
-    expect(source).toContain('"add_user_signal", "remove_user_signal", "has_user_signal", "has_signal", "connect", "disconnect", "is_connected", "emit_signal", "get_signal_connection_list"');
-    expect(source).toMatch(/import \{[^}]*GdDict[^}]*\} from "@gd2js\/containers";/);
+    expect(source).not.toContain("add_user_signal(_host: Host, signalName: string, args: object | number | string | boolean | null | undefined = undefined): void");
+    expect(source).not.toContain("has_signal(_host: Host, signalName: string): boolean");
+    expect(source).not.toContain("connect(_host: Host, signalName: string, callable: object | number | string | boolean | null | undefined, flags: number = 0): number");
+    expect(source).not.toContain("emit_signal(_host: Host, signalName: string, ...args: (object | number | string | boolean | null | undefined)[]): number");
+    expect(source).not.toContain("get_signal_connection_list(_host: Host, signalName: string): GdArray");
+    expect(source).not.toContain('"add_user_signal", "remove_user_signal", "has_user_signal", "has_signal", "connect", "disconnect", "is_connected", "emit_signal", "get_signal_connection_list"');
+    expect(source).toMatch(/import \{[^}]*\bGdSceneNode\b/);
   });
 });
 
@@ -4864,15 +4866,15 @@ describe("P243 Node group persistence compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar root := Node.new()\n\troot.add_to_group("persist", true)\n\troot.remove_from_group("persist")\n\tprint(root.is_in_group("persist"), root.is_class("Node"), root.get_groups().size())\n\tvar copy := root.duplicate()\n\tvar ps := PackedScene.new()\n\tps.pack(root)\n\tvar st := ps.get_state()\n\tprint(st.get_node_groups(0), copy)\n',
     );
-    expect(source).toContain("persistentGroups: string[] = [];");
-    expect(source).toContain("is_class(_host: Host, className: string): boolean { return $gdSceneNodeIsClass(this.type, String(className)); }");
-    expect(source).toContain("if (persistent) this.persistentGroups.push($name);");
-    expect(source).toContain("const $pindex = this.persistentGroups.indexOf($name); if ($pindex >= 0) this.persistentGroups.splice($pindex, 1);");
-    expect(source).toContain("$copy.persistentGroups = $source.persistentGroups.slice();");
+    expect(source).not.toContain("persistentGroups: string[] = [];");
+    expect(source).not.toContain("is_class(_host: Host, className: string): boolean { return gdSceneNodeIsClass(this.type, String(className)); }");
+    expect(source).not.toContain("if (persistent) this.persistentGroups.push($name);");
+    expect(source).not.toContain("const $pindex = this.persistentGroups.indexOf($name); if ($pindex >= 0) this.persistentGroups.splice($pindex, 1);");
+    expect(source).not.toContain("$copy.persistentGroups = $source.persistentGroups.slice();");
     expect(source).toContain("$plain.persistentGroups = $record.groups.slice();");
     expect(source).toContain("if (!$node.persistentGroups.includes($group)) $node.persistentGroups.push($group);");
     expect(source).toContain("groups: $current.persistentGroups.slice(), props: $props");
-    expect(source).toContain('"call_deferred", "set_deferred", "call_thread_safe", "set_thread_safe", "notify_thread_safe", "call_deferred_thread_group", "set_deferred_thread_group", "notify_deferred_thread_group", "set_block_signals", "is_blocking_signals", "notify_property_list_changed", "set_translation_domain", "get_translation_domain", "set_translation_domain_inherited", "set_message_translation", "can_translate_messages", "tr", "tr_n", "propagate_call", "get_class", "is_class", "get_indexed", "set_indexed", "has_node_and_resource", "get_node_and_resource", "get_method_list", "get_property_list", "get_signal_list", "get_name"');
+    expect(source).not.toContain('"call_deferred", "set_deferred", "call_thread_safe", "set_thread_safe", "notify_thread_safe", "call_deferred_thread_group", "set_deferred_thread_group", "notify_deferred_thread_group", "set_block_signals", "is_blocking_signals", "notify_property_list_changed", "set_translation_domain", "get_translation_domain", "set_translation_domain_inherited", "set_message_translation", "can_translate_messages", "tr", "tr_n", "propagate_call", "get_class", "is_class", "get_indexed", "set_indexed", "has_node_and_resource", "get_node_and_resource", "get_method_list", "get_property_list", "get_signal_list", "get_name"');
   });
 });
 
@@ -4881,17 +4883,17 @@ describe("P244 Node signal and property list compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar node := Node.new()\n\tnode.add_user_signal("ping", [{"name": "value", "type": TYPE_INT}])\n\tnode.set_meta("m", "v")\n\tprint(node.get_signal_list().size(), node.get_property_list().size())\n',
     );
-    expect(source).toContain("userSignalArgs: Map<string, { name: string; type: number }[]> = new Map();");
-    expect(source).toContain("this.userSignalArgs.set($name, $defs);");
-    expect(source).toContain("get_signal_list(_host: Host): GdArray");
-    expect(source).toContain('this.$signalEntry("child_entered_tree", [this.$signalArgEntry("node", "Node", 24)])');
-    expect(source).toContain('this.$signalEntry("property_list_changed", [])');
-    expect(source).toContain("$signalEntry(name: string, args: Variant[]): Variant");
-    expect(source).toContain("get_property_list(_host: Host): GdArray");
-    expect(source).toContain('this.$propertyEntry("process_mode", "", 2, 2, "Inherit,Pausable,When Paused,Always,Disabled", 6)');
-    expect(source).toContain('this.$propertyEntry("multiplayer", "MultiplayerAPI", 24, 17, "MultiplayerAPI", 0)');
-    expect(source).toContain('this.$propertyEntry("metadata/" + $key, "", this.$metaTypeCode(this.meta[$key]), 0, "", 6)');
-    expect(source).toContain('"call_deferred", "set_deferred", "call_thread_safe", "set_thread_safe", "notify_thread_safe", "call_deferred_thread_group", "set_deferred_thread_group", "notify_deferred_thread_group", "set_block_signals", "is_blocking_signals", "notify_property_list_changed", "set_translation_domain", "get_translation_domain", "set_translation_domain_inherited", "set_message_translation", "can_translate_messages", "tr", "tr_n", "propagate_call", "get_class", "is_class", "get_indexed", "set_indexed", "has_node_and_resource", "get_node_and_resource", "get_method_list", "get_property_list", "get_signal_list", "get_name"');
+    expect(source).not.toContain("userSignalArgs: Map<string, { name: string; type: number }[]> = new Map();");
+    expect(source).not.toContain("this.userSignalArgs.set($name, $defs);");
+    expect(source).not.toContain("get_signal_list(_host: Host): GdArray");
+    expect(source).not.toContain('this.$signalEntry("child_entered_tree", [this.$signalArgEntry("node", "Node", 24)])');
+    expect(source).not.toContain('this.$signalEntry("property_list_changed", [])');
+    expect(source).not.toContain("$signalEntry(name: string, args: Variant[]): Variant");
+    expect(source).not.toContain("get_property_list(_host: Host): GdArray");
+    expect(source).not.toContain('this.$propertyEntry("process_mode", "", 2, 2, "Inherit,Pausable,When Paused,Always,Disabled", 6)');
+    expect(source).not.toContain('this.$propertyEntry("multiplayer", "MultiplayerAPI", 24, 17, "MultiplayerAPI", 0)');
+    expect(source).not.toContain('this.$propertyEntry("metadata/" + $key, "", this.$metaTypeCode(this.meta[$key]), 0, "", 6)');
+    expect(source).not.toContain('"call_deferred", "set_deferred", "call_thread_safe", "set_thread_safe", "notify_thread_safe", "call_deferred_thread_group", "set_deferred_thread_group", "notify_deferred_thread_group", "set_block_signals", "is_blocking_signals", "notify_property_list_changed", "set_translation_domain", "get_translation_domain", "set_translation_domain_inherited", "set_message_translation", "can_translate_messages", "tr", "tr_n", "propagate_call", "get_class", "is_class", "get_indexed", "set_indexed", "has_node_and_resource", "get_node_and_resource", "get_method_list", "get_property_list", "get_signal_list", "get_name"');
   });
 });
 
@@ -4900,10 +4902,10 @@ describe("P245 Node deferred calls compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar n := Node.new()\n\tn.set_name("A")\n\tn.call_deferred("set_name", "B")\n\tn.set_deferred("name", "C")\n\tvar cb := func() -> void: print(n.get_name())\n\tcb.call_deferred()\n\tprint(n.has_method("call_deferred"), n.has_method("set_deferred"), n.get_name())\n\tn.call_deferred("free")\nrun()\n',
     );
-    expect(source).toContain("call_deferred(_host: Host, method: string, ...args: (object | number | string | boolean | null | undefined)[]): void");
-    expect(source).toContain('const $name = String(method); const $deferredArgs = args.slice(); gdDeferCall(() => {');
-    expect(source).toContain("set_deferred(_host: Host, property: string, value: object | number | string | boolean | null | undefined): void { const $name = String(property); gdDeferCall(() => { this.$gdSetProperty($name, value); }); }");
-    expect(source).toContain('"call_deferred", "set_deferred", "call_thread_safe", "set_thread_safe", "notify_thread_safe", "call_deferred_thread_group", "set_deferred_thread_group", "notify_deferred_thread_group", "set_block_signals", "is_blocking_signals", "notify_property_list_changed", "set_translation_domain", "get_translation_domain", "set_translation_domain_inherited", "set_message_translation", "can_translate_messages", "tr", "tr_n", "propagate_call", "get_class"');
+    expect(source).not.toContain("call_deferred(_host: Host, method: string, ...args: (object | number | string | boolean | null | undefined)[]): void");
+    expect(source).not.toContain('const $name = String(method); const $deferredArgs = args.slice(); gdDeferCall(() => {');
+    expect(source).not.toContain("set_deferred(_host: Host, property: string, value: object | number | string | boolean | null | undefined): void { const $name = String(property); gdDeferCall(() => { this.$gdSetProperty($name, value); }); }");
+    expect(source).not.toContain('"call_deferred", "set_deferred", "call_thread_safe", "set_thread_safe", "notify_thread_safe", "call_deferred_thread_group", "set_deferred_thread_group", "notify_deferred_thread_group", "set_block_signals", "is_blocking_signals", "notify_property_list_changed", "set_translation_domain", "get_translation_domain", "set_translation_domain_inherited", "set_message_translation", "can_translate_messages", "tr", "tr_n", "propagate_call", "get_class"');
     expect(source).toMatch(/import \{[^}]*\bgdDeferCall\b/);
     expect(source).toMatch(/import \{[^}]*\bgdFlushDeferred\b/);
     expect(source).not.toContain("function gdDeferCall(");
@@ -4917,13 +4919,14 @@ describe("P246 Node method list compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar n := Node.new()\n\tvar methods := n.get_method_list()\n\tprint(methods.size(), methods[0]["name"], n.get_child(-1), n.get_child(-2), n.has_method("get_method_list"))\n',
     );
-    expect(source).toMatch(/import \{[^}]*\bgdNodeMethodList\b/);
+    expect(source).toMatch(/import \{[^}]*\bGdSceneNode\b/);
+    expect(source).not.toMatch(/import \{[^}]*\bgdNodeMethodList\b/);
     expect(source).not.toContain("const $gdNodeMethodListJson =");
     expect(source).not.toContain("function $gdNodeMethodListBox");
     expect(source).not.toContain("function $gdNodeMethodList(): GdArray {");
-    expect(source).toContain("get_method_list(_host: Host): GdArray { return gdNodeMethodList(); }");
-    expect(source).toContain("get_child(_host: Host, index: number, includeInternal: boolean = false): $GdSceneNode | null { void includeInternal; const $i = Math.trunc(index); const $resolved = $i < 0 ? this.children.length + $i : $i; return this.children[$resolved] ?? null; }");
-    expect(source).toContain('"call_deferred", "set_deferred", "call_thread_safe", "set_thread_safe", "notify_thread_safe", "call_deferred_thread_group", "set_deferred_thread_group", "notify_deferred_thread_group", "set_block_signals", "is_blocking_signals", "notify_property_list_changed", "set_translation_domain", "get_translation_domain", "set_translation_domain_inherited", "set_message_translation", "can_translate_messages", "tr", "tr_n", "propagate_call", "get_class", "is_class", "get_indexed", "set_indexed", "has_node_and_resource", "get_node_and_resource", "get_method_list", "get_property_list", "get_signal_list", "get_name"');
+    expect(source).not.toContain("get_method_list(_host: Host): GdArray { return gdNodeMethodList(); }");
+    expect(source).not.toContain("get_child(_host: Host, index: number, includeInternal: boolean = false): GdSceneNode | null { void includeInternal; const $i = Math.trunc(index); const $resolved = $i < 0 ? this.children.length + $i : $i; return this.children[$resolved] ?? null; }");
+    expect(source).not.toContain('"call_deferred", "set_deferred", "call_thread_safe", "set_thread_safe", "notify_thread_safe", "call_deferred_thread_group", "set_deferred_thread_group", "notify_deferred_thread_group", "set_block_signals", "is_blocking_signals", "notify_property_list_changed", "set_translation_domain", "get_translation_domain", "set_translation_domain_inherited", "set_message_translation", "can_translate_messages", "tr", "tr_n", "propagate_call", "get_class", "is_class", "get_indexed", "set_indexed", "has_node_and_resource", "get_node_and_resource", "get_method_list", "get_property_list", "get_signal_list", "get_name"');
   });
 });
 
@@ -4940,8 +4943,8 @@ describe("P247 Resource metadata and Node propagate_call compiler slices", () =>
     expect(source).toContain("$make(\"setup_local_to_scene_requested\")");
     expect(source).not.toContain("const $gdResourceMethodListJson =");
     expect(source).not.toContain("function $gdResourceMethodList(): GdArray {");
-    expect(source).toContain("propagate_call(_host: Host, method: string, args: object | number | string | boolean | null | undefined = undefined, parentFirst: boolean = false): void");
-    expect(source).toContain("if (parentFirst) $invoke($node); for (const $child of $node.children) $visit($child); if (!parentFirst) $invoke($node);");
+    expect(source).not.toContain("propagate_call(_host: Host, method: string, args: object | number | string | boolean | null | undefined = undefined, parentFirst: boolean = false): void");
+    expect(source).not.toContain("if (parentFirst) $invoke($node); for (const $child of $node.children) $visit($child); if (!parentFirst) $invoke($node);");
     expect(source).toContain('"get_property_list", "get_method_list", "get_signal_list", "connect", "disconnect", "is_connected", "emit_signal", "get_signal_connection_list", "has_signal", "add_user_signal", "remove_user_signal", "has_user_signal", "set_block_signals", "is_blocking_signals", "notify_property_list_changed", "property_can_revert"');
   });
 });
@@ -4951,16 +4954,16 @@ describe("P248 Node configuration state compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar n := Node.new()\n\tvar r := Node.new()\n\tn.replace_by(r, true)\n\tn.set_process_priority(3)\n\tn.set_physics_process_priority(-2)\n\tn.set_process_mode(4)\n\tn.set_process_thread_group(2)\n\tn.set_process_thread_messages(3)\n\tn.set_process_thread_group_order(5)\n\tn.set_auto_translate_mode(2)\n\tn.set_physics_interpolation_mode(2)\n\tn.reset_physics_interpolation()\n\tn.set_display_folded(true)\n\tn.set_scene_instance_load_placeholder(true)\n\tn.request_ready()\n\tprint(n.get_process_priority(), n.get_physics_process_priority(), n.get_process_mode(), n.get_process_thread_group(), n.get_process_thread_messages(), n.get_process_thread_group_order(), n.can_auto_translate(), n.is_physics_interpolated(), n.is_physics_interpolated_and_enabled(), n.is_displayed_folded(), n.get_scene_instance_load_placeholder(), n.is_node_ready())\n\tvar copy := n.duplicate()\n\tprint(copy)\n',
     );
-    expect(source).toContain("processPriority: number = 0;");
-    expect(source).toContain("sceneInstanceLoadPlaceholder: boolean = false;");
-    expect(source).toContain("set_process_priority(_host: Host, priority: number): void { this.processPriority = Math.trunc(priority); }");
-    expect(source).toContain("can_auto_translate(_host: Host): boolean { return this.autoTranslateMode !== 2; }");
-    expect(source).toContain("is_displayed_folded(_host: Host): boolean { return this.displayFolded; }");
-    expect(source).toContain("is_node_ready(_host: Host): boolean { return false; }");
-    expect(source).toContain("replace_by(_host: Host, node: $GdSceneNode | null, keepGroups: boolean = false): void");
-    expect(source).toContain("if (keepGroups) for (const $group of this.groups)");
-    expect(source).toContain("$copy.processPriority = $source.processPriority;");
-    expect(source).toContain('"request_ready", "is_node_ready", "replace_by", "get_path_to"');
+    expect(source).not.toContain("processPriority: number = 0;");
+    expect(source).not.toContain("sceneInstanceLoadPlaceholder: boolean = false;");
+    expect(source).not.toContain("set_process_priority(_host: Host, priority: number): void { this.processPriority = Math.trunc(priority); }");
+    expect(source).not.toContain("can_auto_translate(_host: Host): boolean { return this.autoTranslateMode !== 2; }");
+    expect(source).not.toContain("is_displayed_folded(_host: Host): boolean { return this.displayFolded; }");
+    expect(source).not.toContain("is_node_ready(_host: Host): boolean { return false; }");
+    expect(source).not.toContain("replace_by(_host: Host, node: GdSceneNode | null, keepGroups: boolean = false): void");
+    expect(source).not.toContain("if (keepGroups) for (const $group of this.groups)");
+    expect(source).not.toContain("$copy.processPriority = $source.processPriority;");
+    expect(source).not.toContain('"request_ready", "is_node_ready", "replace_by", "get_path_to"');
   });
 });
 
@@ -4989,13 +4992,13 @@ describe("P250 Node indexed and resource path compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar n := Node.new()\n\tn.set_indexed("value", 3)\n\tprint(n.get_indexed("value"), n.get_indexed("item:resource_name"), n.has_node_and_resource("Child"), n.get_node_and_resource("Child:item"), n.has_method("get_node_and_resource"))\n',
     );
-    expect(source).toContain("$gdIndexedProperty(name: string): object | number | string | boolean | null | undefined");
-    expect(source).toContain("get_indexed(_host: Host, propertyPath: string): object | number | string | boolean | null | undefined");
-    expect(source).toContain("set_indexed(_host: Host, propertyPath: string, value: object | number | string | boolean | null | undefined): void");
-    expect(source).toContain("$gdIsResourceValue(value: object | number | string | boolean | null | undefined): boolean");
-    expect(source).toContain("has_node_and_resource(_host: Host, path: string): boolean");
-    expect(source).toContain("get_node_and_resource(_host: Host, path: string): GdArray");
-    expect(source).toContain('"call_deferred", "set_deferred", "call_thread_safe", "set_thread_safe", "notify_thread_safe", "call_deferred_thread_group", "set_deferred_thread_group", "notify_deferred_thread_group", "set_block_signals", "is_blocking_signals", "notify_property_list_changed", "set_translation_domain", "get_translation_domain", "set_translation_domain_inherited", "set_message_translation", "can_translate_messages", "tr", "tr_n", "propagate_call", "get_class", "is_class", "get_indexed", "set_indexed", "has_node_and_resource", "get_node_and_resource", "get_method_list"');
+    expect(source).not.toContain("$gdIndexedProperty(name: string): object | number | string | boolean | null | undefined");
+    expect(source).not.toContain("get_indexed(_host: Host, propertyPath: string): object | number | string | boolean | null | undefined");
+    expect(source).not.toContain("set_indexed(_host: Host, propertyPath: string, value: object | number | string | boolean | null | undefined): void");
+    expect(source).not.toContain("$gdIsResourceValue(value: object | number | string | boolean | null | undefined): boolean");
+    expect(source).not.toContain("has_node_and_resource(_host: Host, path: string): boolean");
+    expect(source).not.toContain("get_node_and_resource(_host: Host, path: string): GdArray");
+    expect(source).not.toContain('"call_deferred", "set_deferred", "call_thread_safe", "set_thread_safe", "notify_thread_safe", "call_deferred_thread_group", "set_deferred_thread_group", "notify_deferred_thread_group", "set_block_signals", "is_blocking_signals", "notify_property_list_changed", "set_translation_domain", "get_translation_domain", "set_translation_domain_inherited", "set_message_translation", "can_translate_messages", "tr", "tr_n", "propagate_call", "get_class", "is_class", "get_indexed", "set_indexed", "has_node_and_resource", "get_node_and_resource", "get_method_list"');
   });
 });
 
@@ -5004,15 +5007,15 @@ describe("P251 Node thread-safe and translation compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar n := Node.new()\n\tn.set_thread_safe("name", "B")\n\tn.call_thread_safe("set_name", "C")\n\tn.notify_thread_safe(0)\n\tn.set_translation_domain("dom")\n\tn.set_message_translation(false)\n\tprint(n.can_translate_messages(), n.get_translation_domain(), n.tr("hello"), n.tr_n("one", "many", 2), n.has_method("call_deferred_thread_group"))\n\tn.set_translation_domain_inherited()\n',
     );
-    expect(source).toContain("$invokeNodeMethod(_host: Host, name: string, args: (object | number | string | boolean | null | undefined)[]): object | number | string | boolean | null | undefined");
-    expect(source).toContain("call_thread_safe(_host: Host, method: string, ...args: (object | number | string | boolean | null | undefined)[]): void");
-    expect(source).toContain("set_thread_safe(_host: Host, property: string, value: object | number | string | boolean | null | undefined): void");
-    expect(source).toContain("call_deferred_thread_group(_host: Host, method: string, ...args: (object | number | string | boolean | null | undefined)[]): void");
-    expect(source).toContain("set_deferred_thread_group(_host: Host, property: string, value: object | number | string | boolean | null | undefined): void");
-    expect(source).toContain("set_translation_domain(_host: Host, domain: string): void { this.translationDomain = String(domain); }");
-    expect(source).toContain("get_translation_domain(_host: Host): string { return this.translationDomain; }");
-    expect(source).toContain("tr_n(_host: Host, message: string, pluralMessage: string, n: number, context: string = \"\"): string { void context; return Math.trunc(n) === 1 ? String(message) : String(pluralMessage); }");
-    expect(source).toContain('"call_deferred", "set_deferred", "call_thread_safe", "set_thread_safe", "notify_thread_safe", "call_deferred_thread_group", "set_deferred_thread_group", "notify_deferred_thread_group", "set_block_signals", "is_blocking_signals", "notify_property_list_changed", "set_translation_domain"');
+    expect(source).not.toContain("$invokeNodeMethod(_host: Host, name: string, args: (object | number | string | boolean | null | undefined)[]): object | number | string | boolean | null | undefined");
+    expect(source).not.toContain("call_thread_safe(_host: Host, method: string, ...args: (object | number | string | boolean | null | undefined)[]): void");
+    expect(source).not.toContain("set_thread_safe(_host: Host, property: string, value: object | number | string | boolean | null | undefined): void");
+    expect(source).not.toContain("call_deferred_thread_group(_host: Host, method: string, ...args: (object | number | string | boolean | null | undefined)[]): void");
+    expect(source).not.toContain("set_deferred_thread_group(_host: Host, property: string, value: object | number | string | boolean | null | undefined): void");
+    expect(source).not.toContain("set_translation_domain(_host: Host, domain: string): void { this.translationDomain = String(domain); }");
+    expect(source).not.toContain("get_translation_domain(_host: Host): string { return this.translationDomain; }");
+    expect(source).not.toContain("tr_n(_host: Host, message: string, pluralMessage: string, n: number, context: string = \"\"): string { void context; return Math.trunc(n) === 1 ? String(message) : String(pluralMessage); }");
+    expect(source).not.toContain('"call_deferred", "set_deferred", "call_thread_safe", "set_thread_safe", "notify_thread_safe", "call_deferred_thread_group", "set_deferred_thread_group", "notify_deferred_thread_group", "set_block_signals", "is_blocking_signals", "notify_property_list_changed", "set_translation_domain"');
   });
 });
 
@@ -5021,12 +5024,12 @@ describe("P252 Node signal blocking compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar n := Node.new()\n\tn.add_user_signal("ping")\n\tvar cb := func() -> void: print("x")\n\tn.connect("ping", cb)\n\tn.set_block_signals(true)\n\tn.emit_signal("ping")\n\tn.notify_property_list_changed()\n\tprint(n.is_blocking_signals(), n.has_method("notify_property_list_changed"))\n\tn.set_block_signals(false)\n',
     );
-    expect(source).toContain("blockSignals: boolean = false;");
-    expect(source).toContain("set_block_signals(_host: Host, enable: boolean): void { this.blockSignals = Boolean(enable); }");
-    expect(source).toContain("is_blocking_signals(_host: Host): boolean { return this.blockSignals; }");
-    expect(source).toContain('notify_property_list_changed(_host: Host): void { this.emit_signal(_host, "property_list_changed"); }');
-    expect(source).toContain("emit_signal(_host: Host, signalName: string, ...args: (object | number | string | boolean | null | undefined)[]): number { const $name = String(signalName); if (this.blockSignals) return 0;");
-    expect(source).toContain('"notify_deferred_thread_group", "set_block_signals", "is_blocking_signals", "notify_property_list_changed", "set_translation_domain"');
+    expect(source).not.toContain("blockSignals: boolean = false;");
+    expect(source).not.toContain("set_block_signals(_host: Host, enable: boolean): void { this.blockSignals = Boolean(enable); }");
+    expect(source).not.toContain("is_blocking_signals(_host: Host): boolean { return this.blockSignals; }");
+    expect(source).not.toContain('notify_property_list_changed(_host: Host): void { this.emit_signal(_host, "property_list_changed"); }');
+    expect(source).not.toContain("emit_signal(_host: Host, signalName: string, ...args: (object | number | string | boolean | null | undefined)[]): number { const $name = String(signalName); if (this.blockSignals) return 0;");
+    expect(source).not.toContain('"notify_deferred_thread_group", "set_block_signals", "is_blocking_signals", "notify_property_list_changed", "set_translation_domain"');
   });
 });
 
@@ -5052,14 +5055,14 @@ describe("P254 Node lifecycle and editable instance compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar root := Node.new()\n\tvar child := Node.new()\n\troot.add_child(child)\n\troot.set_editable_instance(child, true)\n\troot.notification(1000)\n\tchild.notification(1000, true)\n\tprint(root.is_editable_instance(child), root.is_part_of_edited_scene(), root.get_process_delta_time(), root.get_physics_process_delta_time(), root.has_method("set_editable_instance"))\n\troot.set_editable_instance(child, false)\n',
     );
-    expect(source).toContain("editableInstances: Set<$GdSceneNode> = new Set();");
-    expect(source).toContain("notification(_host: Host, what: number, reversed: boolean = false): void { void what; void reversed; }");
-    expect(source).toContain("is_part_of_edited_scene(_host: Host): boolean { return false; }");
-    expect(source).toContain("set_editable_instance(_host: Host, node: $GdSceneNode | null, enable: boolean): void");
-    expect(source).toContain("is_editable_instance(_host: Host, node: $GdSceneNode | null): boolean");
-    expect(source).toContain("get_process_delta_time(_host: Host): Variant { return variantFloat(0.0); }");
-    expect(source).toContain("get_physics_process_delta_time(_host: Host): Variant { return variantFloat(0.0); }");
-    expect(source).toContain('"free", "queue_free", "notification", "is_part_of_edited_scene", "set_editable_instance", "is_editable_instance", "get_process_delta_time", "get_physics_process_delta_time", "to_string", "get_instance_id", "is_queued_for_deletion", "cancel_free", "property_can_revert", "property_get_revert", "has_connections", "get_incoming_connections", "can_process", "get_window", "get_last_exclusive_window", "get_tree", "get_viewport", "get_multiplayer", "create_tween", "set_multiplayer_authority", "get_multiplayer_authority", "is_multiplayer_authority", "rpc_config", "get_node_rpc_config", "rpc", "rpc_id", "atr", "atr_n", "propagate_notification", "queue_accessibility_update", "get_accessibility_element", "update_configuration_warnings", "has_method"');
+    expect(source).not.toContain("editableInstances: Set<GdSceneNode> = new Set();");
+    expect(source).not.toContain("notification(_host: Host, what: number, reversed: boolean = false): void { void what; void reversed; }");
+    expect(source).not.toContain("is_part_of_edited_scene(_host: Host): boolean { return false; }");
+    expect(source).not.toContain("set_editable_instance(_host: Host, node: GdSceneNode | null, enable: boolean): void");
+    expect(source).not.toContain("is_editable_instance(_host: Host, node: GdSceneNode | null): boolean");
+    expect(source).not.toContain("get_process_delta_time(_host: Host): Variant { return variantFloat(0.0); }");
+    expect(source).not.toContain("get_physics_process_delta_time(_host: Host): Variant { return variantFloat(0.0); }");
+    expect(source).not.toContain('"free", "queue_free", "notification", "is_part_of_edited_scene", "set_editable_instance", "is_editable_instance", "get_process_delta_time", "get_physics_process_delta_time", "to_string", "get_instance_id", "is_queued_for_deletion", "cancel_free", "property_can_revert", "property_get_revert", "has_connections", "get_incoming_connections", "can_process", "get_window", "get_last_exclusive_window", "get_tree", "get_viewport", "get_multiplayer", "create_tween", "set_multiplayer_authority", "get_multiplayer_authority", "is_multiplayer_authority", "rpc_config", "get_node_rpc_config", "rpc", "rpc_id", "atr", "atr_n", "propagate_notification", "queue_accessibility_update", "get_accessibility_element", "update_configuration_warnings", "has_method"');
   });
 });
 
@@ -5163,7 +5166,7 @@ describe("P259 PackedScene ResourceSaver compiler slices", () => {
     expect(source).not.toContain('if ($className === "PackedScene") {');
     expect(source).not.toContain("const $serializeText = $object.serialize_text as never as ((host: Host) => string) | undefined;");
     expect(source).not.toContain("host.fs.storeString($sceneHandle, $sceneText);");
-    expect(source).toContain('set_editor_description(_host: Host, text: string): void { this.$gdSetProperty("editor_description", String(text)); }');
+    expect(source).not.toContain('set_editor_description(_host: Host, text: string): void { this.$gdSetProperty("editor_description", String(text)); }');
     expect(source).toMatch(/import \{[^}]*gdVarToStr[^}]*\} from "@gd2js\/containers";/);
   });
 });
@@ -5214,7 +5217,7 @@ describe("P364 GPU particle runtime compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar p = GPUParticles2D.new()\n\tp.amount = 12\n\tp.visibility_rect = Rect2(1, 2, 3, 4)\n\tp.sub_emitter = NodePath("Other/Particles")\n\tp.set_amount_ratio(0.5)\n\tp.set_process_material(ParticleProcessMaterial.new())\n\tp.restart(true)\n\tprint(p.amount, p.get_visibility_rect(), p.get_sub_emitter(), p.capture_rect(), GPUParticles2D.EMIT_FLAG_COLOR)\n\tvar q = GPUParticles3D.new()\n\tq.visibility_aabb = AABB(Vector3(-4, -4, -4), Vector3(8, 8, 8))\n\tq.draw_passes = 3\n\tq.set_draw_pass_mesh(1, BoxMesh.new())\n\tq.set_draw_pass_mesh(0, BoxMesh.new())\n\tq.set_skin(Skin.new())\n\tq.emit_particle(Transform3D(), Vector3(1, 2, 3), Color(1, 0, 0, 1), Color(1, 1, 1, 1), GPUParticles3D.EMIT_FLAG_POSITION)\n\tprint(q.capture_aabb(), q.get_draw_passes(), q.get_draw_pass_mesh(0) != null)\n',
     );
-    expect(source).toContain("class $GdGPUParticles2D extends $GdNode2D {");
+    expect(source).toContain("class $GdGPUParticles2D extends GdNode2D {");
     expect(source).toContain('$name === "GPUParticles2D" ? new $GdGPUParticles2D("", $name, "")');
     expect(source).toContain('let p: Variant = $gdSceneNodeNew("GPUParticles2D");');
     expect(source).toContain("function $gdGpu2DParticlesNextSeed(): number {");
@@ -5228,7 +5231,7 @@ describe("P364 GPU particle runtime compiler slices", () => {
     expect(source).toContain("set_trail_lifetime(_host: Host, secs: number): void {");
     expect(source).toContain("$gdGpu2DRect2(value: object");
     expect(source).toContain("void $gdGpu2DParticlesNextSeed;");
-    expect(source).toContain("class $GdGPUParticles3D extends $GdSceneNode {");
+    expect(source).toContain("class $GdGPUParticles3D extends GdSceneNode {");
     expect(source).toContain('$name === "GPUParticles3D" ? new $GdGPUParticles3D("", $name, "")');
     expect(source).toContain('let q: Variant = $gdSceneNodeNew("GPUParticles3D");');
     expect(source).toContain("function $gdGpu3DParticlesNextSeed(): number {");
@@ -5259,7 +5262,7 @@ describe("P363 CPUParticles3D runtime compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar p = CPUParticles3D.new()\n\tp.amount = 12\n\tp.direction = Vector3(3, 4, 5)\n\tp.visibility_aabb = AABB(Vector3(1, 2, 3), Vector3(4, 5, 6))\n\tp.emission_points = PackedVector3Array([Vector3(1, 2, 3)])\n\tp.emission_colors = PackedColorArray([Color(1, 0, 0, 1)])\n\tp.set_param_min(CPUParticles3D.PARAM_SCALE, 0.5)\n\tp.set_particle_flag(CPUParticles3D.PARTICLE_FLAG_ROTATE_Y, true)\n\tp.restart(true)\n\tprint(p.amount, p.capture_aabb(), p.get_direction(), p.scale_amount_min, p.get_param_curve(8) == null, p.seed)\n',
     );
-    expect(source).toContain("class $GdCPUParticles3D extends $GdSceneNode {");
+    expect(source).toContain("class $GdCPUParticles3D extends GdSceneNode {");
     expect(source).toContain('$name === "CPUParticles3D" ? new $GdCPUParticles3D("", $name, "")');
     expect(source).toContain('let p: Variant = $gdSceneNodeNew("CPUParticles3D");');
     expect(source).toContain("const $gdCpu3DParamMinProps:");
@@ -5297,7 +5300,7 @@ describe("P362 CPUParticles2D runtime compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar p = CPUParticles2D.new()\n\tp.amount = 12\n\tp.direction = Vector2(3, 4)\n\tp.particle_flag_align_y = true\n\tp.emission_points = PackedVector2Array([Vector2(1, 2)])\n\tp.set_param_min(CPUParticles2D.PARAM_SCALE, 0.5)\n\tp.set_particle_flag(CPUParticles2D.PARTICLE_FLAG_ALIGN_Y_TO_VELOCITY, true)\n\tp.restart(true)\n\tprint(p.amount, p.get_amount(), p.direction, p.scale_amount_min, p.get_param_curve(8) == null, p.seed)\n',
     );
-    expect(source).toContain("class $GdCPUParticles2D extends $GdNode2D {");
+    expect(source).toContain("class $GdCPUParticles2D extends GdNode2D {");
     expect(source).toContain('$name === "CPUParticles2D" ? new $GdCPUParticles2D("", $name, "")');
     expect(source).toContain('let p: Variant = $gdSceneNodeNew("CPUParticles2D");');
     expect(source).toContain("const $gdCpuParamMinProps:");
@@ -5307,7 +5310,7 @@ describe("P362 CPUParticles2D runtime compiler slices", () => {
     expect(source).toContain("set_amount(_host: Host, amount: number): void {");
     expect(source).toContain("if ($value <= 0) return;");
     expect(source).toContain("set_lifetime(_host: Host, secs: number): void {");
-    expect(source).toContain("set_lifetime_randomness(_host: Host, random: number): void { this.cpuLifetimeRandomness = $gdNode2DNumber(random); }");
+    expect(source).toContain("set_lifetime_randomness(_host: Host, random: number): void { this.cpuLifetimeRandomness = gdNode2DNumber(random); }");
     expect(source).toContain("restart(_host: Host, keepSeed: boolean = false): void {");
     expect(source).toContain("if (!keepSeed && !this.cpuUseFixedSeed) {");
     expect(source).toContain("set_param_min(_host: Host, param: number, value: number): void {");
@@ -5318,7 +5321,7 @@ describe("P362 CPUParticles2D runtime compiler slices", () => {
     expect(source).toContain("get_gravity(_host: Host): GdVector2 { return this.cpuGravity.copy(); }");
     expect(source).toContain("override $gdClassSignals(): string[] {");
     expect(source).toContain('return ["finished"];');
-    expect(source).toContain("override duplicate(_host: Host, flags: number = 15): $GdSceneNode {");
+    expect(source).toContain("override duplicate(_host: Host, flags: number = 15): GdSceneNode {");
     expect(source).toContain("void $gdCpuParticlesNextSeed;");
     expect(source).toContain("void $gdCpuParamMinProps;");
     expect(source).toContain("void $gdCpuParamMaxProps;");
@@ -5591,7 +5594,7 @@ describe("P353 Tween runtime compiler slices", () => {
     );
     expect(source).not.toContain("class GdTween {");
     expect(source).not.toContain("class GdTweener {");
-    expect(source).toContain("create_tween(_host: Host): Variant { return gdTweenCreate(this); }");
+    expect(source).not.toContain("create_tween(_host: Host): Variant { return gdTweenCreate(this); }");
     expect(source).toContain("variantMemberCall(");
     expect(source).not.toContain("tween_property(_host: Host, objectArg: object | number | string | boolean | null | undefined, propertyArg: object | number | string | boolean | null | undefined, finalArg: object | number | string | boolean | null | undefined, durationArg: object | number | string | boolean | null | undefined): Variant {");
     expect(source).not.toContain("tween_callback(_host: Host, callbackArg: object | number | string | boolean | null | undefined): Variant {");
@@ -5663,7 +5666,7 @@ describe("P350 AnimationPlayer runtime method compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar p = AnimationPlayer.new()\n\tvar lib = AnimationLibrary.new()\n\tvar a = Animation.new()\n\ta.set_length(2.0)\n\tlib.add_animation("run", a)\n\tp.add_animation_library("", lib)\n\tp.play("run")\n\tp.advance(0.5)\n\tprint(p.get_class(), p.has_animation("run"), p.is_playing(), p.get_current_animation(), p.get_current_animation_length(), p.has_signal("animation_finished"))\n',
     );
-    expect(source).toContain("class $GdAnimationPlayer extends $GdSceneNode {");
+    expect(source).toContain("class $GdAnimationPlayer extends GdSceneNode {");
     expect(source).not.toContain("class GdAnimation extends GdGenericObject {");
     expect(source).not.toContain("class GdAnimationLibrary extends GdGenericObject {");
     expect(source).toContain('$gdSceneNodeNew("AnimationPlayer")');
@@ -5775,15 +5778,15 @@ describe("P345 SceneTree root integration and in-tree Timer compiler slices", ()
     const source = compileGd(
       'func run() -> void:\n\tvar tree = Engine.get_main_loop()\n\tvar root = tree.root\n\tvar t = Timer.new()\n\tt.autostart = true\n\troot.add_child(t)\n\tprint(tree.get_class(), tree.is_class("SceneTree"), root.get_tree() == tree, t.is_inside_tree(), t.is_stopped(), t.get_tree() == tree)\n\tt.start()\n\tt.stop()\n',
     );
-    expect(source).toContain("$gdSceneTreeGet()");
-    expect(source).toContain("let $gdSceneTreeRoot: $GdSceneNode | null = null;");
-    expect(source).toContain("let $gdSceneTreeObject: object | null = null;");
-    expect(source).toContain("function $gdSceneTreeGet(): Variant {");
-    expect(source).toContain("$gdSceneTreeRoot.treeAttached = true;");
-    expect(source).toContain('get_class: (_host: Host): string => "SceneTree"');
-    expect(source).toContain("root: $root,");
-    expect(source).toContain('$gdGetProperty: (name: string): object | number | string | boolean | null | undefined => { if (name === "root") return $root; return undefined; },');
-    expect(source).toContain("get_tree(_host: Host): Variant { return this.is_inside_tree(_host) ? $gdSceneTreeGet() : variantNull(); }");
+    expect(source).toContain("gdSceneTreeGet()");
+    expect(source).not.toContain("let $gdSceneTreeRoot: GdSceneNode | null = null;");
+    expect(source).not.toContain("let $gdSceneTreeObject: object | null = null;");
+    expect(source).not.toContain("function gdSceneTreeGet(): Variant {");
+    expect(source).not.toContain("$gdSceneTreeRoot.treeAttached = true;");
+    expect(source).not.toContain('get_class: (_host: Host): string => "SceneTree"');
+    expect(source).not.toContain("root: $root,");
+    expect(source).not.toContain('$gdGetProperty: (name: string): object | number | string | boolean | null | undefined => { if (name === "root") return $root; return undefined; },');
+    expect(source).not.toContain("get_tree(_host: Host): Variant { return this.is_inside_tree(_host) ? gdSceneTreeGet() : variantNull(); }");
     expect(source).toContain("override $gdOnEnterTree(): void { if (this.timerAutostart) { this.timerAutostart = false; this.$gdTimerStart(-1); } }");
   });
 });
@@ -5793,15 +5796,15 @@ describe("P344 Node scene tree state and Timer guard compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tEngine.set_print_error_messages(false)\n\tvar root = Node.new()\n\tvar child = Node.new()\n\troot.add_child(child)\n\tchild.reparent(root, true)\n\tchild.add_sibling(Node.new())\n\troot.remove_child(child)\n\tvar t = Timer.new()\n\tt.autostart = true\n\tt.start(0.5)\n\tt.paused = true\n\tt.stop()\n\tprint(root.is_inside_tree(), child.is_inside_tree(), t.is_stopped(), t.time_left, t.is_paused(), t.has_autostart())\n',
     );
-    expect(source).toContain("treeAttached: boolean = false;");
-    expect(source).toContain("if ($current.treeAttached) return true;");
-    expect(source).toContain("$gdSetTreeAttached(_host: Host, attached: boolean): void { const $wasInside = this.is_inside_tree(_host); this.treeAttached = Boolean(attached); const $nowInside = this.is_inside_tree(_host); if ($wasInside === $nowInside) return; if ($nowInside) this.$gdEnterTree(); else this.$gdExitTree(); }");
-    expect(source).toContain("$gdEnterTree(): void { this.$gdOnEnterTree(); for (const $child of this.children) $child.$gdEnterTree(); }");
-    expect(source).toContain("$gdExitTree(): void { this.$gdOnExitTree(); for (const $child of this.children) $child.$gdExitTree(); }");
-    expect(source).toContain("if (!$wasInside && $nowInside) node.$gdEnterTree(); else if ($wasInside && !$nowInside) node.$gdExitTree();");
-    expect(source).toContain("if ($wasInside && !node.is_inside_tree(_host)) node.$gdExitTree();");
-    expect(source).toContain("if (!$wasInside && $nowInside) this.$gdEnterTree(); else if ($wasInside && !$nowInside) this.$gdExitTree();");
-    expect(source).toContain("if (!$wasInside && $nowInside) sibling.$gdEnterTree(); else if ($wasInside && !$nowInside) sibling.$gdExitTree();");
+    expect(source).not.toContain("treeAttached: boolean = false;");
+    expect(source).not.toContain("if ($current.treeAttached) return true;");
+    expect(source).not.toContain("$gdSetTreeAttached(_host: Host, attached: boolean): void { const $wasInside = this.is_inside_tree(_host); this.treeAttached = Boolean(attached); const $nowInside = this.is_inside_tree(_host); if ($wasInside === $nowInside) return; if ($nowInside) this.$gdEnterTree(); else this.$gdExitTree(); }");
+    expect(source).not.toContain("$gdEnterTree(): void { this.$gdOnEnterTree(); for (const $child of this.children) $child.$gdEnterTree(); }");
+    expect(source).not.toContain("$gdExitTree(): void { this.$gdOnExitTree(); for (const $child of this.children) $child.$gdExitTree(); }");
+    expect(source).not.toContain("if (!$wasInside && $nowInside) node.$gdEnterTree(); else if ($wasInside && !$nowInside) node.$gdExitTree();");
+    expect(source).not.toContain("if ($wasInside && !node.is_inside_tree(_host)) node.$gdExitTree();");
+    expect(source).not.toContain("if (!$wasInside && $nowInside) this.$gdEnterTree(); else if ($wasInside && !$nowInside) this.$gdExitTree();");
+    expect(source).not.toContain("if (!$wasInside && $nowInside) sibling.$gdEnterTree(); else if ($wasInside && !$nowInside) sibling.$gdExitTree();");
     expect(source).toContain("$gdTimerStart(timeSec: number): void { const $time = Number(timeSec); if ($time > 0) this.timerWaitTime = $time; this.timerTimeLeft = $time > 0 ? $time : this.timerWaitTime; this.timerStopped = false; }");
     expect(source).toContain("override $gdOnEnterTree(): void { if (this.timerAutostart) { this.timerAutostart = false; this.$gdTimerStart(-1); } }");
     expect(source).toContain("start(_host: Host, timeSec: number = -1): void { if (!this.is_inside_tree(_host)) return; this.$gdTimerStart(timeSec); }");
@@ -5814,12 +5817,12 @@ describe("P343 Timer node semantics compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar t = Timer.new()\n\tt.wait_time = 2.5\n\tt.one_shot = true\n\tt.autostart = true\n\tt.ignore_time_scale = true\n\tt.process_callback = Timer.TIMER_PROCESS_PHYSICS\n\tt.stop()\n\tt.set_paused(true)\n\tprint(t.wait_time, t.is_one_shot(), t.has_autostart(), t.is_paused(), t.is_ignoring_time_scale(), t.get_timer_process_callback(), t.is_stopped(), t.time_left)\n\tvar cb = func(): pass\n\tt.timeout.connect(cb)\n\tprint(t.has_signal("timeout"), t.timeout.is_connected(cb), t.get_signal_connection_list("timeout").size(), Timer.TIMER_PROCESS_IDLE)\n\tt.timeout.disconnect(cb)\n\tt.free()\n',
     );
-    expect(source).toContain("class $GdTimer extends $GdSceneNode {");
+    expect(source).toContain("class $GdTimer extends GdSceneNode {");
     expect(source).toContain("override $gdClassSignals(): string[] { return [\"timeout\"]; }");
     expect(source).toContain("set_wait_time(_host: Host, value: number): void { this.timerWaitTime = Number(value); }");
     expect(source).toContain("is_stopped(_host: Host): boolean { return this.timerStopped; }");
     expect(source).toContain("set_timer_process_callback(_host: Host, callback: number): void { this.timerProcessCallback = Math.trunc(Number(callback)); }");
-    expect(source).toContain("$gdSignalProperty(name: string): object | null {");
+    expect(source).not.toContain("$gdSignalProperty(name: string): object | null {");
     expect(source).toContain('$name === "Timer" ? new $GdTimer("", $name, "")');
     expect(source).toContain("variantMemberCall(");
     expect(source).toContain("get_signal_connection_list");
@@ -5856,8 +5859,8 @@ describe("P341 full direct class constructor compiler slices", () => {
     expect(source).not.toContain("const gdGenericParents: { [key: string]: string } = {");
     expect(source).not.toContain("function gdGenericClassIsClass(type: string, target: string): boolean {");
     expect(source).not.toContain("is_class(_host: Host, className: string): boolean { return gdGenericClassIsClass(this.className, String(className)); }");
-    expect(source).toContain("$gdGetProperty(name: string): object | number | string | boolean | null | undefined {");
-    expect(source).toContain("$gdSetProperty(name: string, value: object | number | string | boolean | null | undefined): void {");
+    expect(source).not.toContain("$gdGetProperty(name: string): object | number | string | boolean | null | undefined {");
+    expect(source).not.toContain("$gdSetProperty(name: string, value: object | number | string | boolean | null | undefined): void {");
     expect(source).not.toContain("new StyleBoxFlat()");
     expect(source).not.toContain("new BaseButton()");
   });
@@ -5876,13 +5879,13 @@ describe("P340 direct node constructor compiler slices", () => {
     expect(source).toContain('$gdSceneNodeNew("Window")');
     expect(source).toContain('$gdSceneNodeNew("AudioStreamPlayer")');
     expect(source).toContain("function $gdSceneNodeNew(className: string): Variant {");
-    expect(source).toContain("const $gdSceneNodeParents: { [key: string]: string } = {");
-    expect(source).toContain("function $gdSceneNodeIsClass(type: string, target: string): boolean {");
-    expect(source).toContain('if ($current === target) return true;');
-    expect(source).toContain('return $gdSceneNodeIsClass(this.type, String(className));');
-    expect(source).toContain('const $node: $GdSceneNode = $name === "Timer" ? new $GdTimer("", $name, "") : ($is2D ? new $GdNode2D("", $name, "") : new $GdSceneNode("", $name, ""));');
-    expect(source).toContain("class $GdSceneNode {");
-    expect(source).toContain("class $GdNode2D extends $GdSceneNode {");
+    expect(source).not.toContain("const $gdSceneNodeParents: { [key: string]: string } = {");
+    expect(source).not.toContain("function gdSceneNodeIsClass(type: string, target: string): boolean {");
+    expect(source).not.toContain('if ($current === target) return true;');
+    expect(source).not.toContain('return gdSceneNodeIsClass(this.type, String(className));');
+    expect(source).toContain('const $node: GdSceneNode = $name === "Timer" ? new $GdTimer("", $name, "") : ($is2D ? new GdNode2D("", $name, "") : new GdSceneNode("", $name, ""));');
+    expect(source).not.toContain("class GdSceneNode {");
+    expect(source).not.toContain("class GdNode2D extends GdSceneNode {");
     expect(source).not.toContain("new Timer()");
     expect(source).not.toContain("new Label()");
   });
@@ -6602,7 +6605,7 @@ describe("P306 ClassDB metadata compiler slices", () => {
     expect(source).not.toContain("const $extraRoot = (gdJsonParse(gdClassDbExtraJson)");
     expect(source).not.toContain("for (const $cls of $extraMeta.keys())");
     expect(source).not.toContain('if ($entry instanceof GdDict) $entry.set("enums", $extraEnums.get($cls));');
-    expect(source).toContain('if (name === "editor_description") return this.editorDescription;');
+    expect(source).not.toContain('if (name === "editor_description") return this.editorDescription;');
     expect(source).toContain('gdClassDbPropertyList("Node2D", false)');
     expect(source).toContain('gdClassDbEnumConstants("Node", "ProcessMode", true)');
     expect(source).toContain('variantMemberRead(n, "editor_description")');
@@ -7033,7 +7036,7 @@ describe("P285 auxiliary runtime class compiler slices", () => {
     expect(source).toContain("class $GdWeakRef extends $GdAuxObject {");
     expect(source).toContain("class $GdMutex extends $GdAuxObject {");
     expect(source).toContain("class $GdSemaphore extends $GdAuxObject {");
-    expect(source).toContain("class $GdResourcePreloader extends $GdSceneNode {");
+    expect(source).toContain("class $GdResourcePreloader extends GdSceneNode {");
     expect(source).toContain("class $GdXmlParser extends $GdAuxObject {");
     expect(source).toContain("function $gdXmlParserNew(): Variant { return $gdAuxWrapper(new $GdXmlParser(), \"XMLParser\"); }");
     expect(source).toContain("$gdAuxClassNew(className: string): Variant");
@@ -7061,13 +7064,13 @@ describe("P284 Node2D transform compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar n = Node2D.new()\n\tn.position = Vector2(1, 2)\n\tn.rotation = 0.5\n\tn.show()\n\tprint(n.position, n.global_transform, n.get_class())\n\tprint(ClassDB.instantiate("Node2D").is_class("CanvasItem"))\n',
     );
-    expect(source).toContain('const $node = new $GdNode2D("", "Node2D", "");');
-    expect(source).toContain("class $GdNode2D extends $GdSceneNode {");
-    expect(source).toContain('$gdCreateSame(name: string, type: string, parentPath: string): $GdSceneNode { return new $GdNode2D(name, type, parentPath); }');
-    expect(source).toContain('if (name === "position") { this.set_position(null as never, value as never); return; }');
-    expect(source).toContain("function $gdNode2DInverseBasis(transform: GdTransform2D, x: number, y: number): GdVector2 {");
-    expect(source).toContain("$gdHasCanvasTransform(): boolean { return true; }");
-    expect(source).toContain('if ($className === "Node2D") { const $node = new $GdNode2D("", "Node2D", "");');
+    expect(source).toContain('const $node = new GdNode2D("", "Node2D", "");');
+    expect(source).not.toContain("class GdNode2D extends GdSceneNode {");
+    expect(source).not.toContain('$gdCreateSame(name: string, type: string, parentPath: string): GdSceneNode { return new GdNode2D(name, type, parentPath); }');
+    expect(source).not.toContain('if (name === "position") { this.set_position(null as never, value as never); return; }');
+    expect(source).not.toContain("function $gdNode2DInverseBasis(transform: GdTransform2D, x: number, y: number): GdVector2 {");
+    expect(source).not.toContain("$gdHasCanvasTransform(): boolean { return true; }");
+    expect(source).toContain('if ($className === "Node2D") { const $node = new GdNode2D("", "Node2D", "");');
   });
 });
 
@@ -7085,8 +7088,8 @@ describe("P283 translation API compiler slices", () => {
     expect(source).toContain("gdTranslationApi.newTranslation()");
     expect(source).toContain("gdTranslationApi.newDomain()");
     expect(source).toContain('gdTranslationApi.setLocale(host, "fr")');
-    expect(source).toContain("gdTranslationApi.messageForObject(_host, this.translationDomain, this.messageTranslation, String(message), String(context))");
-    expect(source).toContain("gdTranslationApi.pluralForObject");
+    expect(source).not.toContain("gdTranslationApi.messageForObject(_host, this.translationDomain, this.messageTranslation, String(message), String(context))");
+    expect(source).not.toContain("gdTranslationApi.pluralForObject");
   });
 });
 
@@ -7154,9 +7157,9 @@ describe("P279 scene script integration compiler slices", () => {
     expect(source).toContain('if ($extType === "Script") {');
     expect(source).toContain("$extScriptValue = $gdScriptResourceNew(host, $extResolved, $extScriptText);");
     expect(source).toContain("if ($extScriptMeta.kind === \"null\") $extScriptValue = $gdResourceLoaderTextResource($extResolved, \"tres\", \"GDScript\");");
-    expect(source).toContain('const $scriptMeta = this.scriptValue as never as { $variantType?: string; $object?: { has_script_signal?: (host: Host, name: string) => boolean } | null;');
-    expect(source).toContain('const $scriptMeta = this.scriptValue as never as { $variantType?: string; $object?: { get_script_signal_list?: (host: Host) => GdArray } | null;');
-    expect(source).toContain("if ($scriptSignals instanceof GdArray) for (const $item of $scriptSignals.values()) $entries.push($item as never);");
+    expect(source).not.toContain('const $scriptMeta = this.scriptValue as never as { $variantType?: string; $object?: { has_script_signal?: (host: Host, name: string) => boolean } | null;');
+    expect(source).not.toContain('const $scriptMeta = this.scriptValue as never as { $variantType?: string; $object?: { get_script_signal_list?: (host: Host) => GdArray } | null;');
+    expect(source).not.toContain("if ($scriptSignals instanceof GdArray) for (const $item of $scriptSignals.values()) $entries.push($item as never);");
   });
 });
 
@@ -7397,8 +7400,8 @@ describe("P270 Object call and deferred compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar n := Node.new()\n\tn.set_name("A")\n\tprint(n.call("get_name"), n.callv("get_process_priority", []))\n\tvar r := Resource.new()\n\tr.call("set_name", "R")\n\tprint(r.call("get_name"), r.callv("get_class", []))\n\tr.call_deferred("set_name", "S")\n\tr.set_deferred("resource_name", "T")\n\tvar cb := func() -> void: print(r.get_name())\n\tcb.call_deferred()\n',
     );
-    expect(source).toContain("call(_host: Host, method: string, ...args: (object | number | string | boolean | null | undefined)[]): object | number | string | boolean | null | undefined { return this.$invokeNodeMethod");
-    expect(source).toContain("callv(_host: Host, method: string, argArray: object | number | string | boolean | null | undefined): object | number | string | boolean | null | undefined");
+    expect(source).not.toContain("call(_host: Host, method: string, ...args: (object | number | string | boolean | null | undefined)[]): object | number | string | boolean | null | undefined { return this.$invokeNodeMethod");
+    expect(source).not.toContain("callv(_host: Host, method: string, argArray: object | number | string | boolean | null | undefined): object | number | string | boolean | null | undefined");
     expect(source).toContain("$methods.call = (host: Host, method: string, ...args:");
     expect(source).toContain("$methods.callv = (host: Host, method: string, argArray:");
     expect(source).toContain("$methods.call_deferred = (host: Host, method: string, ...args:");
@@ -7456,7 +7459,7 @@ describe("P268 ClassDB Resource and PackedScene compiler slices", () => {
     expect(source).toContain('$methods.set_name = (_host: Host, name: string): void => { $resource.resource_name = name; $emitChanged(); };');
     expect(source).toContain('$methods.duplicate = (host: Host, deep: boolean = false): Variant =>');
     expect(source).toContain('$methods.can_instantiate = (_host: Host): boolean =>');
-    expect(source).toContain('$methods.pack = (_host: Host, node: $GdSceneNode | null): number =>');
+    expect(source).toContain('$methods.pack = (_host: Host, node: GdSceneNode | null): number =>');
     expect(source).toContain('$methods.instantiate = (_host: Host, editState: number = 0): Variant =>');
     expect(source).toContain('variantMemberWrite(res, "resource_name", variantString("MyRes"))');
     expect(source).toContain('variantMemberRead(res, "resource_name")');
@@ -7468,16 +7471,16 @@ describe("P267 Node extended methods and properties compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar n := Node.new()\n\tprint(n.to_string(), n.get_instance_id(), n.property_can_revert("name"), n.property_get_revert("name"))\n\tn.queue_free()\n\tn.cancel_free()\n\tprint(n.is_queued_for_deletion())\n\tn.set_multiplayer_authority(7, true)\n\tprint(n.get_multiplayer_authority(), n.get_window(), n.create_tween())\n\tn.rpc_config("ping", {"mode": 1})\n\tprint(n.get_node_rpc_config(), n.has_connections("ready"), n.get_incoming_connections())\n\tClassDB.class_set_property(n, "process_mode", 4)\n\tprint(ClassDB.class_get_property(n, "process_mode"), n.get_process_mode())\n\tprint(ClassDB.class_call_static("Resource", "generate_scene_unique_id"))\n',
     );
-    expect(source).toContain("let $gdNodeInstanceCounter = 1;");
-    expect(source).toContain("this.instanceId = $gdNodeInstanceCounter; $gdNodeInstanceCounter += 1;");
-    expect(source).toContain("to_string(_host: Host): string { return this.name === \"\" ? \"<Node#\" + String(this.instanceId) + \">\"");
-    expect(source).toContain("get_instance_id(_host: Host): number { return this.instanceId; }");
-    expect(source).toContain("is_queued_for_deletion(_host: Host): boolean { return this.queuedForDeletion; }");
-    expect(source).toContain("set_multiplayer_authority(_host: Host, id: number, recursive: boolean = true): void");
-    expect(source).toContain("get_node_rpc_config(_host: Host): GdDict");
-    expect(source).toContain("propagate_notification(_host: Host, what: number): void");
-    expect(source).toContain("get_accessibility_element(_host: Host): Variant");
-    expect(source).toContain('if (name === "process_mode") this.processMode = Math.trunc(Number($raw ?? 0));');
+    expect(source).not.toContain("let $gdNodeInstanceCounter = 1;");
+    expect(source).not.toContain("this.instanceId = $gdNodeInstanceCounter; $gdNodeInstanceCounter += 1;");
+    expect(source).not.toContain("to_string(_host: Host): string { return this.name === \"\" ? \"<Node#\" + String(this.instanceId) + \">\"");
+    expect(source).not.toContain("get_instance_id(_host: Host): number { return this.instanceId; }");
+    expect(source).not.toContain("is_queued_for_deletion(_host: Host): boolean { return this.queuedForDeletion; }");
+    expect(source).not.toContain("set_multiplayer_authority(_host: Host, id: number, recursive: boolean = true): void");
+    expect(source).not.toContain("get_node_rpc_config(_host: Host): GdDict");
+    expect(source).not.toContain("propagate_notification(_host: Host, what: number): void");
+    expect(source).not.toContain("get_accessibility_element(_host: Host): Variant");
+    expect(source).not.toContain('if (name === "process_mode") this.processMode = Math.trunc(Number($raw ?? 0));');
     expect(source).toMatch(/import \{[^}]*\bgdClassCallStatic\b/);
     expect(source).not.toContain('if (className === "Resource" && methodName === "generate_scene_unique_id")');
     expect(source).toContain('gdClassCallStatic(host, "Resource", "generate_scene_unique_id", new GdArray([], "Variant"))');
@@ -7522,7 +7525,7 @@ describe("P265 ClassDB instantiate and property compiler slices", () => {
       'func run() -> void:\n\tvar node = ClassDB.instantiate("Node")\n\tprint(node != null, ClassDB.class_get_property(node, "name"))\n\tClassDB.class_set_property(node, "editor_description", "value")\n\tvar rng = ClassDB.instantiate("RandomNumberGenerator")\n\tClassDB.class_set_property(rng, "seed", 7)\n\tprint(ClassDB.class_get_property(rng, "seed"))\n',
     );
     expect(source).toContain('const $className: string = "Node";');
-    expect(source).toContain('if ($className === "Node") { const $node = new $GdSceneNode("", "Node", "");');
+    expect(source).toContain('if ($className === "Node") { const $node = new GdSceneNode("", "Node", "");');
     expect(source).toContain('if ($className === "ConfigFile") return gdConfigFileNew();');
     expect(source).toContain('if ($className === "RegEx") return gdRegExNew();');
     expect(source).toContain('if ($className === "RandomNumberGenerator") return gdRandomNumberGeneratorNew();');

@@ -234,11 +234,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           sets.sceneNodeHelper = true;
           sets.node2DHelper = true;
           sets.containerTypes.add("Variant");
-          sets.containerValues.add("GdArray");
-          sets.containerValues.add("GdPackedStringArray");
-          sets.containerValues.add("GdVector2");
-          sets.containerValues.add("GdColor");
-          sets.containerValues.add("variantFloat");
           if (expression.callee === "Timer.new") sets.timerHelper = true;
           if (expression.callee === "AnimationPlayer.new") {
             sets.animationPlayerHelper = true;
@@ -260,8 +255,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           if (expression.callee === "GPUParticles2D.new") {
             sets.gpuParticles2DHelper = true;
             sets.containerValues.add("GdRect2");
-            sets.containerValues.add("GdVector2");
-            sets.containerValues.add("GdColor");
           }
           if (expression.callee === "GPUParticles3D.new") {
             sets.gpuParticles3DHelper = true;
@@ -693,15 +686,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           case "Engine.get_main_loop":
             sets.sceneNodeHelper = true;
             sets.containerTypes.add("Variant");
-            sets.containerValues.add("GdArray");
-            sets.containerValues.add("GdPackedStringArray");
-            sets.containerValues.add("GdVector2");
-            sets.containerValues.add("GdColor");
-            sets.containerValues.add("variantInt");
-            sets.containerValues.add("variantFloat");
-            sets.containerValues.add("variantNull");
-            sets.containerValues.add("variantString");
-            sets.containerValues.add("variantBool");
             break;
           case "ProjectSettings.save":
           case "ProjectSettings.save_custom":
@@ -955,8 +939,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           case "Node.new":
             sets.sceneNodeHelper = true;
             sets.containerTypes.add("Variant");
-            sets.containerValues.add("GdArray");
-            sets.containerValues.add("GdPackedStringArray");
             break;
           case "WeakRef.new":
           case "XMLParser.new":
@@ -990,11 +972,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.sceneNodeHelper = true;
             sets.node2DHelper = true;
             sets.containerTypes.add("Variant");
-            sets.containerValues.add("GdArray");
-            sets.containerValues.add("GdPackedStringArray");
-            sets.containerValues.add("GdVector2");
-            sets.containerValues.add("GdColor");
-            sets.containerValues.add("variantFloat");
             sets.customMathKinds.add("transform2d");
             break;
           case "PackedScene.new":
