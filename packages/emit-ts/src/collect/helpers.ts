@@ -836,54 +836,15 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
               addBoxHelper(expression.args[2].type, sets);
             }
             break;
-          case "ClassDB.class_call_static":
+          case "ClassDB.class_call_static": {
             sets.classDbStaticHelper = true;
-            sets.compressionHelpers = true;
-            sets.fileStaticBytesHelper = true;
-            sets.fileBinaryHelper = true;
-            sets.textureHelper = true;
-            sets.resourceUidPathHelper = true;
-            sets.jsonStringifyHelper = true;
-            sets.jsonNativeHelper = true;
-            sets.regexHelper = true;
-            sets.regexCreateHelper = true;
-            sets.dirAccessHelper = true;
-            sets.dirTempHelper = true;
-            sets.dirIterationHelper = true;
-            sets.dirHandleHelper = true;
-            sets.dirChangeHelper = true;
-            sets.fileAttrHelper = true;
-            sets.fileExtendedAttrHelper = true;
-            sets.fileGetOpenErrorHelper = true;
-            sets.fileOpenHelper = true;
-            sets.fileCreateTempHelper = true;
-            sets.runtimeValues.add("gdFileMode");
             sets.containerTypes.add("Variant");
-            sets.containerTypes.add("GdElement");
-            sets.stringToIntHelper = true;
-            sets.stringToFloatHelper = true;
-            sets.runtimeValues.add("gdStringToUtf8Buffer");
-            sets.runtimeValues.add("gdFileMd5Text");
-            sets.runtimeValues.add("gdFileSha256Text");
-            for (const name of [
-              "variantNull",
-              "variantInt",
-              "variantString",
-              "variantBool",
-              "GdArray",
-              "GdDict",
-              "GdPackedStringArray",
-              "GdPackedByteArray",
-              "gdJsonParse",
-              "GdVector2",
-              "GdVector3",
-            ]) {
-              sets.containerValues.add(name);
-            }
-            for (const kind of ["transform2d", "basis", "aabb", "transform3d", "projection"]) {
-              sets.customMathKinds.add(kind);
+            sets.containerValues.add("GdArray");
+            for (const argument of expression.args.slice(2)) {
+              if (argument.type !== "variant") addBoxHelper(argument.type, sets);
             }
             break;
+          }
           case "ClassDB.class_exists":
           case "ClassDB.class_get_signal":
           case "ClassDB.get_parent_class":

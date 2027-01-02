@@ -1904,7 +1904,7 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       return "(() => { gdTranslationApi.clear(host); })()";
     case "ClassDB.class_call_static": {
       const aside = args.slice(2).map(emitVariantOperand);
-      return `$gdClassCallStatic(host, ${emitExpression(args[0]!)}, ${emitExpression(args[1]!)}, new GdArray([${aside.join(", ")}], "Variant"))`;
+      return `gdClassCallStatic(host, ${emitExpression(args[0]!)}, ${emitExpression(args[1]!)}, new GdArray([${aside.join(", ")}], "Variant"))`;
     }
     case "ClassDB.instantiate": {
       const className = emitExpression(args[0]!);
