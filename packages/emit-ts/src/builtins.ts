@@ -1620,15 +1620,15 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
     case "Engine.get_version_info":
       return 'new GdDict([["major", variantInt(4)], ["minor", variantInt(6)], ["patch", variantInt(3)], ["hex", variantInt(263683)], ["status", variantString("stable")], ["build", variantString("official")], ["hash", variantString("7d41c59c457bd5a245092b4e7eb2d833e3b3f8c3")], ["timestamp", variantInt(0)], ["string", variantString("4.6.3-stable (official)")]], undefined)';
     case "Engine.get_author_info":
-      return '($gdEngineMetaGet("authors") as never as GdDict)';
+      return '(gdEngineMetaGet("authors") as never as GdDict)';
     case "Engine.get_copyright_info":
-      return '($gdEngineMetaGet("copyright") as never as GdArray)';
+      return '(gdEngineMetaGet("copyright") as never as GdArray)';
     case "Engine.get_donor_info":
-      return '($gdEngineMetaGet("donors") as never as GdDict)';
+      return '(gdEngineMetaGet("donors") as never as GdDict)';
     case "Engine.get_license_info":
-      return '($gdEngineMetaGet("licenses") as never as GdDict)';
+      return '(gdEngineMetaGet("licenses") as never as GdDict)';
     case "Engine.get_license_text":
-      return '($gdEngineMetaGet("text") as never as string)';
+      return '(gdEngineMetaGet("text") as never as string)';
     case "Engine.get_write_movie_path":
       return '""';
     case "Engine.get_main_loop":

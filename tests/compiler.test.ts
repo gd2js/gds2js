@@ -4796,21 +4796,20 @@ describe("P240 Engine metadata compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar authors := Engine.get_author_info()\n\tvar donors := Engine.get_donor_info()\n\tvar copyright := Engine.get_copyright_info()\n\tvar licenses := Engine.get_license_info()\n\tprint(authors["developers"].size(), donors.size(), copyright[0]["name"], licenses["Expat"].length(), Engine.get_license_text().length())\n',
     );
-    expect(source).toContain("const $gdEngineMetaAuthorsJson =");
-    expect(source).toContain("const $gdEngineMetaCopyrightJson =");
-    expect(source).toContain("const $gdEngineMetaDonorsJson =");
-    expect(source).toContain("const $gdEngineMetaLicensesJson =");
-    expect(source).toContain("const $gdEngineMetaLicenseTextJson =");
-    expect(source).toContain("function $gdEngineMetaGet(kind: string): GdDict | GdArray | string {");
-    expect(source).toContain('if (kind === "authors") return $gdEngineMetaStringArrayDict($gdEngineMetaAuthorsJson);');
-    expect(source).toContain('if (kind === "copyright") {');
-    expect(source).toContain('if (kind === "licenses") return (gdJsonParse($gdEngineMetaLicensesJson) as never as { rawValue: GdDict }).rawValue;');
-    expect(source).toContain('($gdEngineMetaGet("authors") as never as GdDict)');
-    expect(source).toContain('($gdEngineMetaGet("copyright") as never as GdArray)');
-    expect(source).toContain('($gdEngineMetaGet("donors") as never as GdDict)');
-    expect(source).toContain('($gdEngineMetaGet("licenses") as never as GdDict)');
-    expect(source).toContain('($gdEngineMetaGet("text") as never as string)');
-    expect(source).toMatch(/import \{[^}]*gdJsonParse[^}]*\} from "@gd2js\/containers";/);
+    expect(source).toMatch(/import \{[^}]*\bgdEngineMetaGet\b/);
+    expect(source).not.toContain("const $gdEngineMetaAuthorsJson =");
+    expect(source).not.toContain("const $gdEngineMetaCopyrightJson =");
+    expect(source).not.toContain("const $gdEngineMetaDonorsJson =");
+    expect(source).not.toContain("const $gdEngineMetaLicensesJson =");
+    expect(source).not.toContain("const $gdEngineMetaLicenseTextJson =");
+    expect(source).not.toContain("function gdEngineMetaGet(");
+    expect(source).not.toContain('if (kind === "authors") return gdEngineMetaStringArrayDict(gdEngineMetaAuthorsJson);');
+    expect(source).toContain('(gdEngineMetaGet("authors") as never as GdDict)');
+    expect(source).toContain('(gdEngineMetaGet("copyright") as never as GdArray)');
+    expect(source).toContain('(gdEngineMetaGet("donors") as never as GdDict)');
+    expect(source).toContain('(gdEngineMetaGet("licenses") as never as GdDict)');
+    expect(source).toContain('(gdEngineMetaGet("text") as never as string)');
+    expect(source).not.toMatch(/import \{[^}]*gdJsonParse[^}]*\} from "@gd2js\/containers";/);
   });
 
   it.each([
