@@ -769,10 +769,10 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
       }
       if (elementArgs !== undefined && elementArgs.includes(index)) {
         if (elementType === "float" && (argument.type === "int" || argument.type === "enum")) {
-          return int64LiteralEnabled() ? `$gdIntToFloat(${emitExpression(argument)})` : `gdFloatFromInt(${emitExpression(argument)})`;
+          return int64LiteralEnabled() ? `gdInt64ToFloat(${emitExpression(argument)})` : `gdFloatFromInt(${emitExpression(argument)})`;
         }
         if (elementType === "int" && argument.type === "float") {
-          return int64LiteralEnabled() ? `$gdIntFromFloat(${emitExpression(argument)})` : `gdIntFromFloat(${emitExpression(argument)})`;
+          return int64LiteralEnabled() ? `gdInt64FromFloat(${emitExpression(argument)})` : `gdIntFromFloat(${emitExpression(argument)})`;
         }
       }
       if (boxedElements && elementArgs !== undefined && elementArgs.includes(index) && argument.type !== "variant") {

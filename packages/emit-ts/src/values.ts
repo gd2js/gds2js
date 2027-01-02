@@ -66,7 +66,7 @@ export function emitVariantOperand(expression: IrExpression): string {
 export function emitValueArgument(expression: IrExpression): string {
   const value = emitExpression(expression);
   if (int64LiteralEnabled() && (expression.type === "array" || expression.type === "dict")) {
-    return `$gdExactValueToPrint(${value})`;
+    return `gdExactValueToPrint(${value})`;
   }
   if (expression.type === "dict" && expression.container.keyType === "float") {
     const formatKind = dictValueFormatKind(expression.container.valueType);

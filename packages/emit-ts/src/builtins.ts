@@ -565,7 +565,7 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
         case "int":
           return value;
         case "float":
-          return int64LiteralEnabled() ? `$gdIntFromFloat(${value})` : `gdIntFromFloat(${value})`;
+          return int64LiteralEnabled() ? `gdInt64FromFloat(${value})` : `gdIntFromFloat(${value})`;
         case "string":
           return `gdStringToIntCompat(${value})`;
         case "bool":
@@ -582,7 +582,7 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       const value = emitExpression(argument);
       switch (argument.type) {
         case "int":
-          return int64LiteralEnabled() ? `$gdIntToFloat(${value})` : `gdFloatFromInt(${value})`;
+          return int64LiteralEnabled() ? `gdInt64ToFloat(${value})` : `gdFloatFromInt(${value})`;
         case "float":
           return value;
         case "string":
@@ -666,8 +666,8 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
         throw new UnsupportedError(`${expression.callee} is missing its argument`, expression.span);
       }
       const value = emitExpression(argument);
-      if (int64LiteralEnabled() && argument.type === "int" && expression.callee === "abs") return `$gdIntAbs(${value})`;
-      if (int64LiteralEnabled() && argument.type === "int" && expression.callee === "sign") return `$gdIntSign(${value})`;
+      if (int64LiteralEnabled() && argument.type === "int" && expression.callee === "abs") return `gdInt64Abs(${value})`;
+      if (int64LiteralEnabled() && argument.type === "int" && expression.callee === "sign") return `gdInt64Sign(${value})`;
       const methods: Record<string, string> = {
         abs: "Math.abs",
         sign: "Math.sign",
@@ -689,7 +689,7 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       const value = args.map(emitExpression);
       if (value.length !== 3) throw new UnsupportedError("clamp expects three arguments", expression.span);
       if (int64LiteralEnabled() && args.every((arg) => arg.type === "int")) {
-        return `$gdIntClamp(${value[0]}, ${value[1]}, ${value[2]})`;
+        return `gdInt64Clamp(${value[0]}, ${value[1]}, ${value[2]})`;
       }
       return `Math.min(Math.max(${value[0]}, ${value[1]}), ${value[2]})`;
     }
@@ -698,7 +698,7 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       const value = args.map(emitExpression);
       if (value.length !== 2) throw new UnsupportedError(`${expression.callee} expects two arguments`, expression.span);
       if (int64LiteralEnabled() && args.every((arg) => arg.type === "int")) {
-        return expression.callee === "min" ? `$gdIntMin(${value[0]}, ${value[1]})` : `$gdIntMax(${value[0]}, ${value[1]})`;
+        return expression.callee === "min" ? `gdInt64Min(${value[0]}, ${value[1]})` : `gdInt64Max(${value[0]}, ${value[1]})`;
       }
       const method = expression.callee === "min" ? "Math.min" : "Math.max";
       return `${method}(${value[0]}, ${value[1]})`;

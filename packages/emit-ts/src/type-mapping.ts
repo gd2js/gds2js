@@ -402,7 +402,7 @@ function numericConversion(
     if (sourceType === "int" || sourceType === "enum") return raw;
     if (sourceType === "float") {
       if (!int64LiteralEnabled()) deps?.runtime("gdIntFromFloat");
-      return int64LiteralEnabled() ? `$gdIntFromFloat((${raw}) as never as number)` : `gdIntFromFloat((${raw}) as never as number)`;
+      return int64LiteralEnabled() ? `gdInt64FromFloat((${raw}) as never as number)` : `gdIntFromFloat((${raw}) as never as number)`;
     }
     if (sourceType === "bool") {
       deps?.runtime("gdIntFromBool");
@@ -486,7 +486,7 @@ export function convertDictKeyArgument(
   }
   if ((targetType === "int" || targetType === "enum") && sourceType === "float") {
     if (!int64LiteralEnabled()) deps?.runtime("gdIntFromFloat");
-    return int64LiteralEnabled() ? `$gdIntFromFloat((${raw}) as never as number)` : `gdIntFromFloat((${raw}) as never as number)`;
+    return int64LiteralEnabled() ? `gdInt64FromFloat((${raw}) as never as number)` : `gdIntFromFloat((${raw}) as never as number)`;
   }
   if (targetType === "bool" && (sourceType === "int" || sourceType === "float")) {
     return `Boolean((${raw}) as never)`;
@@ -659,7 +659,7 @@ export function convertDictKeyStorage(
     if (targetType === "int" || targetType === "enum") {
       if (!int64LiteralEnabled()) deps?.runtime("gdIntFromFloat");
       deps?.runtime("gdIntFromString");
-      return int64LiteralEnabled() ? `(typeof (${raw}) === "number" ? $gdIntFromFloat((${raw}) as never as number) : gdIntFromString(String((${raw}) as never)))` : `(typeof (${raw}) === "number" ? gdIntFromFloat((${raw}) as never as number) : gdIntFromString(String((${raw}) as never)))`;
+      return int64LiteralEnabled() ? `(typeof (${raw}) === "number" ? gdInt64FromFloat((${raw}) as never as number) : gdIntFromString(String((${raw}) as never)))` : `(typeof (${raw}) === "number" ? gdIntFromFloat((${raw}) as never as number) : gdIntFromString(String((${raw}) as never)))`;
     }
     if (targetType === "float") {
       return `Number((${raw}) as never)`;

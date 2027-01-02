@@ -290,7 +290,7 @@ export function emitExpression(expression: IrExpression): string {
       return `${emitExpression(expression.value)}.copy()`;
     case "convert": {
       const converted = emitExpression(expression.value);
-      if (expression.type === "float" && int64LiteralEnabled()) return `$gdIntToFloat(${converted})`;
+      if (expression.type === "float" && int64LiteralEnabled()) return `gdInt64ToFloat(${converted})`;
       return expression.type === "float" ? `gdFloatFromInt(${converted})` : `gdIntFromFloat(${converted})`;
     }
     case "unary": {
@@ -305,11 +305,11 @@ export function emitExpression(expression: IrExpression): string {
         return `(!${operand})`;
       }
       if (expression.op === "~" && expression.operand.type !== "variant") {
-        if (int64LiteralEnabled()) return `$gdIntBitNot(${operand})`;
+        if (int64LiteralEnabled()) return `gdInt64BitNot(${operand})`;
         return `gdIntFromFloat(Number(~BigInt(${operand})))`;
       }
       if (int64LiteralEnabled() && expression.op === "-" && expression.operand.type === "int") {
-        return `$gdIntNeg(${operand})`;
+        return `gdInt64Neg(${operand})`;
       }
       if (expression.operand.type === "variant" && expression.op === "-") {
         return `variantNeg(${operand}, ${int64LiteralEnabled()})`;
@@ -374,7 +374,7 @@ export function emitExpression(expression: IrExpression): string {
         const left = emitExpression(expression.left);
         const right = emitExpression(expression.right);
         if (expression.left.type === "int" && expression.right.type === "int") {
-          if (int64LiteralEnabled()) return `$gdIntPow(${left}, ${right})`;
+          if (int64LiteralEnabled()) return `gdInt64Pow(${left}, ${right})`;
           return `gdIntFromFloat(Math.pow(${left}, ${right}))`;
         }
         return `Math.pow(${left}, ${right})`;
@@ -382,7 +382,7 @@ export function emitExpression(expression: IrExpression): string {
       if (["&", "|", "^", "<<", ">>"].includes(expression.op) && expression.type !== "variant") {
         const left = emitExpression(expression.left);
         const right = emitExpression(expression.right);
-        if (int64LiteralEnabled()) return `$gdIntBitwise(${left}, ${right}, "${expression.op}")`;
+        if (int64LiteralEnabled()) return `gdInt64Bitwise(${left}, ${right}, "${expression.op}")`;
         return `gdIntFromFloat(Number(BigInt(${left}) ${expression.op} BigInt(${right})))`;
       }
       if (expression.op !== "is" && expression.op !== "as" && (expression.left.type === "math" || expression.right.type === "math")) {
@@ -484,10 +484,10 @@ export function emitExpression(expression: IrExpression): string {
         }
         if (expression.op === "as") {
           if (expression.left.type === "int" && expression.right.type === "float") {
-            return int64LiteralEnabled() ? `$gdIntToFloat(${value})` : `gdFloatFromInt(${value})`;
+            return int64LiteralEnabled() ? `gdInt64ToFloat(${value})` : `gdFloatFromInt(${value})`;
           }
           if (expression.left.type === "float" && expression.right.type === "int") {
-            return int64LiteralEnabled() ? `$gdIntFromFloat(${value})` : `gdIntFromFloat(${value})`;
+            return int64LiteralEnabled() ? `gdInt64FromFloat(${value})` : `gdIntFromFloat(${value})`;
           }
           if (
             ["string", "stringName", "nodePath"].includes(expression.left.type) &&
@@ -503,7 +503,7 @@ export function emitExpression(expression: IrExpression): string {
         const right = emitVariantOperand(expression.right);
         switch (expression.op) {
           case "+":
-            return int64LiteralEnabled() ? `$gdVariantAdd(${left}, ${right})` : `variantAdd(${left}, ${right})`;
+            return int64LiteralEnabled() ? `gdVariantAddExact(${left}, ${right})` : `variantAdd(${left}, ${right})`;
           case "-":
             return `variantSub(${left}, ${right}, ${int64LiteralEnabled()})`;
           case "*":
@@ -548,9 +548,9 @@ export function emitExpression(expression: IrExpression): string {
       if (int64LiteralEnabled() && COMPARISON_OPS.includes(expression.op) && expression.left.type === "int" && expression.right.type === "int") {
         const left = emitExpression(expression.left);
         const right = emitExpression(expression.right);
-        if (expression.op === "==") return `$gdIntEquals(${left}, ${right})`;
-        if (expression.op === "!=") return `(!$gdIntEquals(${left}, ${right}))`;
-        const compare = `$gdIntCompare(${left}, ${right})`;
+        if (expression.op === "==") return `gdInt64Equals(${left}, ${right})`;
+        if (expression.op === "!=") return `(!gdInt64Equals(${left}, ${right}))`;
+        const compare = `gdInt64Compare(${left}, ${right})`;
         if (expression.op === "<") return `(${compare} < 0)`;
         if (expression.op === "<=") return `(${compare} <= 0)`;
         if (expression.op === ">") return `(${compare} > 0)`;
@@ -566,7 +566,7 @@ export function emitExpression(expression: IrExpression): string {
       const right = emitExpression(expression.right);
       if (expression.left.type === "int" && expression.right.type === "int") {
         if (int64LiteralEnabled()) {
-          const exactHelpers: Record<string, string> = { "+": "$gdIntAdd", "-": "$gdIntSub", "*": "$gdIntMul", "/": "$gdIntDiv", "%": "$gdIntMod" };
+          const exactHelpers: Record<string, string> = { "+": "gdInt64Add", "-": "gdInt64Sub", "*": "gdInt64Mul", "/": "gdInt64Div", "%": "gdInt64Mod" };
           const exactHelper = exactHelpers[expression.op];
           if (exactHelper !== undefined) return `${exactHelper}(${left}, ${right})`;
         }
