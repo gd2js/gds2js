@@ -6184,17 +6184,6 @@ describe("P327 SVG image loader and complete ClassDB metadata compiler slices", 
     const source = compileGd(
       'func run() -> void:\n\tvar img = ClassDB.class_call_static("Image", "load_from_file", "res://a.svg")\n\tprint(img.get_width(), img.get_height(), img.get_format())\n\tprint(ClassDB.class_has_method("DisplayServer", "window_set_title", false), ClassDB.class_get_property_list("VisualShader", true).size() > 0, ClassDB.class_get_method_list("OpenXRInterface", true).size() > 0, ClassDB.class_has_method("RenderingServer", "get_rendering_device", false), ClassDB.class_get_property_list("EditorInterface", true).size() > 0)\n',
     );
-    const extraStart = source.indexOf("const $gdClassDbExtraJson = ");
-    const extraEnd = source.indexOf("let $gdClassDbParsed", extraStart);
-    const extraText = source.slice(extraStart, extraEnd);
-    expect(extraText).toContain('\\"DisplayServer\\":{');
-    expect(extraText).toContain('\\"VisualShader\\":{');
-    expect(extraText).toContain('\\"VisualShaderNodeFloatOp\\":{');
-    expect(extraText).toContain('\\"OpenXRInterface\\":{');
-    expect(extraText).toContain('\\"RenderingServer\\":{');
-    expect(extraText).toContain('\\"EditorInterface\\":{');
-    expect(extraText).toContain('\\"TextServerManager\\":{');
-    expect(extraText).toContain('\\"XRVRS\\":{');
     expect(source).toMatch(/import \{[^}]*\bgdClassCallStatic\b/);
     expect(source).not.toContain("function $gdSvgParseColor");
     expect(source).not.toContain("function $gdSvgLoadImage");
@@ -6202,9 +6191,9 @@ describe("P327 SVG image loader and complete ClassDB metadata compiler slices", 
     expect(source).not.toContain("const $svgImage = $gdSvgLoadImage($raw);");
     expect(source).toContain('gdClassCallStatic(host, "Image", "load_from_file", new GdArray([variantString("res://a.svg")], "Variant"))');
     expect(source).toContain('variantMemberCall(host, img, "get_width")');
-    expect(source).toContain('$gdClassDbHasMethod("DisplayServer", "window_set_title", false)');
-    expect(source).toContain('$gdClassDbPropertyList("VisualShader", true)');
-    expect(source).toContain('$gdClassDbMethodList("OpenXRInterface", true)');
+    expect(source).toContain('gdClassDbHasMethod("DisplayServer", "window_set_title", false)');
+    expect(source).toContain('gdClassDbPropertyList("VisualShader", true)');
+    expect(source).toContain('gdClassDbMethodList("OpenXRInterface", true)');
   });
 });
 
@@ -6213,17 +6202,6 @@ describe("P326 Image TGA loader and expanded metadata compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar img = ClassDB.class_call_static("Image", "load_from_file", "res://a.tga")\n\tprint(img.get_width(), img.get_height(), img.get_format())\n\tprint(ClassDB.class_get_property_list("ENetConnection", true).size() > 0, ClassDB.class_get_method_list("GLTFDocument", true).size() > 0, ClassDB.class_has_method("ResourceImporterTexture", "import", false), ClassDB.class_get_method_list("MovieWriter", true).size() > 0)\n',
     );
-    const extraStart = source.indexOf("const $gdClassDbExtraJson = ");
-    const extraEnd = source.indexOf("let $gdClassDbParsed", extraStart);
-    const extraText = source.slice(extraStart, extraEnd);
-    expect(extraText).toContain('\\"ENetConnection\\":{');
-    expect(extraText).toContain('\\"ENetMultiplayerPeer\\":{');
-    expect(extraText).toContain('\\"WebRTCPeerConnection\\":{');
-    expect(extraText).toContain('\\"GLTFDocument\\":{');
-    expect(extraText).toContain('\\"GLTFState\\":{');
-    expect(extraText).toContain('\\"ResourceImporterTexture\\":{');
-    expect(extraText).toContain('\\"ResourceFormatLoader\\":{');
-    expect(extraText).toContain('\\"MovieWriter\\":{');
     expect(source).toMatch(/import \{[^}]*\bgdClassCallStatic\b/);
     expect(source).not.toContain("function $gdClassCallImageLoadFile");
     expect(source).not.toContain("const $imageType = $raw[2] ?? 0;");
@@ -6231,10 +6209,10 @@ describe("P326 Image TGA loader and expanded metadata compiler slices", () => {
     expect(source).not.toContain("const $rightOrigin = ($descriptor & 0x10) !== 0;");
     expect(source).toContain('gdClassCallStatic(host, "Image", "load_from_file", new GdArray([variantString("res://a.tga")], "Variant"))');
     expect(source).toContain('variantMemberCall(host, img, "get_width")');
-    expect(source).toContain('$gdClassDbPropertyList("ENetConnection", true)');
-    expect(source).toContain('$gdClassDbMethodList("GLTFDocument", true)');
-    expect(source).toContain('$gdClassDbHasMethod("ResourceImporterTexture", "import", false)');
-    expect(source).toContain('$gdClassDbMethodList("MovieWriter", true)');
+    expect(source).toContain('gdClassDbPropertyList("ENetConnection", true)');
+    expect(source).toContain('gdClassDbMethodList("GLTFDocument", true)');
+    expect(source).toContain('gdClassDbHasMethod("ResourceImporterTexture", "import", false)');
+    expect(source).toContain('gdClassDbMethodList("MovieWriter", true)');
   });
 });
 
@@ -6243,18 +6221,6 @@ describe("P325 PathFollow3D posture ShaderIncludeDB and expanded metadata compil
     const source = compileGd(
       'func run() -> void:\n\tvar t = Transform3D(Basis(), Vector3(1, 2, 3))\n\tprint(ClassDB.class_call_static("PathFollow3D", "correct_posture", t, 1))\n\tprint(ClassDB.class_call_static("ShaderIncludeDB", "list_built_in_include_files").size(), ClassDB.class_call_static("ShaderIncludeDB", "has_built_in_include_file", "x"), ClassDB.class_call_static("ShaderIncludeDB", "get_built_in_include_file", "x"))\n\tprint(ClassDB.class_get_property_list("AimModifier3D", true).size() > 0, ClassDB.class_get_method_list("TreeItem", true).size() > 0, ClassDB.class_get_property_list("UPNPDevice", true).size() > 0)\n',
     );
-    const extraStart = source.indexOf("const $gdClassDbExtraJson = ");
-    const extraEnd = source.indexOf("let $gdClassDbParsed", extraStart);
-    const extraText = source.slice(extraStart, extraEnd);
-    expect(extraText).toContain('\\"AimModifier3D\\":{');
-    expect(extraText).toContain('\\"CSGPrimitive3D\\":{');
-    expect(extraText).toContain('\\"GDScript\\":{');
-    expect(extraText).toContain('\\"Lightmapper\\":{');
-    expect(extraText).toContain('\\"NativeMenu\\":{');
-    expect(extraText).toContain('\\"SkeletonModification2D\\":{');
-    expect(extraText).toContain('\\"TreeItem\\":{');
-    expect(extraText).toContain('\\"UPNP\\":{');
-    expect(extraText).toContain('\\"ShaderIncludeDB\\":{');
     expect(source).toMatch(/import \{[^}]*\bgdClassCallStatic\b/);
     expect(source).not.toContain("function $gdPathFollowTransform");
     expect(source).not.toContain("function $gdClassCallPathFollowCorrectPosture");
@@ -6263,9 +6229,9 @@ describe("P325 PathFollow3D posture ShaderIncludeDB and expanded metadata compil
     expect(source).not.toContain("void $gdClassCallPathFollowCorrectPosture;");
     expect(source).toContain('gdClassCallStatic(host, "PathFollow3D", "correct_posture", new GdArray([');
     expect(source).toContain('gdClassCallStatic(host, "ShaderIncludeDB", "list_built_in_include_files", new GdArray([], "Variant"))');
-    expect(source).toContain('$gdClassDbPropertyList("AimModifier3D", true)');
-    expect(source).toContain('$gdClassDbMethodList("TreeItem", true)');
-    expect(source).toContain('$gdClassDbPropertyList("UPNPDevice", true)');
+    expect(source).toContain('gdClassDbPropertyList("AimModifier3D", true)');
+    expect(source).toContain('gdClassDbMethodList("TreeItem", true)');
+    expect(source).toContain('gdClassDbPropertyList("UPNPDevice", true)');
   });
 });
 
@@ -6274,16 +6240,6 @@ describe("P324 TLS PortableCompressed Multiplayer static and expanded metadata c
     const source = compileGd(
       'func run() -> void:\n\tvar c = ClassDB.class_call_static("TLSOptions", "client", null, "example.com")\n\tprint(c.get_common_name_override())\n\tvar u = ClassDB.class_call_static("TLSOptions", "client_unsafe")\n\tClassDB.class_call_static("PortableCompressedTexture2D", "set_keep_all_compressed_buffers", true)\n\tprint(ClassDB.class_call_static("PortableCompressedTexture2D", "is_keeping_all_compressed_buffers"), u.is_unsafe_client())\n\tvar m = ClassDB.class_call_static("MultiplayerAPI", "create_default_interface")\n\tprint(ClassDB.class_call_static("MultiplayerAPI", "get_default_interface"), m.get_class())\n\tprint(ClassDB.class_get_property_list("AnimatableBody2D", true).size() > 0, ClassDB.class_get_method_list("Shape3D", true).size() > 0, ClassDB.class_get_property_list("X509Certificate", true).size() > 0)\n',
     );
-    const extraStart = source.indexOf("const $gdClassDbExtraJson = ");
-    const extraEnd = source.indexOf("let $gdClassDbParsed", extraStart);
-    const extraText = source.slice(extraStart, extraEnd);
-    expect(extraText).toContain('\\"TLSOptions\\":{');
-    expect(extraText).toContain('\\"AnimatableBody2D\\":{');
-    expect(extraText).toContain('\\"Shape3D\\":{');
-    expect(extraText).toContain('\\"X509Certificate\\":{');
-    expect(extraText).toContain('\\"GDScript\\":{');
-    expect(extraText).toContain('\\"StreamPeerTLS\\":{');
-    expect(extraText).toContain('\\"Compositor\\":{');
     expect(source).toMatch(/import \{[^}]*\bgdClassCallStatic\b/);
     expect(source).not.toContain("class $GdTLSOptions");
     expect(source).not.toContain("class $GdSceneMultiplayer");
@@ -6301,9 +6257,9 @@ describe("P324 TLS PortableCompressed Multiplayer static and expanded metadata c
     expect(source).toContain('gdClassCallStatic(host, "TLSOptions", "client", new GdArray([');
     expect(source).toContain('gdClassCallStatic(host, "PortableCompressedTexture2D", "is_keeping_all_compressed_buffers", new GdArray([], "Variant"))');
     expect(source).toContain('gdClassCallStatic(host, "MultiplayerAPI", "create_default_interface", new GdArray([], "Variant"))');
-    expect(source).toContain('$gdClassDbPropertyList("AnimatableBody2D", true)');
-    expect(source).toContain('$gdClassDbMethodList("Shape3D", true)');
-    expect(source).toContain('$gdClassDbPropertyList("X509Certificate", true)');
+    expect(source).toContain('gdClassDbPropertyList("AnimatableBody2D", true)');
+    expect(source).toContain('gdClassDbMethodList("Shape3D", true)');
+    expect(source).toContain('gdClassDbPropertyList("X509Certificate", true)');
   });
 });
 
@@ -6312,17 +6268,6 @@ describe("P323 Image BMP Ogg importer static and expanded metadata compiler slic
     const source = compileGd(
       'func run() -> void:\n\tvar img = ClassDB.class_call_static("Image", "load_from_file", "res://a.bmp")\n\tprint(img.get_width())\n\tvar b = Marshalls.base64_to_raw("T2dnUw==")\n\tvar s = ClassDB.class_call_static("ResourceImporterOggVorbis", "load_from_buffer", b)\n\tvar f = ClassDB.class_call_static("ResourceImporterOggVorbis", "load_from_file", "res://a.ogg")\n\tprint(s != null, f != null)\n\tprint(ClassDB.class_get_property_list("AnimationNode", true).size() > 0, ClassDB.class_get_method_list("Input", true).size() > 0, ClassDB.class_has_method("ZIPReader", "read_file", false))\n',
     );
-    const extraStart = source.indexOf("const $gdClassDbExtraJson = ");
-    const extraEnd = source.indexOf("let $gdClassDbParsed", extraStart);
-    const extraText = source.slice(extraStart, extraEnd);
-    expect(extraText).toContain('\\"AnimationNode\\":{');
-    expect(extraText).toContain('\\"AudioEffect\\":{');
-    expect(extraText).toContain('\\"Geometry2D\\":{');
-    expect(extraText).toContain('\\"Input\\":{');
-    expect(extraText).toContain('\\"HTTPClient\\":{');
-    expect(extraText).toContain('\\"MultiplayerSpawner\\":{');
-    expect(extraText).toContain('\\"ZIPReader\\":{');
-    expect(extraText).toContain('\\"ResourceImporterOggVorbis\\":{');
     expect(source).toMatch(/import \{[^}]*\bgdClassCallStatic\b/);
     expect(source).not.toContain("function $gdClassCallImageLoadFile");
     expect(source).not.toContain('if (className === "ResourceImporterOggVorbis")');
@@ -6331,9 +6276,9 @@ describe("P323 Image BMP Ogg importer static and expanded metadata compiler slic
     expect(source).toContain('gdClassCallStatic(host, "ResourceImporterOggVorbis", "load_from_buffer", new GdArray([');
     expect(source).toContain('gdClassCallStatic(host, "ResourceImporterOggVorbis", "load_from_file", new GdArray([variantString("res://a.ogg")], "Variant"))');
     expect(source).toContain('gdClassCallStatic(host, "Image", "load_from_file", new GdArray([variantString("res://a.bmp")], "Variant"))');
-    expect(source).toContain('$gdClassDbPropertyList("AnimationNode", true)');
-    expect(source).toContain('$gdClassDbMethodList("Input", true)');
-    expect(source).toContain('$gdClassDbHasMethod("ZIPReader", "read_file", false)');
+    expect(source).toContain('gdClassDbPropertyList("AnimationNode", true)');
+    expect(source).toContain('gdClassDbMethodList("Input", true)');
+    expect(source).toContain('gdClassDbHasMethod("ZIPReader", "read_file", false)');
   });
 });
 
@@ -6342,17 +6287,6 @@ describe("P322 DPITexture FileDialog and expanded metadata compiler slices", () 
     const source = compileGd(
       'func run() -> void:\n\tvar t = ClassDB.class_call_static("DPITexture", "create_from_string", "<svg></svg>", 2.0)\n\tprint(t.get_size())\n\tClassDB.class_call_static("FileDialog", "set_favorite_list", PackedStringArray(["res://a"]))\n\tprint(ClassDB.class_call_static("FileDialog", "get_favorite_list"))\n\tClassDB.class_call_static("FileDialog", "set_recent_list", PackedStringArray(["res://b"]))\n\tprint(ClassDB.class_call_static("FileDialog", "get_recent_list"))\n\tprint(ClassDB.class_get_property_list("Font", true).size() > 0, ClassDB.class_get_method_list("SurfaceTool", true).size() > 0, ClassDB.class_has_method("Crypto", "generate_rsa", false))\n',
     );
-    const extraStart = source.indexOf("const $gdClassDbExtraJson = ");
-    const extraEnd = source.indexOf("let $gdClassDbParsed", extraStart);
-    const extraText = source.slice(extraStart, extraEnd);
-    expect(extraText).toContain('\\"DPITexture\\":{');
-    expect(extraText).toContain('\\"Font\\":{');
-    expect(extraText).toContain('\\"FastNoiseLite\\":{');
-    expect(extraText).toContain('\\"StyleBoxEmpty\\":{');
-    expect(extraText).toContain('\\"SurfaceTool\\":{');
-    expect(extraText).toContain('\\"Crypto\\":{');
-    expect(extraText).toContain('\\"PhysicsShapeQueryParameters2D\\":{');
-    expect(extraText).toContain('\\"NavigationPathQueryParameters3D\\":{');
     expect(source).toMatch(/import \{[^}]*\bgdClassCallStatic\b/);
     expect(source).not.toContain("class $GdDPITexture");
     expect(source).not.toContain("function $gdClassCallDPITextureObject");
@@ -6364,9 +6298,9 @@ describe("P322 DPITexture FileDialog and expanded metadata compiler slices", () 
     expect(source).toContain('gdClassCallStatic(host, "DPITexture", "create_from_string", new GdArray([');
     expect(source).toContain('gdClassCallStatic(host, "FileDialog", "set_favorite_list", new GdArray([');
     expect(source).toContain('gdClassCallStatic(host, "FileDialog", "get_recent_list", new GdArray([], "Variant"))');
-    expect(source).toContain('$gdClassDbPropertyList("Font", true)');
-    expect(source).toContain('$gdClassDbMethodList("SurfaceTool", true)');
-    expect(source).toContain('$gdClassDbHasMethod("Crypto", "generate_rsa", false)');
+    expect(source).toContain('gdClassDbPropertyList("Font", true)');
+    expect(source).toContain('gdClassDbMethodList("SurfaceTool", true)');
+    expect(source).toContain('gdClassDbHasMethod("Crypto", "generate_rsa", false)');
   });
 });
 
@@ -6375,18 +6309,6 @@ describe("P321 Physics ray query static and expanded metadata compiler slices", 
     const source = compileGd(
       'func run() -> void:\n\tvar q = ClassDB.class_call_static("PhysicsRayQueryParameters2D", "create", Vector2(1, 2), Vector2(3, 4), 7)\n\tq.collision_mask = 5\n\tprint(q.get_class(), q.from, q.to, q.collision_mask, q.collide_with_areas, q.hit_from_inside)\n\tprint(ClassDB.class_call_static("PhysicsRayQueryParameters3D", "create", Vector3(0, 0, 0), Vector3(1, 1, 1)).get_class())\n\tprint(ClassDB.class_call_static("Window", "get_focused_window") == null)\n\tprint(ClassDB.class_get_property_list("BoxShape3D", true).size() > 0, ClassDB.class_has_method("InputEventKey", "is_pressed", false))\n',
     );
-    const extraStart = source.indexOf("const $gdClassDbExtraJson = ");
-    const extraEnd = source.indexOf("let $gdClassDbParsed", extraStart);
-    const extraText = source.slice(extraStart, extraEnd);
-    expect(extraText).toContain('\\"PhysicsDirectSpaceState2D\\":{');
-    expect(extraText).toContain('\\"BoxShape3D\\":{');
-    expect(extraText).toContain('\\"SphereMesh\\":{');
-    expect(extraText).toContain('\\"StyleBoxFlat\\":{');
-    expect(extraText).toContain('\\"InputEvent\\":{');
-    expect(extraText).toContain('\\"InputEventWithModifiers\\":{');
-    expect(extraText).toContain('\\"InputEventKey\\":{');
-    expect(extraText).toContain('\\"ShaderMaterial\\":{');
-    expect(extraText).toContain('\\"Theme\\":{');
     expect(source).toMatch(/import \{[^}]*\bgdClassCallStatic\b/);
     expect(source).not.toContain("class $GdPhysicsRayQuery");
     expect(source).not.toContain("function $gdClassCallRayQueryObject");
@@ -6397,7 +6319,7 @@ describe("P321 Physics ray query static and expanded metadata compiler slices", 
     expect(source).toContain('gdClassCallStatic(host, "Window", "get_focused_window", new GdArray([], "Variant"))');
     expect(source).toContain('variantMemberWrite(q, "collision_mask", variantInt(5))');
     expect(source).toContain('variantMemberCall(host, q, "get_class")');
-    expect(source).toContain('$gdClassDbHasMethod("InputEventKey", "is_pressed", false)');
+    expect(source).toContain('gdClassDbHasMethod("InputEventKey", "is_pressed", false)');
   });
 });
 
@@ -6406,16 +6328,6 @@ describe("P320 Tween static interpolation and expanded metadata compiler slices"
     const source = compileGd(
       'func run() -> void:\n\tprint(ClassDB.class_call_static("Tween", "interpolate_value", 0.0, 10.0, 0.25, 1.0, 2, 2))\n\tprint(ClassDB.class_call_static("Tween", "interpolate_value", Vector2(0, 0), Vector2(1, 1), 0.5, 1.0, 1, 1))\n\tprint(ClassDB.class_call_static("Thread", "is_main_thread"))\n\tprint(ClassDB.class_has_method("Thread", "is_main_thread", false), ClassDB.class_get_method_list("GridMap", true).size() > 0)\n',
     );
-    const extraStart = source.indexOf("const $gdClassDbExtraJson = ");
-    const extraEnd = source.indexOf("let $gdClassDbParsed", extraStart);
-    const extraText = source.slice(extraStart, extraEnd);
-    expect(extraText).toContain('\\"Thread\\":{');
-    expect(extraText).toContain('\\"PhysicsRayQueryParameters2D\\":{\\"constants\\"');
-    expect(extraText).toContain('\\"CSGBox3D\\":{\\"constants\\"');
-    expect(extraText).toContain('\\"NavigationLink3D\\":{\\"constants\\"');
-    expect(extraText).toContain('\\"AnimationNodeBlendSpace2D\\":{\\"constants\\"');
-    expect(extraText).toContain('\\"VehicleWheel3D\\":{\\"constants\\"');
-    expect(extraText).toContain('\\"GridMap\\":{\\"constants\\"');
     expect(source).not.toContain("function gdTweenEase(trans: number, ease: number, time: number, b: number, c: number, d: number): number {");
     expect(source).not.toContain("function gdTweenInterpolateValue(initialArg: object | number | string | boolean | null | undefined, deltaArg: object | number | string | boolean | null | undefined, elapsed: number, duration: number, trans: number, ease: number): Variant {");
     expect(source).toMatch(/import \{[^}]*\bgdClassCallStatic\b/);
@@ -6425,8 +6337,8 @@ describe("P320 Tween static interpolation and expanded metadata compiler slices"
     expect(source).toContain('gdClassCallStatic(host, "Tween", "interpolate_value", new GdArray([');
     expect(source).toContain('gdClassCallStatic(host, "Thread", "is_main_thread", new GdArray([], "Variant"))');
     expect(source).not.toContain("void gdTweenEase;");
-    expect(source).toContain('$gdClassDbHasMethod("Thread", "is_main_thread", false)');
-    expect(source).toContain('$gdClassDbMethodList("GridMap", true)');
+    expect(source).toContain('gdClassDbHasMethod("Thread", "is_main_thread", false)');
+    expect(source).toContain('gdClassDbMethodList("GridMap", true)');
   });
 });
 
@@ -6435,16 +6347,6 @@ describe("P319 FileAccess coded static and expanded metadata compiler slices", (
     const source = compileGd(
       'func run() -> void:\n\tvar key = PackedByteArray()\n\tvar f = ClassDB.class_call_static("FileAccess", "open_encrypted", "res://a.enc", 2, key, PackedByteArray())\n\tf.store_string("hi")\n\tf.close()\n\tvar g = ClassDB.class_call_static("FileAccess", "open_encrypted_with_pass", "res://b.enc", 1, "pw")\n\tprint(g.get_as_text())\n\tvar h = ClassDB.class_call_static("FileAccess", "open_compressed", "res://c.dat", 2, 1)\n\th.close()\n\tprint(ClassDB.class_has_method("PopupMenu", "add_item", false), ClassDB.class_get_method_list("CodeEdit", true).size() > 0)\n',
     );
-    const extraStart = source.indexOf("const $gdClassDbExtraJson = ");
-    const extraEnd = source.indexOf("let $gdClassDbParsed", extraStart);
-    const extraText = source.slice(extraStart, extraEnd);
-    expect(extraText).toContain('\\"PopupMenu\\":{\\"constants\\"');
-    expect(extraText).toContain('\\"FileDialog\\":{\\"constants\\"');
-    expect(extraText).toContain('\\"GraphEdit\\":{\\"constants\\"');
-    expect(extraText).toContain('\\"CodeEdit\\":{\\"constants\\"');
-    expect(extraText).toContain('\\"NavigationMesh\\":{\\"constants\\"');
-    expect(extraText).toContain('\\"RayCast2D\\":{\\"constants\\"');
-    expect(extraText).toContain('\\"CollisionPolygon2D\\":{\\"constants\\"');
     expect(source).toMatch(/import \{[^}]*\bgdClassCallStatic\b/);
     expect(source).not.toContain("function $gdCodedEncrypt");
     expect(source).not.toContain("function $gdCodedDecrypt");
@@ -6459,8 +6361,8 @@ describe("P319 FileAccess coded static and expanded metadata compiler slices", (
     expect(source).toContain('variantMemberCall(host, f, "store_string", "hi")');
     expect(source).toContain('variantMemberCall(host, f, "close")');
     expect(source).toContain('variantMemberCall(host, g, "get_as_text")');
-    expect(source).toContain('$gdClassDbHasMethod("PopupMenu", "add_item", false)');
-    expect(source).toContain('$gdClassDbMethodList("CodeEdit", true)');
+    expect(source).toContain('gdClassDbHasMethod("PopupMenu", "add_item", false)');
+    expect(source).toContain('gdClassDbMethodList("CodeEdit", true)');
   });
 });
 
@@ -6495,14 +6397,6 @@ describe("P317 AudioStream MP3 length WAV save and AudioServer metadata compiler
     const source = compileGd(
       'func run() -> void:\n\tvar m = ClassDB.class_call_static("AudioStreamMP3", "load_from_buffer", Marshalls.base64_to_raw("SUQz"))\n\tprint(m.get_length())\n\tvar w = ClassDB.class_call_static("AudioStreamWAV", "load_from_buffer", PackedByteArray())\n\tprint(w.save_to_wav("res://x.wav"))\n\tprint(ClassDB.class_call_static("AudioStreamWAV", "generate_scene_unique_id"))\n\tprint(ClassDB.class_has_method("AudioServer", "set_bus_volume_db", false), ClassDB.class_get_property_list("AudioEffectReverb", true).size())\n',
     );
-    const extraStart = source.indexOf("const $gdClassDbExtraJson = ");
-    const extraEnd = source.indexOf("let $gdClassDbParsed", extraStart);
-    const extraText = source.slice(extraStart, extraEnd);
-    expect(extraText).toContain('\\"AudioServer\\":{\\"constants\\"');
-    expect(extraText).toContain('\\"AudioEffectCompressor\\":{\\"constants\\"');
-    expect(extraText).toContain('\\"AudioEffectReverb\\":{\\"constants\\"');
-    expect(extraText).toContain('\\"AudioStreamGenerator\\":{\\"constants\\"');
-    expect(extraText).toContain('\\"AudioStreamRandomizer\\":{\\"constants\\"');
     expect(source).not.toContain("function gdAudioMp3Header(bytes: readonly number[], offset: number): { sampleRate: number; frameLength: number; samples: number; sideLen: number } | null {");
     expect(source).not.toContain("function gdAudioMp3Length(bytes: GdPackedByteArray): number {");
     expect(source).not.toContain("function gdAudioEncodeWav(data: GdPackedByteArray, format: number, mixRate: number, stereo: boolean): number[] {");
@@ -6514,8 +6408,8 @@ describe("P317 AudioStream MP3 length WAV save and AudioServer metadata compiler
     expect(source).toContain('gdClassCallStatic(host, "AudioStreamMP3", "load_from_buffer", new GdArray([');
     expect(source).toContain('variantMemberCall(host, m, "get_length")');
     expect(source).toContain('variantMemberCall(host, w, "save_to_wav", "res://x.wav")');
-    expect(source).toContain('$gdClassDbHasMethod("AudioServer", "set_bus_volume_db", false)');
-    expect(source).toContain('$gdClassDbPropertyList("AudioEffectReverb", true)');
+    expect(source).toContain('gdClassDbHasMethod("AudioServer", "set_bus_volume_db", false)');
+    expect(source).toContain('gdClassDbPropertyList("AudioEffectReverb", true)');
   });
 });
 
@@ -6524,14 +6418,6 @@ describe("P316 ClassDB audio streams and FileAccess static compiler slices", () 
     const source = compileGd(
       'func run() -> void:\n\tvar b = Marshalls.base64_to_raw("UklGRg==")\n\tvar w = ClassDB.class_call_static("AudioStreamWAV", "load_from_buffer", b)\n\tvar m = ClassDB.class_call_static("AudioStreamMP3", "load_from_file", "res://a.mp3")\n\tvar o = ClassDB.class_call_static("AudioStreamOggVorbis", "load_from_file", "res://a.ogg")\n\tprint(w.get_length(), m.get_bpm(), o.get_tags())\n\tprint(ClassDB.class_call_static("FileAccess", "get_file_as_bytes", "res://a.mp3"))\n\tprint(ClassDB.class_call_static("FileAccess", "file_exists", "res://a.mp3"))\n\tprint(ClassDB.class_has_method("AudioStreamMP3", "load_from_buffer", false), ClassDB.class_has_method("AudioStreamOggVorbis", "load_from_file", false), ClassDB.class_get_method_list("Window", false).size(), ClassDB.class_get_property_list("Viewport", true).size())\n',
     );
-    const extraStart = source.indexOf("const $gdClassDbExtraJson = ");
-    const extraEnd = source.indexOf("let $gdClassDbParsed", extraStart);
-    const extraText = source.slice(extraStart, extraEnd);
-    expect(extraText).toContain('\\"AudioStreamMP3\\":{\\"constants\\"');
-    expect(extraText).toContain('\\"AudioStreamOggVorbis\\":{\\"constants\\"');
-    expect(extraText).toContain('\\"Window\\":{\\"constants\\"');
-    expect(extraText).toContain('\\"Viewport\\":{\\"constants\\"');
-    expect(extraText).toContain('\\"SubViewport\\":{\\"constants\\"');
     expect(source).not.toContain("function gdAudioWavData(bytes: GdPackedByteArray): { format: number; mixRate: number; stereo: boolean; data: GdPackedByteArray } | null {");
     expect(source).not.toContain("function gdAudioOggLength(bytes: GdPackedByteArray): number {");
     expect(source).not.toContain("class GdClassDbAudioStream {");
@@ -6546,8 +6432,8 @@ describe("P316 ClassDB audio streams and FileAccess static compiler slices", () 
     expect(source).toContain('variantMemberCall(host, w, "get_length")');
     expect(source).toContain('variantMemberCall(host, m, "get_bpm")');
     expect(source).toContain('variantMemberCall(host, o, "get_tags")');
-    expect(source).toContain('$gdClassDbMethodList("Window", false)');
-    expect(source).toContain('$gdClassDbPropertyList("Viewport", true)');
+    expect(source).toContain('gdClassDbMethodList("Window", false)');
+    expect(source).toContain('gdClassDbPropertyList("Viewport", true)');
   });
 });
 
@@ -6556,19 +6442,6 @@ describe("P315 ClassDB extra metadata and ImageTexture compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tprint(ClassDB.class_get_method_list("TextEdit", false).size())\n\tprint(ClassDB.class_get_property_list("RigidBody2D", false).size())\n\tvar img = ClassDB.class_call_static("Image", "create", 2, 3, false, 5)\n\tvar tex = ClassDB.class_call_static("ImageTexture", "create_from_image", img)\n\ttex.update(img)\n\ttex.set_image(img)\n\tprint(tex != null, tex.get_width(), tex.get_height(), tex.has_alpha())\n',
     );
-    const extraStart = source.indexOf("const $gdClassDbExtraJson = ");
-    const extraEnd = source.indexOf("let $gdClassDbParsed", extraStart);
-    const extraText = source.slice(extraStart, extraEnd);
-    expect(extraText).toContain('\\"TextEdit\\":{\\"constants\\"');
-    expect(extraText).toContain('\\"RigidBody2D\\":{\\"constants\\"');
-    expect(extraText).toContain('\\"StaticBody2D\\":{\\"constants\\"');
-    expect(extraText).toContain('\\"NavigationAgent2D\\":{\\"constants\\"');
-    expect(extraText).toContain('\\"NavigationAgent3D\\":{\\"constants\\"');
-    expect(extraText).toContain('\\"TileMap\\":{\\"constants\\"');
-    expect(extraText).toContain('\\"TileSet\\":{\\"constants\\"');
-    expect(extraText).toContain('\\"CPUParticles2D\\":{\\"constants\\"');
-    expect(extraText).toContain('\\"CPUParticles3D\\":{\\"constants\\"');
-    expect(extraText).toContain('\\"Environment\\":{\\"constants\\"');
     expect(source).toMatch(/import \{[^}]*\bgdClassCallStatic\b/);
     expect(source).not.toContain("class $GdClassDbImageTexture");
     expect(source).not.toContain("function $gdClassCallImageTextureObject");
@@ -6577,8 +6450,8 @@ describe("P315 ClassDB extra metadata and ImageTexture compiler slices", () => {
     expect(source).toContain('gdClassCallStatic(host, "ImageTexture", "create_from_image", new GdArray([');
     expect(source).toContain('variantMemberCall(host, tex, "update", img)');
     expect(source).toContain('variantMemberCall(host, tex, "set_image", img)');
-    expect(source).toContain('$gdClassDbMethodList("TextEdit", false)');
-    expect(source).toContain('$gdClassDbPropertyList("RigidBody2D", false)');
+    expect(source).toContain('gdClassDbMethodList("TextEdit", false)');
+    expect(source).toContain('gdClassDbPropertyList("RigidBody2D", false)');
   });
 });
 
@@ -6600,25 +6473,15 @@ describe("P313 ClassDB extra metadata and FileAccess temp compiler slices", () =
     const source = compileGd(
       'func run() -> void:\n\tprint(ClassDB.class_get_method_list("Animation", false).size())\n\tprint(ClassDB.class_get_property_list("AudioStreamPlayer2D", false).size())\n\tprint(ClassDB.class_get_property_list("TileMapLayer", false).size())\n\tprint(ClassDB.class_get_method_list("GPUParticles3D", false).size())\n\tvar t = ClassDB.class_call_static("FileAccess", "create_temp", 3, "pre_", "txt", true)\n\tvar d = FileAccess.create_temp(FileAccess.READ_WRITE, "dir_", "dat", false)\n\tprint(t != null, d != null)\n',
     );
-    const extraStart = source.indexOf("const $gdClassDbExtraJson = ");
-    const extraEnd = source.indexOf("let $gdClassDbParsed", extraStart);
-    const extraText = source.slice(extraStart, extraEnd);
-    expect(extraText).toContain('\\"Animation\\":{\\"constants\\"');
-    expect(extraText).toContain('\\"AnimationTree\\":{\\"constants\\"');
-    expect(extraText).toContain('\\"AudioStreamPlayer2D\\":{\\"constants\\"');
-    expect(extraText).toContain('\\"ProgressBar\\":{\\"constants\\"');
-    expect(extraText).toContain('\\"TileMapLayer\\":{\\"constants\\"');
-    expect(extraText).toContain('\\"GPUParticles3D\\":{\\"constants\\"');
-    expect(extraText).toContain('\\"Slider\\":{\\"constants\\"');
     expect(source).not.toContain('function gdFileCreateTemp(host: Host, mode: number, prefix: string = "", extension: string = "", keep: boolean = false): number | null {');
     expect(source).toMatch(/import \{[^}]*\bgdClassCallStatic\b/);
     expect(source).not.toContain('if (methodName === "create_temp")');
     expect(source).toContain('gdClassCallStatic(host, "FileAccess", "create_temp", new GdArray([');
     expect(source).toContain('gdFileCreateTemp(host, 3, "dir_", "dat", false)');
-    expect(source).toContain('$gdClassDbMethodList("Animation", false)');
-    expect(source).toContain('$gdClassDbPropertyList("AudioStreamPlayer2D", false)');
-    expect(source).toContain('$gdClassDbPropertyList("TileMapLayer", false)');
-    expect(source).toContain('$gdClassDbMethodList("GPUParticles3D", false)');
+    expect(source).toContain('gdClassDbMethodList("Animation", false)');
+    expect(source).toContain('gdClassDbPropertyList("AudioStreamPlayer2D", false)');
+    expect(source).toContain('gdClassDbPropertyList("TileMapLayer", false)');
+    expect(source).toContain('gdClassDbMethodList("GPUParticles3D", false)');
   });
 });
 
@@ -6685,25 +6548,12 @@ describe("P309 ClassDB UI and 3D metadata compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tprint(ClassDB.class_get_property_list("Label", false).size())\n\tprint(ClassDB.class_get_method_list("Button", false).size())\n\tprint(ClassDB.class_get_enum_constants("LineEdit", "VirtualKeyboardType", true))\n\tprint(ClassDB.class_get_property_list("MeshInstance3D", false).size())\n\tprint(ClassDB.class_get_method_list("CharacterBody3D", false).size())\n\tprint(ClassDB.class_get_property_list("StandardMaterial3D", false).size())\n\tprint(ClassDB.class_get_property_getter("BaseMaterial3D", "albedo_color"))\n',
     );
-    const extraStart = source.indexOf("const $gdClassDbExtraJson = ");
-    const extraEnd = source.indexOf("let $gdClassDbParsed", extraStart);
-    expect(extraStart).toBeGreaterThan(-1);
-    expect(extraEnd).toBeGreaterThan(extraStart);
-    const extraText = source.slice(extraStart, extraEnd);
-    expect(extraText).toContain('\\"Label\\":{\\"constants\\"');
-    expect(extraText).toContain('\\"Button\\":{\\"constants\\"');
-    expect(extraText).toContain('\\"LineEdit\\":{\\"constants\\"');
-    expect(extraText).toContain('\\"Container\\":{\\"constants\\"');
-    expect(extraText).toContain('\\"MeshInstance3D\\":{\\"constants\\"');
-    expect(extraText).toContain('\\"CharacterBody3D\\":{\\"constants\\"');
-    expect(extraText).toContain('\\"BaseMaterial3D\\":{\\"constants\\"');
-    expect(extraText).toContain('\\"StandardMaterial3D\\":{\\"constants\\"');
-    expect(source).toContain('$gdClassDbPropertyList("Label", false)');
-    expect(source).toContain('$gdClassDbMethodList("Button", false)');
-    expect(source).toContain('$gdClassDbEnumConstants("LineEdit", "VirtualKeyboardType", true)');
-    expect(source).toContain('$gdClassDbPropertyList("MeshInstance3D", false)');
-    expect(source).toContain('$gdClassDbMethodList("CharacterBody3D", false)');
-    expect(source).toContain('$gdClassDbPropertyMeta("BaseMaterial3D", "albedo_color", "getters")');
+    expect(source).toContain('gdClassDbPropertyList("Label", false)');
+    expect(source).toContain('gdClassDbMethodList("Button", false)');
+    expect(source).toContain('gdClassDbEnumConstants("LineEdit", "VirtualKeyboardType", true)');
+    expect(source).toContain('gdClassDbPropertyList("MeshInstance3D", false)');
+    expect(source).toContain('gdClassDbMethodList("CharacterBody3D", false)');
+    expect(source).toContain('gdClassDbPropertyMeta("BaseMaterial3D", "albedo_color", "getters")');
   });
 });
 
@@ -6712,22 +6562,15 @@ describe("P308 ClassDB high-use metadata compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tprint(ClassDB.class_get_property_list("Node3D", false).size())\n\tprint(ClassDB.class_get_method_list("Sprite2D", false).size())\n\tprint(ClassDB.class_get_enum_constants("Camera2D", "AnchorMode", true))\n\tprint(ClassDB.class_get_property_default_value("Timer", "wait_time"))\n\tprint(ClassDB.class_get_property_getter("Node3D", "position"))\n',
     );
-    const extraStart = source.indexOf("const $gdClassDbExtraJson = ");
-    const extraEnd = source.indexOf("let $gdClassDbParsed", extraStart);
-    expect(extraStart).toBeGreaterThan(-1);
-    expect(extraEnd).toBeGreaterThan(extraStart);
-    const extraText = source.slice(extraStart, extraEnd);
-    expect(extraText).toContain('\\"Node3D\\":{\\"constants\\"');
-    expect(extraText).toContain('\\"Sprite2D\\":{\\"constants\\"');
-    expect(extraText).toContain('\\"Camera2D\\":{\\"constants\\"');
-    expect(source).toContain("function $gdClassDbPropertyType(cls: string, property: string): number {");
-    expect(source).toContain("if ($gdClassDbPropertyType(cls, property) === 3) {");
-    expect(source).toContain('if (($meta.kind === "float" || $meta.kind === "int") && typeof $meta.value === "number") return variantFloat($meta.value);');
-    expect(source).toContain('$gdClassDbPropertyList("Node3D", false)');
-    expect(source).toContain('$gdClassDbMethodList("Sprite2D", false)');
-    expect(source).toContain('$gdClassDbEnumConstants("Camera2D", "AnchorMode", true)');
-    expect(source).toContain('$gdClassDbPropertyDefault("Timer", "wait_time")');
-    expect(source).toContain('$gdClassDbPropertyMeta("Node3D", "position", "getters")');
+    expect(source).toMatch(/import \{[^}]*\bgdClassDbPropertyDefault\b/);
+    expect(source).not.toContain("function gdClassDbPropertyType");
+    expect(source).not.toContain("if (gdClassDbPropertyType(cls, property) === 3) {");
+    expect(source).not.toContain('if (($meta.kind === "float" || $meta.kind === "int") && typeof $meta.value === "number") return variantFloat($meta.value);');
+    expect(source).toContain('gdClassDbPropertyList("Node3D", false)');
+    expect(source).toContain('gdClassDbMethodList("Sprite2D", false)');
+    expect(source).toContain('gdClassDbEnumConstants("Camera2D", "AnchorMode", true)');
+    expect(source).toContain('gdClassDbPropertyDefault("Timer", "wait_time")');
+    expect(source).toContain('gdClassDbPropertyMeta("Node3D", "position", "getters")');
   });
 });
 
@@ -6753,13 +6596,14 @@ describe("P306 ClassDB metadata compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tprint(ClassDB.class_get_property_list("Node2D", false).size())\n\tprint(ClassDB.class_get_enum_constants("Node", "ProcessMode", true))\n\tvar n = ClassDB.instantiate("Node")\n\tprint(ClassDB.class_get_property(n, "editor_description"))\n\tn.free()\nrun()\n',
     );
-    expect(source).toContain("const $gdClassDbExtraJson = ");
-    expect(source).toContain("const $extraRoot = (gdJsonParse($gdClassDbExtraJson) as never as { rawValue: GdDict }).rawValue;");
-    expect(source).toContain("for (const $cls of $extraMeta.keys()) $meta.set(String($cls), $extraMeta.get($cls));");
-    expect(source).toContain('if ($entry instanceof GdDict) $entry.set("enums", $extraEnums.get($cls));');
+    expect(source).toMatch(/import \{[^}]*\bgdClassDbPropertyList\b/);
+    expect(source).not.toContain("const gdClassDbExtraJson = ");
+    expect(source).not.toContain("const $extraRoot = (gdJsonParse(gdClassDbExtraJson)");
+    expect(source).not.toContain("for (const $cls of $extraMeta.keys())");
+    expect(source).not.toContain('if ($entry instanceof GdDict) $entry.set("enums", $extraEnums.get($cls));');
     expect(source).toContain('if (name === "editor_description") return this.editorDescription;');
-    expect(source).toContain('$gdClassDbPropertyList("Node2D", false)');
-    expect(source).toContain('$gdClassDbEnumConstants("Node", "ProcessMode", true)');
+    expect(source).toContain('gdClassDbPropertyList("Node2D", false)');
+    expect(source).toContain('gdClassDbEnumConstants("Node", "ProcessMode", true)');
     expect(source).toContain('variantMemberRead(n, "editor_description")');
   });
 });
@@ -7710,16 +7554,17 @@ describe("P264 ClassDB queries compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tprint(ClassDB.class_exists("Node"), ClassDB.get_class_list().has("Node"), ClassDB.get_parent_class("Node"), ClassDB.is_parent_class("Node", "Object"), ClassDB.get_inheriters_from_class("Node").has("Node2D"))\n\tprint(ClassDB.can_instantiate("Node"), ClassDB.is_class_enabled("Node"), ClassDB.class_get_api_type("Node"), ClassDB.class_get_method_list("Node").size(), ClassDB.class_get_method_argument_count("Node", "add_child"), ClassDB.class_has_method("Node", "add_child"))\n\tprint(ClassDB.class_get_property_list("Node").size(), ClassDB.class_get_property_getter("Node", "name"), ClassDB.class_get_property_setter("Node", "name"), ClassDB.class_get_property_default_value("Resource", "resource_name"))\n\tvar signal_info = ClassDB.class_get_signal("Node", "ready")\n\tprint(ClassDB.class_get_signal_list("Node").size(), ClassDB.class_has_signal("Node", "ready"), signal_info["name"])\n\tprint(ClassDB.class_get_integer_constant_list("Node").size(), ClassDB.class_has_integer_constant("Node", "DUPLICATE_SIGNALS"), ClassDB.class_get_integer_constant("Node", "DUPLICATE_SIGNALS"))\n\tprint(ClassDB.class_get_enum_list("Node").size(), ClassDB.class_has_enum("Node", "ProcessMode"), ClassDB.class_get_enum_constants("Node", "ProcessMode").size(), ClassDB.class_get_integer_constant_enum("Node", "DUPLICATE_SIGNALS"), ClassDB.is_class_enum_bitfield("Node", "ProcessThreadMessages"))\n',
     );
-    expect(source).toContain("const $gdClassDbJson =");
-    expect(source).toContain("function $gdClassDbRoot(): GdDict");
-    expect(source).toContain("function $gdClassDbClassExists(cls: string): boolean");
-    expect(source).toContain("function $gdClassDbInheriters(cls: string): GdPackedStringArray");
-    expect(source).toContain("function $gdClassDbMethodList(cls: string, noInheritance: boolean): GdArray");
-    expect(source).toContain("function $gdClassDbPropertyDefault(cls: string, property: string): Variant");
-    expect(source).toContain("function $gdClassDbEnumBitfield(cls: string, name: string, noInheritance: boolean): boolean");
-    expect(source).toContain('$gdClassDbMethodList("Node", false)');
-    expect(source).toContain('$gdClassDbPropertyMeta("Node", "name", "getters")');
-    expect(source).toContain('$gdClassDbEnumConstants("Node", "ProcessMode", false)');
+    expect(source).toMatch(/import \{[^}]*\bgdClassDbClassList\b/);
+    expect(source).not.toContain("const gdClassDbJson =");
+    expect(source).not.toContain("function gdClassDbRoot");
+    expect(source).not.toContain("function gdClassDbClassExists");
+    expect(source).not.toContain("function gdClassDbInheriters");
+    expect(source).not.toContain("function gdClassDbMethodList");
+    expect(source).not.toContain("function gdClassDbPropertyDefault");
+    expect(source).not.toContain("function gdClassDbEnumBitfield");
+    expect(source).toContain('gdClassDbMethodList("Node", false)');
+    expect(source).toContain('gdClassDbPropertyMeta("Node", "name", "getters")');
+    expect(source).toContain('gdClassDbEnumConstants("Node", "ProcessMode", false)');
   });
 
   it.each([

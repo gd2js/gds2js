@@ -754,16 +754,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           case "ClassDB.class_get_enum_list":
           case "ClassDB.class_get_enum_constants":
             sets.classDbHelper = true;
-            sets.containerTypes.add("Variant");
-            sets.containerValues.add("GdArray");
-            sets.containerValues.add("GdDict");
-            sets.containerValues.add("GdPackedStringArray");
-            sets.containerValues.add("gdJsonParse");
-            sets.containerValues.add("variantNull");
-            sets.containerValues.add("variantInt");
-            sets.containerValues.add("variantFloat");
-            sets.containerValues.add("variantString");
-            sets.containerValues.add("variantBool");
             break;
           case "ClassDB.instantiate":
             sets.sceneNodeHelper = true;
@@ -867,16 +857,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           case "ClassDB.class_get_integer_constant_enum":
           case "ClassDB.is_class_enum_bitfield":
             sets.classDbHelper = true;
-            sets.containerTypes.add("Variant");
-            sets.containerValues.add("GdArray");
-            sets.containerValues.add("GdDict");
-            sets.containerValues.add("GdPackedStringArray");
-            sets.containerValues.add("gdJsonParse");
-            sets.containerValues.add("variantNull");
-            sets.containerValues.add("variantInt");
-            sets.containerValues.add("variantFloat");
-            sets.containerValues.add("variantString");
-            sets.containerValues.add("variantBool");
             break;
           case "ResourceLoader.exists":
           case "ResourceLoader.get_recognized_extensions_for_type":
@@ -1421,7 +1401,7 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
       collectExpressionHelpers(expression.object, sets);
       break;
     case "index":
-      addTypeHelpers(expression.type, expression.container, sets);
+      if (expression.type !== "variant") addTypeHelpers(expression.type, expression.container, sets);
       if (expression.object.type === "variant") {
         sets.variantIndexReadHelper = true;
       }

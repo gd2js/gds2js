@@ -65,8 +65,10 @@ export function collectStatementHelpers(statements: readonly IrStatement[], sets
         collectExpressionHelpers(statement.condition, sets);
         collectStatementHelpers(statement.body, sets);
         break;
-      case "for":
-        addTypeHelpers(statement.variableType, statement.container, sets);
+      case "for": {
+        const iterableArrayElement = statement.iterable.type === "array" ? statement.iterable.container.elementType : undefined;
+        const unboxesVariantElement = iterableArrayElement === "math" || iterableArrayElement === "packed" || iterableArrayElement === "array" || iterableArrayElement === "dict";
+        if (!unboxesVariantElement) addTypeHelpers(statement.variableType, statement.container, sets);
         collectExpressionHelpers(statement.iterable, sets);
         if (statement.iterable.type === "array") {
           sets.containerValues.add("gdArrayValues");
@@ -86,7 +88,6 @@ export function collectStatementHelpers(statements: readonly IrStatement[], sets
           if (statement.iterable.container.elementType === "dict") {
             sets.variantAsDictionaryHelper = true;
             sets.containerTypes.add("Variant");
-            sets.containerTypes.add("GdDict");
           }
         } else if (statement.iterable.type === "dict") {
           sets.containerValues.add("gdDictKeys");
@@ -110,6 +111,7 @@ export function collectStatementHelpers(statements: readonly IrStatement[], sets
         }
         collectStatementHelpers(statement.body, sets);
         break;
+      }
       case "return":
         if (statement.value !== undefined) {
           collectExpressionHelpers(statement.value, sets);
