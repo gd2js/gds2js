@@ -5192,7 +5192,7 @@ describe("P365 BitMap opaque polygon runtime compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar bm = BitMap.new()\n\tbm.create(Vector2i(4, 4))\n\tbm.set_bit(1, 1, true)\n\tprint(bm.opaque_to_polygons(Rect2i(0, 0, 4, 4), 1.0))\n',
     );
-    expect(source).toContain('let bm: Variant = $gdGenericObjectNew("BitMap");');
+    expect(source).toContain('let bm: Variant = gdGenericObjectNew("BitMap");');
     expect(source).toContain('variantMemberCall(host, bm, "opaque_to_polygons", new GdRect2i(0, 0, 4, 4), 1.0)');
     expect(source).not.toContain("$gdBitmapPerpendicular(point: { x: number; y: number }, start: { x: number; y: number }, end: { x: number; y: number }): number {");
     expect(source).not.toContain("$gdBitmapRdp(points: { x: number; y: number }[], optimization: number): { x: number; y: number }[] {");
@@ -5246,10 +5246,10 @@ describe("P364 GPU particle runtime compiler slices", () => {
     expect(source).toContain('variantMemberWrite(p, "visibility_rect", ({ kind: "rect2" as const, value: new GdRect2(1, 2, 3, 4) }));');
     expect(source).toContain('variantMemberWrite(p, "sub_emitter", ({ kind: "string" as const, value: "Other/Particles", $stringKind: "nodePath" } as never));');
     expect(source).toContain('variantMemberCall(host, p, "set_amount_ratio", 0.5);');
-    expect(source).toContain('variantMemberCall(host, p, "set_process_material", $gdGenericObjectNew("ParticleProcessMaterial"));');
+    expect(source).toContain('variantMemberCall(host, p, "set_process_material", gdGenericObjectNew("ParticleProcessMaterial"));');
     expect(source).toContain('variantMemberCall(host, p, "restart", true);');
-    expect(source).toContain('variantMemberCall(host, q, "set_draw_pass_mesh", 1, $gdGenericObjectNew("BoxMesh"));');
-    expect(source).toContain('variantMemberCall(host, q, "set_skin", $gdGenericObjectNew("Skin"));');
+    expect(source).toContain('variantMemberCall(host, q, "set_draw_pass_mesh", 1, gdGenericObjectNew("BoxMesh"));');
+    expect(source).toContain('variantMemberCall(host, q, "set_skin", gdGenericObjectNew("Skin"));');
     expect(source).toContain('variantMemberCall(host, q, "emit_particle", new GdTransform3D()');
   });
 });
@@ -5346,8 +5346,8 @@ describe("P361 particle process material runtime compiler slices", () => {
     expect(source).not.toContain("const gdParticleParamCurves:");
     expect(source).not.toContain("const gdParticleVectorProps:");
     expect(source).not.toContain("const gdParticleFlagProps:");
-    expect(source).toContain('$name === "ParticleProcessMaterial" ? new GdParticleProcessMaterial($name)');
-    expect(source).toContain('let pm: Variant = $gdGenericObjectNew("ParticleProcessMaterial");');
+    expect(source).not.toContain('$name === "ParticleProcessMaterial" ? new GdParticleProcessMaterial($name)');
+    expect(source).toContain('let pm: Variant = gdGenericObjectNew("ParticleProcessMaterial");');
     expect(source).not.toContain("set_direction(_host: Host, value: object | number | string | boolean | null | undefined): void { this.$gdParticleSetProp(\"direction\", value); }");
     expect(source).not.toContain("get_direction(_host: Host): Variant { return this.$gdParticleGet(\"direction\"); }");
     expect(source).not.toContain("set_turbulence_enabled(_host: Host, value: object | number | string | boolean | null | undefined): void { this.$gdParticleSetProp(\"turbulence_enabled\", value); }");
@@ -5389,11 +5389,11 @@ describe("P360 material resource runtime compiler slices", () => {
     expect(source).not.toContain("class GdShaderMaterial extends GdMaterial {");
     expect(source).not.toContain("class GdCanvasItemMaterial extends GdMaterial {");
     expect(source).not.toContain("class GdBaseMaterial3D extends GdMaterial {");
-    expect(source).toContain('$name === "Material" ? new GdMaterial($name)');
-    expect(source).toContain('$name === "ShaderMaterial" ? new GdShaderMaterial($name)');
-    expect(source).toContain('$name === "CanvasItemMaterial" ? new GdCanvasItemMaterial($name)');
-    expect(source).toContain('$name === "StandardMaterial3D" ? new GdBaseMaterial3D($name)');
-    expect(source).toContain('$name === "ORMMaterial3D" ? new GdBaseMaterial3D($name)');
+    expect(source).not.toContain('$name === "Material" ? new GdMaterial($name)');
+    expect(source).not.toContain('$name === "ShaderMaterial" ? new GdShaderMaterial($name)');
+    expect(source).not.toContain('$name === "CanvasItemMaterial" ? new GdCanvasItemMaterial($name)');
+    expect(source).not.toContain('$name === "StandardMaterial3D" ? new GdBaseMaterial3D($name)');
+    expect(source).not.toContain('$name === "ORMMaterial3D" ? new GdBaseMaterial3D($name)');
     expect(source).not.toContain("const gdBaseMaterialDefaults:");
     expect(source).not.toContain("const gdBaseMaterialKinds:");
     expect(source).not.toContain("set_albedo(_host: Host, value: object | number | string | boolean | null | undefined): void { this.$gdBaseMaterialSet(\"albedo_color\", value); }");
@@ -5405,7 +5405,7 @@ describe("P360 material resource runtime compiler slices", () => {
     expect(source).not.toContain("get_shader_parameter(_host: Host, paramArg: object | number | string | boolean | null | undefined): Variant {");
     expect(source).not.toContain("set_render_priority(_host: Host, value: object | number | string | boolean | null | undefined): void {");
     expect(source).not.toContain("set_blend_mode(_host: Host, value: number): void { this.cimBlendMode = Math.trunc(Number(value ?? 0)); }");
-    expect(source).toContain('let sm: Variant = $gdGenericObjectNew("ShaderMaterial");');
+    expect(source).toContain('let sm: Variant = gdGenericObjectNew("ShaderMaterial");');
     expect(source).toContain('variantMemberCall(host, sm, "set_shader_parameter", variantString("foo"), variantFloat(5.0));');
     expect(source).toContain('variantMemberCall(host, std, "set_albedo", new GdColor(1, 0, 0, 1));');
     expect(source).toContain('variantMemberCall(host, std, "set_flag", 3, true);');
@@ -5420,12 +5420,12 @@ describe("P359 physics test motion runtime compiler slices", () => {
     );
     expect(source).not.toContain("class GdPhysicsTestMotionParameters extends GdGenericObject {");
     expect(source).not.toContain("class GdPhysicsTestMotionResult extends GdGenericObject {");
-    expect(source).toContain('$name === "PhysicsTestMotionParameters2D" ? new GdPhysicsTestMotionParameters($name)');
-    expect(source).toContain('$name === "PhysicsTestMotionParameters3D" ? new GdPhysicsTestMotionParameters($name)');
-    expect(source).toContain('$name === "PhysicsTestMotionResult2D" ? new GdPhysicsTestMotionResult($name)');
-    expect(source).toContain('$name === "PhysicsTestMotionResult3D" ? new GdPhysicsTestMotionResult($name)');
-    expect(source).toContain('let p2: Variant = $gdGenericObjectNew("PhysicsTestMotionParameters2D");');
-    expect(source).toContain('let r3: Variant = $gdGenericObjectNew("PhysicsTestMotionResult3D");');
+    expect(source).not.toContain('$name === "PhysicsTestMotionParameters2D" ? new GdPhysicsTestMotionParameters($name)');
+    expect(source).not.toContain('$name === "PhysicsTestMotionParameters3D" ? new GdPhysicsTestMotionParameters($name)');
+    expect(source).not.toContain('$name === "PhysicsTestMotionResult2D" ? new GdPhysicsTestMotionResult($name)');
+    expect(source).not.toContain('$name === "PhysicsTestMotionResult3D" ? new GdPhysicsTestMotionResult($name)');
+    expect(source).toContain('let p2: Variant = gdGenericObjectNew("PhysicsTestMotionParameters2D");');
+    expect(source).toContain('let r3: Variant = gdGenericObjectNew("PhysicsTestMotionResult3D");');
     expect(source).not.toContain("set_from(_host: Host, value: object | number | string | boolean | null | undefined): void {");
     expect(source).not.toContain("set_exclude_bodies(_host: Host, value: object | number | string | boolean | null | undefined): void {");
     expect(source).not.toContain("get_exclude_objects(_host: Host): GdArray {");
@@ -5449,12 +5449,12 @@ describe("P358 physics point and shape query runtime compiler slices", () => {
     expect(source).not.toContain("class GdPhysicsQueryData extends GdGenericObject {");
     expect(source).not.toContain("class GdPhysicsPointQueryParameters extends GdPhysicsQueryData {");
     expect(source).not.toContain("class GdPhysicsShapeQueryParameters extends GdPhysicsQueryData {");
-    expect(source).toContain('$name === "PhysicsPointQueryParameters2D" ? new GdPhysicsPointQueryParameters($name)');
-    expect(source).toContain('$name === "PhysicsPointQueryParameters3D" ? new GdPhysicsPointQueryParameters($name)');
-    expect(source).toContain('$name === "PhysicsShapeQueryParameters2D" ? new GdPhysicsShapeQueryParameters($name)');
-    expect(source).toContain('$name === "PhysicsShapeQueryParameters3D" ? new GdPhysicsShapeQueryParameters($name)');
-    expect(source).toContain('let q: Variant = $gdGenericObjectNew("PhysicsPointQueryParameters2D");');
-    expect(source).toContain('let s: Variant = $gdGenericObjectNew("PhysicsShapeQueryParameters2D");');
+    expect(source).not.toContain('$name === "PhysicsPointQueryParameters2D" ? new GdPhysicsPointQueryParameters($name)');
+    expect(source).not.toContain('$name === "PhysicsPointQueryParameters3D" ? new GdPhysicsPointQueryParameters($name)');
+    expect(source).not.toContain('$name === "PhysicsShapeQueryParameters2D" ? new GdPhysicsShapeQueryParameters($name)');
+    expect(source).not.toContain('$name === "PhysicsShapeQueryParameters3D" ? new GdPhysicsShapeQueryParameters($name)');
+    expect(source).toContain('let q: Variant = gdGenericObjectNew("PhysicsPointQueryParameters2D");');
+    expect(source).toContain('let s: Variant = gdGenericObjectNew("PhysicsShapeQueryParameters2D");');
     expect(source).not.toContain("class GdTransform2D {");
     expect(source).not.toContain("class GdTransform3D {");
     expect(source).not.toContain("set_position(_host: Host, value: object | number | string | boolean | null | undefined): void {");
@@ -5477,12 +5477,12 @@ describe("P357 navigation path query runtime compiler slices", () => {
     );
     expect(source).not.toContain("class GdNavigationPathQueryParameters extends GdGenericObject {");
     expect(source).not.toContain("class GdNavigationPathQueryResult {");
-    expect(source).toContain('$name === "NavigationPathQueryParameters2D" ? new GdNavigationPathQueryParameters($name)');
-    expect(source).toContain('$name === "NavigationPathQueryParameters3D" ? new GdNavigationPathQueryParameters($name)');
-    expect(source).toContain('$name === "NavigationPathQueryResult2D" ? new GdNavigationPathQueryResult($name)');
-    expect(source).toContain('$name === "NavigationPathQueryResult3D" ? new GdNavigationPathQueryResult($name)');
-    expect(source).toContain('let p2: Variant = $gdGenericObjectNew("NavigationPathQueryParameters2D");');
-    expect(source).toContain('let r2: Variant = $gdGenericObjectNew("NavigationPathQueryResult2D");');
+    expect(source).not.toContain('$name === "NavigationPathQueryParameters2D" ? new GdNavigationPathQueryParameters($name)');
+    expect(source).not.toContain('$name === "NavigationPathQueryParameters3D" ? new GdNavigationPathQueryParameters($name)');
+    expect(source).not.toContain('$name === "NavigationPathQueryResult2D" ? new GdNavigationPathQueryResult($name)');
+    expect(source).not.toContain('$name === "NavigationPathQueryResult3D" ? new GdNavigationPathQueryResult($name)');
+    expect(source).toContain('let p2: Variant = gdGenericObjectNew("NavigationPathQueryParameters2D");');
+    expect(source).toContain('let r2: Variant = gdGenericObjectNew("NavigationPathQueryResult2D");');
     expect(source).not.toContain("set_map(_host: Host, mapArg: object | number | string | boolean | null | undefined): void {");
     expect(source).not.toContain("get_start_position(_host: Host): object {");
     expect(source).not.toContain("set_path(_host: Host, pathArg: object | number | string | boolean | null | undefined): void {");
@@ -5506,10 +5506,10 @@ describe("P356 navigation resource runtime compiler slices", () => {
     expect(source).not.toContain("class GdNavigationData extends GdGenericObject {");
     expect(source).not.toContain("class GdNavigationPolygon extends GdNavigationData {");
     expect(source).not.toContain("class GdNavigationMesh extends GdNavigationData {");
-    expect(source).toContain('$name === "NavigationPolygon" ? new GdNavigationPolygon($name)');
-    expect(source).toContain('$name === "NavigationMesh" ? new GdNavigationMesh($name)');
-    expect(source).toContain('let np: Variant = $gdGenericObjectNew("NavigationPolygon");');
-    expect(source).toContain('let nm2: Variant = $gdGenericObjectNew("NavigationMesh");');
+    expect(source).not.toContain('$name === "NavigationPolygon" ? new GdNavigationPolygon($name)');
+    expect(source).not.toContain('$name === "NavigationMesh" ? new GdNavigationMesh($name)');
+    expect(source).toContain('let np: Variant = gdGenericObjectNew("NavigationPolygon");');
+    expect(source).toContain('let nm2: Variant = gdGenericObjectNew("NavigationMesh");');
     expect(source).not.toContain("get_navigation_mesh(_host: Host): Variant {");
     expect(source).not.toContain("make_polygons_from_outlines(_host: Host): void {");
     expect(source).not.toContain("add_outline_at_index(_host: Host, outlineArg: object | number | string | boolean | null | undefined, indexArg: number): void {");
@@ -5532,8 +5532,8 @@ describe("P355 BitMap runtime compiler slices", () => {
       'func run() -> void:\n\tvar bm = BitMap.new()\n\tbm.create(Vector2i(4, 3))\n\tbm.set_bitv(Vector2i(1, 1), true)\n\tbm.set_bit(1, 0, false)\n\tbm.set_bit_rect(Rect2i(0, 0, 2, 2), true)\n\tvar img = bm.convert_to_image()\n\tvar alpha = Image.create(2, 1, false, Image.FORMAT_RGBA8)\n\tbm.create_from_image_alpha(alpha, 0.25)\n\tbm.resize(Vector2i(6, 5))\n\tbm.grow_mask(1, Rect2i(0, 0, 6, 5))\n\tvar polys = bm.opaque_to_polygons(Rect2i(0, 0, 6, 5), 0.0)\n\tprint(bm.get_true_bit_count(), bm.get_size(), bm.get_bitv(Vector2i(1, 1)), bm.data, bm._get_data(), img.get_pixel(0, 0), polys.size())\n',
     );
     expect(source).not.toContain("class GdBitMap extends GdGenericObject {");
-    expect(source).toContain('$name === "BitMap" ? new GdBitMap($name)');
-    expect(source).toContain('let bm: Variant = $gdGenericObjectNew("BitMap");');
+    expect(source).not.toContain('$name === "BitMap" ? new GdBitMap($name)');
+    expect(source).toContain('let bm: Variant = gdGenericObjectNew("BitMap");');
     expect(source).not.toContain("class GdImage extends GdTextureBase {");
     expect(source).not.toContain("create(_host: Host, sizeArg: object | number | string | boolean | null | undefined): void {");
     expect(source).not.toContain("create_from_image_alpha(_host: Host, imageArg: object | number | string | boolean | null | undefined, thresholdArg: number = 0.1): void {");
@@ -5562,8 +5562,8 @@ describe("P354 SpriteFrames runtime compiler slices", () => {
       'func run() -> void:\n\tvar sf = SpriteFrames.new()\n\tsf.add_animation("walk")\n\tsf.add_frame("walk", ImageTexture.new(), 1.5, 0)\n\tsf.set_animation_loop("walk", false)\n\tsf.duplicate_animation("walk", "run")\n\tvar anims = sf.animations\n\tanims[0].speed = 8.0\n\tsf.animations = anims\n\tprint(anims[0].speed, sf.get_animation_names(), sf.get_frame_duration("walk", 0), sf.get_frame_texture("walk", 0) == null)\n',
     );
     expect(source).not.toContain("class GdSpriteFrames extends GdGenericObject {");
-    expect(source).toContain('$name === "SpriteFrames" ? new GdSpriteFrames($name)');
-    expect(source).toContain('let sf: Variant = $gdGenericObjectNew("SpriteFrames");');
+    expect(source).not.toContain('$name === "SpriteFrames" ? new GdSpriteFrames($name)');
+    expect(source).toContain('let sf: Variant = gdGenericObjectNew("SpriteFrames");');
     expect(source).not.toContain("add_animation(_host: Host, anim: string): void {");
     expect(source).not.toContain("add_frame(_host: Host, anim: string, texture: object | number | string | boolean | null | undefined, duration: number = 1.0, atPosition: number = -1): void {");
     expect(source).not.toContain("duplicate_animation(_host: Host, animFrom: string, animTo: string): void {");
@@ -5618,9 +5618,9 @@ describe("P352 StyleBox family runtime compiler slices", () => {
       'func run() -> void:\n\tvar sb = StyleBoxFlat.new()\n\tsb.set_bg_color(Color(1, 0, 0, 1))\n\tsb.set_border_width_all(3)\n\tsb.set_content_margin_all(8.0)\n\tvar line = StyleBoxLine.new()\n\tline.thickness = 4\n\tvar tex = StyleBoxTexture.new()\n\ttex.set_region_rect(Rect2(1, 2, 3, 4))\n\tvar dup = sb.duplicate()\n\tprint(sb.get_minimum_size(), line.is_vertical(), tex.get_h_axis_stretch_mode(), dup.get_border_width_min())\n',
     );
     expect(source).not.toContain("class GdStyleBox extends GdGenericObject {");
-    expect(source).toContain('$name === "StyleBoxFlat" ? new GdStyleBox("StyleBoxFlat")');
-    expect(source).toContain('$name === "StyleBoxTexture" ? new GdStyleBox("StyleBoxTexture")');
-    expect(source).toContain('$name === "StyleBoxLine" ? new GdStyleBox("StyleBoxLine")');
+    expect(source).not.toContain('$name === "StyleBoxFlat" ? new GdStyleBox("StyleBoxFlat")');
+    expect(source).not.toContain('$name === "StyleBoxTexture" ? new GdStyleBox("StyleBoxTexture")');
+    expect(source).not.toContain('$name === "StyleBoxLine" ? new GdStyleBox("StyleBoxLine")');
     expect(source).not.toContain("set_content_margin(_host: Host, margin: number, offset: number): void {");
     expect(source).not.toContain("get_minimum_size(_host: Host): GdVector2 {");
     expect(source).not.toContain("set_border_width_all(_host: Host, width: number): void {");
@@ -5641,8 +5641,8 @@ describe("P351 InputEvent and InputMap runtime compiler slices", () => {
       'func run() -> void:\n\tInputMap.add_action("jump", 0.25)\n\tvar k = InputEventKey.new()\n\tk.keycode = KEY_A\n\tk.pressed = true\n\tInputMap.action_add_event("jump", k)\n\tvar mb = InputEventMouseButton.new()\n\tmb.button_index = MOUSE_BUTTON_LEFT\n\tprint(k.as_text(), k.is_action("jump"), mb.is_pressed(), KEY_A, InputMap.has_action("jump"))\n',
     );
     expect(source).not.toContain("class GdInputEvent extends GdGenericObject {");
-    expect(source).toContain('$name === "InputEventKey" ? new GdInputEvent("InputEventKey")');
-    expect(source).toContain('$name === "InputEventMouseButton" ? new GdInputEvent("InputEventMouseButton")');
+    expect(source).not.toContain('$name === "InputEventKey" ? new GdInputEvent("InputEventKey")');
+    expect(source).not.toContain('$name === "InputEventMouseButton" ? new GdInputEvent("InputEventMouseButton")');
     expect(source).not.toContain("function gdInputMapAddAction(name: string, deadzone: number = 0.5): void {");
     expect(source).not.toContain("is_action(_host: Host, action: string, exactMatch: boolean = false): boolean");
     expect(source).not.toContain("is_action_pressed(_host: Host, action: string, allowEcho: boolean = false, exactMatch: boolean = false): boolean {");
@@ -5734,7 +5734,7 @@ describe("P347 Animation runtime method compiler slices", () => {
     expect(source).not.toContain("class GdAnimationLibrary extends GdGenericObject {");
     expect(source).not.toContain("class GdAnimationTrack {");
     expect(source).not.toContain("class GdAnimationKey {");
-    expect(source).toContain('const $object = $name === "Animation" ? new GdAnimation($name) : $name === "AnimationLibrary" ? new GdAnimationLibrary($name) : new GdGenericObject($name);');
+    expect(source).not.toContain('const $object = $name === "Animation" ? new GdAnimation($name) : $name === "AnimationLibrary" ? new GdAnimationLibrary($name) : new GdGenericObject($name);');
     expect(source).not.toContain("add_track(_host: Host, type: number, atPosition: number = -1): number {");
     expect(source).not.toContain("track_insert_key(_host: Host, trackIdx: number, time: number, key: object | number | string | boolean | null | undefined, transition: number = 1.0): number {");
     expect(source).not.toContain("value_track_interpolate(_host: Host, trackIdx: number, timeSec: number, backward: boolean = false): Variant {");
@@ -5755,7 +5755,7 @@ describe("P346 Theme runtime method compiler slices", () => {
       'func run() -> void:\n\tvar th = Theme.new()\n\tth.set_color("font_color", "Label", Color(1, 0, 0, 1))\n\tth.set_type_variation("Header", "Label")\n\tth.set_theme_item(Theme.DATA_TYPE_CONSTANT, "c", "Label", 2)\n\tprint(th.has_color("font_color", "Label"), th.get_color("font_color", "Label"), th.get_type_variation_base("Header"), Theme.DATA_TYPE_COLOR, Theme.DATA_TYPE_STYLEBOX)\n',
     );
     expect(source).not.toContain("class GdTheme extends GdGenericObject {");
-    expect(source).toContain('const $object = $name === "Theme" ? new GdTheme($name) : new GdGenericObject($name);');
+    expect(source).not.toContain('const $object = $name === "Theme" ? new GdTheme($name) : new GdGenericObject($name);');
     expect(source).not.toContain('gdThemeDefaultFont = new GdGenericObject("FontFile");');
     expect(source).not.toContain("set_color(_host: Host, name: string, themeType: string, color: object | number | string | boolean | null | undefined): void { this.set_theme_item(_host, 0, name, themeType, color); }");
     expect(source).not.toContain("get_color_list(_host: Host, themeType: string): GdPackedStringArray { return this.get_theme_item_list(_host, 0, themeType); }");
@@ -5844,14 +5844,15 @@ describe("P341 full direct class constructor compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar style = StyleBoxFlat.new()\n\tvar mesh = ArrayMesh.new()\n\tvar key = InputEventKey.new()\n\tvar theme = Theme.new()\n\tvar btn = BaseButton.new()\n\tvar box = BoxContainer.new()\n\tstyle.bg_color = Color(1, 0, 0, 1)\n\tprint(style.is_class("StyleBox"), mesh.is_class("Resource"), key.is_class("InputEvent"), theme.get_class(), btn.is_class("Control"), box.get_class())\n',
     );
-    expect(source).toContain('$gdGenericObjectNew("StyleBoxFlat")');
-    expect(source).toContain('$gdGenericObjectNew("ArrayMesh")');
-    expect(source).toContain('$gdGenericObjectNew("InputEventKey")');
-    expect(source).toContain('$gdGenericObjectNew("Theme")');
+    expect(source).toContain('gdGenericObjectNew("StyleBoxFlat")');
+    expect(source).toContain('gdGenericObjectNew("ArrayMesh")');
+    expect(source).toContain('gdGenericObjectNew("InputEventKey")');
+    expect(source).toContain('gdGenericObjectNew("Theme")');
     expect(source).toContain('$gdSceneNodeNew("BaseButton")');
     expect(source).toContain('$gdSceneNodeNew("BoxContainer")');
     expect(source).not.toContain("class GdGenericObject {");
-    expect(source).toContain("function $gdGenericObjectNew(className: string): Variant {");
+    expect(source).toMatch(/import \{[^}]*\bgdGenericObjectNew\b/);
+    expect(source).not.toContain("function gdGenericObjectNew(className: string): Variant {");
     expect(source).not.toContain("const gdGenericParents: { [key: string]: string } = {");
     expect(source).not.toContain("function gdGenericClassIsClass(type: string, target: string): boolean {");
     expect(source).not.toContain("is_class(_host: Host, className: string): boolean { return gdGenericClassIsClass(this.className, String(className)); }");

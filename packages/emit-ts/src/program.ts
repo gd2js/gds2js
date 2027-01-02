@@ -395,37 +395,14 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
   if (sets.textureHelper) {
     for (const $name of ["GdImage", "gdTextureClassNew"]) sets.runtimeValues.add($name);
   }
-  if (sets.genericObjectHelper) {
-    sets.runtimeValues.add("GdGenericObject");
-    sets.runtimeValues.add("gdGenericClassIsClass");
-  }
+  if (sets.genericObjectHelper) sets.runtimeValues.add("gdGenericObjectNew");
   if (sets.godotObjectFormatHelper || sets.instanceFromIdHelper) sets.runtimeValues.add("gdFormatGodotObject");
-  if (sets.bitmapHelper && sets.genericObjectHelper) sets.runtimeValues.add("GdBitMap");
-  if (sets.themeHelper && sets.genericObjectHelper) sets.runtimeValues.add("GdTheme");
-  if (sets.styleBoxHelper && sets.genericObjectHelper) sets.runtimeValues.add("GdStyleBox");
-  if ((sets.animationHelper && sets.genericObjectHelper) || sets.animationPlayerHelper) {
+  if (sets.animationPlayerHelper) {
     for (const $name of ["GdAnimation", "GdAnimationLibrary"]) sets.runtimeValues.add($name);
   }
-  if (sets.spriteFramesHelper && sets.genericObjectHelper) sets.runtimeValues.add("GdSpriteFrames");
   if (sets.inputEventHelper) {
-    for (const $name of ["GdInputEvent", "gdInputEventFrom", "gdInputEventVector", "gdInputMapEntry", "gdInputMapAddAction", "gdInputMapEraseAction", "gdInputMapHasAction", "gdInputMapActionsList", "gdInputMapActionAddEvent", "gdInputMapActionEraseEvent", "gdInputMapActionHasEvent", "gdInputMapActionEraseEvents", "gdInputMapEvents", "gdInputMapSetDeadzone", "gdInputMapDeadzone", "gdInputMapEventIsAction", "gdInputMapLoadFromProjectSettings"]) sets.runtimeValues.add($name);
+    for (const $name of ["gdInputEventFrom", "gdInputEventVector", "gdInputMapEntry", "gdInputMapAddAction", "gdInputMapEraseAction", "gdInputMapHasAction", "gdInputMapActionsList", "gdInputMapActionAddEvent", "gdInputMapActionEraseEvent", "gdInputMapActionHasEvent", "gdInputMapActionEraseEvents", "gdInputMapEvents", "gdInputMapSetDeadzone", "gdInputMapDeadzone", "gdInputMapEventIsAction", "gdInputMapLoadFromProjectSettings"]) sets.runtimeValues.add($name);
   }
-  if (sets.navigationResourceHelper && sets.genericObjectHelper) {
-    for (const $name of ["GdNavigationPolygon", "GdNavigationMesh"]) sets.runtimeValues.add($name);
-  }
-  if (sets.navigationPathQueryHelper && sets.genericObjectHelper) {
-    for (const $name of ["GdNavigationPathQueryParameters", "GdNavigationPathQueryResult"]) sets.runtimeValues.add($name);
-  }
-  if (sets.physicsQueryHelper && sets.genericObjectHelper) {
-    for (const $name of ["GdPhysicsPointQueryParameters", "GdPhysicsShapeQueryParameters"]) sets.runtimeValues.add($name);
-  }
-  if (sets.physicsTestMotionHelper && sets.genericObjectHelper) {
-    for (const $name of ["GdPhysicsTestMotionParameters", "GdPhysicsTestMotionResult"]) sets.runtimeValues.add($name);
-  }
-  if (sets.materialHelper && sets.genericObjectHelper) {
-    for (const $name of ["GdMaterial", "GdShaderMaterial", "GdCanvasItemMaterial", "GdBaseMaterial3D"]) sets.runtimeValues.add($name);
-  }
-  if (sets.particleProcessMaterialHelper && sets.materialHelper && sets.genericObjectHelper) sets.runtimeValues.add("GdParticleProcessMaterial");
   if (sets.animationPlayerHelper && sets.sceneNodeHelper && sets.animationHelper) {
     sets.containerTypes.add("Variant");
     for (const $name of ["GdArray", "GdQuaternion", "GdVector3", "variantFloat"]) sets.containerValues.add($name);
@@ -615,74 +592,6 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
         "",
       ]
     : [];
-  const genericSpecialConstructors: string[] = [];
-  if (sets.themeHelper) genericSpecialConstructors.push('$name === "Theme" ? new GdTheme($name)');
-  if (sets.animationHelper) {
-    genericSpecialConstructors.push('$name === "Animation" ? new GdAnimation($name)');
-    genericSpecialConstructors.push('$name === "AnimationLibrary" ? new GdAnimationLibrary($name)');
-  }
-
-  if (sets.spriteFramesHelper && sets.genericObjectHelper) genericSpecialConstructors.push('$name === "SpriteFrames" ? new GdSpriteFrames($name)');
-  if (sets.bitmapHelper && sets.genericObjectHelper) genericSpecialConstructors.push('$name === "BitMap" ? new GdBitMap($name)');
-  if (sets.navigationResourceHelper && sets.genericObjectHelper) {
-    genericSpecialConstructors.push('$name === "NavigationPolygon" ? new GdNavigationPolygon($name)');
-    genericSpecialConstructors.push('$name === "NavigationMesh" ? new GdNavigationMesh($name)');
-  }
-  if (sets.navigationPathQueryHelper && sets.genericObjectHelper) {
-    genericSpecialConstructors.push('$name === "NavigationPathQueryParameters2D" ? new GdNavigationPathQueryParameters($name)');
-    genericSpecialConstructors.push('$name === "NavigationPathQueryParameters3D" ? new GdNavigationPathQueryParameters($name)');
-    genericSpecialConstructors.push('$name === "NavigationPathQueryResult2D" ? new GdNavigationPathQueryResult($name)');
-    genericSpecialConstructors.push('$name === "NavigationPathQueryResult3D" ? new GdNavigationPathQueryResult($name)');
-  }
-  if (sets.physicsQueryHelper && sets.genericObjectHelper) {
-    genericSpecialConstructors.push('$name === "PhysicsPointQueryParameters2D" ? new GdPhysicsPointQueryParameters($name)');
-    genericSpecialConstructors.push('$name === "PhysicsPointQueryParameters3D" ? new GdPhysicsPointQueryParameters($name)');
-    genericSpecialConstructors.push('$name === "PhysicsShapeQueryParameters2D" ? new GdPhysicsShapeQueryParameters($name)');
-    genericSpecialConstructors.push('$name === "PhysicsShapeQueryParameters3D" ? new GdPhysicsShapeQueryParameters($name)');
-  }
-  if (sets.physicsTestMotionHelper && sets.genericObjectHelper) {
-    genericSpecialConstructors.push('$name === "PhysicsTestMotionParameters2D" ? new GdPhysicsTestMotionParameters($name)');
-    genericSpecialConstructors.push('$name === "PhysicsTestMotionParameters3D" ? new GdPhysicsTestMotionParameters($name)');
-    genericSpecialConstructors.push('$name === "PhysicsTestMotionResult2D" ? new GdPhysicsTestMotionResult($name)');
-    genericSpecialConstructors.push('$name === "PhysicsTestMotionResult3D" ? new GdPhysicsTestMotionResult($name)');
-  }
-  if (sets.materialHelper && sets.genericObjectHelper) {
-    genericSpecialConstructors.push('$name === "Material" ? new GdMaterial($name)');
-    genericSpecialConstructors.push('$name === "ShaderMaterial" ? new GdShaderMaterial($name)');
-    genericSpecialConstructors.push('$name === "CanvasItemMaterial" ? new GdCanvasItemMaterial($name)');
-    genericSpecialConstructors.push('$name === "StandardMaterial3D" ? new GdBaseMaterial3D($name)');
-    genericSpecialConstructors.push('$name === "ORMMaterial3D" ? new GdBaseMaterial3D($name)');
-  }
-  if (sets.particleProcessMaterialHelper && sets.materialHelper && sets.genericObjectHelper) {
-    genericSpecialConstructors.push('$name === "ParticleProcessMaterial" ? new GdParticleProcessMaterial($name)');
-  }
-  const inputEventDirectNames = ["InputEventAction", "InputEventJoypadButton", "InputEventJoypadMotion", "InputEventKey", "InputEventMIDI", "InputEventMagnifyGesture", "InputEventMouseButton", "InputEventMouseMotion", "InputEventPanGesture", "InputEventScreenDrag", "InputEventScreenTouch", "InputEventShortcut"];
-  if (sets.inputEventHelper) {
-    for (const $inputEventName of inputEventDirectNames) genericSpecialConstructors.push('$name === "' + $inputEventName + '" ? new GdInputEvent("' + $inputEventName + '")');
-  }
-
-  const styleBoxDirectNames = ["StyleBox", "StyleBoxEmpty", "StyleBoxFlat", "StyleBoxLine", "StyleBoxTexture"];
-  if (sets.styleBoxHelper) {
-    for (const $styleBoxName of styleBoxDirectNames) genericSpecialConstructors.push('$name === "' + $styleBoxName + '" ? new GdStyleBox("' + $styleBoxName + '")');
-  }
-
-  const genericObjectHelper = sets.genericObjectHelper
-    ? [
-        "function $gdGenericObjectNew(className: string): Variant {",
-        "  const $name = String(className);",
-        ...(genericSpecialConstructors.length > 0
-          ? [
-              "  const $object = " + genericSpecialConstructors.join(" : ") + " : new GdGenericObject($name);",
-              "  return ({ kind: \"json\", printValue: \"<\" + $name + \"#-1>\", jsonValue: \"null\", rawValue: null, $variantType: \"object\", $typeCode: 24, $object: $object } as never as Variant);",
-            ]
-          : [
-              "  return ({ kind: \"json\", printValue: \"<\" + $name + \"#-1>\", jsonValue: \"null\", rawValue: null, $variantType: \"object\", $typeCode: 24, $object: new GdGenericObject($name) } as never as Variant);",
-            ]),
-        "}",
-      ]
-    : [];
-
-
   const animationPlayerHelper = sets.animationPlayerHelper && sets.sceneNodeHelper && sets.animationHelper
     ? [
         "class $GdAnimationPlayer extends $GdSceneNode {",
@@ -5440,7 +5349,6 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
     ...gdScriptHelper,
     ...resourceLoaderThreadHelper,
     ...pushDiagnosticHelper,
-    ...genericObjectHelper,
     ...animationPlayerHelper,
     ...scriptVarDeclarations,
     ...(scriptVarDeclarations.length > 0 ? [""] : []),
@@ -5506,21 +5414,8 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
     ...(sets.curveHelper ? ["  void gdCurveClassNew;"] : []),
     ...(sets.textureHelper ? ["  void GdImage;", "  void gdTextureClassNew;"] : []),
     ...(sets.tweenHelper ? ["  void gdTweenCreate;"] : []),
-    ...(sets.genericObjectHelper ? ["  void GdGenericObject;", "  void gdGenericClassIsClass;"] : []),
     ...(sets.godotObjectFormatHelper || sets.instanceFromIdHelper ? ["  void gdFormatGodotObject;"] : []),
-    ...(sets.bitmapHelper && sets.genericObjectHelper ? ["  void GdBitMap;"] : []),
-    ...(sets.themeHelper && sets.genericObjectHelper ? ["  void GdTheme;"] : []),
-    ...(sets.styleBoxHelper && sets.genericObjectHelper ? ["  void GdStyleBox;"] : []),
-    ...(sets.animationHelper && sets.genericObjectHelper ? ["  void GdAnimation;", "  void GdAnimationLibrary;"] : []),
     ...(sets.animationPlayerHelper ? ["  void GdAnimation;", "  void GdAnimationLibrary;"] : []),
-    ...(sets.spriteFramesHelper && sets.genericObjectHelper ? ["  void GdSpriteFrames;"] : []),
-    ...(sets.inputEventHelper ? ["  void GdInputEvent;"] : []),
-    ...(sets.navigationResourceHelper && sets.genericObjectHelper ? ["  void GdNavigationPolygon;", "  void GdNavigationMesh;"] : []),
-    ...(sets.navigationPathQueryHelper && sets.genericObjectHelper ? ["  void GdNavigationPathQueryParameters;", "  void GdNavigationPathQueryResult;"] : []),
-    ...(sets.physicsQueryHelper && sets.genericObjectHelper ? ["  void GdPhysicsPointQueryParameters;", "  void GdPhysicsShapeQueryParameters;"] : []),
-    ...(sets.physicsTestMotionHelper && sets.genericObjectHelper ? ["  void GdPhysicsTestMotionParameters;", "  void GdPhysicsTestMotionResult;"] : []),
-    ...(sets.materialHelper && sets.genericObjectHelper ? ["  void GdMaterial;", "  void GdShaderMaterial;", "  void GdCanvasItemMaterial;", "  void GdBaseMaterial3D;"] : []),
-    ...(sets.particleProcessMaterialHelper && sets.materialHelper && sets.genericObjectHelper ? ["  void GdParticleProcessMaterial;"] : []),
     ...($usesResourceLoaderHelpers ? ["  void gdResourceUidDecode;", "  void gdResourceUidRegistryReset;", "  void gdResourceUidResolve;", "  void gdResourceUidMetadata;", "  void gdResourceUidReset;", "  void gdResourceUidToBig;", "  void gdResourceUidKey;", "  void gdResourceUidEncode;", "  void gdResourceUidTextToId;", "  void gdResourceUidIdToText;", "  void gdResourceUidCreateId;", "  void gdResourceUidCreateIdForPath;", "  void gdResourceUidHasId;", "  void gdResourceUidAddId;", "  void gdResourceUidSetId;", "  void gdResourceUidGetIdPath;", "  void gdResourceUidRemoveId;", "  void gdResourceUidUidToPath;", "  void gdResourceUidPathToUid;", "  void gdResourceUidEnsurePath;", "  void gdResourceLoaderGetResourceUid;", "  void gdResourceLoaderAllExtensions;", "  void gdResourceLoaderTypeExtensions;", "  void gdResourceLoaderExtensions;", "  void gdResourceLoaderPathExtension;", "  void gdResourceLoaderExists;", "  void gdResourceLoaderExtensionsForType;", "  void gdResourceLoaderListDirectory;", "  void gdResourceLoaderHeaderAttribute;", "  void gdResourceLoaderDependencies;"] : []),
     ...(sets.typeConvertHelper ? ["  void gdTypeConvert;"] : []),
     ...(sets.variantMemberReadHelper ? ["  void variantMemberRead;"] : []),
@@ -5587,7 +5482,7 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
     ...(sets.resourceSaverHelper ? ["  void gdResourceSaverSave;", "  void gdResourceSaverExtensions;", "  void gdResourceSaverResourceId;"] : []),
     ...(sets.cryptoContextHelper ? ["  void gdHashingContextNew;", "  void gdHmacContextNew;", "  void gdAesContextNew;", "  void gdCryptoNew;", "  void gdCryptoKeyNew;", "  void gdX509CertificateNew;"] : []),
     ...(sets.expressionHelper ? ["  void gdExpressionNew;"] : []),
-    ...(sets.genericObjectHelper ? ["  void $gdGenericObjectNew;", "  void gdGenericClassIsClass;"] : []),
+    ...(sets.genericObjectHelper ? ["  void gdGenericObjectNew;"] : []),
     ...(sets.cpuParticlesHelper ? ["  void $gdCpuParticlesNextSeed;", "  void $gdCpuParamMinProps;", "  void $gdCpuParamMaxProps;", "  void $gdCpuParamCurveProps;"] : []),
     ...(sets.cpuParticles3DHelper ? ["  void $gdCpu3DParticlesNextSeed;", "  void $gdCpu3DParamMinProps;", "  void $gdCpu3DParamMaxProps;", "  void $gdCpu3DParamCurveProps;"] : []),
     ...(sets.gpuParticles2DHelper ? ["  void $gdGpu2DParticlesNextSeed;"] : []),
