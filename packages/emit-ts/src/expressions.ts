@@ -465,7 +465,7 @@ export function emitExpression(expression: IrExpression): string {
             case "callable":
               return `(() => { const $v = (${value}) as never as { $variantType?: string; $callable?: object }; if ($v.$variantType === "callable" && $v.$callable !== undefined) return $v.$callable; throw gdInvalidCast("Callable", ${line}, ${JSON.stringify(site.name)}, ${JSON.stringify(site.owner)}); })()`;
             case "signal":
-              return `(() => { const $v = (${value}) as never as { $variantType?: string; $signal?: object }; if ($v.$variantType === "signal" && $v.$signal !== undefined) return $v.$signal as never as $GdSignal; throw gdInvalidCast("Signal", ${line}, ${JSON.stringify(site.name)}, ${JSON.stringify(site.owner)}); })()`;
+              return `(() => { const $v = (${value}) as never as { $variantType?: string; $signal?: object }; if ($v.$variantType === "signal" && $v.$signal !== undefined) return $v.$signal as never as GdSignal; throw gdInvalidCast("Signal", ${line}, ${JSON.stringify(site.name)}, ${JSON.stringify(site.owner)}); })()`;
             case "math": {
               const kind = expression.right.container.mathKind;
               if (kind === undefined) {

@@ -501,7 +501,7 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
         throw new UnsupportedError("is_instance_valid is missing its argument", expression.span);
       }
       if (argument.type === "variant") {
-        return `$gdIsInstanceValid(${emitExpression(argument)})`;
+        return `gdIsInstanceValid(${emitExpression(argument)})`;
       }
       if (argument.type === "class" || argument.type === "file" || argument.type === "dir") {
         return `(() => { const $value = ${emitExpression(argument)}; return $value !== null && $value !== undefined; })()`;
@@ -523,10 +523,10 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
     case "rid_from_int64": {
       const argument = args[0];
       if (argument === undefined) throw new UnsupportedError("rid_from_int64 is missing its argument", expression.span);
-      return `$gdRidFromInt64(${emitExpression(argument)})`;
+      return `gdRidFromInt64(${emitExpression(argument)})`;
     }
     case "RID":
-      return "$gdRidFromInt64(0)";
+      return "gdRidFromInt64(0)";
     case "type_string": {
       const argument = args[0];
       if (argument === undefined) {

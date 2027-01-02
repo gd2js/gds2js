@@ -1877,8 +1877,9 @@ describe("P57 signal compiler slices", () => {
     const source = compileGd(
       'class Emitter:\n\tsignal fired(value: int)\n\tfunc run() -> void:\n\t\tfired.emit(7)\nvar e := Emitter.new()\nvar cb := func(v: int) -> void:\n\tprint(v)\ne.fired.connect(cb)\nprint(e.fired.is_connected(cb))\ne.run()\ne.fired.disconnect(cb)\n',
     );
-    expect(source).toContain("class $GdSignal");
-    expect(source).toContain('fired: $GdSignal = new $GdSignal("fired", this)');
+    expect(source).toMatch(/import \{[^}]*\bGdSignal\b/);
+    expect(source).not.toContain("class GdSignal");
+    expect(source).toContain('fired: GdSignal = new GdSignal("fired", this)');
     expect(source).toContain(".emit((7 as never))");
     expect(source).toContain(".connect(cb as never)");
     expect(source).toContain(".is_connected(cb as never)");
@@ -1918,7 +1919,7 @@ describe("P59 program-level signals compiler slices", () => {
     const source = compileGd(
       'signal changed(value: int)\nfunc fire(v: int) -> void:\n\tchanged.emit(v)\nvar cb := func(v: int) -> void:\n\tprint(v)\nchanged.connect(cb)\nfire(5)\nprint(changed.is_connected(cb))\n',
     );
-    expect(source).toContain('const changed: $GdSignal = new $GdSignal("changed", $scriptSelf);');
+    expect(source).toContain('const changed: GdSignal = new GdSignal("changed", $scriptSelf);');
     expect(source).toContain("changed.emit((v as never))");
     expect(source).toContain("changed.connect(cb as never)");
   });
@@ -2728,14 +2729,16 @@ describe("P109 Signal type annotations compiler slices", () => {
     const source = compileGd(
       'signal changed(value: int)\nvar s: Signal = changed\nfunc connect_it(sig: Signal) -> void:\n\tsig.connect(on_changed)\nfunc on_changed(v: int) -> void:\n\tprint("got ", v)\nconnect_it(s)\nchanged.emit(7)\nvar e: Signal = changed\nprint(e is Signal)\n',
     );
-    expect(source).toContain("class $GdSignal");
-    expect(source).toContain("let s: $GdSignal = changed;");
-    expect(source).toContain("function connect_it(host: Host, sig: $GdSignal): void");
+    expect(source).toMatch(/import \{[^}]*\bGdSignal\b/);
+    expect(source).not.toContain("class GdSignal");
+    expect(source).toContain("let s: GdSignal = changed;");
+    expect(source).toContain("function connect_it(host: Host, sig: GdSignal): void");
   });
 
   it("emits the signal helper when only Signal annotations are used", () => {
     const source = compileGd('func take(sig: Signal) -> void:\n\tpass\n');
-    expect(source).toContain("class $GdSignal");
+    expect(source).toMatch(/import \{[^}]*\bGdSignal\b/);
+    expect(source).not.toContain("class GdSignal");
   });
 });
 
@@ -4842,9 +4845,10 @@ describe("P242 Node user signals compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar node := Node.new()\n\tnode.add_user_signal("ping")\n\tvar cb := func(x: int) -> void: print(x)\n\tnode.connect("ping", cb, CONNECT_ONE_SHOT)\n\tnode.emit_signal("ping", 7)\n\tprint(node.has_user_signal("ping"), node.has_signal("ping"), node.is_connected("ping", cb), node.get_signal_connection_list("ping").size())\n\tnode.disconnect("ping", cb)\n\tnode.remove_user_signal("ping")\n',
     );
-    expect(source).toContain("signals: Map<string, $GdSignal> = new Map();");
+    expect(source).toContain("signals: Map<string, GdSignal> = new Map();");
     expect(source).toContain("userSignals: Set<string> = new Set();");
-    expect(source).toContain("class $GdSignal {");
+    expect(source).toMatch(/import \{[^}]*\bGdSignal\b/);
+    expect(source).not.toContain("class GdSignal {");
     expect(source).toContain("add_user_signal(_host: Host, signalName: string, args: object | number | string | boolean | null | undefined = undefined): void");
     expect(source).toContain("has_signal(_host: Host, signalName: string): boolean");
     expect(source).toContain("connect(_host: Host, signalName: string, callable: object | number | string | boolean | null | undefined, flags: number = 0): number");
@@ -5028,7 +5032,7 @@ describe("P253 Resource signals compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar r = ResourceLoader.load("res://a.tres")\n\tvar cb := func() -> void: print("x")\n\tr.connect("changed", cb)\n\tr.emit_changed()\n\tr.set_name("Other")\n\tr.set_block_signals(true)\n\tr.notify_property_list_changed()\n\tprint(r.is_connected("changed", cb), r.is_blocking_signals(), r.get_signal_connection_list("changed").size(), r.has_signal("changed"))\n\tr.disconnect("changed", cb)\n\tr.setup_local_to_scene()\n',
     );
-    expect(source).toContain("const $signals = new Map<string, $GdSignal>();");
+    expect(source).toContain("const $signals = new Map<string, GdSignal>();");
     expect(source).toContain("let $blockSignals = false;");
     expect(source).toContain("const $emitChanged = (): void => { if ($blockSignals) return; const $signal = $signals.get(\"changed\"); if ($signal !== undefined) $signal.emit(); };");
     expect(source).toContain("connect: (host: Host, signalName: string, callable: object | number | string | boolean | null | undefined, flags?: number) => number;");
@@ -5433,7 +5437,7 @@ describe("P359 physics test motion runtime compiler slices", () => {
     expect(source).not.toContain("get_collision_count(_host: Host): number { return 0; }");
     expect(source).not.toContain("this.tmMargin = this.$gdTm2D() ? Math.fround(0.08) : Math.fround(0.001);");
     expect(source).toContain('$variantMemberCall(host, p2, "set_from", new GdTransform2D(0.5, new GdVector2(2, 3)));');
-    expect(source).toContain('$variantMemberCall(host, p2, "set_exclude_bodies", new GdArray([$gdRidFromInt64(4)], "Variant"));');
+    expect(source).toContain('$variantMemberCall(host, p2, "set_exclude_bodies", new GdArray([gdRidFromInt64(4)], "Variant"));');
     expect(source).toContain('$variantMemberCall(host, p2, "set_exclude_objects", new GdArray([2001], "int"));');
   });
 });
@@ -5461,7 +5465,7 @@ describe("P358 physics point and shape query runtime compiler slices", () => {
     expect(source).not.toContain("set_transform(_host: Host, value: object | number | string | boolean | null | undefined): void {");
     expect(source).not.toContain("set_motion(_host: Host, value: object | number | string | boolean | null | undefined): void {");
     expect(source).not.toContain("set_margin(_host: Host, value: number): void {");
-    expect(source).toContain('$variantMemberCall(host, q, "set_exclude", new GdArray([$gdRidFromInt64(5)], "Variant"));');
+    expect(source).toContain('$variantMemberCall(host, q, "set_exclude", new GdArray([gdRidFromInt64(5)], "Variant"));');
     expect(source).toContain('$variantMemberCall(host, s, "set_transform", new GdTransform2D(0.5, new GdVector2(2, 3)));');
     expect(source).toContain('$variantMemberCall(host, s, "set_margin", 0.6);');
   });
@@ -5486,7 +5490,7 @@ describe("P357 navigation path query runtime compiler slices", () => {
     expect(source).not.toContain("set_path_owner_ids(_host: Host, idsArg: object | number | string | boolean | null | undefined): void {");
     expect(source).not.toContain("get_path_owner_ids(_host: Host): GdPackedInt64Array {");
     expect(source).not.toContain("reset(_host: Host): void {");
-    expect(source).toContain('$variantMemberCall(host, p2, "set_map", $gdRidFromInt64(42));');
+    expect(source).toContain('$variantMemberCall(host, p2, "set_map", gdRidFromInt64(42));');
     expect(source).toContain('$variantMemberCall(host, p2, "set_metadata_flags", 7);');
     expect(source).toContain('$variantMemberCall(host, r2, "set_path", new GdPackedVector2Array([new GdVector2(0, 0), new GdVector2(1, 1)]));');
     expect(source).toContain('$variantMemberCall(host, r2, "reset");');
@@ -7416,7 +7420,7 @@ describe("P275 runtime object signal and static dispatch compiler slices", () =>
     const source = compileGd(
       'func run() -> void:\n\tvar cf := ConfigFile.new()\n\tvar hits: Array = []\n\tvar cb := func() -> void: hits.append(1)\n\tcf.connect("script_changed", cb)\n\tcf.add_user_signal("custom")\n\tcf.emit_signal("custom")\n\tcf.disconnect("script_changed", cb)\n\tcf.remove_user_signal("custom")\n\tcf.set_translation_domain("dom")\n\tcf.set_message_translation(false)\n\tprint(cf.tr("hello"), cf.tr_n("one", "many", 2), cf.can_translate_messages(), cf.get_translation_domain(), cf.get_script(), cf.get_signal_list().size())\n\tvar j := JSON.new()\n\tj.set_script(null)\n\tprint(j.has_signal("changed"), j.has_connections("script_changed"), j.is_blocking_signals())\n\tvar spb := StreamPeerBuffer.new()\n\tprint(spb.notify_property_list_changed(), spb.has_user_signal("x"))\n\tvar pdc := PackedDataContainer.new()\n\tprint(pdc.has_signal("changed"), pdc.get_incoming_connections())\n',
     );
-    expect(source).toContain('signals: Map<string, $GdSignal> = new Map();');
+    expect(source).toContain('signals: Map<string, GdSignal> = new Map();');
     expect(source).toContain('connect(_host: Host, signalName: string, callable: object | number | string | boolean | null | undefined, flags: number = 0): number');
     expect(source).toContain('get_signal_list(_host: Host): GdArray');
     expect(source).toContain('notify_property_list_changed(_host: Host): void { this.emit_signal(_host, "property_list_changed"); }');
@@ -7954,7 +7958,7 @@ describe("P176 call_deferred and RID methods compiler slices", () => {
     expect(source).toContain("const $gdDeferredCalls: (() => void)[] = [];");
     expect(source).toContain("function $gdFlushDeferred(): void {");
     expect(source).toContain("  $gdFlushDeferred();");
-    expect(source).toContain("$gdRidFromInt64(0)");
+    expect(source).toContain("gdRidFromInt64(0)");
     expect(source).toContain("if (name === \"call_deferred\")");
     expect(source).toContain("if (name === \"is_valid\") return variantBool(($meta.$rid ?? 0) !== 0);");
     expect(source).toContain("if (name === \"get_id\") return variantInt($meta.$rid ?? 0);");
@@ -7980,12 +7984,13 @@ describe("P175 instance id and RID globals compiler slices", () => {
     expect(source).toContain("    $godotObjectById.set($id, value);");
     expect(source).toContain("function $gdInstanceFromId(id: number): Variant {");
     expect(source).toContain('<Object#null>');
-    expect(source).toContain("$gdRidFromInt64(7)");
+    expect(source).toContain("gdRidFromInt64(7)");
     expect(source).toContain("$gdRidAllocateId()");
     expect(source).toContain("let $gdRidNextId = 1;");
     expect(source).not.toContain('BigInt.asUintN(64, BigInt(Math.trunc($leftRid.$rid)))');
     expect(source).not.toContain('leftMeta.$variantType === "rid"');
-    expect(source).toContain('return ({ kind: "json", printValue: "RID(" + String($id) + ")", jsonValue: "null", rawValue: null, $variantType: "rid", $typeCode: 23, $rid: $id } as never as Variant);');
+    expect(source).toMatch(/import \{[^}]*\bgdRidFromInt64\b/);
+    expect(source).not.toContain("function gdRidFromInt64(");
   });
 
   it.each([
@@ -8036,9 +8041,10 @@ describe("P173 weakref and is_instance_valid compiler slices", () => {
       'class O:\n\tvar x := 1\nfunc run() -> void:\n\tvar o := O.new()\n\tvar v: Variant = o\n\tvar w = weakref(o)\n\tprint(is_instance_valid(o), is_instance_valid(v), is_instance_valid(null), typeof(w), w.get_ref() == o)\n',
     );
     expect(source).toContain("$gdWeakRef(");
-    expect(source).toContain("$gdIsInstanceValid(v)");
+    expect(source).toContain("gdIsInstanceValid(v)");
     expect(source).toContain("function $gdWeakRef(value: Variant): Variant {");
-    expect(source).toContain("function $gdIsInstanceValid(value: Variant): boolean {");
+    expect(source).toMatch(/import \{[^}]*\bgdIsInstanceValid\b/);
+    expect(source).not.toContain("function gdIsInstanceValid(");
     expect(source).toContain("const $wrapper = { get_ref: (): object | null => $target };");
     expect(source).toContain("return false; })()");
     expect(source).toContain("$godotObjectId(");
@@ -8698,7 +8704,7 @@ describe("P142 Signal methods and flags compiler slices", () => {
     expect(source).toContain(".connect(cb as never, 4)");
     expect(source).toContain("new GdDict(");
     expect(source).toContain("$listeners");
-    expect(source).toContain("let n: $GdSignal = null as never;");
+    expect(source).toContain("let n: GdSignal = null as never;");
   });
 
   it.each([
@@ -8841,7 +8847,8 @@ describe("P119 math dictionary keys and Callable/Signal containers compiler slic
     const source = compileGd(
       'signal changed(v: int)\nvar funcs: Array[Callable] = [func(x: int) -> int: return x + 1]\nfuncs.append(func(x: int) -> int: return x * 2)\nfor f in funcs:\n\tprint(f.call(3))\nvar sigs: Array[Signal] = [changed]\nsigs[0].connect(func(v: int) -> void: print(v))\nsigs[0].emit(5)\nvar d: Dictionary[String, Callable] = {"inc": func(x: int) -> int: return x + 1}\nprint(d["inc"].call(6))\n',
     );
-    expect(source).toContain("class $GdSignal");
+    expect(source).toMatch(/import \{[^}]*\bGdSignal\b/);
+    expect(source).not.toContain("class GdSignal");
     expect(source).toContain("boxCallableResult");
   });
 });

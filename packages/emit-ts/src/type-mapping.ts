@@ -168,7 +168,7 @@ export function emitType(type: IrType, container: ContainerTypeInfo): string {
     case "class":
       return container.className ?? "object";
     case "signal":
-      return "$GdSignal";
+      return "GdSignal";
     case "enum":
       return "number";
     case "callable": {

@@ -474,7 +474,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           case "is_instance_valid": {
             if (expression.args[0]?.type === "variant") {
               sets.isInstanceValidHelper = true;
-              sets.containerTypes.add("Variant");
             }
             break;
           }
@@ -494,7 +493,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           case "rid_from_int64":
           case "RID":
             sets.ridFromInt64Helper = true;
-            sets.containerTypes.add("Variant");
             break;
           case "var_to_str":
             sets.containerValues.add("gdVarToStr");

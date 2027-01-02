@@ -383,7 +383,7 @@ const LIGHT_OBJECT_COMMON_FIELDS = [
   '  referenceCount: number = 1;',
   '  scriptValue: object | number | string | boolean | null | undefined = undefined;',
   '  baseSignals: string[] = ["script_changed", "property_list_changed"];',
-  '  signals: Map<string, $GdSignal> = new Map();',
+  '  signals: Map<string, GdSignal> = new Map();',
   '  userSignals: Set<string> = new Set();',
 ];
 function translationSignalMethods(enabled: boolean): string[] {
@@ -419,7 +419,7 @@ const LIGHT_OBJECT_COMMON_SIGNAL_METHODS = [
   '  can_translate_messages(_host: Host): boolean { return this.messageTranslation; }',
   '  tr(_host: Host, message: string, context: string = ""): string { void context; return String(message); }',
   '  tr_n(_host: Host, message: string, pluralMessage: string, n: number, context: string = ""): string { void context; return Math.trunc(n) === 1 ? String(message) : String(pluralMessage); }',
-  '  $getSignal(name: string): $GdSignal { let $signal = this.signals.get(name); if ($signal === undefined) { $signal = new $GdSignal(name, this); this.signals.set(name, $signal); } return $signal; }',
+  '  $getSignal(name: string): GdSignal { let $signal = this.signals.get(name); if ($signal === undefined) { $signal = new GdSignal(name, this); this.signals.set(name, $signal); } return $signal; }',
   '  add_user_signal(_host: Host, signalName: string, args: object | number | string | boolean | null | undefined = undefined): void { void args; const $name = String(signalName); this.userSignals.add($name); this.$getSignal($name); }',
   '  remove_user_signal(_host: Host, signalName: string, args: object | number | string | boolean | null | undefined = undefined): void { void args; const $name = String(signalName); this.userSignals.delete($name); this.signals.delete($name); }',
   '  has_user_signal(_host: Host, signalName: string): boolean { return this.userSignals.has(String(signalName)); }',
@@ -428,7 +428,7 @@ const LIGHT_OBJECT_COMMON_SIGNAL_METHODS = [
   '  disconnect(_host: Host, signalName: string, callable: object | number | string | boolean | null | undefined): void { const $signal = this.signals.get(String(signalName)); if ($signal !== undefined && typeof callable === "function") $signal.disconnect(callable as never as (...args: never[]) => void); }',
   '  is_connected(_host: Host, signalName: string, callable: object | number | string | boolean | null | undefined): boolean { const $signal = this.signals.get(String(signalName)); if ($signal === undefined || typeof callable !== "function") return false; return $signal.is_connected(callable as never as (...args: never[]) => void); }',
   '  emit_signal(_host: Host, signalName: string, ...args: (object | number | string | boolean | null | undefined)[]): number { const $name = String(signalName); if (this.blockSignals) return 0; const $signal = this.signals.get($name); if ($signal === undefined) return this.userSignals.has($name) || this.baseSignals.includes($name) ? 0 : 2; $signal.emit(...(args as never[])); return 0; }',
-  '  get_signal_connection_list(_host: Host, signalName: string): GdArray { const $name = String(signalName); const $signal = this.signals.get($name); const $listeners = $signal === undefined ? [] : $signal.$listeners; const $signalObj = $signal === undefined ? new $GdSignal($name, this) : $signal; const $items: Variant[] = []; for (const $entry of $listeners) { $items.push(({ kind: "dict", value: new GdDict([["signal", ({ kind: "json", printValue: "[signal]", jsonValue: "null", rawValue: null, $variantType: "signal", $typeCode: 26, $signal: $signalObj } as never as Variant)], ["callable", ({ kind: "json", printValue: "<anonymous lambda>(lambda)", jsonValue: "null", rawValue: null, $variantType: "callable", $typeCode: 25, $callable: $entry.callback } as never as Variant)], ["flags", variantInt($entry.flags)]], "Variant") } as never as Variant)); } return new GdArray($items, "Variant"); }',
+  '  get_signal_connection_list(_host: Host, signalName: string): GdArray { const $name = String(signalName); const $signal = this.signals.get($name); const $listeners = $signal === undefined ? [] : $signal.$listeners; const $signalObj = $signal === undefined ? new GdSignal($name, this) : $signal; const $items: Variant[] = []; for (const $entry of $listeners) { $items.push(({ kind: "dict", value: new GdDict([["signal", ({ kind: "json", printValue: "[signal]", jsonValue: "null", rawValue: null, $variantType: "signal", $typeCode: 26, $signal: $signalObj } as never as Variant)], ["callable", ({ kind: "json", printValue: "<anonymous lambda>(lambda)", jsonValue: "null", rawValue: null, $variantType: "callable", $typeCode: 25, $callable: $entry.callback } as never as Variant)], ["flags", variantInt($entry.flags)]], "Variant") } as never as Variant)); } return new GdArray($items, "Variant"); }',
   '  get_signal_list(_host: Host): GdArray { const $make = (signalName: string): Variant => ({ kind: "dict", value: new GdDict([["name", variantString(signalName)], ["args", ({ kind: "array", value: new GdArray([], "Variant") } as never as Variant)], ["default_args", ({ kind: "array", value: new GdArray([], "Variant") } as never as Variant)], ["flags", variantInt(1)], ["id", variantInt(0)], ["return", ({ kind: "dict", value: new GdDict([["name", variantString("")], ["class_name", variantString("")], ["type", variantInt(0)], ["hint", variantInt(0)], ["hint_string", variantString("")], ["usage", variantInt(6)]], "Variant") } as never as Variant)]], "Variant") } as never as Variant); const $entries: Variant[] = this.baseSignals.map((signalName) => $make(signalName)); for (const $name of this.userSignals) $entries.push($make($name)); return new GdArray($entries, "Variant"); }',
   '  has_connections(_host: Host, signalName: string): boolean { const $signal = this.signals.get(String(signalName)); return $signal !== undefined && $signal.$listeners.length > 0; }',
   '  get_incoming_connections(_host: Host): GdArray { return new GdArray([], "Variant"); }',
@@ -450,10 +450,10 @@ const LIGHT_WRAPPER_COMMON_INIT = [
   '  let $messageTranslation = true;',
   '  let $referenceCount = 1;',
   '  let $scriptValue: object | number | string | boolean | null | undefined = undefined;',
-  '  const $signals = new Map<string, $GdSignal>();',
+  '  const $signals = new Map<string, GdSignal>();',
   '  const $userSignals = new Set<string>();',
   '  let $owner: object | null = null;',
-  '  const $getSignal = (name: string): $GdSignal => { let $signal = $signals.get(name); if ($signal === undefined) { $signal = new $GdSignal(name, $owner); $signals.set(name, $signal); } return $signal; };',
+  '  const $getSignal = (name: string): GdSignal => { let $signal = $signals.get(name); if ($signal === undefined) { $signal = new GdSignal(name, $owner); $signals.set(name, $signal); } return $signal; };',
 ];
 const LIGHT_WRAPPER_COMMON_ARROWS = [
   '    get_script: (_host: Host): object | number | string | boolean | null => $scriptValue === undefined ? null : $scriptValue,',
@@ -472,7 +472,7 @@ const LIGHT_WRAPPER_COMMON_ARROWS = [
   '    disconnect: (_host: Host, signalName: string, callable: object | number | string | boolean | null | undefined): void => { const $signal = $signals.get(String(signalName)); if ($signal !== undefined && typeof callable === "function") $signal.disconnect(callable as never as (...args: never[]) => void); },',
   '    is_connected: (_host: Host, signalName: string, callable: object | number | string | boolean | null | undefined): boolean => { const $signal = $signals.get(String(signalName)); if ($signal === undefined || typeof callable !== "function") return false; return $signal.is_connected(callable as never as (...args: never[]) => void); },',
   '    emit_signal: (_host: Host, signalName: string, ...args: (object | number | string | boolean | null | undefined)[]): number => { const $name = String(signalName); if ($blockSignals) return 0; const $signal = $signals.get($name); if ($signal === undefined) return $userSignals.has($name) || $baseSignals.includes($name) ? 0 : 2; $signal.emit(...(args as never[])); return 0; },',
-  '    get_signal_connection_list: (_host: Host, signalName: string): GdArray => { const $name = String(signalName); const $signal = $signals.get($name); const $listeners = $signal === undefined ? [] : $signal.$listeners; const $signalObj = $signal === undefined ? new $GdSignal($name, $owner) : $signal; const $items: Variant[] = []; for (const $entry of $listeners) { $items.push(({ kind: "dict", value: new GdDict([["signal", ({ kind: "json", printValue: "[signal]", jsonValue: "null", rawValue: null, $variantType: "signal", $typeCode: 26, $signal: $signalObj } as never as Variant)], ["callable", ({ kind: "json", printValue: "<anonymous lambda>(lambda)", jsonValue: "null", rawValue: null, $variantType: "callable", $typeCode: 25, $callable: $entry.callback } as never as Variant)], ["flags", variantInt($entry.flags)]], "Variant") } as never as Variant)); } return new GdArray($items, "Variant"); },',
+  '    get_signal_connection_list: (_host: Host, signalName: string): GdArray => { const $name = String(signalName); const $signal = $signals.get($name); const $listeners = $signal === undefined ? [] : $signal.$listeners; const $signalObj = $signal === undefined ? new GdSignal($name, $owner) : $signal; const $items: Variant[] = []; for (const $entry of $listeners) { $items.push(({ kind: "dict", value: new GdDict([["signal", ({ kind: "json", printValue: "[signal]", jsonValue: "null", rawValue: null, $variantType: "signal", $typeCode: 26, $signal: $signalObj } as never as Variant)], ["callable", ({ kind: "json", printValue: "<anonymous lambda>(lambda)", jsonValue: "null", rawValue: null, $variantType: "callable", $typeCode: 25, $callable: $entry.callback } as never as Variant)], ["flags", variantInt($entry.flags)]], "Variant") } as never as Variant)); } return new GdArray($items, "Variant"); },',
   '    get_signal_list: (_host: Host): GdArray => { const $make = (signalName: string): Variant => ({ kind: "dict", value: new GdDict([["name", variantString(signalName)], ["args", ({ kind: "array", value: new GdArray([], "Variant") } as never as Variant)], ["default_args", ({ kind: "array", value: new GdArray([], "Variant") } as never as Variant)], ["flags", variantInt(1)], ["id", variantInt(0)], ["return", ({ kind: "dict", value: new GdDict([["name", variantString("")], ["class_name", variantString("")], ["type", variantInt(0)], ["hint", variantInt(0)], ["hint_string", variantString("")], ["usage", variantInt(6)]], "Variant") } as never as Variant)]], "Variant") } as never as Variant); const $entries: Variant[] = $baseSignals.map((signalName) => $make(signalName)); for (const $name of $userSignals) $entries.push($make($name)); return new GdArray($entries, "Variant"); },',
   '    has_connections: (_host: Host, signalName: string): boolean => { const $signal = $signals.get(String(signalName)); return $signal !== undefined && $signal.$listeners.length > 0; },',
   '    get_incoming_connections: (_host: Host): GdArray => new GdArray([], "Variant"),',
@@ -1178,43 +1178,14 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
     if ($name !== undefined) { variantArrayRuntimeValues.add($name); sets.runtimeValues.add($name); }
   }
   if (sets.callableResultHelper) sets.runtimeValues.add("boxCallableResult");
+  const hasSignals =
+    sets.signalType || sets.sceneNodeHelper || hasLightRuntimeObjects || sets.translationHelper || program.classes.some((declaration) => declaration.signals.length > 0) || program.signals.length > 0;
+  if (hasSignals) sets.runtimeValues.add("GdSignal");
+  if (sets.isInstanceValidHelper) sets.runtimeValues.add("gdIsInstanceValid");
+  if (sets.ridFromInt64Helper) sets.runtimeValues.add("gdRidFromInt64");
   const runtimeImport = `import { ${importClause(sets.runtimeValues, sets.runtimeTypes)} } from "@gd2js/runtime";`;
   const containerClause = importClause(sets.containerValues, sets.containerTypes);
   const containerImport = containerClause === "" ? [] : [`import { ${containerClause} } from "@gd2js/containers";`];
-  const hasSignals =
-    sets.signalType || sets.sceneNodeHelper || hasLightRuntimeObjects || sets.translationHelper || program.classes.some((declaration) => declaration.signals.length > 0) || program.signals.length > 0;
-  const signalHelper = hasSignals
-    ? [
-        "class $GdSignal {",
-        "  readonly $name: string;",
-        "  readonly $owner: object | null;",
-        "  $listeners: Array<{ callback: (...args: never[]) => void; flags: number }> = [];",
-        "  constructor($name = \"\", $owner: object | null = null) {",
-        "    this.$name = $name;",
-        "    this.$owner = $owner;",
-        "  }",
-        "  connect(callable: (...args: never[]) => void, flags = 0): void {",
-        "    if (!this.is_connected(callable)) this.$listeners.push({ callback: callable, flags });",
-        "  }",
-        "  disconnect(callable: (...args: never[]) => void): void {",
-        "    const index = this.$listeners.findIndex((entry) => entry.callback === callable);",
-        "    if (index >= 0) {",
-        "      this.$listeners.splice(index, 1);",
-        "    }",
-        "  }",
-        "  is_connected(callable: (...args: never[]) => void): boolean {",
-        "    return this.$listeners.some((entry) => entry.callback === callable);",
-        "  }",
-        "  emit(...args: never[]): void {",
-        "    for (const entry of [...this.$listeners]) {",
-        "      if ((entry.flags & 4) !== 0) this.disconnect(entry.callback);",
-        "      entry.callback(...args);",
-        "    }",
-        "  }",
-        "}",
-        "",
-      ]
-    : [];
   const variantArithOps = sets.variantArithOps;
   const variantArithNeedNumber =
     variantArithOps.has("sub") || variantArithOps.has("mul") || variantArithOps.has("div") || variantArithOps.has("pow");
@@ -2492,7 +2463,7 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
       case "callable":
         return "$formatDictKey_callable(dict.get(key) as never as object)";
       case "signal":
-        return "$formatDictKey_signal(dict.get(key) as never as $GdSignal)";
+        return "$formatDictKey_signal(dict.get(key) as never as GdSignal)";
       default:
         return "$formatQuotedDictVariant(dict.get(key) as Variant)";
     }
@@ -2597,7 +2568,7 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
       : []),
     ...(needsSignalKeyFormatter
       ? [
-          "function $formatDictKey_signal(key: $GdSignal): string {",
+          "function $formatDictKey_signal(key: GdSignal): string {",
           "  return \"[signal]\" + key.$name;",
           "}",
           "",
@@ -2610,7 +2581,7 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
         ? `$formatDictKey_class_${className}(key as never as ${className})`
         : keyKind === "callable"
           ? "$formatDictKey_callable(key as never as object)"
-          : "$formatDictKey_signal(key as never as $GdSignal)";
+          : "$formatDictKey_signal(key as never as GdSignal)";
     return [
       `function ${dictObjectPrintHelperName(keyKind, className, formatKind)}(dict: GdDict): string {`,
       "  const keys = dict.keys();",
@@ -2628,7 +2599,7 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
           ? "$formatDictKey_callable(item as never as object)"
           : kind === "stringName"
             ? "(\"&\" + JSON.stringify(String(item)))"
-            : "$formatDictKey_signal(item as never as $GdSignal)";
+            : "$formatDictKey_signal(item as never as GdSignal)";
     return [
       `function $printTypedArray_${kind}_${className}(array: GdArray): string {`,
       `  return \"[\" + array.values().map((item) => ${elementExpr}).join(\", \") + \"]\";`,
@@ -2643,15 +2614,6 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
         "  const $id = $gdRidNextId;",
         "  $gdRidNextId += 1;",
         "  return $id;",
-        "}",
-        "",
-      ]
-    : [];
-  const ridFromInt64Helper = sets.ridFromInt64Helper
-    ? [
-        "function $gdRidFromInt64(base: number): Variant {",
-        "  const $id = Math.trunc(base);",
-        "  return ({ kind: \"json\", printValue: \"RID(\" + String($id) + \")\", jsonValue: \"null\", rawValue: null, $variantType: \"rid\", $typeCode: 23, $rid: $id } as never as Variant);",
         "}",
         "",
       ]
@@ -4073,7 +4035,7 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
         "  rpcConfig: Map<string, Variant> = new Map();",
         "  editableInstances: Set<$GdSceneNode> = new Set();",
         "  scriptValue: object | number | string | boolean | null | undefined = undefined;",
-        "  signals: Map<string, $GdSignal> = new Map();",
+        "  signals: Map<string, GdSignal> = new Map();",
         "  userSignals: Set<string> = new Set();",
         "  userSignalArgs: Map<string, { name: string; type: number }[]> = new Map();",
         "  constructor(name: string, type: string, parentPath: string) { this.name = name; this.type = type; this.parentPath = parentPath; this.instanceId = $gdNodeInstanceCounter; $gdNodeInstanceCounter += 1; }",
@@ -4238,7 +4200,7 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
         "    const $signal = this.$getSignal(name);",
         "    return ({ kind: \"json\", printValue: \"[signal]\", jsonValue: \"null\", rawValue: null, $variantType: \"signal\", $typeCode: 26, $signal: $signal } as never as object);",
         "  }",
-        "  $getSignal(name: string): $GdSignal { let $signal = this.signals.get(name); if ($signal === undefined) { $signal = new $GdSignal(name, this); this.signals.set(name, $signal); } return $signal; }",
+        "  $getSignal(name: string): GdSignal { let $signal = this.signals.get(name); if ($signal === undefined) { $signal = new GdSignal(name, this); this.signals.set(name, $signal); } return $signal; }",
         "  add_user_signal(_host: Host, signalName: string, args: object | number | string | boolean | null | undefined = undefined): void { const $name = String(signalName); const $defs: { name: string; type: number }[] = []; if (args instanceof GdArray) { for (const $item of args.values()) { let $dict: GdDict | null = null; if ($item instanceof GdDict) $dict = $item; else { const $itemMeta = $item as never as { kind?: string; value?: GdDict }; if ($itemMeta.kind === \"dict\" && $itemMeta.value instanceof GdDict) $dict = $itemMeta.value; } if ($dict === null) continue; const $nameRaw = $dict.get(\"name\"); const $typeRaw = $dict.get(\"type\"); const $nameValue = $nameRaw !== null && typeof $nameRaw === \"object\" && \"value\" in $nameRaw ? ($nameRaw as never as { value?: object | number | string | boolean | null }).value : $nameRaw; const $typeValue = $typeRaw !== null && typeof $typeRaw === \"object\" && \"value\" in $typeRaw ? ($typeRaw as never as { value?: object | number | string | boolean | null }).value : $typeRaw; $defs.push({ name: $nameValue === undefined || $nameValue === null ? \"\" : String($nameValue), type: $typeValue === undefined || $typeValue === null ? 0 : Math.trunc(Number($typeValue)) }); } } this.userSignals.add($name); this.userSignalArgs.set($name, $defs); this.$getSignal($name); }",
         "  remove_user_signal(_host: Host, signalName: string, args: object | number | string | boolean | null | undefined = undefined): void { void args; const $name = String(signalName); this.userSignals.delete($name); this.userSignalArgs.delete($name); this.signals.delete($name); }",
         "  has_user_signal(_host: Host, signalName: string): boolean { return this.userSignals.has(String(signalName)); }",
@@ -4247,7 +4209,7 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
         "  disconnect(_host: Host, signalName: string, callable: object | number | string | boolean | null | undefined): void { const $signal = this.signals.get(String(signalName)); if ($signal !== undefined && typeof callable === \"function\") $signal.disconnect(callable as never as (...args: never[]) => void); }",
         "  is_connected(_host: Host, signalName: string, callable: object | number | string | boolean | null | undefined): boolean { const $signal = this.signals.get(String(signalName)); if ($signal === undefined || typeof callable !== \"function\") return false; return $signal.is_connected(callable as never as (...args: never[]) => void); }",
         "  emit_signal(_host: Host, signalName: string, ...args: (object | number | string | boolean | null | undefined)[]): number { const $name = String(signalName); if (this.blockSignals) return 0; const $signal = this.signals.get($name); if ($signal === undefined) return this.has_signal(_host, $name) ? 0 : 2; $signal.emit(...(args as never[])); return 0; }",
-        "  get_signal_connection_list(_host: Host, signalName: string): GdArray { const $name = String(signalName); const $signal = this.signals.get($name); const $listeners = $signal === undefined ? [] : $signal.$listeners; const $signalObj = $signal === undefined ? new $GdSignal($name, this) : $signal; const $items: Variant[] = []; for (const $entry of $listeners) { $items.push(({ kind: \"dict\", value: new GdDict([[\"signal\", ({ kind: \"json\", printValue: \"[signal]\", jsonValue: \"null\", rawValue: null, $variantType: \"signal\", $typeCode: 26, $signal: $signalObj } as never as Variant)], [\"callable\", ({ kind: \"json\", printValue: \"<anonymous lambda>(lambda)\", jsonValue: \"null\", rawValue: null, $variantType: \"callable\", $typeCode: 25, $callable: $entry.callback } as never as Variant)], [\"flags\", variantInt($entry.flags)]], \"Variant\") } as never as Variant)); } return new GdArray($items, \"Variant\"); }",
+        "  get_signal_connection_list(_host: Host, signalName: string): GdArray { const $name = String(signalName); const $signal = this.signals.get($name); const $listeners = $signal === undefined ? [] : $signal.$listeners; const $signalObj = $signal === undefined ? new GdSignal($name, this) : $signal; const $items: Variant[] = []; for (const $entry of $listeners) { $items.push(({ kind: \"dict\", value: new GdDict([[\"signal\", ({ kind: \"json\", printValue: \"[signal]\", jsonValue: \"null\", rawValue: null, $variantType: \"signal\", $typeCode: 26, $signal: $signalObj } as never as Variant)], [\"callable\", ({ kind: \"json\", printValue: \"<anonymous lambda>(lambda)\", jsonValue: \"null\", rawValue: null, $variantType: \"callable\", $typeCode: 25, $callable: $entry.callback } as never as Variant)], [\"flags\", variantInt($entry.flags)]], \"Variant\") } as never as Variant)); } return new GdArray($items, \"Variant\"); }",
         "  $signalArgEntry(name: string, className: string, typeCode: number): Variant { return ({ kind: \"dict\", value: new GdDict([[\"name\", variantString(name)], [\"class_name\", variantString(className)], [\"type\", variantInt(typeCode)], [\"hint\", variantInt(0)], [\"hint_string\", variantString(\"\")], [\"usage\", variantInt(6)]], \"Variant\") } as never as Variant); }",
         "  $signalEntry(name: string, args: Variant[]): Variant { const $empty: Variant = ({ kind: \"array\", value: new GdArray([], \"Variant\") } as never as Variant); const $returnType: Variant = ({ kind: \"dict\", value: new GdDict([[\"name\", variantString(\"\")], [\"class_name\", variantString(\"\")], [\"type\", variantInt(0)], [\"hint\", variantInt(0)], [\"hint_string\", variantString(\"\")], [\"usage\", variantInt(6)]], \"Variant\") } as never as Variant); return ({ kind: \"dict\", value: new GdDict([[\"name\", variantString(name)], [\"args\", ({ kind: \"array\", value: new GdArray(args, \"Variant\") } as never as Variant)], [\"default_args\", $empty], [\"flags\", variantInt(1)], [\"id\", variantInt(0)], [\"return\", $returnType]], \"Variant\") } as never as Variant); }",
         "  get_signal_list(_host: Host): GdArray { const $entries: Variant[] = [this.$signalEntry(\"ready\", []), this.$signalEntry(\"renamed\", []), this.$signalEntry(\"tree_entered\", []), this.$signalEntry(\"tree_exiting\", []), this.$signalEntry(\"tree_exited\", []), this.$signalEntry(\"child_entered_tree\", [this.$signalArgEntry(\"node\", \"Node\", 24)]), this.$signalEntry(\"child_exiting_tree\", [this.$signalArgEntry(\"node\", \"Node\", 24)]), this.$signalEntry(\"child_order_changed\", []), this.$signalEntry(\"replacing_by\", [this.$signalArgEntry(\"node\", \"Node\", 24)]), this.$signalEntry(\"editor_description_changed\", [this.$signalArgEntry(\"node\", \"Node\", 24)]), this.$signalEntry(\"editor_state_changed\", []), this.$signalEntry(\"script_changed\", []), this.$signalEntry(\"property_list_changed\", [])]; for (const $name of this.userSignalArgs.keys()) { const $defs = this.userSignalArgs.get($name); const $args: Variant[] = []; if ($defs !== undefined) for (const $arg of $defs) $args.push(this.$signalArgEntry($arg.name, \"\", $arg.type)); $entries.push(this.$signalEntry($name, $args)); } const $scriptMeta = this.scriptValue as never as { $variantType?: string; $object?: { get_script_signal_list?: (host: Host) => GdArray } | null; get_script_signal_list?: (host: Host) => GdArray } | null | undefined; const $script = $scriptMeta !== null && $scriptMeta !== undefined && $scriptMeta.$variantType === \"object\" ? $scriptMeta.$object : $scriptMeta; if ($script !== null && $script !== undefined && typeof $script.get_script_signal_list === \"function\") { const $scriptSignals = $script.get_script_signal_list(_host); if ($scriptSignals instanceof GdArray) for (const $item of $scriptSignals.values()) $entries.push($item as never); } return new GdArray($entries, \"Variant\"); }",
@@ -6548,11 +6510,11 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
         "  let $uniqueCounter = 1;",
         "  const $extResources = new Map<string, Variant>();",
         "  const $subResources = new Map<string, Variant>();",
-        "  const $signals = new Map<string, $GdSignal>();",
+        "  const $signals = new Map<string, GdSignal>();",
         "  let $blockSignals = false;",
         "  let $referenceCount = 1;",
         "  const $userSignals = new Set<string>();",
-        "  const $getSignal = (name: string): $GdSignal => { let $signal = $signals.get(name); if ($signal === undefined) { $signal = new $GdSignal(name, $resource); $signals.set(name, $signal); } return $signal; };",
+        "  const $getSignal = (name: string): GdSignal => { let $signal = $signals.get(name); if ($signal === undefined) { $signal = new GdSignal(name, $resource); $signals.set(name, $signal); } return $signal; };",
         "  const $emitChanged = (): void => { if ($blockSignals) return; const $signal = $signals.get(\"changed\"); if ($signal !== undefined) $signal.emit(); };",
         "  let $sceneNodes: { name: string; type: string; parent: string; groups: string[]; props: [string, Variant][]; instance: Variant; instancePath: string }[] = [];",
         "  let $sceneConnections: { signal: string; from: string; to: string; method: string; flags: number; binds: Variant; unbinds: number }[] = [];",
@@ -6702,7 +6664,7 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
         "  $methods.set_block_signals = (_host: Host, enable: boolean): void => { $blockSignals = Boolean(enable); };",
         "  $methods.is_blocking_signals = (_host: Host): boolean => $blockSignals;",
         "  $methods.notify_property_list_changed = (host: Host): void => { $methods.emit_signal(host, \"property_list_changed\"); };",
-        "  $methods.get_signal_connection_list = (_host: Host, signalName: string): GdArray => { const $name = String(signalName); const $signal = $signals.get($name); const $listeners = $signal === undefined ? [] : $signal.$listeners; const $signalObj = $signal === undefined ? new $GdSignal($name, $resource) : $signal; const $items: Variant[] = []; for (const $entry of $listeners) { $items.push(({ kind: \"dict\", value: new GdDict([[\"signal\", ({ kind: \"json\", printValue: \"[signal]\", jsonValue: \"null\", rawValue: null, $variantType: \"signal\", $typeCode: 26, $signal: $signalObj } as never as Variant)], [\"callable\", ({ kind: \"json\", printValue: \"<anonymous lambda>(lambda)\", jsonValue: \"null\", rawValue: null, $variantType: \"callable\", $typeCode: 25, $callable: $entry.callback } as never as Variant)], [\"flags\", variantInt($entry.flags)]], \"Variant\") } as never as Variant)); } return new GdArray($items, \"Variant\"); };",
+        "  $methods.get_signal_connection_list = (_host: Host, signalName: string): GdArray => { const $name = String(signalName); const $signal = $signals.get($name); const $listeners = $signal === undefined ? [] : $signal.$listeners; const $signalObj = $signal === undefined ? new GdSignal($name, $resource) : $signal; const $items: Variant[] = []; for (const $entry of $listeners) { $items.push(({ kind: \"dict\", value: new GdDict([[\"signal\", ({ kind: \"json\", printValue: \"[signal]\", jsonValue: \"null\", rawValue: null, $variantType: \"signal\", $typeCode: 26, $signal: $signalObj } as never as Variant)], [\"callable\", ({ kind: \"json\", printValue: \"<anonymous lambda>(lambda)\", jsonValue: \"null\", rawValue: null, $variantType: \"callable\", $typeCode: 25, $callable: $entry.callback } as never as Variant)], [\"flags\", variantInt($entry.flags)]], \"Variant\") } as never as Variant)); } return new GdArray($items, \"Variant\"); };",
         "  $methods.reset_state = (_host: Host): void => {};",
         "  $methods.get_property_list = (_host: Host): GdArray => {",
         "    const $list: Variant[] = [",
@@ -11686,16 +11648,6 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
         "",
       ]
     : [];
-  const isInstanceValidHelper = sets.isInstanceValidHelper
-    ? [
-        "function $gdIsInstanceValid(value: Variant): boolean {",
-        "  if (value.kind !== \"json\") return false;",
-        "  const $meta = value as never as { $variantType?: string; $object?: object; $scriptNull?: boolean };",
-        "  return $meta.$variantType === \"object\" && $meta.$object !== undefined && $meta.$scriptNull !== true;",
-        "}",
-        "",
-      ]
-    : [];
   const int64Helpers = sets.int64Literal
     ? [
         "function $gdExactQuote(value: string): string {",
@@ -11860,7 +11812,7 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
     ? ["const $scriptSelf: object = {};", ""]
     : [];
   const programSignals = program.signals.map(
-    (signal) => `const ${signal.name}: $GdSignal = new $GdSignal(${JSON.stringify(signal.name)}, $scriptSelf);`,
+    (signal) => `const ${signal.name}: GdSignal = new GdSignal(${JSON.stringify(signal.name)}, $scriptSelf);`,
   );
   const scriptVarDeclarations = (program.scriptVars ?? []).map(
     (variable) => `let ${variable.name}: ${emitType(variable.type, variable.container)};`,
@@ -11889,7 +11841,6 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
     runtimeImport,
     ...containerImport,
     "",
-    ...signalHelper,
     ...programSignalOwner,
     ...programSignals,
     ...(programSignals.length > 0 ? [""] : []),
@@ -11919,9 +11870,7 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
     ...resourceLoaderThreadHelper,
     ...deferredCallHelper,
     ...weakRefHelper,
-    ...isInstanceValidHelper,
     ...ridAllocateHelper,
-    ...ridFromInt64Helper,
     ...int64Helpers,
     ...variantArithHelpers,
     ...pushDiagnosticHelper,
@@ -12094,6 +12043,9 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
     ...(sets.boxDictKeyHelper ? ["  void boxDictKey;"] : []),
     ...(sets.packedDictKeyHelper ? ["  void packedDictKey;", "  void packedDictKeyValue;", "  void packedDictKeyVariant;"] : []),
     ...(sets.untypedDictBoxKeyHelper ? ["  void boxUntypedDictKey;"] : []),
+    ...(hasSignals ? ["  void GdSignal;"] : []),
+    ...(sets.isInstanceValidHelper ? ["  void gdIsInstanceValid;"] : []),
+    ...(sets.ridFromInt64Helper ? ["  void gdRidFromInt64;"] : []),
     ...(sets.variantMatchArrayHelpers ? ["  void variantArraySize;", "  void variantArrayElementAt;"] : []),
     ...(sets.variantMatchDictHelpers ? ["  void variantDictSize;", "  void variantDictHas;", "  void variantDictGet;"] : []),
     ...(sets.variantMatchEqualsHelper ? ["  void variantMatchEquals;"] : []),
