@@ -295,18 +295,15 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
     sets.node2DHelper = true;
     sets.sceneNodeHelper = true;
     sets.customMathKinds.add("aabb");
-    sets.runtimeValues.add("GdCPUParticles3D");
   }
   if (sets.gpuParticles2DHelper) {
     sets.node2DHelper = true;
     sets.sceneNodeHelper = true;
-    sets.runtimeValues.add("GdGPUParticles2D");
   }
   if (sets.gpuParticles3DHelper) {
     sets.node2DHelper = true;
     sets.sceneNodeHelper = true;
     sets.customMathKinds.add("aabb");
-    sets.runtimeValues.add("GdGPUParticles3D");
   }
   if (sets.node2DHelper) {
     sets.sceneNodeHelper = true;
@@ -315,7 +312,6 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
   if (sets.cpuParticlesHelper) {
     sets.node2DHelper = true;
     sets.sceneNodeHelper = true;
-    sets.runtimeValues.add("GdCPUParticles2D");
   }
   if (sets.auxClassHelper) sets.runtimeValues.add("gdAuxClassNew");
   if (sets.sceneNodeHelper) {
@@ -325,12 +321,12 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
     sets.runtimeValues.add("gdSceneTreeGet");
   }
   if (sets.node2DHelper) {
+    sets.runtimeValues.add("gdSceneNodeNew");
     sets.runtimeValues.add("GdNode2D");
     sets.runtimeValues.add("gdNode2DVector2");
     sets.runtimeValues.add("gdNode2DColor");
     sets.runtimeValues.add("gdNode2DNumber");
   }
-  if (sets.timerHelper) sets.runtimeValues.add("GdTimer");
   if (sets.geometryHelper) {
     sets.containerTypes.add("Variant");
     for (const $name of ["GdArray", "GdVector2", "GdVector2i", "GdVector3", "GdPlane", "GdPackedVector2Array", "GdPackedVector3Array", "GdPackedInt32Array", "variantNull"]) {
@@ -371,7 +367,6 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
   }
   if (sets.genericObjectHelper) sets.runtimeValues.add("gdGenericObjectNew");
   if (sets.godotObjectFormatHelper || sets.instanceFromIdHelper) sets.runtimeValues.add("gdFormatGodotObject");
-  if (sets.animationPlayerHelper) sets.runtimeValues.add("GdAnimationPlayer");
   if (sets.inputEventHelper) {
     for (const $name of ["gdInputEventFrom", "gdInputEventVector", "gdInputMapEntry", "gdInputMapAddAction", "gdInputMapEraseAction", "gdInputMapHasAction", "gdInputMapActionsList", "gdInputMapActionAddEvent", "gdInputMapActionEraseEvent", "gdInputMapActionHasEvent", "gdInputMapActionEraseEvents", "gdInputMapEvents", "gdInputMapSetDeadzone", "gdInputMapDeadzone", "gdInputMapEventIsAction", "gdInputMapLoadFromProjectSettings"]) sets.runtimeValues.add($name);
   }
@@ -556,31 +551,6 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
   const pushDiagnosticHelper = sets.pushDiagnosticHelper
     ? [
         "gdSetSourcePath(" + JSON.stringify(sourcePath) + ");",
-        "",
-      ]
-    : [];
-  const sceneNodeSpecialConstructors: string[] = [];
-  if (sets.timerHelper) sceneNodeSpecialConstructors.push('$name === "Timer" ? new GdTimer("", $name, "")');
-  if (sets.animationPlayerHelper) sceneNodeSpecialConstructors.push('$name === "AnimationPlayer" ? new GdAnimationPlayer("", $name, "")');
-  if (sets.cpuParticlesHelper) sceneNodeSpecialConstructors.push('$name === "CPUParticles2D" ? new GdCPUParticles2D("", $name, "")');
-  if (sets.cpuParticles3DHelper) sceneNodeSpecialConstructors.push('$name === "CPUParticles3D" ? new GdCPUParticles3D("", $name, "")');
-  if (sets.gpuParticles2DHelper) sceneNodeSpecialConstructors.push('$name === "GPUParticles2D" ? new GdGPUParticles2D("", $name, "")');
-  if (sets.gpuParticles3DHelper) sceneNodeSpecialConstructors.push('$name === "GPUParticles3D" ? new GdGPUParticles3D("", $name, "")');
-
-  const node2DHelper = sets.node2DHelper
-    ? [
-        "function $gdSceneNodeNew(className: string): Variant {",
-        "  const $name = String(className);",
-        "  const $is2D = gdSceneNodeIsClass($name, \"Node2D\");",
-        ...(sceneNodeSpecialConstructors.length > 0
-          ? [
-              "  const $node: GdSceneNode = " + sceneNodeSpecialConstructors.join(" : ") + " : ($is2D ? new GdNode2D(\"\", $name, \"\") : new GdSceneNode(\"\", $name, \"\"));",
-            ]
-          : [
-              "  const $node: GdSceneNode = $is2D ? new GdNode2D(\"\", $name, \"\") : new GdSceneNode(\"\", $name, \"\");",
-            ]),
-        "  return ({ kind: \"json\", printValue: \"<\" + $name + \"#-1>\", jsonValue: \"null\", rawValue: null, $variantType: \"object\", $typeCode: 24, $object: $node } as never as Variant);",
-        "}",
         "",
       ]
     : [];
@@ -2701,7 +2671,6 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
     ...programSignalOwner,
     ...programSignals,
     ...(programSignals.length > 0 ? [""] : []),
-    ...node2DHelper,
     ...resourceLoaderLoadHelper,
     ...gdScriptHelper,
     ...resourceLoaderThreadHelper,
@@ -2771,7 +2740,6 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
     ...(sets.textureHelper ? ["  void GdImage;", "  void gdTextureClassNew;"] : []),
     ...(sets.tweenHelper ? ["  void gdTweenCreate;"] : []),
     ...(sets.godotObjectFormatHelper || sets.instanceFromIdHelper ? ["  void gdFormatGodotObject;"] : []),
-    ...(sets.animationPlayerHelper ? ["  void GdAnimationPlayer;"] : []),
     ...($usesResourceLoaderHelpers ? ["  void gdResourceUidDecode;", "  void gdResourceUidRegistryReset;", "  void gdResourceUidResolve;", "  void gdResourceUidMetadata;", "  void gdResourceUidReset;", "  void gdResourceUidToBig;", "  void gdResourceUidKey;", "  void gdResourceUidEncode;", "  void gdResourceUidTextToId;", "  void gdResourceUidIdToText;", "  void gdResourceUidCreateId;", "  void gdResourceUidCreateIdForPath;", "  void gdResourceUidHasId;", "  void gdResourceUidAddId;", "  void gdResourceUidSetId;", "  void gdResourceUidGetIdPath;", "  void gdResourceUidRemoveId;", "  void gdResourceUidUidToPath;", "  void gdResourceUidPathToUid;", "  void gdResourceUidEnsurePath;", "  void gdResourceLoaderGetResourceUid;", "  void gdResourceLoaderAllExtensions;", "  void gdResourceLoaderTypeExtensions;", "  void gdResourceLoaderExtensions;", "  void gdResourceLoaderPathExtension;", "  void gdResourceLoaderExists;", "  void gdResourceLoaderExtensionsForType;", "  void gdResourceLoaderListDirectory;", "  void gdResourceLoaderHeaderAttribute;", "  void gdResourceLoaderDependencies;"] : []),
     ...(sets.typeConvertHelper ? ["  void gdTypeConvert;"] : []),
     ...(sets.variantMemberReadHelper ? ["  void variantMemberRead;"] : []),
@@ -2840,13 +2808,8 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
     ...(sets.expressionHelper ? ["  void gdExpressionNew;"] : []),
     ...(sets.genericObjectHelper ? ["  void gdGenericObjectNew;"] : []),
     ...(sets.auxClassHelper ? ["  void gdAuxClassNew;"] : []),
-    ...(sets.cpuParticlesHelper ? ["  void GdCPUParticles2D;"] : []),
-    ...(sets.cpuParticles3DHelper ? ["  void GdCPUParticles3D;"] : []),
-    ...(sets.gpuParticles2DHelper ? ["  void GdGPUParticles2D;"] : []),
-    ...(sets.gpuParticles3DHelper ? ["  void GdGPUParticles3D;"] : []),
     ...(sets.inputEventHelper ? ["  void gdInputEventFrom;", "  void gdInputEventVector;", "  void gdInputMapEntry;", "  void gdInputMapAddAction;", "  void gdInputMapEraseAction;", "  void gdInputMapHasAction;", "  void gdInputMapActionsList;", "  void gdInputMapActionAddEvent;", "  void gdInputMapActionEraseEvent;", "  void gdInputMapActionHasEvent;", "  void gdInputMapActionEraseEvents;", "  void gdInputMapEvents;", "  void gdInputMapSetDeadzone;", "  void gdInputMapDeadzone;", "  void gdInputMapEventIsAction;", "  void gdInputMapLoadFromProjectSettings;", "  void gdOsKeycodeName;", "  void gdOsGetKeycodeString;", "  void gdOsIsKeycodeUnicode;", "  void gdOsFindKeycodeFromString;"] : []),
-    ...(sets.node2DHelper ? ["  void $gdSceneNodeNew;", "  void GdNode2D;", "  void gdNode2DVector2;", "  void gdNode2DColor;", "  void gdNode2DNumber;"] : []),
-    ...(sets.timerHelper ? ["  void GdTimer;"] : []),
+    ...(sets.node2DHelper ? ["  void gdSceneNodeNew;", "  void GdNode2D;", "  void gdNode2DVector2;", "  void gdNode2DColor;", "  void gdNode2DNumber;"] : []),
     ...(sets.sceneNodeHelper ? ["  void GdSceneNode;", "  void gdSceneNodeIsClass;", "  void gdSceneTreeGet;"] : []),
     ...(sets.fileOpenHelper ? ["  void gdFileOpen;"] : []),
     ...(sets.fileGetOpenErrorHelper ? ["  void gdFileGetOpenError;"] : []),

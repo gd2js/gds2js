@@ -5218,8 +5218,8 @@ describe("P364 GPU particle runtime compiler slices", () => {
       'func run() -> void:\n\tvar p = GPUParticles2D.new()\n\tp.amount = 12\n\tp.visibility_rect = Rect2(1, 2, 3, 4)\n\tp.sub_emitter = NodePath("Other/Particles")\n\tp.set_amount_ratio(0.5)\n\tp.set_process_material(ParticleProcessMaterial.new())\n\tp.restart(true)\n\tprint(p.amount, p.get_visibility_rect(), p.get_sub_emitter(), p.capture_rect(), GPUParticles2D.EMIT_FLAG_COLOR)\n\tvar q = GPUParticles3D.new()\n\tq.visibility_aabb = AABB(Vector3(-4, -4, -4), Vector3(8, 8, 8))\n\tq.draw_passes = 3\n\tq.set_draw_pass_mesh(1, BoxMesh.new())\n\tq.set_draw_pass_mesh(0, BoxMesh.new())\n\tq.set_skin(Skin.new())\n\tq.emit_particle(Transform3D(), Vector3(1, 2, 3), Color(1, 0, 0, 1), Color(1, 1, 1, 1), GPUParticles3D.EMIT_FLAG_POSITION)\n\tprint(q.capture_aabb(), q.get_draw_passes(), q.get_draw_pass_mesh(0) != null)\n',
     );
     expect(source).not.toContain("class GdGPUParticles2D extends GdNode2D {");
-    expect(source).toContain('$name === "GPUParticles2D" ? new GdGPUParticles2D("", $name, "")');
-    expect(source).toContain('let p: Variant = $gdSceneNodeNew("GPUParticles2D");');
+    expect(source).not.toContain('$name === "GPUParticles2D"');
+    expect(source).toContain('let p: Variant = gdSceneNodeNew("GPUParticles2D");');
     expect(source).not.toContain("function $gdGpu2DParticlesNextSeed(): number {");
     expect(source).not.toContain("if (!keepSeed && !this.cpuUseFixedSeed) {");
     expect(source).not.toContain("set_visibility_rect(_host: Host, rect:");
@@ -5230,11 +5230,11 @@ describe("P364 GPU particle runtime compiler slices", () => {
     expect(source).not.toContain("set_process_material(_host: Host, material:");
     expect(source).not.toContain("set_trail_lifetime(_host: Host, secs: number): void {");
     expect(source).not.toContain("$gdGpu2DRect2(value: object");
-    expect(source).toMatch(/import \{[^}]*\bGdGPUParticles2D\b/);
+    expect(source).toMatch(/import \{[^}]*\bgdSceneNodeNew\b/);
     expect(source).not.toContain("void $gdGpu2DParticlesNextSeed;");
     expect(source).not.toContain("class GdGPUParticles3D extends GdSceneNode {");
-    expect(source).toContain('$name === "GPUParticles3D" ? new GdGPUParticles3D("", $name, "")');
-    expect(source).toContain('let q: Variant = $gdSceneNodeNew("GPUParticles3D");');
+    expect(source).not.toContain('$name === "GPUParticles3D"');
+    expect(source).toContain('let q: Variant = gdSceneNodeNew("GPUParticles3D");');
     expect(source).not.toContain("function $gdGpu3DParticlesNextSeed(): number {");
     expect(source).not.toContain("set_visibility_aabb(_host: Host, aabb:");
     expect(source).not.toContain("capture_aabb(_host: Host): GdAABB { return new GdAABB(); }");
@@ -5244,7 +5244,6 @@ describe("P364 GPU particle runtime compiler slices", () => {
     expect(source).not.toContain("set_skin(_host: Host, skin:");
     expect(source).not.toContain("get_skin(_host: Host): object | null");
     expect(source).not.toContain("set_transform_align(_host: Host, align: number): void");
-    expect(source).toMatch(/import \{[^}]*\bGdGPUParticles3D\b/);
     expect(source).not.toContain("void $gdGpu3DParticlesNextSeed;");
     expect(source).not.toContain("class GdAABB {");
     expect(source).toContain('variantMemberWrite(p, "amount", variantInt(12));');
@@ -5265,8 +5264,8 @@ describe("P363 CPUParticles3D runtime compiler slices", () => {
       'func run() -> void:\n\tvar p = CPUParticles3D.new()\n\tp.amount = 12\n\tp.direction = Vector3(3, 4, 5)\n\tp.visibility_aabb = AABB(Vector3(1, 2, 3), Vector3(4, 5, 6))\n\tp.emission_points = PackedVector3Array([Vector3(1, 2, 3)])\n\tp.emission_colors = PackedColorArray([Color(1, 0, 0, 1)])\n\tp.set_param_min(CPUParticles3D.PARAM_SCALE, 0.5)\n\tp.set_particle_flag(CPUParticles3D.PARTICLE_FLAG_ROTATE_Y, true)\n\tp.restart(true)\n\tprint(p.amount, p.capture_aabb(), p.get_direction(), p.scale_amount_min, p.get_param_curve(8) == null, p.seed)\n',
     );
     expect(source).not.toContain("class GdCPUParticles3D extends GdSceneNode {");
-    expect(source).toContain('$name === "CPUParticles3D" ? new GdCPUParticles3D("", $name, "")');
-    expect(source).toContain('let p: Variant = $gdSceneNodeNew("CPUParticles3D");');
+    expect(source).not.toContain('$name === "CPUParticles3D"');
+    expect(source).toContain('let p: Variant = gdSceneNodeNew("CPUParticles3D");');
     expect(source).not.toContain("const $gdCpu3DParamMinProps:");
     expect(source).not.toContain("const $gdCpu3DParamMaxProps:");
     expect(source).not.toContain("const $gdCpu3DParamCurveProps:");
@@ -5281,7 +5280,7 @@ describe("P363 CPUParticles3D runtime compiler slices", () => {
     expect(source).not.toContain("get_emission_box_extents(_host: Host): GdVector3");
     expect(source).not.toContain("get_emission_colors(_host: Host): GdPackedColorArray");
     expect(source).not.toContain("set_particle_flag(_host: Host, flag: number, enable: boolean): void {");
-    expect(source).toMatch(/import \{[^}]*\bGdCPUParticles3D\b/);
+    expect(source).toMatch(/import \{[^}]*\bgdSceneNodeNew\b/);
     expect(source).not.toContain("void $gdCpu3DParticlesNextSeed;");
     expect(source).not.toContain("void $gdCpu3DParamMinProps;");
     expect(source).not.toContain("void $gdCpu3DParamMaxProps;");
@@ -5304,8 +5303,8 @@ describe("P362 CPUParticles2D runtime compiler slices", () => {
       'func run() -> void:\n\tvar p = CPUParticles2D.new()\n\tp.amount = 12\n\tp.direction = Vector2(3, 4)\n\tp.particle_flag_align_y = true\n\tp.emission_points = PackedVector2Array([Vector2(1, 2)])\n\tp.set_param_min(CPUParticles2D.PARAM_SCALE, 0.5)\n\tp.set_particle_flag(CPUParticles2D.PARTICLE_FLAG_ALIGN_Y_TO_VELOCITY, true)\n\tp.restart(true)\n\tprint(p.amount, p.get_amount(), p.direction, p.scale_amount_min, p.get_param_curve(8) == null, p.seed)\n',
     );
     expect(source).not.toContain("class GdCPUParticles2D extends GdNode2D {");
-    expect(source).toContain('$name === "CPUParticles2D" ? new GdCPUParticles2D("", $name, "")');
-    expect(source).toContain('let p: Variant = $gdSceneNodeNew("CPUParticles2D");');
+    expect(source).not.toContain('$name === "CPUParticles2D"');
+    expect(source).toContain('let p: Variant = gdSceneNodeNew("CPUParticles2D");');
     expect(source).not.toContain("const $gdCpuParamMinProps:");
     expect(source).not.toContain("const $gdCpuParamMaxProps:");
     expect(source).not.toContain("const $gdCpuParamCurveProps:");
@@ -5325,7 +5324,7 @@ describe("P362 CPUParticles2D runtime compiler slices", () => {
     expect(source).not.toContain("override $gdClassSignals(): string[] {");
     expect(source).not.toContain('return ["finished"];');
     expect(source).not.toContain("override duplicate(_host: Host, flags: number = 15): GdSceneNode {");
-    expect(source).toMatch(/import \{[^}]*\bGdCPUParticles2D\b/);
+    expect(source).toMatch(/import \{[^}]*\bgdSceneNodeNew\b/);
     expect(source).not.toContain("void $gdCpuParticlesNextSeed;");
     expect(source).not.toContain("void $gdCpuParamMinProps;");
     expect(source).not.toContain("void $gdCpuParamMaxProps;");
@@ -5670,12 +5669,12 @@ describe("P350 AnimationPlayer runtime method compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar p = AnimationPlayer.new()\n\tvar lib = AnimationLibrary.new()\n\tvar a = Animation.new()\n\ta.set_length(2.0)\n\tlib.add_animation("run", a)\n\tp.add_animation_library("", lib)\n\tp.play("run")\n\tp.advance(0.5)\n\tprint(p.get_class(), p.has_animation("run"), p.is_playing(), p.get_current_animation(), p.get_current_animation_length(), p.has_signal("animation_finished"))\n',
     );
-    expect(source).toMatch(/import \{[^}]*\bGdAnimationPlayer\b/);
+    expect(source).toMatch(/import \{[^}]*\bgdSceneNodeNew\b/);
     expect(source).not.toContain("class GdAnimationPlayer extends GdSceneNode {");
     expect(source).not.toContain("class GdAnimation extends GdGenericObject {");
     expect(source).not.toContain("class GdAnimationLibrary extends GdGenericObject {");
-    expect(source).toContain('$gdSceneNodeNew("AnimationPlayer")');
-    expect(source).toContain('$name === "AnimationPlayer" ? new GdAnimationPlayer("", $name, "")');
+    expect(source).toContain('gdSceneNodeNew("AnimationPlayer")');
+    expect(source).not.toContain('$name === "AnimationPlayer"');
     expect(source).not.toContain("add_animation_library(_host: Host, name: string, library: object | number | string | boolean | null | undefined): number {");
     expect(source).not.toContain("play(_host: Host, name: string, customBlend: number = -1.0, customSpeed: number = 1.0, fromEnd: boolean = false): void {");
     expect(source).not.toContain("advance(_host: Host, delta: number): void {");
@@ -5828,7 +5827,8 @@ describe("P343 Timer node semantics compiler slices", () => {
     expect(source).not.toContain("is_stopped(_host: Host): boolean { return this.timerStopped; }");
     expect(source).not.toContain("set_timer_process_callback(_host: Host, callback: number): void { this.timerProcessCallback = Math.trunc(Number(callback)); }");
     expect(source).not.toContain("$gdSignalProperty(name: string): object | null {");
-    expect(source).toContain('$name === "Timer" ? new GdTimer("", $name, "")');
+    expect(source).toMatch(/import \{[^}]*\bgdSceneNodeNew\b/);
+    expect(source).not.toContain('$name === "Timer"');
     expect(source).toContain("variantMemberCall(");
     expect(source).toContain("get_signal_connection_list");
   });
@@ -5856,8 +5856,8 @@ describe("P341 full direct class constructor compiler slices", () => {
     expect(source).toContain('gdGenericObjectNew("ArrayMesh")');
     expect(source).toContain('gdGenericObjectNew("InputEventKey")');
     expect(source).toContain('gdGenericObjectNew("Theme")');
-    expect(source).toContain('$gdSceneNodeNew("BaseButton")');
-    expect(source).toContain('$gdSceneNodeNew("BoxContainer")');
+    expect(source).toContain('gdSceneNodeNew("BaseButton")');
+    expect(source).toContain('gdSceneNodeNew("BoxContainer")');
     expect(source).not.toContain("class GdGenericObject {");
     expect(source).toMatch(/import \{[^}]*\bgdGenericObjectNew\b/);
     expect(source).not.toContain("function gdGenericObjectNew(className: string): Variant {");
@@ -5876,19 +5876,20 @@ describe("P340 direct node constructor compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar timer = Timer.new()\n\tvar label = Label.new()\n\tvar button = Button.new()\n\tvar camera = Camera2D.new()\n\tvar area = Area3D.new()\n\tvar window = Window.new()\n\tvar stream = AudioStreamPlayer.new()\n\tprint(timer.get_class(), label.is_class("Control"), button.is_class("BaseButton"), camera.is_class("Node2D"), area.is_class("Node3D"), window.is_class("Viewport"), stream.get_class())\n',
     );
-    expect(source).toContain('$gdSceneNodeNew("Timer")');
-    expect(source).toContain('$gdSceneNodeNew("Label")');
-    expect(source).toContain('$gdSceneNodeNew("Button")');
-    expect(source).toContain('$gdSceneNodeNew("Camera2D")');
-    expect(source).toContain('$gdSceneNodeNew("Area3D")');
-    expect(source).toContain('$gdSceneNodeNew("Window")');
-    expect(source).toContain('$gdSceneNodeNew("AudioStreamPlayer")');
-    expect(source).toContain("function $gdSceneNodeNew(className: string): Variant {");
+    expect(source).toContain('gdSceneNodeNew("Timer")');
+    expect(source).toContain('gdSceneNodeNew("Label")');
+    expect(source).toContain('gdSceneNodeNew("Button")');
+    expect(source).toContain('gdSceneNodeNew("Camera2D")');
+    expect(source).toContain('gdSceneNodeNew("Area3D")');
+    expect(source).toContain('gdSceneNodeNew("Window")');
+    expect(source).toContain('gdSceneNodeNew("AudioStreamPlayer")');
+    expect(source).toMatch(/import \{[^}]*\bgdSceneNodeNew\b/);
+    expect(source).not.toContain("function gdSceneNodeNew(className: string): Variant {");
     expect(source).not.toContain("const $gdSceneNodeParents: { [key: string]: string } = {");
     expect(source).not.toContain("function gdSceneNodeIsClass(type: string, target: string): boolean {");
     expect(source).not.toContain('if ($current === target) return true;');
     expect(source).not.toContain('return gdSceneNodeIsClass(this.type, String(className));');
-    expect(source).toContain('const $node: GdSceneNode = $name === "Timer" ? new GdTimer("", $name, "") : ($is2D ? new GdNode2D("", $name, "") : new GdSceneNode("", $name, ""));');
+    expect(source).not.toContain('const $node: GdSceneNode = $name === "Timer"');
     expect(source).not.toContain("class GdSceneNode {");
     expect(source).not.toContain("class GdNode2D extends GdSceneNode {");
     expect(source).not.toContain("new Timer()");

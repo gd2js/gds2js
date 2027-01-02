@@ -187,7 +187,7 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
   if (expression.callee.endsWith(".new")) {
     const className = expression.callee.slice(0, -4);
     if (AUDIO_EFFECT_CLASS_NAMES.includes(className)) return `gdAudioEffectNew(${JSON.stringify(className)})`;
-    if (DIRECT_NODE_CLASS_NAMES.includes(className)) return `$gdSceneNodeNew(${JSON.stringify(className)})`;
+    if (DIRECT_NODE_CLASS_NAMES.includes(className)) return `gdSceneNodeNew(${JSON.stringify(className)})`;
     if (GENERIC_DIRECT_CLASS_NAMES.includes(className)) return `gdGenericObjectNew(${JSON.stringify(className)})`;
   }
   if (expression.callee.startsWith("Geometry2D.")) {
