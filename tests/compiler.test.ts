@@ -4361,21 +4361,19 @@ describe("P221 StreamPeerBuffer compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar b := StreamPeerBuffer.new()\n\tb.put_u8(255)\n\tb.put_u16(4660)\n\tb.put_float(1.25)\n\tb.put_utf8_string("hi")\n\tb.seek(0)\n\tprint(b.get_u8(), b.get_u16(), b.get_float(), b.get_utf8_string(), b.get_size(), b.get_position(), b.get_available_bytes())\n\tvar d = b.get_data(2)\n\tprint(d, b.get_partial_data(1), b.get_data_array(), typeof(b.get_data_array()))\n\tb.set_data_array(PackedByteArray([1, 2]))\n\tb.resize(3)\n\tb.set_big_endian(true)\n\tprint(b.is_big_endian_enabled(), b.put_data(PackedByteArray([3])), b.duplicate())\n\tb.clear()\n',
     );
-    expect(source).toContain("let b: Variant = $gdStreamPeerBufferNew();");
-    expect(source).toContain("function $gdStreamPeerBufferNew(): Variant {");
-    expect(source).toContain("function $gdSpbEncodeUtf8(text: string): number[] {");
-    expect(source).toContain("function $gdSpbDecodeUtf8(bytes: readonly number[]): string {");
-    expect(source).toContain("function $gdSpbFloat32Bytes(value: number): number[] {");
-    expect(source).toContain("function $gdSpbHalfToFloat(half: number): number {");
-    expect(source).toContain("get_data: (_host: Host, bytes: number): Variant => {");
-    expect(source).toContain("get_partial_data: (_host: Host, bytes: number): Variant => {");
-    expect(source).toContain("put_utf8_string: (_host: Host, value: string): void => { $writeUtf8String(value); },");
-    expect(source).toContain("set_big_endian: (_host: Host, enable: boolean): void => { $state.big = Boolean(enable); },");
-    expect(source).toContain("set_data_array: (_host: Host, data: GdPackedByteArray): void => { $state.data = [...data.values()]; $state.pos = 0; },");
-    expect(source).toContain("resize: (_host: Host, size: number): void => {");
-    expect(source).toContain("duplicate: (_host: Host): Variant => {");
-    expect(source).toContain("clear: (_host: Host): void => { $state.data = []; $state.pos = 0; },");
-    expect(source).toContain("new GdArray([variantInt(error), $packed(bytes)], 'Variant')");
+    expect(source).toMatch(/import \{[^}]*\bgdStreamPeerBufferNew\b/);
+    expect(source).not.toContain("function gdStreamPeerBufferNew(");
+    expect(source).not.toContain("function $gdSpbEncodeUtf8(");
+    expect(source).not.toContain("function $gdSpbHalfToFloat(");
+    expect(source).not.toContain("put_utf8_string: (_host: Host");
+    expect(source).toContain("let b: Variant = gdStreamPeerBufferNew();");
+    expect(source).toContain('variantMemberCall(host, b, "put_u8", 255)');
+    expect(source).toContain('variantMemberCall(host, b, "put_utf8_string", "hi")');
+    expect(source).toContain('variantMemberCall(host, b, "get_data", 2)');
+    expect(source).toContain('variantMemberCall(host, b, "get_partial_data", 1)');
+    expect(source).toContain('variantMemberCall(host, b, "set_data_array", new GdPackedByteArray');
+    expect(source).toContain('variantMemberCall(host, b, "set_big_endian", true)');
+    expect(source).toContain('variantMemberCall(host, b, "duplicate")');
   });
 
   it.each([
@@ -4397,10 +4395,14 @@ describe("P222 StreamPeerBuffer variant compiler slices", () => {
     expect(source).toContain('gdStreamPeerBufferPutVar(host, b, "array:int", false, ai)');
     expect(source).toContain('gdStreamPeerBufferPutVar(host, b, "vector2i", false, new GdVector2i(3, (-4)))');
     expect(source).toContain('gdStreamPeerBufferPutVar(host, b, "dict:String:int", false, new GdDict([["a", 1]], "int"))');
-    expect(source).toContain("put_var_data: (_host: Host, bytes: readonly number[]): void =>");
-    expect(source).toContain("get_var: (_host: Host, allowObjects: boolean = false): Variant =>");
-    expect(source).toContain("return gdBytesToVar(new GdPackedByteArray($bytes));");
-    expect(source).toContain("gdBytesToVar");
+    expect(source).toMatch(/import \{[^}]*\bgdStreamPeerBufferNew\b/);
+    expect(source).not.toContain("function gdStreamPeerBufferNew(");
+    expect(source).not.toContain("function gdStreamPeerBufferPutVar(");
+    expect(source).not.toContain("put_var_data: (_host: Host");
+    expect(source).not.toContain("get_var: (_host: Host");
+    expect(source).not.toContain("gdBytesToVar");
+    expect(source).toContain('variantMemberCall(host, b, "get_var")');
+    expect(source).toContain('variantMemberCall(host, b, "get_var", true)');
   });
 
   it.each([
@@ -4467,8 +4469,10 @@ describe("P225 Engine state and StreamPeerBuffer partial data compiler slices", 
     expect(source).toContain('const $value = host.os.getEnvironment("GD2JS_ARCHITECTURE_NAME");');
     expect(source).toContain('["Engine", "OS", "ProjectSettings", "Time", "ResourceLoader"');
     expect(source).toContain('const $names = ["Engine", "OS", "ProjectSettings"');
-    expect(source).toContain("put_partial_data: (_host: Host, data: GdPackedByteArray): Variant => { const $bytes = data.values();");
-    expect(source).toContain("'put_partial_data'");
+    expect(source).toMatch(/import \{[^}]*\bgdStreamPeerBufferNew\b/);
+    expect(source).not.toContain("put_partial_data: (_host: Host");
+    expect(source).toContain('variantMemberCall(host, b, "put_partial_data", new GdPackedByteArray');
+    expect(source).toContain('variantMemberCall(host, b, "has_method", "put_partial_data")');
   });
 
   it.each([
@@ -7349,18 +7353,22 @@ describe("P278 lightweight object reflection compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar cf := ConfigFile.new()\n\tcf.set_meta("x", 5)\n\tprint(cf.get_method_list().size(), cf.get_property_list().size(), cf.get_method_argument_count("set_value"), cf.get_method_argument_count("missing"))\n\tvar j := JSON.new()\n\tprint(j.get_method_list().size(), j.get_property_list().size(), j.get_method_argument_count("parse"))\n\tvar spb := StreamPeerBuffer.new()\n\tprint(spb.get_method_list().size(), spb.get_property_list().size(), spb.get_method_argument_count("put_u8"))\n\tvar o = ClassDB.instantiate("Object")\n\tprint(o.get_method_list().size(), o.get_property_list().size())\n\to.free()\n',
     );
-    expect(source).toContain("const $gdLightObjectMetaJson =");
-    expect(source).toContain("function $gdLightObjectMethodList(className: string): GdArray {");
-    expect(source).toContain("function $gdLightObjectPropertyList(className: string, meta: { [key: string]: object | number | string | boolean | null | undefined }): GdArray {");
-    expect(source).toContain("function $gdLightObjectMethodArgumentCount(className: string, methodName: string): number {");
-    expect(source).toContain('get_method_list(_host: Host): GdArray { return $gdLightObjectMethodList(this.get_class(_host)); }');
-    expect(source).toContain('get_method_argument_count(_host: Host, name: string): number { return $gdLightObjectMethodArgumentCount(this.get_class(_host), String(name)); }');
-    expect(source).toContain('get_property_list(_host: Host): GdArray { return $gdLightObjectPropertyList(this.get_class(_host), this.meta); }');
-    expect(source).toContain("get_method_list: (_host: Host): GdArray => $gdLightObjectMethodList($reflectionClass),");
+    expect(source).toMatch(/import \{[^}]*\bgdLightObjectMethodList\b/);
+    expect(source).toMatch(/import \{[^}]*\bgdLightObjectMethodArgumentCount\b/);
+    expect(source).toMatch(/import \{[^}]*\bgdLightObjectPropertyList\b/);
+    expect(source).not.toContain("const $gdLightObjectMetaJson =");
+    expect(source).not.toContain("function gdLightObjectMethodList(");
+    expect(source).not.toContain("function gdLightObjectPropertyList(");
+    expect(source).not.toContain("function gdLightObjectMethodArgumentCount(");
+    expect(source).toContain('get_method_list(_host: Host): GdArray { return gdLightObjectMethodList(this.get_class(_host)); }');
+    expect(source).toContain('get_method_argument_count(_host: Host, name: string): number { return gdLightObjectMethodArgumentCount(this.get_class(_host), String(name)); }');
+    expect(source).toContain('get_property_list(_host: Host): GdArray { return gdLightObjectPropertyList(this.get_class(_host), this.meta); }');
+    expect(source).toContain("get_method_list: (_host: Host): GdArray => gdLightObjectMethodList($reflectionClass),");
     expect(source).toContain('const $reflectionClass = "JSON";');
-    expect(source).toContain('const $reflectionClass = "StreamPeerBuffer";');
-    expect(source).toContain('$items.push($entry("script", "Script", 24, 17, "Script", 1048582));');
-    expect(source).toContain('if ($meta.kind === "float" && typeof $meta.value === "number" && Number.isInteger($meta.value)) return variantInt($meta.value);');
+    expect(source).not.toContain('const $reflectionClass = "StreamPeerBuffer";');
+    expect(source).toContain("let spb: Variant = gdStreamPeerBufferNew();");
+    expect(source).not.toContain('$items.push($entry("script"');
+    expect(source).not.toContain('if ($meta.kind === "float" && typeof $meta.value === "number" && Number.isInteger($meta.value)) return variantInt($meta.value);');
   });
 });
 
@@ -7454,7 +7462,8 @@ describe("P274 lightweight object call and property compiler slices", () => {
     expect(source).toContain("$args.push(gdLightCallArg($item) as never);");
     expect(source).toContain('if ($key === "seed") return this.$intVariant(this.seedBig) as never as object;');
     expect(source).toContain('if (String(name) === "data") return $wrapper.data;');
-    expect(source).toContain("if (String(name) === 'big_endian') $state.big = Boolean(value);");
+    expect(source).toMatch(/import \{[^}]*\bgdStreamPeerBufferNew\b/);
+    expect(source).not.toContain("$state.big");
     expect(source).not.toContain("if ($meta.rawValue instanceof GdArray) return gdVariantBoxRaw($meta.rawValue.get(Number($rawIndex)) as never);");
     expect(source).not.toContain("if ($meta.rawValue instanceof GdDict) return gdVariantBoxRaw($meta.rawValue.get($rawIndex as never) as never);");
     expect(source).toContain('"get", "set", "call", "callv", "call_deferred", "set_deferred"');
@@ -7504,13 +7513,15 @@ describe("P273 runtime object metadata compiler slices", () => {
       'func run() -> void:\n\tvar j := JSON.new()\n\tj.set_meta("a", 1)\n\tprint(j.is_class("Resource"), j.get_meta("a"), j.get_meta_list(), j.to_string(), j.get_path(), j.is_built_in())\n\tvar spb := StreamPeerBuffer.new()\n\tspb.set_meta("b", 2)\n\tprint(spb.get_meta("b"), spb.to_string(), spb.has_meta("b"), spb.get_instance_id())\n',
     );
     expect(source).toContain("let $gdJsonInstanceCounter = 17000001;");
-    expect(source).toContain("let $gdStreamPeerBufferInstanceCounter = 18000001;");
+    expect(source).not.toContain("let $gdStreamPeerBufferInstanceCounter");
     expect(source).toContain('to_string: (_host: Host): string => "():<JSON#" + String($instanceId) + ">",');
     expect(source).toContain('is_class: (_host: Host, className: string): boolean => { const $name = String(className); return $name === "JSON" || $name === "Resource" || $name === "RefCounted" || $name === "Object"; },');
     expect(source).toContain('get_meta: (_host: Host, name: string, fallback: object | number | string | boolean | null = null): object | number | string | boolean | null => { const $value = $wrapper.meta[name]; return $value === undefined ? fallback : $value; },');
-    expect(source).toContain("to_string: (_host: Host): string => '<StreamPeerBuffer#' + String($instanceId) + '>',");
+    expect(source).not.toContain("to_string: (_host: Host): string => '<StreamPeerBuffer#'");
     expect(source).toContain("const $meta: { [key: string]: object | number | string | boolean | null | undefined } = {};");
-    expect(source).toContain("'get_meta', 'set_meta', 'has_meta', 'remove_meta', 'get_meta_list'");
+    expect(source).toMatch(/import \{[^}]*\bgdStreamPeerBufferNew\b/);
+    expect(source).not.toContain("function gdStreamPeerBufferNew(");
+    expect(source).toContain('"get_meta", "set_meta", "has_meta", "remove_meta", "get_meta_list"');
   });
 });
 
@@ -7659,8 +7670,9 @@ describe("P266 ClassDB class_call_static compiler slices", () => {
     expect(source).toContain('if (methodName === "get_md5") return variantString(gdFileMd5Text(host, $stringArg(0)));');
     expect(source).toContain('if (methodName === "make_dir_absolute") return variantInt(gdDirMakeDirAbsolute(host, $stringArg(0)));');
     expect(source).toContain('if (methodName === "get_drive_count") return variantInt(1);');
-    expect(source).toContain('if ($className === "StreamPeerBuffer") return $gdStreamPeerBufferNew();');
-    expect(source).toContain("get_class: (_host: Host): string => 'StreamPeerBuffer',");
+    expect(source).toContain('if ($className === "StreamPeerBuffer") return gdStreamPeerBufferNew();');
+    expect(source).toMatch(/import \{[^}]*\bgdStreamPeerBufferNew\b/);
+    expect(source).not.toContain("function gdStreamPeerBufferNew(");
   });
 
   it.each([

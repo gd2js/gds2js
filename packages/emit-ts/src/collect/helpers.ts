@@ -794,7 +794,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.fileBinaryHelper = true;
             sets.runtimeValues.add("gdStringToUtf8Buffer");
             sets.streamPeerBufferHelper = true;
-            sets.containerValues.add("gdBytesToVar");
             sets.containerTypes.add("Variant");
             for (const name of [
               "GdArray",
@@ -1369,12 +1368,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             break;
           case "StreamPeerBuffer.new":
             sets.streamPeerBufferHelper = true;
-            sets.containerTypes.add("Variant");
-            sets.containerValues.add("GdPackedByteArray");
-            sets.containerValues.add("GdArray");
-            sets.containerValues.add("variantInt");
-            sets.containerValues.add("variantFloat");
-            sets.containerValues.add("gdBytesToVar");
             break;
           case "JSON.stringify":
             sets.jsonStringifyHelper = true;
