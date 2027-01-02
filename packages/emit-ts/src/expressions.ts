@@ -18,7 +18,7 @@ export function emitComparand(expression: IrExpression): string {
 export function emitDictionaryKey(expression: IrExpression, keyType: IrType | undefined, keyContainer: ContainerTypeInfo | undefined): string {
   const raw = emitExpression(expression);
   if (keyType === "math") {
-    return `$encodeDictKey_${keyContainer?.mathKind ?? ""}(${raw})`;
+    return `gdDictKeyEncode(${JSON.stringify(keyContainer?.mathKind ?? "")}, ${raw})`;
   }
   if ((keyType === "int" || keyType === "enum") && expression.type === "float") {
     return `gdIntFromFloat(${raw})`;

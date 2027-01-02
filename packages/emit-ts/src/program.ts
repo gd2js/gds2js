@@ -3,7 +3,7 @@ import { importClause } from "./collect/index.ts";
 import { collectStatementHelpers } from "./collect/statements.ts";
 import { emitExpression } from "./expressions.ts";
 import { emitClass, emitEnum, emitFunction, emitStatements } from "./statements.ts";
-import { customMathVariantInfo, dictObjectPrintHelperName, emitType, mathClass, setCallStackTracking, setCurrentFunctionContext, setInt64LiteralMode } from "./type-mapping.ts";
+import { customMathVariantInfo, emitType, setCallStackTracking, setCurrentFunctionContext, setInt64LiteralMode } from "./type-mapping.ts";
 import type { ImportSets } from "./collect/types.ts";
 import type { IrProgram } from "@gd2js/ir";
 const ENGINE_METADATA_AUTHORS_JSON = "{\"lead_developers\":[\"Juan Linietsky (reduz)\"],\"project_managers\":[\"Rémi Verschelde (akien-mga)\"],\"founders\":[\"Juan Linietsky (reduz)\",\"Ariel Manzur (punto-)\"],\"developers\":[\"Aaron Franke (aaronfranke)\",\"Aaron Pagano (aaronp64)\",\"Aaron Record (LightningAA)\",\"Adam Johnston (a-johnston)\",\"Adam Scott (adamscott)\",\"Æio Much (AeioMuch)\",\"Alex Drozd (brno32)\",\"Alexander Hartmann (Alex2782)\",\"Alexander Holland (AlexHolly)\",\"Alexey Khoroshavin (allkhor)\",\"Alfred Reinold Baudisch (alfredbaudisch)\",\"Alistair Leslie-Hughes (alesliehughes)\",\"Alket Rexhepi (alketii)\",\"Allen Pestaluky (allenwp)\",\"Alvin Wong (alvinhochun)\",\"Andrea Catania (AndreaCatania)\",\"Andreia Gaita (shana)\",\"Andrés Botero (0xafbf)\",\"Andrii Doroshenko (Xrayez)\",\"Andy Maloney (asmaloney)\",\"Andy Moss (MillionOstrich)\",\"Angad Kambli (angad-k)\",\"Anilforextra (AnilBK)\",\"Anish Bhobe (KidRigger)\",\"Anish Kumar (syntaxerror247)\",\"Anni Ryynänen (anniryynanen)\",\"Anton Yabchinskiy (a12n)\",\"Anutrix\",\"Aren Villanueva (kurikaesu)\",\"Ariel Manzur (punto-)\",\"arkology\",\"Arman Elgudzhyan (puchik)\",\"Arseny Kapoulkine (zeux)\",\"AThousandShips\",\"aXu-AP\",\"Bartłomiej T. Listwon (Listwon)\",\"Bastiaan Olij (BastiaanOlij)\",\"Ben Brookshire (sheepandshepherd)\",\"Benjamin Larsson (Nallebeorn)\",\"Bernat Arlandis (berarma)\",\"Bernhard Liebl (poke1024)\",\"Bhuvan Vemula (Bhu1-V)\",\"bitsawer\",\"Błażej Szczygieł (zaps166)\",\"BlueCube3310\",\"Bojidar Marinov (bojidar-bg)\",\"Brian Semrau (briansemrau)\",\"BrotherShort\",\"Bruno Lourenço (MadEqua)\",\"Cameron Reikes (creikey)\"," +
@@ -1075,6 +1075,15 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
   if (sets.weakRefHelper) sets.runtimeValues.add("gdWeakRef");
   if (needsLightCallArg) sets.runtimeValues.add("gdLightCallArg");
   if (sets.variantMemberCallHelper) sets.runtimeValues.add("variantMemberCall");
+  if (sets.dictMathKeyEncodeKinds.size > 0) sets.runtimeValues.add("gdDictKeyEncode");
+  if (sets.dictMathKeyDecodeKinds.size > 0) sets.runtimeValues.add("gdDictKeyDecode");
+  if (sets.mathKeyDictPrintSpecs.size > 0) sets.runtimeValues.add("gdPrintMathKeyDict");
+  if (sets.floatKeyDictPrintSpecs.size > 0) sets.runtimeValues.add("gdPrintFloatKeyDict");
+  if (sets.objectKeyDictPrintSpecs.size > 0) sets.runtimeValues.add("gdPrintObjectKeyDict");
+  if (sets.typedValueDictPrintSpecs.size > 0) sets.runtimeValues.add("gdPrintTypedValueDict");
+  if (sets.typedArrayPrintSpecs.size > 0) sets.runtimeValues.add("gdPrintTypedArray");
+  if (sets.callableFormatHelper) sets.runtimeValues.add("gdFormatDictKeyCallable");
+  if (sets.signalFormatHelper) sets.runtimeValues.add("gdFormatDictKeySignal");
   const runtimeImport = `import { ${importClause(sets.runtimeValues, sets.runtimeTypes)} } from "@gd2js/runtime";`;
   const containerClause = importClause(sets.containerValues, sets.containerTypes);
   const containerImport = containerClause === "" ? [] : [`import { ${containerClause} } from "@gd2js/containers";`];
@@ -1674,226 +1683,6 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
         "",
       ]
     : [];
-  const mathKeyParts = (kind: string, value: string): string[] => {
-    switch (kind) {
-      case "vector2":
-        return [`${value}.x`, `${value}.y`];
-      case "vector2i":
-        return [`${value}.x`, `${value}.y`];
-      case "vector3":
-        return [`${value}.x`, `${value}.y`, `${value}.z`];
-      case "vector3i":
-        return [`${value}.x`, `${value}.y`, `${value}.z`];
-      case "vector4":
-        return [`${value}.x`, `${value}.y`, `${value}.z`, `${value}.w`];
-      case "vector4i":
-        return [`${value}.x`, `${value}.y`, `${value}.z`, `${value}.w`];
-      case "color":
-        return [`${value}.r`, `${value}.g`, `${value}.b`, `${value}.a`];
-      case "quaternion":
-        return [`${value}.x`, `${value}.y`, `${value}.z`, `${value}.w`];
-      case "plane":
-        return [`${value}.normal.x`, `${value}.normal.y`, `${value}.normal.z`, `${value}.d`];
-      case "rect2":
-      case "rect2i":
-        return [
-          `${value}.getPosition().x`,
-          `${value}.getPosition().y`,
-          `${value}.getSize().x`,
-          `${value}.getSize().y`,
-        ];
-      default:
-        return [];
-    }
-  };
-  const dictMathKeyEncodeHelpers = [...sets.dictMathKeyEncodeKinds].flatMap((kind) => {
-    if (customMathVariantInfo(kind) !== undefined) {
-      return [
-        `function $encodeDictKey_${kind}(value: ${mathClass(kind)}): string {`,
-        "  return value.toKeyString();",
-        "}",
-        "",
-      ];
-    }
-    const parts = mathKeyParts(kind, "value");
-    if (parts.length === 0) return [];
-    const encoded = parts.map((part) => `String(${part})`).join(", ");
-    return [
-      `function $encodeDictKey_${kind}(value: ${mathClass(kind)}): string {`,
-      `  return [${encoded}].join(\",\");`,
-      "}",
-      "",
-    ];
-  });
-  const dictMathKeyDecodeHelpers = [...sets.dictMathKeyDecodeKinds].flatMap((kind) => {
-    if (customMathVariantInfo(kind) !== undefined) {
-      return [
-        `function $decodeDictKey_${kind}(key: string): ${mathClass(kind)} {`,
-        `  return ${mathClass(kind)}.fromKeyString(key);`,
-        "}",
-        "",
-      ];
-    }
-    const parts = mathKeyParts(kind, "value");
-    if (parts.length === 0) return [];
-    const ctorArgs = parts.map((_, index) => `Number(parts[${String(index)}] ?? 0)`).join(", ");
-    return [
-      `function $decodeDictKey_${kind}(key: string): ${mathClass(kind)} {`,
-      "  const parts = key.split(\",\");",
-      `  return new ${mathClass(kind)}(${ctorArgs});`,
-      "}",
-      "",
-    ];
-  });
-  const mathKeyDictPrintSpecs = [...sets.mathKeyDictPrintSpecs].map((spec) => {
-    const [keyKind = "", formatKind = "boxed"] = spec.split("|");
-    return { keyKind, formatKind };
-  });
-  const objectKeyDictPrintSpecs = [...sets.objectKeyDictPrintSpecs].map((spec) => {
-    const [keyKind = "", className = "", formatKind = "boxed"] = spec.split("|");
-    return { keyKind, className, formatKind };
-  });
-  const typedValueDictPrintSpecs = [...sets.typedValueDictPrintSpecs];
-  const typedArrayPrintSpecs = [...sets.typedArrayPrintSpecs].map((spec) => {
-    const [kind = "", className = ""] = spec.split("|");
-    return { kind, className };
-  });
-  const needsQuotedVariantPrint = [...mathKeyDictPrintSpecs, ...objectKeyDictPrintSpecs].some(
-    (spec) => spec.formatKind === "boxed",
-  );
-  const quotedVariantPrintHelper = needsQuotedVariantPrint
-    ? [
-        "function $formatQuotedDictVariant(value: Variant): string {",
-        "  if (value.kind === \"string\") return JSON.stringify(value.value);",
-        "  if (value.kind === \"array\" || value.kind === \"dict\") return value.value.toPrintString();",
-        "  return variantToPrint(value);",
-        "}",
-        "",
-      ]
-    : [];
-  const dictPrintValueExpr = (formatKind: string): string => {
-    switch (formatKind) {
-      case "int":
-        return "gdFormatInt(dict.get(key) as number)";
-      case "float":
-        return "gdFormatFloat(dict.get(key) as number)";
-      case "bool":
-        return "gdFormatBool(dict.get(key) as boolean)";
-      case "null":
-        return "\"null\"";
-      case "string":
-        return "JSON.stringify(dict.get(key))";
-      case "class":
-        return "gdFormatGodotObject(dict.get(key) as never as object)";
-      case "callable":
-        return "$formatDictKey_callable(dict.get(key) as never as object)";
-      case "signal":
-        return "$formatDictKey_signal(dict.get(key) as never as GdSignal)";
-      default:
-        return "$formatQuotedDictVariant(dict.get(key) as Variant)";
-    }
-  };
-  const typedValueDictPrintHelpers = typedValueDictPrintSpecs.flatMap((formatKind) => [
-    `function $printTypedValueDict_${formatKind}(dict: GdDict): string {`,
-    "  const keys = dict.keys();",
-    "  if (keys.length === 0) return \"{  }\";",
-    `  return \"{ \" + keys.map((key) => (typeof key === \"string\" ? JSON.stringify(key) : String(key)) + \": \" + ${dictPrintValueExpr(formatKind)}).join(\", \") + \" }\";`,
-    "}",
-    "",
-  ]);
-  const mathKeyDictPrintHelpers = mathKeyDictPrintSpecs.flatMap(({ keyKind, formatKind }) => {
-    const valueExpr = dictPrintValueExpr(formatKind);
-    return [
-      `function $printMathKeyDict_${keyKind}_${formatKind}(dict: GdDict): string {`,
-      "  const keys = dict.keys();",
-      "  if (keys.length === 0) return \"{  }\";",
-      `  return \"{ \" + keys.map((key) => $decodeDictKey_${keyKind}(String(key)).toPrintString() + \": \" + ${valueExpr}).join(\", \") + \" }\";`,
-      "}",
-      "",
-    ];
-  });
-  const floatKeyDictPrintHelpers = [...sets.floatKeyDictPrintSpecs].flatMap((formatKind) => [
-    `function $printFloatKeyDict_${formatKind}(dict: GdDict): string {`,
-    "  const keys = dict.keys();",
-    "  if (keys.length === 0) return \"{  }\";",
-    `  return \"{ \" + keys.map((key) => gdFormatFloat(Number(key)) + \": \" + ${dictPrintValueExpr(formatKind)}).join(\", \") + \" }\";`,
-    "}",
-    "",
-  ]);
-  const classKeyNames = [
-    ...new Set(
-      objectKeyDictPrintSpecs
-        .filter((spec) => spec.keyKind === "class")
-        .map((spec) => (spec.className === "" ? "Object" : spec.className)),
-    ),
-  ];
-  const needsCallableKeyFormatter =
-    sets.callableFormatHelper ||
-    objectKeyDictPrintSpecs.some((spec) => spec.keyKind === "callable" || spec.formatKind === "callable") ||
-    typedValueDictPrintSpecs.includes("callable") ||
-    typedArrayPrintSpecs.some((spec) => spec.kind === "callable");
-  const needsSignalKeyFormatter =
-    sets.signalFormatHelper ||
-    objectKeyDictPrintSpecs.some((spec) => spec.keyKind === "signal" || spec.formatKind === "signal") ||
-    typedValueDictPrintSpecs.includes("signal") ||
-    typedArrayPrintSpecs.some((spec) => spec.kind === "signal");
-  const objectKeyFormatHelpers = [
-    ...classKeyNames.flatMap((className) => [
-      `function $formatDictKey_class_${className}(key: ${className}): string {`,
-      "  return gdFormatGodotObject(key);",
-      "}",
-      "",
-    ]),
-    ...(needsCallableKeyFormatter
-      ? [
-          "function $formatDictKey_callable(key: object): string {",
-          "  const $name = (key as never as { $gdName?: string }).$gdName;",
-          "  return ($name === undefined ? \"<anonymous lambda>\" : $name) + \"(lambda)\";",
-          "}",
-          "",
-        ]
-      : []),
-    ...(needsSignalKeyFormatter
-      ? [
-          "function $formatDictKey_signal(key: GdSignal): string {",
-          "  return \"[signal]\" + key.$name;",
-          "}",
-          "",
-        ]
-      : []),
-  ];
-  const objectKeyDictPrintHelpers = objectKeyDictPrintSpecs.flatMap(({ keyKind, className, formatKind }) => {
-    const keyExpr =
-      keyKind === "class"
-        ? `$formatDictKey_class_${className}(key as never as ${className})`
-        : keyKind === "callable"
-          ? "$formatDictKey_callable(key as never as object)"
-          : "$formatDictKey_signal(key as never as GdSignal)";
-    return [
-      `function ${dictObjectPrintHelperName(keyKind, className, formatKind)}(dict: GdDict): string {`,
-      "  const keys = dict.keys();",
-      "  if (keys.length === 0) return \"{  }\";",
-      `  return \"{ \" + keys.map((key) => ${keyExpr} + \": \" + ${dictPrintValueExpr(formatKind)}).join(\", \") + \" }\";`,
-      "}",
-      "",
-    ];
-  });
-  const typedArrayPrintHelpers = typedArrayPrintSpecs.flatMap(({ kind, className }) => {
-    const elementExpr =
-      kind === "class"
-        ? "gdFormatGodotObject(item as never as object)"
-        : kind === "callable"
-          ? "$formatDictKey_callable(item as never as object)"
-          : kind === "stringName"
-            ? "(\"&\" + JSON.stringify(String(item)))"
-            : "$formatDictKey_signal(item as never as GdSignal)";
-    return [
-      `function $printTypedArray_${kind}_${className}(array: GdArray): string {`,
-      `  return \"[\" + array.values().map((item) => ${elementExpr}).join(\", \") + \"]\";`,
-      "}",
-      "",
-    ];
-  });
   const ridAllocateHelper = sets.ridAllocateHelper
     ? [
         "let $gdRidNextId = 1;",
@@ -10970,15 +10759,6 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
     ...genericObjectHelper,
     ...animationPlayerHelper,
     ...lightObjectReflectionHelper,
-    ...dictMathKeyEncodeHelpers,
-    ...dictMathKeyDecodeHelpers,
-    ...quotedVariantPrintHelper,
-    ...mathKeyDictPrintHelpers,
-    ...floatKeyDictPrintHelpers,
-    ...objectKeyFormatHelpers,
-    ...objectKeyDictPrintHelpers,
-    ...typedValueDictPrintHelpers,
-    ...typedArrayPrintHelpers,
     ...scriptVarDeclarations,
     ...(scriptVarDeclarations.length > 0 ? [""] : []),
     ...enums,
@@ -11140,6 +10920,15 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
     ...(sets.weakRefHelper ? ["  void gdWeakRef;"] : []),
     ...(needsLightCallArg ? ["  void gdLightCallArg;"] : []),
     ...(sets.variantMemberCallHelper ? ["  void variantMemberCall;"] : []),
+    ...(sets.dictMathKeyEncodeKinds.size > 0 ? ["  void gdDictKeyEncode;"] : []),
+    ...(sets.dictMathKeyDecodeKinds.size > 0 ? ["  void gdDictKeyDecode;"] : []),
+    ...(sets.mathKeyDictPrintSpecs.size > 0 ? ["  void gdPrintMathKeyDict;"] : []),
+    ...(sets.floatKeyDictPrintSpecs.size > 0 ? ["  void gdPrintFloatKeyDict;"] : []),
+    ...(sets.objectKeyDictPrintSpecs.size > 0 ? ["  void gdPrintObjectKeyDict;"] : []),
+    ...(sets.typedValueDictPrintSpecs.size > 0 ? ["  void gdPrintTypedValueDict;"] : []),
+    ...(sets.typedArrayPrintSpecs.size > 0 ? ["  void gdPrintTypedArray;"] : []),
+    ...(sets.callableFormatHelper ? ["  void gdFormatDictKeyCallable;"] : []),
+    ...(sets.signalFormatHelper ? ["  void gdFormatDictKeySignal;"] : []),
     ...(sets.variantMatchArrayHelpers ? ["  void variantArraySize;", "  void variantArrayElementAt;"] : []),
     ...(sets.variantMatchDictHelpers ? ["  void variantDictSize;", "  void variantDictHas;", "  void variantDictGet;"] : []),
     ...(sets.variantMatchEqualsHelper ? ["  void variantMatchEquals;"] : []),

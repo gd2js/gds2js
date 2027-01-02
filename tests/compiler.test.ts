@@ -2940,10 +2940,9 @@ describe("P123 object key dictionary operations compiler slices", () => {
     const source = compileGd(
       'signal changed(v: int)\nclass K:\n\tvar id: int\n\tfunc _init(i: int) -> void:\n\t\tid = i\nvar k1 := K.new(1)\nvar k2 := K.new(2)\nvar d: Dictionary[K, int] = {k1: 10, k2: 20}\nvar dup := d.duplicate()\nd.merge({k1: 5}, true)\nvar merged := d.merged(dup, true)\nprint(dup[k1], d[k1], merged[k1], d.find_key(20).id, d.find_key(99) == null)\nprint(dup)\nprint(d.has_all([k1, k2]))\nvar got: int = d.get_or_add(K.new(3), 7)\nprint(got)\nvar cb := func(x: int) -> int: return x + 1\nvar dc: Dictionary[Callable, int] = {cb: 1}\nprint(dc)\nvar ds: Dictionary[Signal, int] = {changed: 2}\nprint(ds)\n',
     );
-    expect(source).toContain("$printObjectKeyDict_class_K_int");
-    expect(source).toContain("$formatDictKey_class_K");
-    expect(source).toContain("$formatDictKey_callable");
-    expect(source).toContain("$formatDictKey_signal");
+    expect(source).toContain("gdPrintObjectKeyDict(");
+    expect(source).toMatch(/import \{[^}]*\bgdPrintObjectKeyDict\b/);
+    expect(source).not.toContain("function gdPrintObjectKeyDict(");
     expect(source).toContain(".merge(");
     expect(source).toContain(".merged(");
     expect(source).toContain(".findKey(");
@@ -2978,7 +2977,7 @@ describe("P124 remaining Dictionary methods compiler slices", () => {
     expect(source).toContain("variantAsFloat");
     expect(source).toContain("gdIntFromFloat");
     expect(source).toContain("gdHashValue");
-    expect(source).toContain("$decodeDictKey_vector2");
+    expect(source).toContain("gdDictKeyDecode(");
     expect(source).toContain("=== undefined ? 0 : 4");
     expect(source).toContain("variantNull()");
     expect(source).toContain("return false;");
@@ -3062,9 +3061,9 @@ describe("P131 Transform3D, Basis, AABB and Projection compiler slices", () => {
       'var b := Basis(Vector3(2, 1, 0), Vector3(0, 3, 1), Vector3(1, 0, 4))\nvar t := Transform3D(b, Vector3(5, 6, 7))\nvar a := AABB(Vector3(1, 2, 3), Vector3(4, 5, 6))\nvar p := Projection()\nvar arr: Array[Basis] = [b]\nvar d: Dictionary[String, Basis] = {"a": b}\nvar kd: Dictionary[Basis, int] = {b: 1}\nvar v: Variant = b\nprint(arr, d, kd, typeof(v), v is Basis, v as Basis, v == b)\n',
     );
     expect(source).toContain("variantAsMath_basis");
-    expect(source).toContain("$encodeDictKey_basis");
-    expect(source).toContain("$decodeDictKey_basis");
-    expect(source).toContain("toKeyString");
+    expect(source).toContain("gdDictKeyEncode(");
+    expect(source).toContain("gdPrintMathKeyDict(");
+    expect(source).not.toContain("function gdDictKeyEncode(");
   });
 
   it("boxes math values for membership in untyped arrays", () => {
@@ -3169,9 +3168,9 @@ describe("P136 untyped variant-key Dictionary compiler slices", () => {
     const source = compileGd(
       'var d := {Vector2(1, 2): 1, Vector2(3, 4): 2}\nprint(d, d[Vector2(3, 4)], d.keys())\n',
     );
-    expect(source).toContain("$encodeDictKey_vector2(");
-    expect(source).toContain("$decodeDictKey_vector2(");
-    expect(source).toContain("$printMathKeyDict_vector2_int(");
+    expect(source).toContain('gdDictKeyEncode("vector2"');
+    expect(source).toContain('gdDictKeyDecode("vector2"');
+    expect(source).toContain("gdPrintMathKeyDict(");
   });
 });
 
@@ -3216,15 +3215,13 @@ describe("P128 top-level const and typed printing compiler slices", () => {
     const source = compileGd(
       'signal changed(v: int)\nclass K:\n\tvar id: int\nvar k := K.new()\nvar cb := func(x: int) -> int: return x + 1\nvar ac: Array[K] = [k]\nvar acb: Array[Callable] = [cb]\nvar asig: Array[Signal] = [changed]\nvar dc: Dictionary[String, K] = {"a": k}\nvar dcb: Dictionary[String, Callable] = {"f": cb}\nvar dsig: Dictionary[String, Signal] = {"s": changed}\nprint(ac, acb, asig, dc, dcb, dsig, cb, changed)\n',
     );
-    expect(source).toContain("$printTypedArray_class_K");
-    expect(source).toContain("$printTypedArray_callable_");
-    expect(source).toContain("$printTypedArray_signal_");
-    expect(source).toContain("$printTypedValueDict_class");
-    expect(source).toContain("$printTypedValueDict_callable");
-    expect(source).toContain("$printTypedValueDict_signal");
-    expect(source).toContain("gdFormatGodotObject");
-    expect(source).toContain("$formatDictKey_callable");
-    expect(source).toContain("$formatDictKey_signal");
+    expect(source).toContain("gdPrintTypedArray(");
+    expect(source).toContain("gdPrintTypedValueDict(");
+    expect(source).toMatch(/import \{[^}]*\bgdPrintTypedArray\b/);
+    expect(source).toMatch(/import \{[^}]*\bgdPrintTypedValueDict\b/);
+    expect(source).toContain("gdFormatDictKeyCallable(");
+    expect(source).toContain("gdFormatDictKeySignal(");
+    expect(source).not.toContain("function gdPrintTypedArray(");
   });
 });
 
@@ -3281,7 +3278,7 @@ describe("P125 Variant callables and dictionary boundary compiler slices", () =>
     );
     expect(source).toContain("typedScriptValue");
     expect(source).toContain("variantEqualsValue");
-    expect(source).toContain("$decodeDictKey_vector2i");
+    expect(source).toContain("gdDictKeyDecode(");
     expect(source).toContain("gdHashValue");
   });
 
@@ -8510,8 +8507,7 @@ describe("P154 StringName array printing compiler slices", () => {
     const source = compileGd(
       'var a: Array[StringName] = [&"x", &"y"]\nprint(a, a[0], a.has(&"y"))\n',
     );
-    expect(source).toContain("$printTypedArray_stringName_(");
-    expect(source).toContain('"&" + JSON.stringify(String(item))');
+    expect(source).toContain('gdPrintTypedArray(a, "stringName")');
   });
 });
 
@@ -8607,7 +8603,7 @@ describe("P147 typed Dictionary float bool and packed keys compiler slices", () 
     const source = compileGd(
       'var f: Dictionary[float, String] = {1.0: "a"}\nf.set(2.0, "b")\nprint(f, f.get(1.0), f.has_all([1.0]))\nfor k in f:\n\tprint(k)\nvar b: Dictionary[bool, int] = {true: 1}\nprint(b, b.has(false), b.has_all([true]))\nfor k in b:\n\tprint(k)\nvar p: Dictionary[PackedInt32Array, int] = {PackedInt32Array([1]): 2}\nprint(p, p.has(PackedInt32Array([1])), p.keys(), p.get(PackedInt32Array([1])))\nfor k in p:\n\tprint(k)\n',
     );
-    expect(source).toContain("$printFloatKeyDict_string");
+    expect(source).toContain("gdPrintFloatKeyDict(");
     expect(source).toContain("packedDictKey(");
     expect(source).toContain("packedDictKeyVariant(");
     expect(source).toContain("as never as readonly boolean[]");
@@ -8820,9 +8816,9 @@ describe("P119 math dictionary keys and Callable/Signal containers compiler slic
     const source = compileGd(
       'var d: Dictionary[Vector2i, bool] = {Vector2i(1, 2): true}\nprint(d, d[Vector2i(1, 2)], d.has(Vector2i(1, 2)), d.get(Vector2i(9, 9), false), d.keys())\nd[Vector2i(3, 4)] = true\nprint(d.has_all([Vector2i(1, 2), Vector2i(3, 4)]))\nfor key in d:\n\tprint(key.x)\n',
     );
-    expect(source).toContain("$encodeDictKey_vector2i");
-    expect(source).toContain("$decodeDictKey_vector2i");
-    expect(source).toContain("$printMathKeyDict_vector2i_bool");
+    expect(source).toContain('gdDictKeyEncode("vector2i"');
+    expect(source).toContain('gdDictKeyDecode("vector2i"');
+    expect(source).toContain("gdPrintMathKeyDict(");
   });
 
   it("compiles dictionary keys of user classes, Callable and Signal by identity", () => {

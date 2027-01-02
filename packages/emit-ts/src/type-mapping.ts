@@ -501,7 +501,7 @@ export function convertDictKeyArgument(
     if (sourceType !== "math" || sourceContainer?.mathKind !== targetContainer?.mathKind) return undefined;
     const kind = targetContainer?.mathKind ?? "";
     deps?.encodeDictMathKey?.(kind);
-    return `$encodeDictKey_${kind}((${raw}) as never as ${mathClass(targetContainer?.mathKind)})`;
+    return `gdDictKeyEncode(${JSON.stringify(kind)}, (${raw}) as never)`;
   }
   if (targetType === "class" || targetType === "callable" || targetType === "signal") {
     if (!sameDictStorageType(sourceType, sourceContainer, targetType, targetContainer) && sourceType !== "variant") {

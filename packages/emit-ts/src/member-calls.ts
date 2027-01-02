@@ -1165,7 +1165,7 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
           ) {
             throw new UnsupportedError("Dictionary.sort does not support this math key type", expression.span);
           }
-          comparator = `(() => { const $l = $decodeDictKey_${kind}(String(left[0])); const $r = $decodeDictKey_${kind}(String(right[0])); return $l.lessThan($r) ? -1 : $r.lessThan($l) ? 1 : 0; })()`;
+          comparator = `(() => { const $l = gdDictKeyDecode(${JSON.stringify(kind)}, String(left[0])); const $r = gdDictKeyDecode(${JSON.stringify(kind)}, String(right[0])); return $l.lessThan($r) ? -1 : $r.lessThan($l) ? 1 : 0; })()`;
           break;
         }
         default:
@@ -1356,7 +1356,7 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
         const keyReturn = untypedKey
           ? "boxUntypedDictKey(($key) as never)"
           : keyType === "math"
-            ? `$decodeDictKey_${keyContainer?.mathKind ?? ""}(String($key))`
+            ? `gdDictKeyDecode(${JSON.stringify(keyContainer?.mathKind ?? "")}, String($key))`
             : keyType === "class" || keyType === "callable" || keyType === "signal"
               ? `(($key) as never as ${emitType(expression.type, expression.container)})`
               : asType("$key", expression.type, expression.container);
@@ -1386,7 +1386,7 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
       if (keysArg === undefined) {
         throw new UnsupportedError("Dictionary.has_all is missing its keys argument", expression.span);
       }
-      return `((${emitExpression(keysArg)}.values()).map((item) => $encodeDictKey_${kind}(variantAsMath_${kind}(item as Variant)))).every((key) => ${object}.has(key))`;
+      return `((${emitExpression(keysArg)}.values()).map((item) => gdDictKeyEncode(${JSON.stringify(kind)}, variantAsMath_${kind}(item as Variant)))).every((key) => ${object}.has(key))`;
     }
     if (method === "has_all" && keyType === "bool") {
       const keysArg = expression.args[0];
@@ -1440,7 +1440,7 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
         }
         if (keyType === "math") {
           const kind = keyContainer?.mathKind ?? "";
-          return `new GdArray((${raw}).map((key) => ({ kind: "${kind}" as const, value: $decodeDictKey_${kind}(String(key)) })), "Variant")`;
+          return `new GdArray((${raw}).map((key) => ({ kind: "${kind}" as const, value: gdDictKeyDecode(${JSON.stringify(kind)}, String(key)) })), "Variant")`;
         }
         if (keyType === "packed") {
           return `new GdArray((${raw}).map((key) => packedDictKeyVariant(key as never)), "Variant")`;
@@ -1452,7 +1452,7 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
       }
       if (method === "find_key" && keyType === "math") {
         const kind = keyContainer?.mathKind ?? "";
-        return `(($key: number | string | null) => $key === null ? $key as never as ${emitType(expression.type, expression.container)} : $decodeDictKey_${kind}(String($key)))((${raw}) as never)`;
+        return `(($key: number | string | null) => $key === null ? $key as never as ${emitType(expression.type, expression.container)} : gdDictKeyDecode(${JSON.stringify(kind)}, String($key)))((${raw}) as never)`;
       }
       if (method === "find_key" && keyType === "packed") {
         return `(($key: never) => $key === null || $key === undefined ? $key as never as ${emitType(expression.type, expression.container)} : packedDictKeyValue($key) as never as ${emitType(expression.type, expression.container)})((${raw}) as never)`;

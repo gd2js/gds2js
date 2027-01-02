@@ -167,7 +167,7 @@ export function emitHashExpression(argument: IrExpression, span: IrExpression["s
     if (keyType === "math") {
       const kind = argument.container.keyContainer?.mathKind ?? "";
       const valueKind = elementKind(valueType);
-      return `(() => { const $d = ${raw}; const $h = new GdDict($d.keys().map((key) => [$decodeDictKey_${kind}(String(key)) as never, $d.get(key) as never] as never), ${JSON.stringify(valueKind)}); return gdHashValue($h, ${JSON.stringify(spec)}); })()`;
+      return `(() => { const $d = ${raw}; const $h = new GdDict($d.keys().map((key) => [gdDictKeyDecode(${JSON.stringify(kind)}, String(key)) as never, $d.get(key) as never] as never), ${JSON.stringify(valueKind)}); return gdHashValue($h, ${JSON.stringify(spec)}); })()`;
     }
     return `gdHashValue(${raw}, ${JSON.stringify(spec)})`;
   }

@@ -1,5 +1,5 @@
 import { emitExpression } from "./expressions.ts";
-import { EMPTY_CONTAINER, customMathVariantInfo, dictKeyClassName, dictObjectPrintHelperName, dictValueFormatKind, int64LiteralEnabled } from "./type-mapping.ts";
+import { EMPTY_CONTAINER, customMathVariantInfo, dictValueFormatKind, int64LiteralEnabled } from "./type-mapping.ts";
 import { UnsupportedError } from "@gd2js/common";
 import type { IrExpression } from "@gd2js/ir";
 export function emitBox(expression: IrExpression): string {
@@ -70,12 +70,12 @@ export function emitValueArgument(expression: IrExpression): string {
   }
   if (expression.type === "dict" && expression.container.keyType === "float") {
     const formatKind = dictValueFormatKind(expression.container.valueType);
-    return `$printFloatKeyDict_${formatKind}(${value})`;
+    return `gdPrintFloatKeyDict(${value}, ${JSON.stringify(formatKind)})`;
   }
   if (expression.type === "dict" && expression.container.keyType === "math") {
     const keyKind = expression.container.keyContainer?.mathKind ?? "";
     const formatKind = dictValueFormatKind(expression.container.valueType);
-    return `$printMathKeyDict_${keyKind}_${formatKind}(${value})`;
+    return `gdPrintMathKeyDict(${value}, ${JSON.stringify(keyKind)}, ${JSON.stringify(formatKind)})`;
   }
   if (
     expression.type === "dict" &&
@@ -84,14 +84,13 @@ export function emitValueArgument(expression: IrExpression): string {
       expression.container.keyType === "signal")
   ) {
     const keyKind = expression.container.keyType;
-    const className = keyKind === "class" ? dictKeyClassName(expression.container.keyContainer) : "";
     const formatKind = dictValueFormatKind(expression.container.valueType);
-    return `${dictObjectPrintHelperName(keyKind, className, formatKind)}(${value})`;
+    return `gdPrintObjectKeyDict(${value}, ${JSON.stringify(keyKind)}, ${JSON.stringify(formatKind)})`;
   }
   if (expression.type === "dict") {
     const valueType = expression.container.valueType;
     if (valueType === "class" || valueType === "callable" || valueType === "signal") {
-      return `$printTypedValueDict_${valueType}(${value})`;
+      return `gdPrintTypedValueDict(${value}, ${JSON.stringify(valueType)})`;
     }
   }
   switch (expression.type) {
@@ -111,12 +110,8 @@ export function emitValueArgument(expression: IrExpression): string {
       return `variantToPrint(${value})`;
     case "array": {
       const elementType = expression.container.elementType;
-      if (elementType === "class" || elementType === "callable" || elementType === "signal") {
-        const className = elementType === "class" ? expression.container.elementContainer?.className ?? "" : "";
-        return `$printTypedArray_${elementType}_${className}(${value})`;
-      }
-      if (elementType === "stringName") {
-        return `$printTypedArray_stringName_(${value})`;
+      if (elementType === "class" || elementType === "callable" || elementType === "signal" || elementType === "stringName") {
+        return `gdPrintTypedArray(${value}, ${JSON.stringify(elementType)})`;
       }
       return `gdValueToPrint(${value})`;
     }
@@ -131,9 +126,9 @@ export function emitValueArgument(expression: IrExpression): string {
     case "enum":
       return `gdFormatInt(${value})`;
     case "callable":
-      return `$formatDictKey_callable(((${value}) as never as object))`;
+      return `gdFormatDictKeyCallable(((${value}) as never as object))`;
     case "signal":
-      return `$formatDictKey_signal(${value})`;
+      return `gdFormatDictKeySignal(${value})`;
     case "file":
     case "dir":
     case "void":
