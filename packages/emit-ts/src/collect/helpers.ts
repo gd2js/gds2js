@@ -493,6 +493,10 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             }
             break;
           }
+          case "Callable.bind":
+          case "Callable.bindv":
+            sets.callableBindHelper = true;
+            break;
           case "round":
           case "snapped":
             sets.runtimeValues.add("gdFloatRound");
@@ -1289,6 +1293,8 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
         sets.containerTypes.add("Variant");
         if (expression.method !== "bind") {
           sets.variantMemberCallHelper = true;
+        } else {
+          sets.callableBindHelper = true;
         }
         if (
           expression.method.startsWith("tween_") ||
@@ -1304,7 +1310,7 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
         }
         if (expression.method === "call_deferred") sets.deferredCallHelper = true;
         if (expression.method === "get_method_list") sets.sceneMethodListHelper = true;
-        if (expression.method === "call" || (expression.method === "callv" && expression.args.length === 1)) {
+        if (expression.method === "call" || expression.method === "callv") {
           sets.callableResultHelper = true;
         }
       }
@@ -1501,9 +1507,7 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
         sets.typedScriptHelper = true;
       }
       if (expression.object.type === "signal" && expression.method === "get_connections") {
-        sets.containerValues.add("GdArray");
-        sets.containerValues.add("GdDict");
-        sets.containerValues.add("variantInt");
+        sets.signalMethodHelper = true;
       }
       if (expression.object.type === "signal" && expression.method === "emit") {
         const params = expression.object.container.callableParams ?? [];
@@ -1747,26 +1751,33 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           }
         }
       }
-      if (expression.object.type === "callable" && expression.method === "call_deferred") sets.deferredCallHelper = true;
-      if (expression.object.type === "callable" && expression.method === "get_bound_arguments") {
-        sets.containerValues.add("GdArray");
+      if (expression.object.type === "callable" && expression.method === "call_deferred") {
+        sets.deferredCallHelper = true;
+        sets.callableMetaHelper = true;
+      }
+      if (
+        expression.object.type === "callable" &&
+        ["get_method", "get_argument_count", "get_bound_arguments_count", "get_unbound_arguments_count", "get_bound_arguments", "is_null", "is_valid", "is_custom", "is_standard"].includes(expression.method)
+      ) {
+        sets.callableMetaHelper = true;
+      }
+      if (expression.object.type === "callable" && expression.method === "unbind") {
+        sets.callableBindHelper = true;
       }
       if (expression.object.type === "callable" && expression.method === "hash") {
         sets.callableHashHelper = true;
       }
-      if (
-        (expression.object.type === "callable" || expression.object.type === "signal") &&
-        expression.method === "get_object"
-      ) {
-        sets.godotObjectFormatHelper = true;
-        sets.containerTypes.add("Variant");
-        sets.containerValues.add("variantNull");
+      if (expression.object.type === "callable" && expression.method === "get_object") {
+        sets.callableMetaHelper = true;
+      }
+      if (expression.object.type === "callable" && expression.method === "get_object_id") {
+        sets.callableMetaHelper = true;
       }
       if (
-        (expression.object.type === "callable" || expression.object.type === "signal") &&
-        expression.method === "get_object_id"
+        expression.object.type === "signal" &&
+        ["has_connections", "get_name", "get_object", "get_object_id", "is_null"].includes(expression.method)
       ) {
-        sets.godotObjectIdHelper = true;
+        sets.signalMethodHelper = true;
       }
       if (expression.object.type === "nodePath") {
         sets.nodePathHelpers = true;

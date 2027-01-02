@@ -32,6 +32,9 @@ export interface ImportSets {
   variantIndexReadHelper: boolean;
   variantIndexWriteHelper: boolean;
   callableHashHelper: boolean;
+  callableBindHelper: boolean;
+  callableMetaHelper: boolean;
+  signalMethodHelper: boolean;
   variantLenHelper: boolean;
   readonly floatKeyDictPrintSpecs: Set<string>;
   packedDictKeyHelper: boolean;

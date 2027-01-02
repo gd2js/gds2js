@@ -134,21 +134,19 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
   const first = args[0] ?? "";
   const second = args[1] ?? "";
   if (expression.object.type === "variant") {
-    const extract = `(() => { const $v = (${object}) as never as { $variantType?: string; $callable?: object }; if ($v.$variantType === "callable" && $v.$callable !== undefined) return $v.$callable; throw new Error("Invalid call on non-Callable Variant"); })()`;
     if (method === "call") {
       const callArgs = expression.args.map((argument) => `(${emitExpression(argument)} as never)`).join(", ");
-      const memberArgs = args.length === 0 ? "" : `, ${args.join(", ")}`;
-      return `(() => { const $receiver = ${object}; const $v = $receiver as never as { $variantType?: string; $callable?: object }; if ($v.$variantType === "callable" && $v.$callable !== undefined) return boxCallableResult((($v.$callable) as never as (...args: never[]) => object | number | string | boolean | null | undefined)(${callArgs})); return variantMemberCall(host, $receiver, "call"${memberArgs}); })()`;
+      return `gdVariantCallableCall(host, ${object}, [${callArgs}])`;
     }
     if (method === "callv") {
       if (expression.args[0] === undefined) {
         throw new UnsupportedError("Callable.callv is missing its arguments Array", expression.span);
       }
-      const memberArgs = args.length === 0 ? "" : `, ${args.join(", ")}`;
       if (expression.args.length === 1) {
-        return `(() => { const $receiver = ${object}; const $v = $receiver as never as { $variantType?: string; $callable?: object }; if ($v.$variantType === "callable" && $v.$callable !== undefined) return boxCallableResult((($v.$callable) as never as (...args: never[]) => object | number | string | boolean | null | undefined)(...(${first}.values() as never[]))); return variantMemberCall(host, $receiver, "callv"${memberArgs}); })()`;
+        return `gdVariantCallableCallv(host, ${object}, (${first} as never))`;
       }
-      return `(() => { const $receiver = ${object}; const $v = $receiver as never as { $variantType?: string; $callable?: object }; if ($v.$variantType === "callable" && $v.$callable !== undefined) throw new Error("Callable.callv expects one Array argument"); return variantMemberCall(host, $receiver, "callv"${memberArgs}); })()`;
+      const extraArgs = expression.args.map((argument) => `(${emitExpression(argument)} as never)`).join(", ");
+      return `gdVariantCallableCallvExtra(host, ${object}, () => [${extraArgs}])`;
     }
     if (method === "put_var" && expression.args.length >= 1 && expression.args.length <= 2) {
       const valueExpression = expression.args[0];
@@ -159,15 +157,8 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
       return `gdStreamPeerBufferPutVar(host, ${object}, ${JSON.stringify(kindSpec)}, ${args[1] ?? "false"}, ${args[0]})`;
     }
     if (method === "bind") {
-      const bound = expression.args.map((argument, index) => ({
-        declaration: `const $b${String(index)} = ${emitExpression(argument)};`,
-        value: `$b${String(index)}`,
-      }));
-      const prelude = bound.map((item) => item.declaration).join(" ");
-      const boundValues = bound.map((item) => `(${item.value} as never)`);
-      const callValues = boundValues.length === 0 ? "...$rest" : `...$rest, ${boundValues.join(", ")}`;
-      const boundSuffix = boundValues.length === 0 ? "" : `, ${boundValues.join(", ")}`;
-      return `(() => { const $fn = (${extract}) as never as (...args: never[]) => object | number | string | boolean | null | undefined; ${prelude} const $bound = ((...$rest: never[]) => $fn(${callValues})) as never; const $t = $fn as never as { $gdName?: string; $gdStandard?: boolean; $gdArity?: number; $gdBoundArgs?: (object | number | string | boolean | null)[]; $gdUnbound?: number; $gdObject?: object | null }; const $meta = $bound as never as { $gdName?: string; $gdStandard?: boolean; $gdArity?: number; $gdBoundArgs?: (object | number | string | boolean | null)[]; $gdUnbound?: number; $gdObject?: object | null }; if ($t.$gdName !== undefined) $meta.$gdName = $t.$gdName; if ($t.$gdStandard === true) $meta.$gdStandard = true; $meta.$gdArity = Math.max(0, ($t.$gdArity ?? 0) - ${String(bound.length)}); $meta.$gdBoundArgs = [...($t.$gdBoundArgs ?? [])${boundSuffix}]; if ($t.$gdUnbound !== undefined) $meta.$gdUnbound = $t.$gdUnbound; if ($t.$gdObject !== undefined) $meta.$gdObject = $t.$gdObject; return ({ kind: "json", printValue: "<anonymous lambda>(lambda)", jsonValue: "null", rawValue: null, $variantType: "callable", $typeCode: 25, $callable: $bound } as never); })()`;
+      const bound = expression.args.map((argument) => `(${emitExpression(argument)} as never)`);
+      return `gdCallableBindVariant(${object}, () => [${bound.join(", ")}])`;
     }
     return `variantMemberCall(host, ${object}, ${JSON.stringify(method)}${args.length === 0 ? "" : `, ${args.join(", ")}`})`;
   }
@@ -175,40 +166,38 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
     switch (method) {
       case "call_deferred": {
         const callArgs = expression.args.map((argument) => `(${emitExpression(argument)} as never)`).join(", ");
-        return `(() => { const $fn = (${object}) as never as (...args: never[]) => void; const $args = [${callArgs}] as never[]; gdDeferCall(() => $fn(...$args)); })()`;
+        return `gdCallableDeferred(${object}, [${callArgs}])`;
       }
       case "get_method":
-        return `(() => { const $fn = (${object}) as never as { $gdName?: string } | null | undefined; if ($fn === null || $fn === undefined) return ""; return $fn.$gdName ?? "<anonymous lambda>"; })()`;
+        return `gdCallableMethodName(${object})`;
       case "get_argument_count":
-        return `(() => { const $fn = (${object}) as never as { $gdArity?: number } | null | undefined; if ($fn === null || $fn === undefined) return 0; return $fn.$gdArity ?? 0; })()`;
+        return `gdCallableArgumentCount(${object})`;
       case "get_bound_arguments_count":
-        return `(() => { const $fn = (${object}) as never as { $gdBoundArgs?: readonly (object | number | string | boolean | null)[] } | null | undefined; if ($fn === null || $fn === undefined) return 0; return ($fn.$gdBoundArgs ?? []).length; })()`;
+        return `gdCallableBoundArgumentCount(${object})`;
       case "get_unbound_arguments_count":
-        return `(() => { const $fn = (${object}) as never as { $gdUnbound?: number } | null | undefined; if ($fn === null || $fn === undefined) return 0; return $fn.$gdUnbound ?? 0; })()`;
+        return `gdCallableUnboundArgumentCount(${object})`;
       case "get_object":
-        return `(() => { const $fn = (${object}) as never as { $gdObject?: object | null } | null | undefined; const $obj = $fn === null || $fn === undefined ? undefined : $fn.$gdObject; return $obj === null || $obj === undefined ? variantNull() : ({ kind: "json", printValue: gdFormatGodotObject($obj), jsonValue: "null", rawValue: null, $variantType: "object", $typeCode: 24, $object: $obj } as never as Variant); })()`;
+        return `gdCallableObject(${object})`;
       case "get_object_id":
-        return `(() => { const $fn = (${object}) as never as { $gdObject?: object | null } | null | undefined; return godotObjectId($fn === null || $fn === undefined ? undefined : $fn.$gdObject); })()`;
+        return `gdCallableObjectId(${object})`;
       case "get_bound_arguments":
-        return `(() => { const $fn = (${object}) as never as { $gdBoundArgs?: readonly (object | number | string | boolean | null)[] } | null | undefined; const $args = $fn === null || $fn === undefined ? [] : ($fn.$gdBoundArgs ?? []); return new GdArray($args as never, "Variant"); })()`;
+        return `gdCallableBoundArguments(${object})`;
       case "unbind": {
         const countArg = expression.args[0];
         if (countArg === undefined) {
           throw new UnsupportedError("Callable.unbind is missing its argument", expression.span);
         }
         const resultType = emitType("callable", expression.container);
-        const metaShape =
-          "{ $gdName?: string; $gdStandard?: boolean; $gdArity?: number; $gdBoundArgs?: (object | number | string | boolean | null)[]; $gdUnbound?: number; $gdObject?: object | null }";
-        return `(() => { const $src = (${object}) as never as { $gdName?: string; $gdStandard?: boolean; $gdArity?: number; $gdBoundArgs?: (object | number | string | boolean | null)[]; $gdUnbound?: number; $gdObject?: object | null } | null | undefined; const $n = Math.max(0, ${emitExpression(countArg)}); const $call = $src as never as ((...args: never[]) => object | number | string | boolean | null | undefined) | null | undefined; const $fn = ((...$args: never[]) => { if ($call === null || $call === undefined) throw new Error("Invalid callable"); return $n > 0 ? $call(...$args.slice(0, Math.max(0, $args.length - $n))) : $call(...$args); }) as never; const $meta = $fn as never as ${metaShape}; if ($src !== null && $src !== undefined) { if ($src.$gdName !== undefined) $meta.$gdName = $src.$gdName; if ($src.$gdStandard === true) $meta.$gdStandard = true; $meta.$gdArity = ($src.$gdArity ?? 0) + $n; $meta.$gdBoundArgs = [...($src.$gdBoundArgs ?? [])]; $meta.$gdUnbound = ($src.$gdUnbound ?? 0) + $n; if ($src.$gdObject !== undefined) $meta.$gdObject = $src.$gdObject; } else { $meta.$gdArity = $n; $meta.$gdBoundArgs = []; $meta.$gdUnbound = $n; } return $fn as never as ${resultType}; })()`;
+        return `(gdCallableUnbind(${object}, ${emitExpression(countArg)}) as never as ${resultType})`;
       }
       case "is_null":
-        return `(() => { const $fn = (${object}) as never as object | null | undefined; return $fn === null || $fn === undefined; })()`;
+        return `gdCallableIsNull(${object})`;
       case "is_valid":
-        return `(() => { const $fn = (${object}) as never as object | null | undefined; return $fn !== null && $fn !== undefined; })()`;
+        return `gdCallableIsValid(${object})`;
       case "is_custom":
-        return `(() => { const $fn = (${object}) as never as { $gdStandard?: boolean } | null | undefined; return $fn !== null && $fn !== undefined && $fn.$gdStandard !== true; })()`;
+        return `gdCallableIsCustom(${object})`;
       case "is_standard":
-        return `(() => { const $fn = (${object}) as never as { $gdStandard?: boolean } | null | undefined; return $fn !== null && $fn !== undefined && $fn.$gdStandard === true; })()`;
+        return `gdCallableIsStandard(${object})`;
       case "hash":
         return `callableHash((${object}) as never as object | null | undefined)`;
     }
@@ -1487,17 +1476,17 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
       case "is_connected":
         return `${object}.${method}(${first} as never)`;
       case "has_connections":
-        return `(() => { const $s = (${object}) as never as { $listeners?: readonly { callback: (...args: never[]) => void; flags: number }[] } | null | undefined; if ($s === null || $s === undefined) return false; return ($s.$listeners ?? []).length > 0; })()`;
+        return `gdSignalHasConnections(${object})`;
       case "get_name":
-        return `(() => { const $s = (${object}) as never as { $name: string } | null | undefined; return $s === null || $s === undefined ? "" : $s.$name; })()`;
+        return `gdSignalName(${object})`;
       case "get_object":
-        return `(() => { const $s = (${object}) as never as { $owner?: object | null } | null | undefined; const $obj = $s === null || $s === undefined ? undefined : $s.$owner; return $obj === null || $obj === undefined ? variantNull() : ({ kind: "json", printValue: gdFormatGodotObject($obj), jsonValue: "null", rawValue: null, $variantType: "object", $typeCode: 24, $object: $obj } as never as Variant); })()`;
+        return `gdSignalObject(${object})`;
       case "get_object_id":
-        return `(() => { const $s = (${object}) as never as { $owner?: object | null } | null | undefined; return godotObjectId($s === null || $s === undefined ? undefined : $s.$owner); })()`;
+        return `gdSignalObjectId(${object})`;
       case "is_null":
-        return `(() => { const $s = (${object}) as never as object | null | undefined; return $s === null || $s === undefined; })()`;
+        return `gdSignalIsNull(${object})`;
       case "get_connections":
-        return `(() => { const $s = (${object}) as never as { $listeners?: readonly { callback: (...args: never[]) => void; flags: number }[] } | null | undefined; if ($s === null || $s === undefined) return new GdArray([], "Variant"); const $entries = $s.$listeners ?? []; return new GdArray($entries.map((entry) => ({ kind: "dict", value: new GdDict([["signal", ({ kind: "json", printValue: "[signal]", jsonValue: "null", rawValue: null, $variantType: "signal", $typeCode: 26, $signal: $s } as never)], ["callable", ({ kind: "json", printValue: "<anonymous lambda>(lambda)", jsonValue: "null", rawValue: null, $variantType: "callable", $typeCode: 25, $callable: entry.callback } as never)], ["flags", variantInt(entry.flags)]], "Variant") } as never)), "Variant"); })()`;
+        return `gdSignalConnections(${object})`;
       default:
         throw new UnsupportedError(`cannot emit signal method '${method}'`, expression.span);
     }

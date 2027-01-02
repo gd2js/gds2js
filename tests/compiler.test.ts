@@ -2392,7 +2392,8 @@ describe("P89 Callable bind/callv compiler slices", () => {
     const source = compileGd(
       'func add(a: int, b: int) -> int:\n\treturn a * 10 + b\nvar f := func(a: int, b: int) -> int: return a * 10 + b\nvar g := f.bind(1)\nprint(g.call(2))\nprint(add.callv([3, 4]))\n',
     );
-    expect(source).toContain("$callable");
+    expect(source).toContain("gdCallableBind(f, [(1 as never)], 1)");
+    expect(source).toMatch(/import \{[^}]*\bgdCallableBind\b/);
     expect(source).toContain("as never");
   });
 
@@ -7415,9 +7416,11 @@ describe("P270 Object call and deferred compiler slices", () => {
     expect(source).not.toContain("$methods.callv = (host: Host, method: string, argArray:");
     expect(source).not.toContain("$methods.call_deferred = (host: Host, method: string, ...args:");
     expect(source).not.toContain("$methods.set_deferred = (_host: Host, property: string, value:");
-    expect(source).toContain('return variantMemberCall(host, $receiver, "call"');
-    expect(source).toContain('return variantMemberCall(host, $receiver, "callv"');
-    expect(source).toContain('throw new Error("Callable.callv expects one Array argument")');
+    expect(source).toContain("gdVariantCallableCall(");
+    expect(source).toContain("gdVariantCallableCallvExtra(");
+    expect(source).not.toContain('return variantMemberCall(host, $receiver, "call"');
+    expect(source).not.toContain('return variantMemberCall(host, $receiver, "callv"');
+    expect(source).not.toContain('throw new Error("Callable.callv expects one Array argument")');
     expect(source).toMatch(/import \{[^}]*\bgdDeferCall\b/);
     expect(source).not.toContain("function gdDeferCall(");
   });
@@ -7811,7 +7814,7 @@ describe("P176 call_deferred and RID methods compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar c := func(x: int) -> void: print(x)\n\tc.call_deferred(5)\n\tvar v: Variant = c\n\tv.call_deferred(7)\n\tvar r = RID()\n\tvar r2 = rid_from_int64(123)\n\tprint(r.is_valid(), r.get_id(), r2.is_valid(), r2.get_id())\n',
     );
-    expect(source).toContain("gdDeferCall(");
+    expect(source).toContain("gdCallableDeferred(c, [(5 as never)])");
     expect(source).toContain("gdDeferredReset();");
     expect(source).toMatch(/import \{[^}]*\bgdFlushDeferred\b/);
     expect(source).not.toContain("function gdFlushDeferred(");
@@ -8276,10 +8279,13 @@ describe("P158 Callable and Signal object metadata compiler slices", () => {
     const source = compileGd(
       'class O:\n\tsignal changed(v: int)\n\tfunc f(x: int) -> int:\n\t\treturn x + 1\nsignal top_sig\nfunc top(x: int) -> int:\n\treturn x\nfunc run() -> void:\n\tvar o := O.new()\n\tvar m := o.f\n\tprint(m.get_object() == o, typeof(m.get_object()), m.get_object_id(), m.bind(1).get_object() == o)\n\tvar lam := func(x: int) -> int: return x\n\tprint(lam.get_object() != null, lam.get_object_id() != 0)\n\tprint(top.get_object() != null, top.get_object_id() != 0)\n\tvar s: Signal = o.changed\n\tprint(s.get_object() == o, s.get_object_id() != 0, top_sig.get_object() != null, top_sig.get_object_id() != 0)\n\tvar v: Variant = m\n\tprint(v.get_object() == o, v.get_object_id() == m.get_object_id())\n\tvar sv: Variant = s\n\tprint(sv.get_object() == o, sv.get_object_id() == s.get_object_id())\n\tvar nc: Callable\n\tvar ns: Signal\n\tprint(nc.get_object() == null, nc.get_object_id() == 0, ns.get_object() == null, ns.get_object_id() == 0)\n',
     );
-    expect(source).toContain("godotObjectId(");
-    expect(source).toContain("gdFormatGodotObject(");
+    expect(source).toContain("gdCallableObject(");
+    expect(source).toContain("gdCallableObjectId(");
+    expect(source).toContain("gdSignalObject(");
+    expect(source).toContain("gdSignalObjectId(");
     expect(source).toContain("$gdObject");
-    expect(source).toContain("$owner");
+    expect(source).not.toContain("$owner");
+    expect(source).not.toContain("godotObjectId(");
   });
 
   it.each([
@@ -8395,10 +8401,17 @@ describe("P152 Callable bindv unbind and Signal has_connections compiler slices"
     const source = compileGd(
       'class K:\n\tfunc f(a: int, b: int, c: int) -> int:\n\t\treturn a * 100 + b * 10 + c\nsignal changed(v: int)\nfunc run() -> void:\n\tvar k := K.new()\n\tvar cb: Callable = k.f\n\tprint(cb.get_bound_arguments_count(), cb.get_unbound_arguments_count())\n\tvar b1 := cb.bind(2, 3)\n\tvar b2 := cb.bindv([2, 3])\n\tprint(b1.call(1), b2.call(1), b2.get_bound_arguments_count())\n\tvar u1 := b1.unbind(1)\n\tprint(u1.call(1, 9), u1.get_argument_count(), u1.get_unbound_arguments_count())\n\tvar v: Variant = func(a: int, b: int) -> int: return a * 10 + b\n\tprint(v.bindv([5]).call(2), v.bind(5).unbind(1).call(2, 9))\n\tvar s: Signal = changed\n\tvar c := func(x: int) -> void: print(x)\n\ts.connect(c)\n\tprint(s.has_connections())\n\ts.disconnect(c)\n\tprint(s.has_connections())\n',
     );
-    expect(source).toContain("$gdBoundArgs ?? []).length");
-    expect(source).toContain("...$rest, ...$values");
-    expect(source).toContain("Math.max(0, $args.length - $n)");
-    expect(source).toContain("$listeners ?? []).length > 0");
+    expect(source).toContain('gdCallableBind(cb, [(2 as never), (3 as never)])');
+    expect(source).toContain('gdCallableBindv(cb, new GdArray([2, 3], "int"))');
+    expect(source).toContain("gdCallableUnbind(b1, 1)");
+    expect(source).toContain("gdCallableBindVariant(");
+    expect(source).toContain("gdCallableBoundArgumentCount(");
+    expect(source).toContain("gdCallableUnboundArgumentCount(");
+    expect(source).toContain("gdSignalHasConnections(");
+    expect(source).not.toContain("$gdBoundArgs ?? []).length");
+    expect(source).not.toContain("...$rest, ...$values");
+    expect(source).not.toContain("Math.max(0, $args.length - $n)");
+    expect(source).not.toContain("$listeners ?? []).length > 0");
   });
 
   it.each([
@@ -8550,8 +8563,10 @@ describe("P142 Signal methods and flags compiler slices", () => {
       'signal changed(v: int)\nvar s: Signal = changed\nvar cb := func(v: int) -> void: print(v)\ns.connect(cb, CONNECT_ONE_SHOT)\nprint(s.get_name(), s.is_null(), s.is_connected(cb), s.get_connections().size())\nprint(CONNECT_DEFERRED, CONNECT_PERSIST, CONNECT_ONE_SHOT, CONNECT_REFERENCE_COUNTED)\nvar n: Signal\nprint(n.is_null(), n.get_name(), n.get_connections().size())\ns.emit(1)\n',
     );
     expect(source).toContain(".connect(cb as never, 4)");
-    expect(source).toContain("new GdDict(");
-    expect(source).toContain("$listeners");
+    expect(source).toContain("gdSignalName(s)");
+    expect(source).toContain("gdSignalIsNull(s)");
+    expect(source).toContain("gdSignalConnections(s)");
+    expect(source).not.toContain("$listeners");
     expect(source).toContain("let n: GdSignal = null as never;");
   });
 
@@ -8571,7 +8586,9 @@ describe("P141 Callable introspection compiler slices", () => {
     expect(source).toContain("$gdName = ");
     expect(source).toContain("$gdArity = ");
     expect(source).toContain("$gdStandard = true");
-    expect(source).toContain("$gdBoundArgs");
+    expect(source).toContain("gdCallableBind(f, [(5 as never)], 1)");
+    expect(source).toContain("gdCallableBoundArguments(bound)");
+    expect(source).not.toContain("$gdBoundArgs");
     expect(source).toContain("callableHash(");
   });
 
@@ -8579,8 +8596,10 @@ describe("P141 Callable introspection compiler slices", () => {
     const source = compileGd(
       'func apply(cb: Callable) -> Callable:\n\treturn cb.bind(3)\nvar bound := apply(func(x: int, y: int) -> int: return x + y)\nprint(bound.get_bound_arguments(), bound.get_argument_count(), bound.call(4))\n',
     );
-    expect(source).toContain("$gdBoundArgs");
-    expect(source).toContain("$gdArity");
+    expect(source).toContain("gdCallableBind(cb, [(3 as never)])");
+    expect(source).toContain("gdCallableBoundArguments(bound)");
+    expect(source).toMatch(/import \{[^}]*\bgdCallableBind\b/);
+    expect(source).not.toContain("$gdBoundArgs");
   });
 });
 

@@ -1,6 +1,6 @@
 import { emitExpression } from "./expressions.ts";
 import { emitCondition } from "./statements.ts";
-import { storageElementKind, int64LiteralEnabled, EMPTY_CONTAINER, MATH_TYPE_CODES, PACKED_TYPE_CODES, TYPE_CODES, elementKind, emitType, mathClass, packedClass, tagDictExpression } from "./type-mapping.ts";
+import { storageElementKind, int64LiteralEnabled, MATH_TYPE_CODES, PACKED_TYPE_CODES, TYPE_CODES, elementKind, emitType, mathClass, packedClass, tagDictExpression } from "./type-mapping.ts";
 import { emitValueArgument, emitVariantOperand } from "./values.ts";
 import { UnsupportedError } from "@gd2js/common";
 import { AUDIO_EFFECT_CLASS_NAMES, DIRECT_NODE_CLASS_NAMES, GENERIC_DIRECT_CLASS_NAMES } from "@gd2js/ir";
@@ -300,51 +300,15 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       return emitExpression(callable);
     }
     if (expression.container.callableParams === undefined) {
-      const params = boundArgs.map((_, index) => `$b${String(index)}: never`).join(", ");
-      const values = boundArgs.map((_, index) => `$b${String(index)}`).join(", ");
       const targetCode = emitExpression(callable);
-      const boundDecls = boundArgs
-        .map((argument, index) => `const $bd${String(index)} = (${emitExpression(argument)} as never);`)
-        .join(" ");
-      const boundVars = boundArgs.map((_, index) => `$bd${String(index)}`).join(", ");
-      return `(() => { const $target = ${targetCode}; ${boundDecls} const $fn = (($callable: object, ${params}) => ((...$rest: never[]) => ((($callable) as never) as (...args: never[]) => void)(...$rest, ${values})))($target, ${boundVars}); const $t = $target as never as { $gdName?: string; $gdStandard?: boolean; $gdArity?: number; $gdBoundArgs?: (object | number | string | boolean | null)[]; $gdUnbound?: number; $gdObject?: object | null }; const $meta = $fn as never as { $gdName?: string; $gdStandard?: boolean; $gdArity?: number; $gdBoundArgs?: (object | number | string | boolean | null)[]; $gdUnbound?: number; $gdObject?: object | null }; if ($t.$gdName !== undefined) $meta.$gdName = $t.$gdName; if ($t.$gdStandard === true) $meta.$gdStandard = true; $meta.$gdArity = Math.max(0, ($t.$gdArity ?? 0) - ${String(boundArgs.length)}); $meta.$gdBoundArgs = [...($t.$gdBoundArgs ?? []), ${boundVars}]; if ($t.$gdUnbound !== undefined) $meta.$gdUnbound = $t.$gdUnbound; if ($t.$gdObject !== undefined) $meta.$gdObject = $t.$gdObject; return $fn; })()`;
+      const boundValues = boundArgs.map((argument) => `(${emitExpression(argument)} as never)`).join(", ");
+      return `gdCallableBind(${targetCode}, [${boundValues}])`;
     }
     const remainingParams = expression.container.callableParams ?? [];
-    const remainingContainers = expression.container.callableParamContainers ?? remainingParams.map(() => EMPTY_CONTAINER);
-    const remainingNames = expression.container.callableParamNames ?? remainingParams.map((_, index) => `arg${String(index)}`);
-    const remainingParamText = remainingParams
-      .map(
-        (paramType, index) =>
-          `${remainingNames[index] ?? `arg${String(index)}`}: ${emitType(paramType, remainingContainers[index] ?? EMPTY_CONTAINER)}`,
-      )
-      .join(", ");
-    const originalTypes = [...remainingParams, ...boundArgs.map((argument) => argument.type)];
-    const originalContainers = [...remainingContainers, ...boundArgs.map((argument) => argument.container)];
-    const originalNames = [...remainingNames, ...boundArgs.map((_, index) => `$b${String(index)}`)];
-    const callableType = emitType("callable", {
-      elementType: undefined,
-      keyType: undefined,
-      valueType: undefined,
-      callableParams: originalTypes,
-      callableParamContainers: originalContainers,
-      callableParamNames: originalNames,
-      ...(expression.container.callableReturn === undefined ? {} : { callableReturn: expression.container.callableReturn }),
-      ...(expression.container.callableReturnContainer === undefined
-        ? {}
-        : { callableReturnContainer: expression.container.callableReturnContainer }),
-    });
-    const iifeParameters = [
-      `$callable: ${callableType}`,
-      ...boundArgs.map((argument, index) => `$b${String(index)}: ${emitType(argument.type, argument.container)}`),
-    ].join(", ");
-    const callValues = [...remainingNames, ...boundArgs.map((_, index) => `$b${String(index)}`)].join(", ");
+    const resultType = emitType("callable", expression.container);
     const targetCode = emitExpression(callable);
-    const boundDecls = boundArgs
-      .map((argument, index) => `const $bd${String(index)} = (${emitExpression(argument)} as never);`)
-      .join(" ");
-    const boundVars = boundArgs.map((_, index) => `$bd${String(index)}`).join(", ");
-    const boundIifeArgs = ["$target", ...boundArgs.map((_, index) => `$bd${String(index)}`)].join(", ");
-    return `(() => { const $target = ${targetCode}; ${boundDecls} const $fn = ((${iifeParameters}) => ((${remainingParamText}) => $callable(${callValues})))(${boundIifeArgs}); const $t = $target as never as { $gdName?: string; $gdStandard?: boolean; $gdBoundArgs?: (object | number | string | boolean | null)[]; $gdUnbound?: number; $gdObject?: object | null }; const $meta = $fn as never as { $gdName?: string; $gdStandard?: boolean; $gdArity?: number; $gdBoundArgs?: (object | number | string | boolean | null)[]; $gdUnbound?: number; $gdObject?: object | null }; if ($t.$gdName !== undefined) $meta.$gdName = $t.$gdName; if ($t.$gdStandard === true) $meta.$gdStandard = true; $meta.$gdArity = ${String(remainingParams.length)}; $meta.$gdBoundArgs = [...($t.$gdBoundArgs ?? []), ${boundVars}]; if ($t.$gdUnbound !== undefined) $meta.$gdUnbound = $t.$gdUnbound; if ($t.$gdObject !== undefined) $meta.$gdObject = $t.$gdObject; return $fn; })()`;
+    const boundValues = boundArgs.map((argument) => `(${emitExpression(argument)} as never)`).join(", ");
+    return `(gdCallableBind(${targetCode}, [${boundValues}], ${String(remainingParams.length)}) as never as ${resultType})`;
   }
   if (expression.callee === "Callable.bindv") {
     const callable = args[0];
@@ -355,13 +319,10 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
     const targetCode = emitExpression(callable);
     const valuesCode = emitExpression(valuesArg);
     const resultType = emitType("callable", expression.container);
-    const metaShape =
-      "{ $gdName?: string; $gdStandard?: boolean; $gdArity?: number; $gdBoundArgs?: (object | number | string | boolean | null)[]; $gdUnbound?: number; $gdObject?: object | null }";
-    const arityCode =
-      expression.container.callableParams === undefined
-        ? "Math.max(0, ($t.$gdArity ?? 0) - $values.length)"
-        : String(expression.container.callableParams.length);
-    return `(() => { const $target = ${targetCode}; const $raw = ${valuesCode}; const $values = $raw.values() as never as never[]; const $fn = ((...$rest: never[]) => ($target as never as (...args: never[]) => object | number | string | boolean | null | undefined)(...$rest, ...$values)) as never; const $t = $target as never as { $gdName?: string; $gdStandard?: boolean; $gdArity?: number; $gdBoundArgs?: (object | number | string | boolean | null)[]; $gdUnbound?: number; $gdObject?: object | null } | null | undefined; const $meta = $fn as never as ${metaShape}; if ($t !== null && $t !== undefined) { if ($t.$gdName !== undefined) $meta.$gdName = $t.$gdName; if ($t.$gdStandard === true) $meta.$gdStandard = true; $meta.$gdArity = ${arityCode}; $meta.$gdBoundArgs = [...($t.$gdBoundArgs ?? []), ...($values as never as (object | number | string | boolean | null)[])]; if ($t.$gdUnbound !== undefined) $meta.$gdUnbound = $t.$gdUnbound; if ($t.$gdObject !== undefined) $meta.$gdObject = $t.$gdObject; } else { $meta.$gdArity = 0; $meta.$gdBoundArgs = [...($values as never as (object | number | string | boolean | null)[])]; } return $fn as never as ${resultType}; })()`;
+    if (expression.container.callableParams === undefined) {
+      return `gdCallableBindv(${targetCode}, ${valuesCode})`;
+    }
+    return `(gdCallableBindv(${targetCode}, ${valuesCode}, ${String(expression.container.callableParams.length)}) as never as ${resultType})`;
   }
   if (expression.callee === "Callable.callv") {
     const callable = args[0];

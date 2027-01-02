@@ -45,6 +45,9 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
     variantIndexReadHelper: false,
     variantIndexWriteHelper: false,
     callableHashHelper: false,
+    callableBindHelper: false,
+    callableMetaHelper: false,
+    signalMethodHelper: false,
     variantLenHelper: false,
     floatKeyDictPrintSpecs: new Set<string>(),
     packedDictKeyHelper: false,
@@ -386,6 +389,15 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
   if (sets.untypedDictKeyHelpers) sets.runtimeValues.add("untypedDictKey");
   if (sets.variantLenHelper) sets.runtimeValues.add("variantLen");
   if (sets.callableHashHelper) sets.runtimeValues.add("callableHash");
+  if (sets.callableBindHelper) {
+    for (const $name of ["gdCallableBind", "gdCallableBindv", "gdCallableBindVariant", "gdCallableUnbind"]) sets.runtimeValues.add($name);
+  }
+  if (sets.callableMetaHelper) {
+    for (const $name of ["gdCallableMethodName", "gdCallableArgumentCount", "gdCallableBoundArgumentCount", "gdCallableUnboundArgumentCount", "gdCallableObject", "gdCallableObjectId", "gdCallableBoundArguments", "gdCallableIsNull", "gdCallableIsValid", "gdCallableIsCustom", "gdCallableIsStandard", "gdCallableDeferred"]) sets.runtimeValues.add($name);
+  }
+  if (sets.signalMethodHelper) {
+    for (const $name of ["gdSignalHasConnections", "gdSignalName", "gdSignalObject", "gdSignalObjectId", "gdSignalIsNull", "gdSignalConnections"]) sets.runtimeValues.add($name);
+  }
   if (sets.typeStringHelper) sets.runtimeValues.add("typeString");
   if (sets.isSameHelper) sets.runtimeValues.add("isSameVariant");
   if (sets.variantIterHelpers) sets.runtimeValues.add("variantIterable");
@@ -501,7 +513,9 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
     const $name = variantArrayRuntimeByKind[$kind];
     if ($name !== undefined) { variantArrayRuntimeValues.add($name); sets.runtimeValues.add($name); }
   }
-  if (sets.callableResultHelper) sets.runtimeValues.add("boxCallableResult");
+  if (sets.callableResultHelper) {
+    for (const $name of ["boxCallableResult", "gdVariantCallableCall", "gdVariantCallableCallv", "gdVariantCallableCallvExtra"]) sets.runtimeValues.add($name);
+  }
   const hasSignals =
     sets.signalType || sets.sceneNodeHelper || hasLightRuntimeObjects || sets.translationHelper || program.classes.some((declaration) => declaration.signals.length > 0) || program.signals.length > 0;
   if (hasSignals) sets.runtimeValues.add("GdSignal");
@@ -607,6 +621,9 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
     ...(sets.untypedDictKeyHelpers ? ["  void untypedDictKey;"] : []),
     ...(sets.variantLenHelper ? ["  void variantLen;"] : []),
     ...(sets.callableHashHelper ? ["  void callableHash;"] : []),
+    ...(sets.callableBindHelper ? ["  void gdCallableBind;", "  void gdCallableBindv;", "  void gdCallableBindVariant;", "  void gdCallableUnbind;"] : []),
+    ...(sets.callableMetaHelper ? ["  void gdCallableMethodName;", "  void gdCallableArgumentCount;", "  void gdCallableBoundArgumentCount;", "  void gdCallableUnboundArgumentCount;", "  void gdCallableObject;", "  void gdCallableObjectId;", "  void gdCallableBoundArguments;", "  void gdCallableIsNull;", "  void gdCallableIsValid;", "  void gdCallableIsCustom;", "  void gdCallableIsStandard;", "  void gdCallableDeferred;"] : []),
+    ...(sets.signalMethodHelper ? ["  void gdSignalHasConnections;", "  void gdSignalName;", "  void gdSignalObject;", "  void gdSignalObjectId;", "  void gdSignalIsNull;", "  void gdSignalConnections;"] : []),
     ...(sets.typeStringHelper ? ["  void typeString;"] : []),
     ...(sets.isSameHelper ? ["  void isSameVariant;"] : []),
     ...(sets.variantIterHelpers ? ["  void variantIterable;"] : []),
@@ -712,7 +729,7 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
     ...(sets.variantMatchDictHelpers ? ["  void variantDictSize;", "  void variantDictHas;", "  void variantDictGet;"] : []),
     ...(sets.variantMatchEqualsHelper ? ["  void variantMatchEquals;"] : []),
     ...([...variantArrayRuntimeValues].map(($name) => "  void " + $name + ";")),
-    ...(sets.callableResultHelper ? ["  void boxCallableResult;"] : []),
+    ...(sets.callableResultHelper ? ["  void boxCallableResult;", "  void gdVariantCallableCall;", "  void gdVariantCallableCallv;", "  void gdVariantCallableCallvExtra;"] : []),
     ...([...variantArithRuntimeValues].map(($name) => "  void " + $name + ";")),
     ...(sets.resourceSaverHelper ? ["  void gdResourceSaverSave;", "  void gdResourceSaverExtensions;", "  void gdResourceSaverResourceId;"] : []),
     ...(sets.cryptoContextHelper ? ["  void gdHashingContextNew;", "  void gdHmacContextNew;", "  void gdAesContextNew;", "  void gdCryptoNew;", "  void gdCryptoKeyNew;", "  void gdX509CertificateNew;"] : []),
