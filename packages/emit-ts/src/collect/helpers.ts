@@ -1411,7 +1411,10 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
         if (expression.method === "map") {
           sets.containerValues.add("GdArray");
         }
-        if (!((expression.method === "min" || expression.method === "max") && expression.object.container.elementType === "variant")) {
+        if (
+          expression.method !== "get_typed_script" &&
+          !((expression.method === "min" || expression.method === "max") && expression.object.container.elementType === "variant")
+        ) {
           addTypeHelpers(expression.type, expression.container, sets);
         }
         if (expression.type === "math" && expression.container.mathKind !== undefined) {
@@ -1503,7 +1506,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
         }
       }
       if (expression.object.type === "array" && expression.method === "get_typed_script") {
-        sets.containerTypes.add("Variant");
         sets.typedScriptHelper = true;
       }
       if (expression.object.type === "signal" && expression.method === "get_connections") {
@@ -1639,7 +1641,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           }
         }
         if (expression.method === "get_typed_key_script" || expression.method === "get_typed_value_script") {
-          sets.containerTypes.add("Variant");
           sets.typedScriptHelper = true;
         }
         if (expression.method === "set") {
@@ -2007,7 +2008,7 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           sets.dirChangeHelper = true;
           sets.dirHandleHelper = true;
         }
-        if (expression.method === "is_equivalent") sets.runtimeValues.add("gdStringSimplifyPath");
+        if (expression.method === "is_equivalent") sets.runtimeValues.add("gdDirIsEquivalent");
       }
       const castMethods: readonly string[] = [
         "front",

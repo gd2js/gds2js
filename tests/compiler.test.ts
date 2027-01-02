@@ -3122,7 +3122,7 @@ describe("P133 Array find and typed introspection compiler slices", () => {
       'var a: Array = [1, 2, 1]\nvar b: Array[int] = [1, 2, 1]\nvar vs: Array[Vector2] = [Vector2(1, 2), Vector2(3, 4)]\nprint(a.find(2), a.find(2, 1), b.find(1, 1), vs.find(Vector2(3, 4)))\n',
     );
     expect(source).toContain("variantArrayFind(");
-    expect(source).toContain("if ($from < 0) return -1;");
+    expect(source).toContain("b.find(1, 1)");
   });
 
   it("compiles Array typed introspection and read-only flags", () => {
@@ -4619,8 +4619,9 @@ describe("P231 DirAccess queries and FileAccess attributes compiler slices", () 
     expect(source).not.toContain("function gdFileAttrState(host: Host): { hidden: Map<string, boolean>; readOnly: Map<string, boolean> } {");
     expect(source).toContain('host.os.getEnvironment("GD2JS_FILESYSTEM_TYPE")');
     expect(source).toContain('host.os.getEnvironment("GD2JS_CASE_SENSITIVE")');
-    expect(source).toContain("gdDirResolve(host, d)");
-    expect(source).toContain("gdStringSimplifyPath($joined)");
+    expect(source).toContain('gdDirIsEquivalent(host, d, "a", "b")');
+    expect(source).not.toContain("gdDirResolve(host, d)");
+    expect(source).not.toContain("gdStringSimplifyPath($joined)");
     expect(source).toContain("gdFileAttrState(host).hidden.set($path, $value); return 0;");
     expect(source).toContain("gdFileAttrState(host).readOnly.set($path, $value); return 0;");
   });
@@ -8431,7 +8432,8 @@ describe("P151 Array hash and pop_at compiler slices", () => {
       'var a: Array[int] = [1, 2, 3]\nprint(a.hash(), a.pop_at(1), a)\nvar d: Array[Vector2] = [Vector2(1, 2)]\nvar p: Vector2 = d.pop_at(0)\nprint(p)\nvar v: Variant = [10, 20]\nprint(v.hash(), v.pop_at(0))\n',
     );
     expect(source).toContain("gdHashValue(");
-    expect(source).toContain(".removeAt($i)");
+    expect(source).toContain("a.popAt(1, (null as never))");
+    expect(source).toContain("d.popAt(0, (null as never))");
     expect(source).toContain('variantMemberCall(host, v, "hash")');
   });
 
@@ -8633,8 +8635,9 @@ describe("P139 Array remaining methods and read-only guards compiler slices", ()
       'var a: Array[int] = [1, 2, 2, 3]\nprint(a.find_custom(func(x: int) -> bool: return x == 2), a.rfind_custom(func(x: int) -> bool: return x == 2), a.find_custom(func(x: int) -> bool: return x == 2, 2))\na.reverse()\na.push_back(7)\nvar b: Array[int] = []\nb.assign([4, 5])\nvar nested := [[1], [2]]\nvar c := nested.duplicate_deep()\nprint(a, b, c)\n',
     );
     expect(source).toContain("copyValueDeep(");
-    expect(source).toContain("values().slice().reverse()");
-    expect(source).toContain("$s.values().map(");
+    expect(source).toContain("return (a.reverse());");
+    expect(source).toContain("b.assign(new GdArray([4, 5], \"int\"), ($item) => $item)");
+    expect(source).not.toContain("values().slice().reverse()");
     expect(source).toContain("const $fn = ");
     expect(source).toContain(".append(7)");
   });

@@ -838,7 +838,7 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
         throw new UnsupportedError("Array.find is missing its element argument", expression.span);
       }
       const fromArg = arrayArgs[1] ?? "0";
-      return `(() => { const $a = ${object}; const $v = ${valueArg}; const $from = ${fromArg}; if ($from < 0) return -1; const $values = $a.values(); for (let $i = $from; $i < $values.length; $i += 1) { if ($values[$i] === $v) return $i; } return -1; })()`;
+      return `${object}.find(${valueArg}, ${fromArg})`;
     }
     if (untyped && (method === "sort" || method === "min" || method === "max" || method === "bsearch")) {
       switch (method) {
@@ -858,7 +858,7 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
       }
     }
     if (method === "reverse") {
-      return `(() => { const $a = ${object}; const $values = $a.values().slice().reverse(); $a.clear(); for (const $item of $values) $a.append(($item) as never); })()`;
+      return `${object}.reverse()`;
     }
     if (method === "duplicate_deep") {
       return tagArrayExpression(
@@ -883,7 +883,7 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
         }
         conversion = converted;
       }
-      return `(() => { const $a = ${object}; const $s = ${emitExpression(sourceArg)}; const $items = $s.values().map(($item) => ${conversion}); $a.clear(); for (const $item of $items) $a.append(($item) as never); })()`;
+      return `${object}.assign(${emitExpression(sourceArg)}, ($item) => ${conversion})`;
     }
     if (method === "hash") {
       return emitHashExpression(expression.object, expression.span);
@@ -891,7 +891,7 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
     if (method === "pop_at") {
       const indexArg = arrayArgs[0] ?? "0";
       const missing = elementType === "variant" ? "variantNull()" : "(null as never)";
-      const raw = `(() => { const $a = ${object}; const $rawIndex = ${indexArg}; const $i = $rawIndex < 0 ? $a.size() + $rawIndex : $rawIndex; if ($i < 0 || $i >= $a.size()) return ${missing}; const $v = $a.get($i); $a.removeAt($i); return $v; })()`;
+      const raw = `${object}.popAt(${indexArg}, ${missing})`;
       if (isComplexStorageType(elementType)) {
         return unboxVariantValue(raw, expression.type, expression.container);
       }
@@ -1640,7 +1640,7 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
       case "is_link":
         return `(() => { void (${first}); return false; })()`;
       case "is_equivalent":
-        return `(() => { const $resolved = gdDirResolve(host, ${object}); const $current = host.fs.getCurrentDir($resolved, true); const $normalize = (path: string): string => { const $absolute = path.startsWith("res://") || path.startsWith("/") || path.includes("://") || /^[A-Za-z]:[\\\\/]/.test(path); const $joined = $absolute ? path : ($current.endsWith("/") ? $current + path : $current + "/" + path); return gdStringSimplifyPath($joined); }; const $raw = host.os.getEnvironment("GD2JS_CASE_SENSITIVE"); const $sensitive = $raw === "" ? host.os.getName() !== "Windows" : !($raw === "0" || $raw.toLowerCase() === "false"); let $a = $normalize(${first}); let $b = $normalize(${second}); if (!$sensitive) { $a = $a.toLowerCase(); $b = $b.toLowerCase(); } return $a === $b; })()`;
+        return `gdDirIsEquivalent(host, ${object}, ${first}, ${second})`;
     }
   }
   throw new UnsupportedError(`cannot emit method '${method}'`, expression.span);
