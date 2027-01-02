@@ -1164,6 +1164,20 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
     for (const $name of ["packedDictKey", "packedDictKeyValue", "packedDictKeyVariant"]) sets.runtimeValues.add($name);
   }
   if (sets.untypedDictBoxKeyHelper) sets.runtimeValues.add("boxUntypedDictKey");
+  if (sets.variantMatchArrayHelpers) {
+    for (const $name of ["variantArraySize", "variantArrayElementAt"]) sets.runtimeValues.add($name);
+  }
+  if (sets.variantMatchDictHelpers) {
+    for (const $name of ["variantDictSize", "variantDictHas", "variantDictGet"]) sets.runtimeValues.add($name);
+  }
+  if (sets.variantMatchEqualsHelper) sets.runtimeValues.add("variantMatchEquals");
+  const variantArrayRuntimeByKind: Record<string, string> = { has: "variantArrayHas", erase: "variantArrayErase", count: "variantArrayCount", rfind: "variantArrayRfind", find: "variantArrayFind", sort: "variantArraySort", min: "variantArrayMin", max: "variantArrayMin", bsearch: "variantArrayBsearch" };
+  const variantArrayRuntimeValues = new Set<string>();
+  for (const $kind of sets.variantArrayHelperKinds) {
+    const $name = variantArrayRuntimeByKind[$kind];
+    if ($name !== undefined) { variantArrayRuntimeValues.add($name); sets.runtimeValues.add($name); }
+  }
+  if (sets.callableResultHelper) sets.runtimeValues.add("boxCallableResult");
   const runtimeImport = `import { ${importClause(sets.runtimeValues, sets.runtimeTypes)} } from "@gd2js/runtime";`;
   const containerClause = importClause(sets.containerValues, sets.containerTypes);
   const containerImport = containerClause === "" ? [] : [`import { ${containerClause} } from "@gd2js/containers";`];
@@ -1201,81 +1215,6 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
         "",
       ]
     : [];
-  const variantMatchHelpers = [
-    ...(sets.variantMatchArrayHelpers || sets.variantMatchDictHelpers
-      ? [
-          "function $variantBoxMatchValue(item: number | string | boolean | null | Variant | object, kind: string | undefined): Variant {",
-          "  if (item === null) return variantNull();",
-          "  if (typeof item === \"number\") {",
-          "    if (kind === \"float\") return variantFloat(item);",
-          "    if (kind === \"int\") return variantInt(item);",
-          "    return Number.isInteger(item) ? variantInt(item) : variantFloat(item);",
-          "  }",
-          "  if (typeof item === \"string\") return variantString(item);",
-          "  if (typeof item === \"boolean\") return variantBool(item);",
-          "  if (\"kind\" in item) return item as Variant;",
-          "  throw new Error(\"Cannot convert match value to Variant\");",
-          "}",
-        ]
-      : []),
-    ...(sets.variantMatchArrayHelpers
-      ? [
-          "function $variantArraySize(value: Variant): number {",
-          "  if (value.kind !== \"array\") throw new Error(\"Expected Array\");",
-          "  return value.value.size();",
-          "}",
-          "function $variantArrayElementAt(value: Variant, index: number): Variant {",
-          "  if (value.kind !== \"array\") throw new Error(\"Expected Array\");",
-          "  return $variantBoxMatchValue(value.value.get(index), value.value.elementKind);",
-          "}",
-        ]
-      : []),
-    ...(sets.variantMatchDictHelpers
-      ? [
-          "function $variantDictSize(value: Variant): number {",
-          "  if (value.kind !== \"dict\") throw new Error(\"Expected Dictionary\");",
-          "  return value.value.size();",
-          "}",
-          "function $variantDictRawKey(key: Variant): number | string {",
-          "  if (key.kind === \"string\") return key.value;",
-          "  if (key.kind === \"int\" || key.kind === \"float\") return key.value;",
-          "  throw new Error(\"Dictionary match key must be int or String\");",
-          "}",
-          "function $variantDictHas(value: Variant, key: Variant): boolean {",
-          "  if (value.kind !== \"dict\") throw new Error(\"Expected Dictionary\");",
-          "  return value.value.has($variantDictRawKey(key));",
-          "}",
-          "function $variantDictGet(value: Variant, key: Variant): Variant {",
-          "  if (value.kind !== \"dict\") throw new Error(\"Expected Dictionary\");",
-          "  return $variantBoxMatchValue(value.value.get($variantDictRawKey(key)), value.value.valueKind);",
-          "}",
-        ]
-      : []),
-    ...(sets.variantMatchEqualsHelper
-      ? [
-          "function $variantMatchEquals(left: Variant, right: Variant): boolean {",
-          "  if ((left.kind === \"int\" || left.kind === \"float\") && (right.kind === \"int\" || right.kind === \"float\")) {",
-          "    return left.value === right.value;",
-          "  }",
-          "  if (left.kind !== right.kind) {",
-          "    const leftMeta = left as never as { $scriptNull?: boolean; $variantType?: string };",
-          "    const rightMeta = right as never as { $scriptNull?: boolean; $variantType?: string };",
-          "    if (leftMeta.$variantType !== undefined || rightMeta.$variantType !== undefined) return false;",
-          "    if ((leftMeta.$scriptNull === true && right.kind === \"null\") || (rightMeta.$scriptNull === true && left.kind === \"null\")) return true;",
-          "    return false;",
-          "  }",
-          "  const leftKind = left.kind;",
-          "  if (leftKind === \"vector2\" || leftKind === \"vector2i\" || leftKind === \"vector3\" || leftKind === \"vector3i\" || leftKind === \"vector4\" || leftKind === \"vector4i\" || leftKind === \"rect2\" || leftKind === \"rect2i\" || leftKind === \"plane\" || leftKind === \"quaternion\" || leftKind === \"color\") {",
-          "    const leftValue = (left as never as { value: { equals(other: never): boolean } }).value;",
-          "    const rightValue = (right as never as { value: never }).value;",
-          "    return leftValue.equals(rightValue);",
-          "  }",
-          "  return variantEqualsValue(left, right);",
-          "}",
-        ]
-      : []),
-    ...(sets.variantMatchArrayHelpers || sets.variantMatchDictHelpers || sets.variantMatchEqualsHelper ? [""] : []),
-  ];
   const variantArithOps = sets.variantArithOps;
   const variantArithNeedNumber =
     variantArithOps.has("sub") || variantArithOps.has("mul") || variantArithOps.has("div") || variantArithOps.has("pow");
@@ -2435,221 +2374,6 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
         "    $items.push($entry(\"metadata/\" + $key, \"\", $gdLightObjectMetaTypeCode($value), 0, \"\", 6));",
         "  }",
         "  return new GdArray($items, \"Variant\");",
-        "}",
-        "",
-      ]
-    : [];
-  const variantArrayKinds = sets.variantArrayHelperKinds;
-  const variantArrayNeedHas = variantArrayKinds.has("has");
-  const variantArrayNeedErase = variantArrayKinds.has("erase");
-  const variantArrayNeedCount = variantArrayKinds.has("count");
-  const variantArrayNeedRfind = variantArrayKinds.has("rfind");
-  const variantArrayNeedFind = variantArrayKinds.has("find");
-  const variantArrayNeedSort = variantArrayKinds.has("sort");
-  const variantArrayNeedMin = variantArrayKinds.has("min") || variantArrayKinds.has("max");
-  const variantArrayNeedBsearch = variantArrayKinds.has("bsearch");
-  const variantArrayNeedCore =
-    variantArrayNeedHas ||
-    variantArrayNeedErase ||
-    variantArrayNeedCount ||
-    variantArrayNeedRfind ||
-    variantArrayNeedFind ||
-    variantArrayNeedSort ||
-    variantArrayNeedMin ||
-    variantArrayNeedBsearch;
-  const variantArrayNeedCompare = variantArrayNeedSort || variantArrayNeedMin || variantArrayNeedBsearch;
-  const variantArrayHelpers = [
-    ...(variantArrayNeedCore
-      ? [
-        "function $isVariant(value: object | number | string | boolean | null | undefined): value is Variant {",
-        "  return typeof value === \"object\" && value !== null && \"kind\" in value;",
-        "}",
-        "function $variantEquals(left: Variant, right: Variant): boolean {",
-        "  const leftMeta = left as never as { $variantType?: string; $transform2d?: { equals(other: never): boolean }; $mathValue?: { equals(other: never): boolean } };",
-        "  const rightMeta = right as never as { $variantType?: string; $transform2d?: { equals(other: never): boolean }; $mathValue?: { equals(other: never): boolean } };",
-        "  if (leftMeta.$variantType === \"transform2d\" || rightMeta.$variantType === \"transform2d\") {",
-        "    return leftMeta.$transform2d !== undefined && rightMeta.$transform2d !== undefined && leftMeta.$transform2d.equals(rightMeta.$transform2d as never);",
-        "  }",
-        "  if (",
-        "    leftMeta.$variantType === \"transform3d\" || leftMeta.$variantType === \"basis\" || leftMeta.$variantType === \"aabb\" || leftMeta.$variantType === \"projection\" ||",
-        "    rightMeta.$variantType === \"transform3d\" || rightMeta.$variantType === \"basis\" || rightMeta.$variantType === \"aabb\" || rightMeta.$variantType === \"projection\"",
-        "  ) {",
-        "    if (leftMeta.$variantType !== rightMeta.$variantType) return false;",
-        "    return leftMeta.$mathValue !== undefined && rightMeta.$mathValue !== undefined && leftMeta.$mathValue.equals(rightMeta.$mathValue as never);",
-        "  }",
-        "  const kind = left.kind;",
-        "  if (kind !== right.kind) return false;",
-        "  if (kind === \"int\" || kind === \"float\") {",
-        "    return (left as { kind: \"int\" | \"float\"; value: number }).value === (right as { kind: \"int\" | \"float\"; value: number }).value;",
-        "  }",
-        "  if (kind === \"string\") {",
-        "    return (left as { kind: \"string\"; value: string }).value === (right as { kind: \"string\"; value: string }).value;",
-        "  }",
-        "  if (kind === \"bool\") {",
-        "    return (left as { kind: \"bool\"; value: boolean }).value === (right as { kind: \"bool\"; value: boolean }).value;",
-        "  }",
-        "  if (kind === \"null\") return true;",
-        "  if (kind === \"vector2\" || kind === \"vector2i\" || kind === \"vector3\" || kind === \"vector3i\" || kind === \"vector4\" || kind === \"vector4i\" || kind === \"rect2\" || kind === \"rect2i\" || kind === \"color\" || kind === \"plane\" || kind === \"quaternion\") {",
-        "    return (left as never as { readonly value: { equals(other: never): boolean } }).value.equals((right as never as { readonly value: never }).value);",
-        "  }",
-        "  if (kind === \"packed\") {",
-        "    const leftPacked = left as never as { packedKind: string; value: { equals(other: never): boolean } };",
-        "    const rightPacked = right as never as { packedKind: string; value: never };",
-        "    return leftPacked.packedKind === rightPacked.packedKind && leftPacked.value.equals(rightPacked.value);",
-        "  }",
-        "  return left === right;",
-        "}",
-      ]
-      : []),
-    ...(variantArrayNeedHas
-      ? [
-        "function $variantArrayHas(array: GdArray, value: Variant): boolean {",
-        "  for (const item of array.values()) {",
-        "    if ($isVariant(item) && $variantEquals(item, value)) return true;",
-        "  }",
-        "  return false;",
-        "}",
-      ]
-      : []),
-    ...(variantArrayNeedErase
-      ? [
-        "function $variantArrayErase(array: GdArray, value: Variant): void {",
-        "  const values = array.values();",
-        "  for (let index = 0; index < values.length; index += 1) {",
-        "    const item = values[index];",
-        "    if ($isVariant(item) && $variantEquals(item, value)) {",
-        "      array.removeAt(index);",
-        "      return;",
-        "    }",
-        "  }",
-        "}",
-      ]
-      : []),
-    ...(variantArrayNeedCount
-      ? [
-        "function $variantArrayCount(array: GdArray, value: Variant): number {",
-        "  let count = 0;",
-        "  for (const item of array.values()) {",
-        "    if ($isVariant(item) && $variantEquals(item, value)) count += 1;",
-        "  }",
-        "  return count;",
-        "}",
-      ]
-      : []),
-    ...(variantArrayNeedRfind
-      ? [
-        "function $variantArrayRfind(array: GdArray, value: Variant, from: number | undefined): number {",
-        "  const values = array.values();",
-        "  let start = from === undefined ? values.length - 1 : from < 0 ? values.length + from : from;",
-        "  if (start >= values.length) start = values.length - 1;",
-        "  for (let index = start; index >= 0; index -= 1) {",
-        "    const item = values[index];",
-        "    if ($isVariant(item) && $variantEquals(item, value)) return index;",
-        "  }",
-        "  return -1;",
-        "}",
-      ]
-      : []),
-    ...(variantArrayNeedFind
-      ? [
-        "function $variantArrayFind(array: GdArray, value: Variant, from: number | undefined): number {",
-        "  const values = array.values();",
-        "  const start = from === undefined ? 0 : from;",
-        "  if (start < 0) return -1;",
-        "  for (let index = start; index < values.length; index += 1) {",
-        "    const item = values[index];",
-        "    if ($isVariant(item) && $variantEquals(item, value)) return index;",
-        "  }",
-        "  return -1;",
-        "}",
-      ]
-      : []),
-    ...(variantArrayNeedCompare
-      ? [
-        "function $variantCompare(left: Variant, right: Variant): number | undefined {",
-        "  if ((left.kind === \"int\" || left.kind === \"float\") && (right.kind === \"int\" || right.kind === \"float\")) {",
-        "    return left.value < right.value ? -1 : left.value > right.value ? 1 : 0;",
-        "  }",
-        "  if (left.kind === \"string\" && right.kind === \"string\") {",
-        "    return left.value < right.value ? -1 : left.value > right.value ? 1 : 0;",
-        "  }",
-        "  if (left.kind === \"bool\" && right.kind === \"bool\") {",
-        "    return left.value === right.value ? 0 : left.value ? 1 : -1;",
-        "  }",
-        "  if (left.kind === \"null\" && right.kind === \"null\") return 0;",
-        "  return undefined;",
-        "}",
-      ]
-      : []),
-    ...(variantArrayNeedSort
-      ? [
-        "function $variantArraySort(array: GdArray): void {",
-        "  const values = array.values().slice();",
-        "  for (let i = 0; i < values.length; i += 1) {",
-        "    for (let j = i + 1; j < values.length; j += 1) {",
-        "      const left = values[i];",
-        "      const right = values[j];",
-        "      if (!$isVariant(left) || !$isVariant(right) || $variantCompare(left, right) === undefined) return;",
-        "    }",
-        "  }",
-        "  values.sort((left, right) => (($isVariant(left) && $isVariant(right) ? $variantCompare(left, right) : undefined) ?? 0));",
-        "  for (let i = 0; i < values.length; i += 1) {",
-        "    const value = values[i];",
-        "    if (value !== undefined) array.set(i, value);",
-        "  }",
-        "}",
-      ]
-      : []),
-    ...(variantArrayNeedMin
-      ? [
-        "function $variantArrayMin(array: GdArray, maximum: boolean): Variant {",
-        "  const values = array.values();",
-        "  if (values.length === 0) throw new RangeError(\"array is empty\");",
-        "  let best: Variant | undefined;",
-        "  for (const item of values) {",
-        "    if (!$isVariant(item)) return variantNull();",
-        "    if (best === undefined) {",
-        "      best = item;",
-        "      continue;",
-        "    }",
-        "    const cmp = $variantCompare(item, best);",
-        "    if (cmp === undefined) return variantNull();",
-        "    if (maximum ? cmp > 0 : cmp < 0) best = item;",
-        "  }",
-        "  return best ?? variantNull();",
-        "}",
-      ]
-      : []),
-    ...(variantArrayNeedBsearch
-      ? [
-        "function $variantArrayBsearch(array: GdArray, value: Variant, before: boolean): number {",
-        "  const values = array.values();",
-        "  let lo = 0;",
-        "  let hi = values.length;",
-        "  while (lo < hi) {",
-        "    const mid = Math.floor((lo + hi) / 2);",
-        "    const item = values[mid];",
-        "    if (item === undefined) break;",
-        "    const cmp = $isVariant(item) ? $variantCompare(item, value) : undefined;",
-        "    if (cmp === undefined) throw new Error(\"Cannot compare values in bsearch\");",
-        "    if (before ? cmp < 0 : cmp <= 0) lo = mid + 1;",
-        "    else hi = mid;",
-        "  }",
-        "  return lo;",
-        "}",
-      ]
-      : []),
-    ...(variantArrayNeedCore ? [""] : []),
-  ];
-  const callableResultHelper = sets.callableResultHelper
-    ? [
-        "function $boxCallableResult(value: object | number | string | boolean | null | undefined): Variant {",
-        "  if (value === null || value === undefined) return variantNull();",
-        "  if (typeof value === \"number\") return Number.isInteger(value) ? variantInt(value) : variantFloat(value);",
-        "  if (typeof value === \"string\") return variantString(value);",
-        "  if (typeof value === \"boolean\") return variantBool(value);",
-        "  if (\"kind\" in value) return value as never as Variant;",
-        "  throw new Error(\"Callable returned an unsupported value type\");",
         "}",
         "",
       ]
@@ -12199,7 +11923,6 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
     ...ridAllocateHelper,
     ...ridFromInt64Helper,
     ...int64Helpers,
-    ...variantMatchHelpers,
     ...variantArithHelpers,
     ...pushDiagnosticHelper,
     ...variantMemberCallHelper,
@@ -12209,8 +11932,6 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
     ...animationPlayerHelper,
     ...lightObjectReflectionHelper,
     ...godotObjectIdHelpers,
-    ...variantArrayHelpers,
-    ...callableResultHelper,
     ...dictMathKeyEncodeHelpers,
     ...dictMathKeyDecodeHelpers,
     ...quotedVariantPrintHelper,
@@ -12373,6 +12094,11 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
     ...(sets.boxDictKeyHelper ? ["  void boxDictKey;"] : []),
     ...(sets.packedDictKeyHelper ? ["  void packedDictKey;", "  void packedDictKeyValue;", "  void packedDictKeyVariant;"] : []),
     ...(sets.untypedDictBoxKeyHelper ? ["  void boxUntypedDictKey;"] : []),
+    ...(sets.variantMatchArrayHelpers ? ["  void variantArraySize;", "  void variantArrayElementAt;"] : []),
+    ...(sets.variantMatchDictHelpers ? ["  void variantDictSize;", "  void variantDictHas;", "  void variantDictGet;"] : []),
+    ...(sets.variantMatchEqualsHelper ? ["  void variantMatchEquals;"] : []),
+    ...([...variantArrayRuntimeValues].map(($name) => "  void " + $name + ";")),
+    ...(sets.callableResultHelper ? ["  void boxCallableResult;"] : []),
     ...(sets.resourceSaverHelper ? ["  void gdResourceSaverSave;", "  void gdResourceSaverExtensions;", "  void gdResourceSaverResourceId;"] : []),
     ...(sets.cryptoContextHelper ? ["  void gdHashingContextNew;", "  void gdHmacContextNew;", "  void gdAesContextNew;", "  void gdCryptoNew;", "  void gdCryptoKeyNew;", "  void gdX509CertificateNew;"] : []),
     ...(sets.expressionHelper ? ["  void gdExpressionNew;"] : []),

@@ -138,7 +138,7 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
     if (method === "call") {
       const callArgs = expression.args.map((argument) => `(${emitExpression(argument)} as never)`).join(", ");
       const memberArgs = args.length === 0 ? "" : `, ${args.join(", ")}`;
-      return `(() => { const $receiver = ${object}; const $v = $receiver as never as { $variantType?: string; $callable?: object }; if ($v.$variantType === "callable" && $v.$callable !== undefined) return $boxCallableResult((($v.$callable) as never as (...args: never[]) => object | number | string | boolean | null | undefined)(${callArgs})); return $variantMemberCall(host, $receiver, "call"${memberArgs}); })()`;
+      return `(() => { const $receiver = ${object}; const $v = $receiver as never as { $variantType?: string; $callable?: object }; if ($v.$variantType === "callable" && $v.$callable !== undefined) return boxCallableResult((($v.$callable) as never as (...args: never[]) => object | number | string | boolean | null | undefined)(${callArgs})); return $variantMemberCall(host, $receiver, "call"${memberArgs}); })()`;
     }
     if (method === "callv") {
       if (expression.args[0] === undefined) {
@@ -146,7 +146,7 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
       }
       const memberArgs = args.length === 0 ? "" : `, ${args.join(", ")}`;
       if (expression.args.length === 1) {
-        return `(() => { const $receiver = ${object}; const $v = $receiver as never as { $variantType?: string; $callable?: object }; if ($v.$variantType === "callable" && $v.$callable !== undefined) return $boxCallableResult((($v.$callable) as never as (...args: never[]) => object | number | string | boolean | null | undefined)(...(${first}.values() as never[]))); return $variantMemberCall(host, $receiver, "callv"${memberArgs}); })()`;
+        return `(() => { const $receiver = ${object}; const $v = $receiver as never as { $variantType?: string; $callable?: object }; if ($v.$variantType === "callable" && $v.$callable !== undefined) return boxCallableResult((($v.$callable) as never as (...args: never[]) => object | number | string | boolean | null | undefined)(...(${first}.values() as never[]))); return $variantMemberCall(host, $receiver, "callv"${memberArgs}); })()`;
       }
       return `(() => { const $receiver = ${object}; const $v = $receiver as never as { $variantType?: string; $callable?: object }; if ($v.$variantType === "callable" && $v.$callable !== undefined) throw new Error("Callable.callv expects one Array argument"); return $variantMemberCall(host, $receiver, "callv"${memberArgs}); })()`;
     }
@@ -832,15 +832,15 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
       }
       switch (method) {
         case "has":
-          return `$variantArrayHas(${object}, ${valueArg})`;
+          return `variantArrayHas(${object}, ${valueArg})`;
         case "erase":
-          return `$variantArrayErase(${object}, ${valueArg})`;
+          return `variantArrayErase(${object}, ${valueArg})`;
         case "count":
-          return `$variantArrayCount(${object}, ${valueArg})`;
+          return `variantArrayCount(${object}, ${valueArg})`;
         case "rfind":
-          return `$variantArrayRfind(${object}, ${valueArg}, ${arrayArgs[1] ?? "undefined"})`;
+          return `variantArrayRfind(${object}, ${valueArg}, ${arrayArgs[1] ?? "undefined"})`;
         case "find":
-          return `$variantArrayFind(${object}, ${valueArg}, ${arrayArgs[1] ?? "undefined"})`;
+          return `variantArrayFind(${object}, ${valueArg}, ${arrayArgs[1] ?? "undefined"})`;
       }
     }
     if (method === "find") {
@@ -854,17 +854,17 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
     if (untyped && (method === "sort" || method === "min" || method === "max" || method === "bsearch")) {
       switch (method) {
         case "sort":
-          return `$variantArraySort(${object})`;
+          return `variantArraySort(${object})`;
         case "min":
-          return `$variantArrayMin(${object}, false)`;
+          return `variantArrayMin(${object}, false)`;
         case "max":
-          return `$variantArrayMin(${object}, true)`;
+          return `variantArrayMin(${object}, true)`;
         case "bsearch": {
           const valueArg = arrayArgs[0];
           if (valueArg === undefined) {
             throw new UnsupportedError("Array.bsearch is missing its element argument", expression.span);
           }
-          return `$variantArrayBsearch(${object}, ${valueArg}, ${arrayArgs[1] ?? "true"})`;
+          return `variantArrayBsearch(${object}, ${valueArg}, ${arrayArgs[1] ?? "true"})`;
         }
       }
     }

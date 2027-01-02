@@ -281,7 +281,7 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
         .join(", ");
       const target = `(((${emitExpression(callable)}) as never) as (...args: never[]) => object | number | string | boolean | null | undefined)`;
       if (expression.type === "variant") {
-        return `$boxCallableResult(${target}(${callArgs}))`;
+        return `boxCallableResult(${target}(${callArgs}))`;
       }
       if (expression.type === "void") {
         return `${target}(${callArgs}) as never as void`;
@@ -373,7 +373,7 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
     if (callable.type === "callable" && callable.container.callableParams === undefined) {
       const invoked = `((((${emitExpression(callable)}) as never) as (...args: never[]) => object | number | string | boolean | null | undefined)(...(((${emitExpression(values)}).values()) as never[])))`;
       if (expression.type === "variant") {
-        return `$boxCallableResult(${invoked})`;
+        return `boxCallableResult(${invoked})`;
       }
       if (expression.type === "void") {
         return `${invoked} as never as void`;
@@ -386,17 +386,17 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
   if (expression.callee.startsWith("Variant.")) {
     switch (expression.callee) {
       case "Variant.arraySize":
-        return `$variantArraySize(${args.map(emitExpression).join(", ")})`;
+        return `variantArraySize(${args.map(emitExpression).join(", ")})`;
       case "Variant.arrayElement":
-        return `$variantArrayElementAt(${args.map(emitExpression).join(", ")})`;
+        return `variantArrayElementAt(${args.map(emitExpression).join(", ")})`;
       case "Variant.dictSize":
-        return `$variantDictSize(${args.map(emitExpression).join(", ")})`;
+        return `variantDictSize(${args.map(emitExpression).join(", ")})`;
       case "Variant.dictHas":
-        return `$variantDictHas(${args.map(emitExpression).join(", ")})`;
+        return `variantDictHas(${args.map(emitExpression).join(", ")})`;
       case "Variant.dictGet":
-        return `$variantDictGet(${args.map(emitExpression).join(", ")})`;
+        return `variantDictGet(${args.map(emitExpression).join(", ")})`;
       case "Variant.matchEquals":
-        return `$variantMatchEquals(${args.map(emitExpression).join(", ")})`;
+        return `variantMatchEquals(${args.map(emitExpression).join(", ")})`;
       default:
         throw new UnsupportedError(`unknown internal function '${expression.callee}'`, expression.span);
     }

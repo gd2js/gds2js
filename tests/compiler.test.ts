@@ -2149,11 +2149,12 @@ describe("P73 untyped Array value methods compiler slices", () => {
     const source = compileGd(
       'var a: Array = [1, 2, 1, "x"]\nprint(a.has(2), a.count(1), a.rfind("x"))\na.erase(1)\nprint(a)\n',
     );
-    expect(source).toContain("$variantArrayHas(");
-    expect(source).toContain("$variantArrayErase(");
-    expect(source).toContain("$variantArrayCount(");
-    expect(source).toContain("$variantArrayRfind(");
-    expect(source).toContain("$variantEquals(");
+    expect(source).toContain("variantArrayHas(");
+    expect(source).toContain("variantArrayErase(");
+    expect(source).toContain("variantArrayCount(");
+    expect(source).toContain("variantArrayRfind(");
+    expect(source).not.toContain("function variantArrayHas(");
+    expect(source).not.toContain("function variantEquals(");
   });
 
   it.each([
@@ -2239,10 +2240,11 @@ describe("P78 untyped Array sort/search compiler slices", () => {
     const source = compileGd(
       'var a: Array = [3, 1, 2]\na.sort()\nprint(a, a.min(), a.max(), a.bsearch(2), a.bsearch(2, false))\nvar b: Array = ["b", "a", "c"]\nb.sort()\nprint(b, b.min(), b.max())\n',
     );
-    expect(source).toContain("$variantArraySort(");
-    expect(source).toContain("$variantArrayMin(");
-    expect(source).toContain("$variantArrayBsearch(");
-    expect(source).toContain("$variantCompare(");
+    expect(source).toContain("variantArraySort(");
+    expect(source).toContain("variantArrayMin(");
+    expect(source).toContain("variantArrayBsearch(");
+    expect(source).not.toContain("function variantArraySort(");
+    expect(source).not.toContain("function variantCompare(");
   });
 });
 
@@ -2409,11 +2411,11 @@ describe("P90 Variant match patterns compiler slices", () => {
     const source = compileGd(
       'var a: Array = [1, 2]\nvar v: Variant = a\nmatch v:\n\t[1, 2]:\n\t\tprint("array")\n\t_:\n\t\tprint("no")\nvar d: Dictionary = {"a": 1}\nvar dv: Variant = d\nmatch dv:\n\t{"a": var x} when x == 1:\n\t\tprint(x)\n\t_:\n\t\tprint("no")\nvar guard: Variant = 1\nmatch 1:\n\t1 when guard:\n\t\tprint("guard")\n',
     );
-    expect(source).toContain("$variantArraySize(");
-    expect(source).toContain("$variantArrayElementAt(");
-    expect(source).toContain("$variantDictSize(");
-    expect(source).toContain("$variantDictHas(");
-    expect(source).toContain("$variantDictGet(");
+    expect(source).toContain("variantArraySize(");
+    expect(source).toContain("variantArrayElementAt(");
+    expect(source).toContain("variantDictSize(");
+    expect(source).toContain("variantDictHas(");
+    expect(source).toContain("variantDictGet(");
   });
 });
 
@@ -2853,7 +2855,7 @@ describe("P116 dynamic Callable compiler slices", () => {
     const source = compileGd(
       'func apply(cb: Callable) -> Variant:\n\treturn cb.call(2)\nfunc applyv(cb: Callable) -> Variant:\n\treturn cb.callv([3])\nfunc make() -> Callable:\n\treturn func(x: int) -> int:\n\t\treturn x + 1\nvar bound: Callable = make().bind(1)\nprint(apply(bound), applyv(bound), bound.call())\n',
     );
-    expect(source).toContain("$boxCallableResult");
+    expect(source).toContain("boxCallableResult");
     expect(source).toContain("never[]");
   });
 });
@@ -3090,7 +3092,7 @@ describe("P132 inferred value-type array literals compiler slices", () => {
       'var a := [Vector2(1, 2), Vector2(3, 4)]\nvar b := [Basis(), Basis.FLIP_X]\nvar c := [PackedInt32Array([1]), PackedInt32Array([2])]\nprint(a, b, c, typeof(a), a.has(Vector2(1, 2)), a == [Vector2(1, 2), Vector2(3, 4)])\n',
     );
     expect(source).toContain('new GdArray([({ kind: "vector2"');
-    expect(source).toContain("$variantArrayHas(");
+    expect(source).toContain("variantArrayHas(");
     expect(source).toContain("variantDeepEquals(");
   });
 
@@ -3116,7 +3118,7 @@ describe("P133 Array find and typed introspection compiler slices", () => {
     const source = compileGd(
       'var a: Array = [1, 2, 1]\nvar b: Array[int] = [1, 2, 1]\nvar vs: Array[Vector2] = [Vector2(1, 2), Vector2(3, 4)]\nprint(a.find(2), a.find(2, 1), b.find(1, 1), vs.find(Vector2(3, 4)))\n',
     );
-    expect(source).toContain("$variantArrayFind(");
+    expect(source).toContain("variantArrayFind(");
     expect(source).toContain("if ($from < 0) return -1;");
   });
 
@@ -3264,7 +3266,7 @@ describe("P125 Variant callables and dictionary boundary compiler slices", () =>
     const source = compileGd(
       'signal changed(v: int)\nvar cb: Variant = func(x: int) -> int: return x + 1\nprint(cb is Callable, cb.call(2), cb.callv([3]), cb.bind(4).call(), cb is Signal, cb is int)\nvar c2: Callable = cb as Callable\nprint(c2.call(5), typeof(cb))\nvar sv: Variant = changed\nprint(sv is Signal, typeof(sv))\nvar ss: Signal = sv as Signal\nprint(ss is Signal)\nprint(cb)\n',
     );
-    expect(source).toContain("$boxCallableResult");
+    expect(source).toContain("boxCallableResult");
     expect(source).toContain("gdVariantTypeCode");
     expect(source).toContain("$callable");
     expect(source).toContain("$variantType");
@@ -8840,6 +8842,6 @@ describe("P119 math dictionary keys and Callable/Signal containers compiler slic
       'signal changed(v: int)\nvar funcs: Array[Callable] = [func(x: int) -> int: return x + 1]\nfuncs.append(func(x: int) -> int: return x * 2)\nfor f in funcs:\n\tprint(f.call(3))\nvar sigs: Array[Signal] = [changed]\nsigs[0].connect(func(v: int) -> void: print(v))\nsigs[0].emit(5)\nvar d: Dictionary[String, Callable] = {"inc": func(x: int) -> int: return x + 1}\nprint(d["inc"].call(6))\n',
     );
     expect(source).toContain("class $GdSignal");
-    expect(source).toContain("$boxCallableResult");
+    expect(source).toContain("boxCallableResult");
   });
 });

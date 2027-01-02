@@ -363,28 +363,16 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           }
         }
         if (expression.callee.startsWith("Variant.")) {
-          sets.containerTypes.add("Variant");
           if (expression.callee === "Variant.arraySize" || expression.callee === "Variant.arrayElement") {
             sets.variantMatchArrayHelpers = true;
-            sets.containerValues.add("variantInt");
-            sets.containerValues.add("variantFloat");
-            sets.containerValues.add("variantString");
-            sets.containerValues.add("variantBool");
-            sets.containerValues.add("variantNull");
           } else if (
             expression.callee === "Variant.dictSize" ||
             expression.callee === "Variant.dictHas" ||
             expression.callee === "Variant.dictGet"
           ) {
             sets.variantMatchDictHelpers = true;
-            sets.containerValues.add("variantInt");
-            sets.containerValues.add("variantFloat");
-            sets.containerValues.add("variantString");
-            sets.containerValues.add("variantBool");
-            sets.containerValues.add("variantNull");
           } else if (expression.callee === "Variant.matchEquals") {
             sets.variantMatchEqualsHelper = true;
-            sets.variantEqualsValueHelper = true;
           }
         }
         switch (expression.callee) {
@@ -565,12 +553,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             const target = expression.args[0];
             if (target !== undefined && target.type === "callable" && target.container.callableParams === undefined) {
               sets.callableResultHelper = true;
-              sets.containerTypes.add("Variant");
-              sets.containerValues.add("variantInt");
-              sets.containerValues.add("variantFloat");
-              sets.containerValues.add("variantString");
-              sets.containerValues.add("variantBool");
-              sets.containerValues.add("variantNull");
             }
             break;
           }
@@ -1681,11 +1663,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
         }
         if (expression.method === "call" || (expression.method === "callv" && expression.args.length === 1)) {
           sets.callableResultHelper = true;
-          sets.containerValues.add("variantInt");
-          sets.containerValues.add("variantFloat");
-          sets.containerValues.add("variantString");
-          sets.containerValues.add("variantBool");
-          sets.containerValues.add("variantNull");
         }
       }
       const elementUnboxMethod =
@@ -1785,7 +1762,9 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
         if (expression.method === "map") {
           sets.containerValues.add("GdArray");
         }
-        addTypeHelpers(expression.type, expression.container, sets);
+        if (!((expression.method === "min" || expression.method === "max") && expression.object.container.elementType === "variant")) {
+          addTypeHelpers(expression.type, expression.container, sets);
+        }
         if (expression.type === "math" && expression.container.mathKind !== undefined) {
           sets.variantAsMathKinds.add(expression.container.mathKind);
           sets.containerTypes.add("Variant");
@@ -1850,11 +1829,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
         ) {
           if (arrayElementKind === "variant" || expression.method === "has" || expression.method === "erase" || expression.method === "count" || expression.method === "rfind" || expression.method === "find") {
             sets.variantArrayHelperKinds.add(expression.method);
-            sets.containerTypes.add("Variant");
-            sets.containerValues.add("GdArray");
-            if (expression.method === "min" || expression.method === "max") {
-              sets.containerValues.add("variantNull");
-            }
           }
         }
         if (expression.method === "map") {
