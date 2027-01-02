@@ -316,7 +316,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
         if (expression.callee.endsWith(".new") && GENERIC_DIRECT_CLASS_NAMES.includes(expression.callee.slice(0, -4))) {
           sets.genericObjectHelper = true;
           sets.containerTypes.add("Variant");
-          sets.containerValues.add("GdArray");
           if (expression.callee === "Theme.new") sets.themeHelper = true;
           if (expression.callee === "Animation.new" || expression.callee === "AnimationLibrary.new") sets.animationHelper = true;
           if (expression.callee.startsWith("InputEvent") && expression.callee.endsWith(".new")) {
@@ -464,7 +463,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.weakRefHelper = true;
             sets.godotObjectIdHelper = true;
             sets.containerTypes.add("Variant");
-            sets.containerValues.add("variantNull");
             const argument = expression.args[0];
             if (argument !== undefined && argument.type !== "variant") {
               addBoxHelper(argument.type, sets);
@@ -1639,6 +1637,14 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
         sets.containerTypes.add("Variant");
         if (expression.method !== "bind") {
           sets.variantMemberCallHelper = true;
+        }
+        if (
+          expression.method.startsWith("tween_") ||
+          ["custom_step", "bind_node", "set_process_mode", "set_pause_mode", "set_ignore_time_scale", "set_parallel", "set_loops", "set_speed_scale", "set_trans", "set_ease", "from", "set_delay", "set_custom_interpolator", "set_shader_parameter", "interpolate_value"].includes(expression.method)
+        ) {
+          for (const argument of expression.args) {
+            if (argument.type !== "variant") addBoxHelper(argument.type, sets);
+          }
         }
         if (expression.method === "put_var") {
           sets.streamPeerBufferVarHelper = true;

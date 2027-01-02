@@ -138,7 +138,7 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
     if (method === "call") {
       const callArgs = expression.args.map((argument) => `(${emitExpression(argument)} as never)`).join(", ");
       const memberArgs = args.length === 0 ? "" : `, ${args.join(", ")}`;
-      return `(() => { const $receiver = ${object}; const $v = $receiver as never as { $variantType?: string; $callable?: object }; if ($v.$variantType === "callable" && $v.$callable !== undefined) return boxCallableResult((($v.$callable) as never as (...args: never[]) => object | number | string | boolean | null | undefined)(${callArgs})); return $variantMemberCall(host, $receiver, "call"${memberArgs}); })()`;
+      return `(() => { const $receiver = ${object}; const $v = $receiver as never as { $variantType?: string; $callable?: object }; if ($v.$variantType === "callable" && $v.$callable !== undefined) return boxCallableResult((($v.$callable) as never as (...args: never[]) => object | number | string | boolean | null | undefined)(${callArgs})); return variantMemberCall(host, $receiver, "call"${memberArgs}); })()`;
     }
     if (method === "callv") {
       if (expression.args[0] === undefined) {
@@ -146,9 +146,9 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
       }
       const memberArgs = args.length === 0 ? "" : `, ${args.join(", ")}`;
       if (expression.args.length === 1) {
-        return `(() => { const $receiver = ${object}; const $v = $receiver as never as { $variantType?: string; $callable?: object }; if ($v.$variantType === "callable" && $v.$callable !== undefined) return boxCallableResult((($v.$callable) as never as (...args: never[]) => object | number | string | boolean | null | undefined)(...(${first}.values() as never[]))); return $variantMemberCall(host, $receiver, "callv"${memberArgs}); })()`;
+        return `(() => { const $receiver = ${object}; const $v = $receiver as never as { $variantType?: string; $callable?: object }; if ($v.$variantType === "callable" && $v.$callable !== undefined) return boxCallableResult((($v.$callable) as never as (...args: never[]) => object | number | string | boolean | null | undefined)(...(${first}.values() as never[]))); return variantMemberCall(host, $receiver, "callv"${memberArgs}); })()`;
       }
-      return `(() => { const $receiver = ${object}; const $v = $receiver as never as { $variantType?: string; $callable?: object }; if ($v.$variantType === "callable" && $v.$callable !== undefined) throw new Error("Callable.callv expects one Array argument"); return $variantMemberCall(host, $receiver, "callv"${memberArgs}); })()`;
+      return `(() => { const $receiver = ${object}; const $v = $receiver as never as { $variantType?: string; $callable?: object }; if ($v.$variantType === "callable" && $v.$callable !== undefined) throw new Error("Callable.callv expects one Array argument"); return variantMemberCall(host, $receiver, "callv"${memberArgs}); })()`;
     }
     if (method === "put_var" && expression.args.length >= 1 && expression.args.length <= 2) {
       const valueExpression = expression.args[0];
@@ -169,7 +169,7 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
       const boundSuffix = boundValues.length === 0 ? "" : `, ${boundValues.join(", ")}`;
       return `(() => { const $fn = (${extract}) as never as (...args: never[]) => object | number | string | boolean | null | undefined; ${prelude} const $bound = ((...$rest: never[]) => $fn(${callValues})) as never; const $t = $fn as never as { $gdName?: string; $gdStandard?: boolean; $gdArity?: number; $gdBoundArgs?: (object | number | string | boolean | null)[]; $gdUnbound?: number; $gdObject?: object | null }; const $meta = $bound as never as { $gdName?: string; $gdStandard?: boolean; $gdArity?: number; $gdBoundArgs?: (object | number | string | boolean | null)[]; $gdUnbound?: number; $gdObject?: object | null }; if ($t.$gdName !== undefined) $meta.$gdName = $t.$gdName; if ($t.$gdStandard === true) $meta.$gdStandard = true; $meta.$gdArity = Math.max(0, ($t.$gdArity ?? 0) - ${String(bound.length)}); $meta.$gdBoundArgs = [...($t.$gdBoundArgs ?? [])${boundSuffix}]; if ($t.$gdUnbound !== undefined) $meta.$gdUnbound = $t.$gdUnbound; if ($t.$gdObject !== undefined) $meta.$gdObject = $t.$gdObject; return ({ kind: "json", printValue: "<anonymous lambda>(lambda)", jsonValue: "null", rawValue: null, $variantType: "callable", $typeCode: 25, $callable: $bound } as never); })()`;
     }
-    return `$variantMemberCall(host, ${object}, ${JSON.stringify(method)}${args.length === 0 ? "" : `, ${args.join(", ")}`})`;
+    return `variantMemberCall(host, ${object}, ${JSON.stringify(method)}${args.length === 0 ? "" : `, ${args.join(", ")}`})`;
   }
   if (expression.object.type === "callable") {
     switch (method) {
