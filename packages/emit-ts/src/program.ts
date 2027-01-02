@@ -1183,168 +1183,15 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
   if (hasSignals) sets.runtimeValues.add("GdSignal");
   if (sets.isInstanceValidHelper) sets.runtimeValues.add("gdIsInstanceValid");
   if (sets.ridFromInt64Helper) sets.runtimeValues.add("gdRidFromInt64");
+  const variantArithRuntimeByOp: Record<string, string> = { sub: "variantSub", mul: "variantMul", div: "variantDiv", mod: "variantMod", neg: "variantNeg", pow: "variantPow", bitwise: "variantBitwise", bitnot: "variantBitNot" };
+  const variantArithRuntimeValues = new Set<string>();
+  for (const $op of sets.variantArithOps) {
+    const $name = variantArithRuntimeByOp[$op];
+    if ($name !== undefined) { variantArithRuntimeValues.add($name); sets.runtimeValues.add($name); }
+  }
   const runtimeImport = `import { ${importClause(sets.runtimeValues, sets.runtimeTypes)} } from "@gd2js/runtime";`;
   const containerClause = importClause(sets.containerValues, sets.containerTypes);
   const containerImport = containerClause === "" ? [] : [`import { ${containerClause} } from "@gd2js/containers";`];
-  const variantArithOps = sets.variantArithOps;
-  const variantArithNeedNumber =
-    variantArithOps.has("sub") || variantArithOps.has("mul") || variantArithOps.has("div") || variantArithOps.has("pow");
-  const variantArithHelpers = (() => {
-    const lines: string[] = [];
-    const exactVariantArith = sets.int64Literal;
-    if (variantArithNeedNumber) {
-      lines.push(
-        "function $variantNumber(value: Variant): number {",
-        ...(exactVariantArith
-          ? [
-              "  if (value.kind === \"int\" || value.kind === \"float\") {",
-              "    const $raw = value.value as never as number | bigint;",
-              "    return typeof $raw === \"bigint\" ? Number($raw) : $raw;",
-              "  }",
-            ]
-          : ["  if (value.kind === \"int\" || value.kind === \"float\") return value.value;"]),
-        "  throw new Error(\"Variant arithmetic requires numeric operands\");",
-        "}",
-      );
-    }
-    if (variantArithOps.has("sub")) {
-      lines.push(
-        "function $variantSub(left: Variant, right: Variant): Variant {",
-        ...(exactVariantArith
-          ? [
-              "  if (left.kind === \"int\" && right.kind === \"int\") return variantInt($gdIntSub(left.value as never as number, right.value as never as number));",
-              "  const result = $variantNumber(left) - $variantNumber(right);",
-              "  return variantFloat(result);",
-            ]
-          : [
-              "  const result = $variantNumber(left) - $variantNumber(right);",
-              "  return left.kind === \"int\" && right.kind === \"int\" ? variantInt(result) : variantFloat(result);",
-            ]),
-        "}",
-      );
-    }
-    if (variantArithOps.has("mul")) {
-      lines.push(
-        "function $variantMul(left: Variant, right: Variant): Variant {",
-        ...(exactVariantArith
-          ? [
-              "  if (left.kind === \"int\" && right.kind === \"int\") return variantInt($gdIntMul(left.value as never as number, right.value as never as number));",
-              "  const result = $variantNumber(left) * $variantNumber(right);",
-              "  return variantFloat(result);",
-            ]
-          : [
-              "  const result = $variantNumber(left) * $variantNumber(right);",
-              "  return left.kind === \"int\" && right.kind === \"int\" ? variantInt(result) : variantFloat(result);",
-            ]),
-        "}",
-      );
-    }
-    if (variantArithOps.has("div")) {
-      lines.push(
-        "function $variantDiv(left: Variant, right: Variant): Variant {",
-        ...(exactVariantArith
-          ? [
-              "  if (left.kind === \"int\" && right.kind === \"int\") return variantInt($gdIntDiv(left.value as never as number, right.value as never as number));",
-              "  return variantFloat($variantNumber(left) / $variantNumber(right));",
-            ]
-          : [
-              "  const dividend = $variantNumber(left);",
-              "  const divisor = $variantNumber(right);",
-              "  if (left.kind === \"int\" && right.kind === \"int\") {",
-              "    if (divisor === 0) throw new Error(\"Division by zero\");",
-              "    return variantInt(Math.trunc(dividend / divisor));",
-              "  }",
-              "  return variantFloat(dividend / divisor);",
-            ]),
-        "}",
-      );
-    }
-    if (variantArithOps.has("mod")) {
-      lines.push(
-        "function $variantMod(left: Variant, right: Variant): Variant {",
-        ...(exactVariantArith
-          ? [
-              "  if (left.kind === \"int\" && right.kind === \"int\") return variantInt($gdIntMod(left.value as never as number, right.value as never as number));",
-              "  throw new Error(\"Variant % requires int operands\");",
-            ]
-          : [
-              "  if (left.kind === \"int\" && right.kind === \"int\") {",
-              "    if (right.value === 0) throw new Error(\"Division by zero\");",
-              "    return variantInt(left.value % right.value);",
-              "  }",
-              "  throw new Error(\"Variant % requires int operands\");",
-            ]),
-        "}",
-      );
-    }
-    if (variantArithOps.has("neg")) {
-      lines.push(
-        "function $variantNeg(value: Variant): Variant {",
-        ...(exactVariantArith
-          ? [
-              "  if (value.kind === \"int\") return variantInt($gdIntNeg(value.value as never as number));",
-              "  if (value.kind === \"float\") return variantFloat(-value.value);",
-              "  throw new Error(\"Variant unary minus requires numeric operand\");",
-            ]
-          : [
-              "  if (value.kind === \"int\") return variantInt(-value.value);",
-              "  if (value.kind === \"float\") return variantFloat(-value.value);",
-              "  throw new Error(\"Variant unary minus requires numeric operand\");",
-            ]),
-        "}",
-      );
-    }
-    if (variantArithOps.has("pow")) {
-      lines.push(
-        "function $variantPow(left: Variant, right: Variant): Variant {",
-        ...(exactVariantArith
-          ? [
-              "  if (left.kind === \"int\" && right.kind === \"int\") return variantInt($gdIntPow(left.value as never as number, right.value as never as number));",
-              "  const result = Math.pow($variantNumber(left), $variantNumber(right));",
-              "  return variantFloat(result);",
-            ]
-          : [
-              "  const base = $variantNumber(left);",
-              "  const exponent = $variantNumber(right);",
-              "  const result = Math.pow(base, exponent);",
-              "  return left.kind === \"int\" && right.kind === \"int\" ? variantInt(result) : variantFloat(result);",
-            ]),
-        "}",
-      );
-    }
-    if (variantArithOps.has("bitwise")) {
-      lines.push(
-        "function $variantBitwise(left: Variant, right: Variant, operator: string): Variant {",
-        "  if (left.kind !== \"int\" || right.kind !== \"int\") throw new Error(\"Variant bitwise operators require int operands\");",
-        ...(exactVariantArith
-          ? [
-              "  return variantInt($gdIntBitwise(left.value as never as number, right.value as never as number, operator));",
-            ]
-          : [
-              "  const first = BigInt(left.value);",
-              "  const second = BigInt(right.value);",
-              "  if (operator === \"&\") return variantInt(Number(first & second));",
-              "  if (operator === \"|\") return variantInt(Number(first | second));",
-              "  if (operator === \"^\") return variantInt(Number(first ^ second));",
-              "  if (operator === \"<<\") return variantInt(Number(first << second));",
-              "  return variantInt(Number(first >> second));",
-            ]),
-        "}",
-      );
-    }
-    if (variantArithOps.has("bitnot")) {
-      lines.push(
-        "function $variantBitNot(value: Variant): Variant {",
-        "  if (value.kind !== \"int\") throw new Error(\"Variant bitwise not requires an int operand\");",
-        exactVariantArith
-          ? "  return variantInt($gdIntBitNot(value.value as never as number));"
-          : "  return variantInt(Number(~BigInt(value.value)));",
-        "}",
-      );
-    }
-    if (lines.length > 0) lines.push("");
-    return lines;
-  })();
   setCallStackTracking(trackCallStack);
   setInt64LiteralMode(sets.int64Literal);
   classes = program.classes.flatMap(emitClass);
@@ -11872,7 +11719,6 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
     ...weakRefHelper,
     ...ridAllocateHelper,
     ...int64Helpers,
-    ...variantArithHelpers,
     ...pushDiagnosticHelper,
     ...variantMemberCallHelper,
     ...lightObjectCallHelper,
@@ -12051,6 +11897,7 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
     ...(sets.variantMatchEqualsHelper ? ["  void variantMatchEquals;"] : []),
     ...([...variantArrayRuntimeValues].map(($name) => "  void " + $name + ";")),
     ...(sets.callableResultHelper ? ["  void boxCallableResult;"] : []),
+    ...([...variantArithRuntimeValues].map(($name) => "  void " + $name + ";")),
     ...(sets.resourceSaverHelper ? ["  void gdResourceSaverSave;", "  void gdResourceSaverExtensions;", "  void gdResourceSaverResourceId;"] : []),
     ...(sets.cryptoContextHelper ? ["  void gdHashingContextNew;", "  void gdHmacContextNew;", "  void gdAesContextNew;", "  void gdCryptoNew;", "  void gdCryptoKeyNew;", "  void gdX509CertificateNew;"] : []),
     ...(sets.expressionHelper ? ["  void gdExpressionNew;"] : []),

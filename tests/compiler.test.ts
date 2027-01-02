@@ -2356,11 +2356,11 @@ describe("P86 Variant arithmetic compiler slices", () => {
     const source = compileGd(
       'var a: Variant = 7\nvar b: Variant = 2\nvar f: Variant = 2.5\nprint(a + b, a - b, a * b, a / b, a % b, -a)\nprint(a + f, typeof(a / b), typeof(f * b))\n',
     );
-    expect(source).toContain("$variantSub(");
-    expect(source).toContain("$variantMul(");
-    expect(source).toContain("$variantDiv(");
-    expect(source).toContain("$variantMod(");
-    expect(source).toContain("$variantNeg(");
+    expect(source).toContain("variantSub(");
+    expect(source).toContain("variantMul(");
+    expect(source).toContain("variantDiv(");
+    expect(source).toContain("variantMod(");
+    expect(source).toContain("variantNeg(");
   });
 
 });
@@ -2370,9 +2370,9 @@ describe("P87 Variant bitwise and exponent compiler slices", () => {
     const source = compileGd(
       'var a: Variant = 5\nvar b: Variant = 2\nvar f: Variant = 2.0\nprint(a & b, a | b, a ^ b, a << b, a >> b, ~a)\nprint(a ** b, f ** b, typeof(a ** b), typeof(f ** b))\n',
     );
-    expect(source).toContain("$variantBitwise(");
-    expect(source).toContain("$variantBitNot(");
-    expect(source).toContain("$variantPow(");
+    expect(source).toContain("variantBitwise(");
+    expect(source).toContain("variantBitNot(");
+    expect(source).toContain("variantPow(");
   });
 });
 

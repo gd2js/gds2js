@@ -2410,7 +2410,7 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
       collectExpressionHelpers(expression.value, sets);
       break;
     case "unary":
-      if (expression.op === "~") {
+      if (expression.op === "~" && expression.operand.type !== "variant") {
         sets.runtimeValues.add("gdIntFromFloat");
       }
       if (expression.operand.type === "variant") {
@@ -2418,9 +2418,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           sets.variantTruthHelpers = true;
         } else if (expression.op === "-" || expression.op === "~") {
           sets.variantArithOps.add(expression.op === "-" ? "neg" : "bitnot");
-          sets.containerTypes.add("Variant");
-          sets.containerValues.add("variantInt");
-          sets.containerValues.add("variantFloat");
         }
       }
       collectExpressionHelpers(expression.operand, sets);
@@ -2619,9 +2616,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
                       ? "pow"
                       : "bitwise";
           sets.variantArithOps.add(arithOp);
-          sets.containerTypes.add("Variant");
-          sets.containerValues.add("variantInt");
-          sets.containerValues.add("variantFloat");
         }
         for (const operand of [expression.left, expression.right]) {
           if (operand.type !== "variant") {

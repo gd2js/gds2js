@@ -312,10 +312,10 @@ export function emitExpression(expression: IrExpression): string {
         return `$gdIntNeg(${operand})`;
       }
       if (expression.operand.type === "variant" && expression.op === "-") {
-        return `$variantNeg(${operand})`;
+        return `variantNeg(${operand}, ${int64LiteralEnabled()})`;
       }
       if (expression.operand.type === "variant" && expression.op === "~") {
-        return `$variantBitNot(${operand})`;
+        return `variantBitNot(${operand}, ${int64LiteralEnabled()})`;
       }
       if (expression.operand.type === "math") {
         if (expression.op === "-") {
@@ -505,21 +505,21 @@ export function emitExpression(expression: IrExpression): string {
           case "+":
             return int64LiteralEnabled() ? `$gdVariantAdd(${left}, ${right})` : `variantAdd(${left}, ${right})`;
           case "-":
-            return `$variantSub(${left}, ${right})`;
+            return `variantSub(${left}, ${right}, ${int64LiteralEnabled()})`;
           case "*":
-            return `$variantMul(${left}, ${right})`;
+            return `variantMul(${left}, ${right}, ${int64LiteralEnabled()})`;
           case "/":
-            return `$variantDiv(${left}, ${right})`;
+            return `variantDiv(${left}, ${right}, ${int64LiteralEnabled()})`;
           case "%":
-            return `$variantMod(${left}, ${right})`;
+            return `variantMod(${left}, ${right}, ${int64LiteralEnabled()})`;
           case "**":
-            return `$variantPow(${left}, ${right})`;
+            return `variantPow(${left}, ${right}, ${int64LiteralEnabled()})`;
           case "&":
           case "|":
           case "^":
           case "<<":
           case ">>":
-            return `$variantBitwise(${left}, ${right}, "${expression.op}")`;
+            return `variantBitwise(${left}, ${right}, "${expression.op}", ${int64LiteralEnabled()})`;
           default:
             throw new UnsupportedError(`unsupported Variant binary operator '${expression.op}'`, expression.span);
         }
