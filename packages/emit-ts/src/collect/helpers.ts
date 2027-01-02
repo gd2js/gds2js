@@ -242,24 +242,17 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           }
           if (expression.callee === "CPUParticles2D.new") {
             sets.cpuParticlesHelper = true;
-            sets.containerValues.add("GdPackedVector2Array");
-            sets.containerValues.add("GdPackedColorArray");
           }
           if (expression.callee === "CPUParticles3D.new") {
             sets.cpuParticles3DHelper = true;
             sets.customMathKinds.add("aabb");
-            sets.containerValues.add("GdVector3");
-            sets.containerValues.add("GdPackedVector3Array");
-            sets.containerValues.add("GdPackedColorArray");
           }
           if (expression.callee === "GPUParticles2D.new") {
             sets.gpuParticles2DHelper = true;
-            sets.containerValues.add("GdRect2");
           }
           if (expression.callee === "GPUParticles3D.new") {
             sets.gpuParticles3DHelper = true;
             sets.customMathKinds.add("aabb");
-            sets.containerValues.add("GdVector3");
           }
         }
         if (expression.callee.endsWith(".new") && GENERIC_DIRECT_CLASS_NAMES.includes(expression.callee.slice(0, -4))) {
