@@ -5067,17 +5067,13 @@ describe("P255 RegEx compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar r := RegEx.new()\n\tvar err := r.compile("(?<word>[a-z]+)-([0-9]+)")\n\tvar m = r.search("abc-12")\n\tprint(err, r.is_valid(), r.get_pattern(), r.get_group_count(), r.get_names(), m.get_string("word"), m.get_strings(), m.get_names(), m.get_start(2), m.get_end(1))\n\tprint(r.search_all("a-1 b-22").size(), r.sub("a-1 b-22", "X", true))\n\tvar r2 := RegEx.create_from_string("[0-9]+")\n\tr2.clear()\n\tprint(r2.is_valid(), r2.search("x12").get_string())\n',
     );
-    expect(source).toContain("class $GdRegExMatch {");
-    expect(source).toContain("class $GdRegEx {");
-    expect(source).toContain("function $gdRegExNew(): Variant {");
-    expect(source).toContain("function $gdRegExCreateFromString(pattern: string): Variant");
-    expect(source).toContain("compile(_host: Host, pattern: string): number");
-    expect(source).toContain("search(_host: Host, subject: string, offset: number = 0, end: number = -1): Variant");
-    expect(source).toContain("search_all(_host: Host, subject: string, offset: number = 0, end: number = -1): GdArray");
-    expect(source).toContain("get_names(_host: Host): GdPackedStringArray");
-    expect(source).toContain("get_names(_host: Host): GdDict");
-    expect(source).toContain("get_string(_host: Host, name: object | number | string | boolean | null | undefined = 0): string");
-    expect(source).toContain("clear(_host: Host): void { this.valid = false; this.captureCount = 0; this.names = []; this.nameIndices.clear(); this.$recursionUsed = false; this.$maxRecursionDepth = 128; this.$recursionCache.clear(); this.$dynamic = null; }");
+    expect(source).toMatch(/import \{[^}]*\bgdRegExNew\b/);
+    expect(source).toMatch(/import \{[^}]*\bgdRegExCreateFromString\b/);
+    expect(source).not.toContain("class $GdRegExMatch {");
+    expect(source).not.toContain("class $GdRegEx {");
+    expect(source).not.toContain("function gdRegExNew(");
+    expect(source).not.toContain("function gdRegExCreateFromString(");
+    expect(source).not.toContain("clear(_host: Host): void { this.valid = false;");
   });
 
   it.each([
@@ -5690,27 +5686,12 @@ describe("P349 dynamic recursive RegEx lookaround backreference conditional comp
     const source = compileGd(
       'func run() -> void:\n\tvar p = RegEx.create_from_string("(?<paren>\\\\\\\\((?:[^()]|(?&paren))*\\\\\\\\))(?(paren)!)")\n\tvar m = p.search("x((a))!y")\n\tvar q = RegEx.create_from_string("(?<paren>\\\\\\\\((?:[^()]|(?&paren))*\\\\\\\\))(?=(?<tail>!))\\\\k<tail>")\n\tprint(m.get_string(), q.search("x(a)!y").get_string("tail"))\n',
     );
-    expect(source).toContain("class $GdDynInst {");
-    expect(source).toContain("c: number = 0;");
-    expect(source).toContain("condKind: number = 0;");
-    expect(source).toContain("condGroup: number = 0;");
-    expect(source).toContain("condNode: $GdDynNode | null = null;");
-    expect(source).toContain("lookBlocks: { inst: $GdDynInst; child: $GdDynNode }[] = [];");
-    expect(source).toContain("$parseLook(positive: boolean, behind: boolean): $GdDynNode | null {");
-    expect(source).toContain("$parseConditional(): $GdDynNode | null {");
-    expect(source).toContain("$captureSet(caps: number[], group: number): boolean {");
-    expect(source).toContain("$evalLook(subject: string, targetPc: number, mode: number, pos: number, caps: number[], rec: number): number[] | null {");
-    expect(source).toContain("$runSub(subject: string, startPc: number, startPos: number, initialCaps: number[], expectedEnd: number, initialRec: number = 0): number[] | null {");
-    expect(source).toContain('if (node.kind === "look") {');
-    expect(source).toContain('if (node.kind === "backref") {');
-    expect(source).toContain('if (node.kind === "cond") {');
-    expect(source).toContain('const $node = new $GdDynNode("backref");');
-    expect(source).toContain('if ($c === "k" && (this.$peek() === "<" || this.$peek() === "\'")) {');
-    expect(source).toContain('if ($c === "=") { this.pos += 1; return this.$parseLook(true, false); }');
-    expect(source).toContain("if ($op === 10) {");
-    expect(source).toContain("if ($op === 11) {");
-    expect(source).toContain("if ($op === 14) {");
-    expect(source).toContain("if ($op === 15) {");
+    expect(source).toMatch(/import \{[^}]*\bgdRegExCreateFromString\b/);
+    expect(source).not.toContain("class $GdDynInst {");
+    expect(source).not.toContain("class $GdDynNode {");
+    expect(source).not.toContain("$parseLook(");
+    expect(source).not.toContain("$evalLook(");
+    expect(source).not.toContain("if ($op === 15) {");
   });
 });
 
@@ -5849,23 +5830,11 @@ describe("P342 dynamic recursive RegEx compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar r = RegEx.new()\n\tr.compile("a(?R)?b")\n\tvar m = r.search("aaabbb")\n\tprint(m.get_string(), m.get_start(), m.get_end())\n\tvar p = RegEx.create_from_string("(?<paren>\\\\((?:[^()]|(?&paren))*\\\\))")\n\tprint(p.search("x(a(b)c)y").get_string("paren"), p.sub("x(a)y", "OK", false), p.search_all("(a)-(b)").size())\n',
     );
-    expect(source).toContain("class $GdDynInst {");
-    expect(source).toContain("class $GdDynNode {");
-    expect(source).toContain("class $GdDynMatch {");
-    expect(source).toContain("class $GdDynParser {");
-    expect(source).toContain("class $GdDynProgram {");
-    expect(source).toContain("compile(pattern: string): boolean {");
-    expect(source).toContain("$execAt(subject: string, start: number): $GdDynMatch | null {");
-    expect(source).toContain("search(subject: string, offset: number = 0): $GdDynMatch | null {");
-    expect(source).toContain("$dynamic: $GdDynProgram | null = null;");
-    expect(source).toContain("if ($dynProgram.compile(this.pattern) && $dynProgram.recursive) this.$dynamic = $dynProgram;");
-    expect(source).toContain("if (this.$dynamic !== null) return this.$dynamicSearch(subject, offset, end);");
-    expect(source).toContain("if (this.$dynamic !== null) return this.$dynamicSearchAll(subject, offset, end);");
-    expect(source).toContain("if (this.$dynamic !== null) return this.$dynamicSub(subject, replacement, all, offset, end);");
-    expect(source).toContain("$dynamicMatch(subject: string, match: $GdDynMatch): Variant {");
-    expect(source).toContain("$dynamicReplaceResult(match: $GdDynMatch):");
-    expect(source).toContain("this.code.push(new $GdDynInst(7, 0, 1));");
-    expect(source).toContain("this.pendingCalls.push({ inst: $call, group: node.targetGroup });");
+    expect(source).toMatch(/import \{[^}]*\bgdRegExCreateFromString\b/);
+    expect(source).not.toContain("class $GdDynInst {");
+    expect(source).not.toContain("class $GdDynProgram {");
+    expect(source).not.toContain("$dynamicSearch(");
+    expect(source).not.toContain("this.pendingCalls.push(");
   });
 });
 
@@ -6124,17 +6093,10 @@ describe("P331 adaptive RegEx recursion compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar r = RegEx.new()\n\tr.compile("(?<paren>\\\\((?:[^()]|(?&paren))*\\\\))")\n\tvar m = r.search("x(a)y")\n\tprint(m.get_string().length(), r.sub("x(a)y", "OK", false))\n',
     );
-    expect(source).toContain("$recursionUsed: boolean = false;");
-    expect(source).toContain("$maxRecursionDepth: number = 128;");
-    expect(source).toContain("$recursionCache: Map<number, string> = new Map();");
-    expect(source).toContain("$translateRecursionDepth(depth: number): string {");
-    expect(source).toContain("$translatedForSubject(length: number): string {");
-    expect(source).toContain("const $tiers = [192, 256, 384, 512, 768, 1024];");
-    expect(source).toContain("$probe.test(\"\");");
-    expect(source).toContain("if (callDepth >= this.$maxRecursionDepth || this.$recursionBudget <= 0) { $pushAtom(\"(?!)\"); return; }");
-    expect(source).toContain("this.$recursionBudget = Math.max(4000, depth * 64);");
-    expect(source).toContain("this.$translatedForSubject($source.length)");
-    expect(source).toContain("this.$translatedForSubject($slice.length)");
+    expect(source).toMatch(/import \{[^}]*\bgdRegExNew\b/);
+    expect(source).not.toContain("$recursionUsed: boolean = false;");
+    expect(source).not.toContain("$translatedForSubject(");
+    expect(source).not.toContain("const $tiers = [192, 256, 384, 512, 768, 1024];");
   });
 });
 
@@ -6605,10 +6567,9 @@ describe("P314 deep RegEx recursion compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar r = RegEx.new()\n\tr.compile("a(?R)?b")\n\tprint(r.search("aaaaaaaaabbbbbbbbb").get_string())\n\tr.compile("(?<paren>\\\\((?:[^()]|(?&paren))*\\\\))")\n\tprint(r.search("x((((((((((a))))))))))y").get_string("paren"))\n',
     );
-    expect(source).toContain("$recursionBudget: number = 4000;");
-    expect(source).toContain("this.$recursionBudget = 4000;");
-    expect(source).toContain("if (callDepth >= this.$maxRecursionDepth || this.$recursionBudget <= 0) { $pushAtom(\"(?!)\"); return; }");
-    expect(source).toContain("this.$recursionBudget -= 1;");
+    expect(source).toMatch(/import \{[^}]*\bgdRegExNew\b/);
+    expect(source).not.toContain("$recursionBudget: number = 4000;");
+    expect(source).not.toContain("this.$recursionBudget -= 1;");
     expect(source).toContain('variantMemberCall(host, r, "compile", "a(?R)?b")');
     expect(source).toContain('variantMemberCall(host, r, "compile", "(?<paren>\\\\((?:[^()]|(?&paren))*\\\\))"');
   });
@@ -6787,10 +6748,9 @@ describe("P305 RegEx deep recursion compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar r = RegEx.new()\n\tr.compile("a(?R)?b")\n\tprint(r.search("aaaaaaaaabbbbbbbbb").get_string())\n\tr.compile("(?<paren>\\\\((?:[^()]|(?&paren))*\\\\))")\n\tprint(r.search("x((((((((((a))))))))))y").get_string("paren"))\n\tr.compile("(\\\\((?:[^()]|(?1))*\\\\))")\n\tprint(r.search("((((((((((a))))))))))").get_string())\n',
     );
-    expect(source).toContain("$recursionBudget: number = 4000;");
-    expect(source).toContain("this.$recursionBudget = 4000;");
-    expect(source).toContain("if (callDepth >= this.$maxRecursionDepth || this.$recursionBudget <= 0) { $pushAtom(\"(?!)\"); return; }");
-    expect(source).toContain("this.$recursionBudget -= 1;");
+    expect(source).toMatch(/import \{[^}]*\bgdRegExNew\b/);
+    expect(source).not.toContain("$recursionBudget: number = 4000;");
+    expect(source).not.toContain("this.$recursionBudget -= 1;");
     expect(source).toContain('variantMemberCall(host, r, "compile", "a(?R)?b")');
     expect(source).toContain('variantMemberCall(host, r, "compile", "(?<paren>\\\\((?:[^()]|(?&paren))*\\\\))"');
   });
@@ -6828,12 +6788,9 @@ describe("P303 RegEx non-adjacent capture conditional compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar r = RegEx.new()\n\tr.compile("(a)?x(?(1)b|c)")\n\tprint(r.search("axb").get_string(), r.search("xc").get_string())\n\tr.compile("(a)?(d)(?(1)b|c)")\n\tprint(r.search("dc").get_string(2))\n\tr.compile("(?<g>a)?x(?(<g>)b|c)")\n\tprint(r.search("xc").get_string())\n\tr.compile("(a)?x(?(1)b|c)y")\n\tprint(r.search("axcy").get_start())\n',
     );
-    expect(source).toContain("const $atomRecords: { start: number; end: number; captures: number[]; quantifier: string; depth: number }[] = [];");
-    expect(source).toContain("let $condAltCount = 0;");
-    expect(source).toContain("const $renamedMiddle: string[] = [];");
-    expect(source).toContain('const $combined = "(?:" + $yesSource + "|" + $noSource + ")";');
-    expect(source).toContain('$pushAtom("(?:" + $yes + "|" + $no + ")");');
-    expect(source).toContain("if (!$aliases.includes($target)) $aliases.push($target);");
+    expect(source).toMatch(/import \{[^}]*\bgdRegExNew\b/);
+    expect(source).not.toContain("const $atomRecords: { start: number;");
+    expect(source).not.toContain("let $condAltCount = 0;");
     expect(source).toContain('variantMemberCall(host, r, "compile", "(a)?x(?(1)b|c)")');
     expect(source).toContain('variantMemberCall(host, r, "compile", "(a)?(d)(?(1)b|c)")');
   });
@@ -6844,12 +6801,9 @@ describe("P302 RegEx capture conditional compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar r = RegEx.new()\n\tr.compile("(a)?(?(1)b|c)")\n\tvar m = r.search("ac")\n\tprint(m.get_string(), m.get_start(), m.get_string(1))\n\tr.compile("(?<x>a)?(?(<x>)b|c)")\n\tprint(r.search("ab").get_string("x"))\n\tr.compile("(a)*(?(1)b|c)")\n\tprint(r.search("aab").get_string())\n\tr.compile("x(a)?(?(1)b|c)y")\n\tprint(r.search("xcy").get_string())\n',
     );
-    expect(source).toContain("const $baseQuant = $quant;");
-    expect(source).toContain("const $inner = $condText.slice(1, -1).trim();");
-    expect(source).toContain("const $recQuant = $rec.quantifier;");
-    expect(source).toContain('let $requiredSource = $bodyTokens.join("");');
-    expect(source).toContain('const $combined = "(?:" + $yesSource + "|" + $noSource + ")";');
-    expect(source).toContain("const $atomRecords: { start: number; end: number; captures: number[]; quantifier: string; depth: number }[] = [];");
+    expect(source).toMatch(/import \{[^}]*\bgdRegExNew\b/);
+    expect(source).not.toContain("const $baseQuant = $quant;");
+    expect(source).not.toContain("const $inner = $condText.slice(1, -1).trim();");
     expect(source).toContain('variantMemberCall(host, r, "compile", "(a)?(?(1)b|c)")');
     expect(source).toContain('variantMemberCall(host, r, "compile", "x(a)?(?(1)b|c)y")');
   });
@@ -6879,14 +6833,11 @@ describe("P300 RegEx recursion and conditional compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar r = RegEx.new()\n\tr.compile("a(?R)?b")\n\tprint(r.search("aaabbb").get_string())\n\tr.compile("(?<paren>[(](?:[^()]|(?&paren))*[)])")\n\tprint(r.search("(a(b)c)").get_string("paren"))\n\tr.compile("([(](?:[^()]|(?1))*[)])")\n\tprint(r.get_group_count())\n\tr.compile("(?(?=a)a|b)")\n\tprint(r.search("a").get_string())\n\tr.compile("(a)?(?(1)b|c)")\n\tprint(r.search("ab").get_string())\n',
     );
-    expect(source).toContain("$matchingParen(pattern: string, open: number): number {");
-    expect(source).toContain("$extractGroups(pattern: string): { bodies: Map<number, string>; names: Map<string, number> } {");
-    expect(source).toContain("$splitConditional(pattern: string, start: number): { condition: string; yes: string; no: string; end: number } | null {");
-    expect(source).toContain("$suffixInternalNames(source: string, suffix: string): string {");
-    expect(source).toContain("const $emitSubroutine = (target: string): void => {");
-    expect(source).toContain("if (callDepth >= this.$maxRecursionDepth || this.$recursionBudget <= 0) { $pushAtom(\"(?!)\"); return; }");
-    expect(source).toContain("const $root = rootPattern === \"\" ? pattern : rootPattern;");
-    expect(source).toContain("const $cond = this.$splitConditional(pattern, $i);");
+    expect(source).toMatch(/import \{[^}]*\bgdRegExNew\b/);
+    expect(source).not.toContain("$matchingParen(pattern: string");
+    expect(source).not.toContain("$extractGroups(pattern: string)");
+    expect(source).not.toContain("$splitConditional(pattern: string");
+    expect(source).not.toContain("const $emitSubroutine = ");
     expect(source).toContain('variantMemberCall(host, r, "compile", "a(?R)?b")');
     expect(source).toContain('variantMemberCall(host, r, "compile", "(?(?=a)a|b)")');
     expect(source).toContain('variantMemberCall(host, r, "compile", "(a)?(?(1)b|c)")');
@@ -6919,12 +6870,10 @@ describe("P298 RegEx branch reset compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar r = RegEx.new()\n\tr.compile("(?|(a)|(b))")\n\tvar m = r.search("b")\n\tprint(m.get_string(1))\n\tr.compile("(?|(?<x>a)|(?<x>b))(c)")\n\tprint(r.get_names(), r.sub("a b", "<$1>", true))\n\tr.compile("(?|(a)(b)|(c))(d)")\n\tprint(r.search("cd").get_group_count())\n',
     );
-    expect(source).toContain("$splitBranchReset(pattern: string, start: number): { branches: string[]; end: number } | null {");
-    expect(source).toContain("$renameBranchAlias(alias: string, baseOffset: number, branchIndex: number): string {");
-    expect(source).toContain("$renameBranchSource(source: string, baseOffset: number, branchIndex: number): string {");
-    expect(source).toContain("repeatedGroups: number[] = [];");
-    expect(source).toContain("this.repeatedGroups = $result.repeatedGroups;");
-    expect(source).toContain("const $repeated = regex.repeatedGroups.includes($i);");
+    expect(source).toMatch(/import \{[^}]*\bgdRegExNew\b/);
+    expect(source).not.toContain("$splitBranchReset(pattern: string");
+    expect(source).not.toContain("$renameBranchAlias(");
+    expect(source).not.toContain("repeatedGroups: number[] = [];");
     expect(source).toContain('variantMemberCall(host, r, "compile", "(?|(a)|(b))")');
     expect(source).toContain('variantMemberCall(host, r, "sub", "a b", "<$1>", true)');
   });
@@ -6935,13 +6884,10 @@ describe("P297 RegEx atomic groups and possessive quantifiers compiler slices", 
     const source = compileGd(
       'func run() -> void:\n\tvar r = RegEx.new()\n\tr.compile("(?>a+)b")\n\tr.compile("a++a")\n\tr.compile("(a)(b)\\\\2\\\\1")\n\tvar m = r.search("abba")\n\tprint(m.get_string(), m.get_string(1), m.get_string(2))\n\tr.compile("(?<w>[a-z]++)")\n\tprint(r.sub("ab12 cd34", "<$1>", true))\n',
     );
-    expect(source).toContain("const $openCapture = (userName: string | undefined, len: number): void => {");
-    expect(source).toContain("const $openAtomic = (len: number): void => {");
-    expect(source).toContain("const $pushAtom = (text: string): void => {");
-    expect(source).toContain("let $lastAtomStart = 0;");
-    expect(source).toContain('const $atomText = $out.slice($lastAtomStart).join("");');
-    expect(source).toContain('const $aliases = regex.groupAliases[$i] ?? [];');
-    expect(source).toContain('const $aliases = this.groupAliases[$index] ?? [];');
+    expect(source).toMatch(/import \{[^}]*\bgdRegExNew\b/);
+    expect(source).not.toContain("const $openCapture = ");
+    expect(source).not.toContain("const $openAtomic = ");
+    expect(source).not.toContain("let $lastAtomStart = 0;");
     expect(source).toContain('variantMemberCall(host, r, "compile", "(?>a+)b")');
     expect(source).toContain('variantMemberCall(host, r, "compile", "a++a")');
     expect(source).toContain('variantMemberCall(host, r, "sub", "ab12 cd34", "<$1>", true)');
@@ -6953,19 +6899,12 @@ describe("P296 RegEx advanced PCRE syntax compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar r = RegEx.new()\n\tr.compile("(?i)HELLO(?P<w>[a-z]+)")\n\tvar m = r.search("helloWorld")\n\tprint(m.get_string(), m.get_string("w"), r.get_names())\n\tprint(r.sub("item-42 and x-7", "[$1:$2]", true))\n\tr.compile("[[:alpha:]]+\\\\h+\\\\Qa+b\\\\E")\n\tprint(r.search("abc \\ta+b").get_string())\n',
     );
-    expect(source).toContain("$translatePattern(pattern: string, initialExt: boolean = false, callDepth: number = 0, rootPattern: string = \"\"): { source: string; flags: string; captureCount: number; names: string[]; nameIndices: Map<string, number>; groupAliases: string[][]; repeatedGroups: number[] } {");
-    expect(source).toContain("$translateClass(pattern: string, start: number): { text: string; end: number } {");
-    expect(source).toContain("$posixRange(name: string): string | null {");
-    expect(source).toContain("$posixNegRange(name: string): string | null {");
-    expect(source).toContain("$modifierOf(flagText: string, allowed: string): string {");
-    expect(source).toContain("$applyFlags(flagText: string, currentExt: boolean): boolean {");
-    expect(source).toContain("$expandReplacement(replacement: string, result:");
-    expect(source).toContain("$replacementToken(token: string, result:");
-    expect(source).toContain('translated: string = "";');
-    expect(source).toContain('flags: string = "";');
-    expect(source).toContain("const $result = this.$translatePattern(this.pattern);");
-    expect(source).toContain("this.$translatedForSubject($source.length)");
-    expect(source).toContain("new GdPackedStringArray(this.names.slice().sort())");
+    expect(source).toMatch(/import \{[^}]*\bgdRegExNew\b/);
+    expect(source).not.toContain("$translatePattern(pattern: string");
+    expect(source).not.toContain("$translateClass(pattern: string");
+    expect(source).not.toContain("$expandReplacement(");
+    expect(source).not.toContain('translated: string = "";');
+    expect(source).not.toContain("new GdPackedStringArray(this.names.slice().sort())");
     expect(source).toContain('variantMemberCall(host, r, "compile", "(?i)HELLO(?P<w>[a-z]+)")');
     expect(source).toContain('variantMemberCall(host, r, "sub", "item-42 and x-7", "[$1:$2]", true)');
   });
@@ -7316,8 +7255,11 @@ describe("P281 RefCounted object method compiler slices", () => {
     expect(source).toContain("let $referenceCount = 1;");
     expect(source).not.toContain("init_ref: (_host: Host): boolean => { $referenceCount += 1; return true; },");
     expect(source).toContain('$resource["get_reference_count"] = (_host: Host): number => $referenceCount;');
-    expect(source).toContain('if (this.className === "Object" && ["init_ref", "reference", "unreference", "get_reference_count"].includes($methodName)) return false;');
-    expect(source).toContain('"get_method_argument_count", "free", "init_ref", "reference", "unreference", "get_reference_count", "get", "set"');
+    expect(source).toMatch(/import \{[^}]*\bgdPlainObjectNew\b/);
+    expect(source).toMatch(/import \{[^}]*\bgdConfigFileNew\b/);
+    expect(source).toMatch(/import \{[^}]*\bgdJsonNew\b/);
+    expect(source).not.toContain('if (this.className === "Object" && ["init_ref", "reference", "unreference", "get_reference_count"].includes($methodName)) return false;');
+    expect(source).not.toContain('"get_method_argument_count", "free", "init_ref", "reference", "unreference", "get_reference_count", "get", "set"');
   });
 });
 
@@ -7357,19 +7299,14 @@ describe("P278 lightweight object reflection compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar cf := ConfigFile.new()\n\tcf.set_meta("x", 5)\n\tprint(cf.get_method_list().size(), cf.get_property_list().size(), cf.get_method_argument_count("set_value"), cf.get_method_argument_count("missing"))\n\tvar j := JSON.new()\n\tprint(j.get_method_list().size(), j.get_property_list().size(), j.get_method_argument_count("parse"))\n\tvar spb := StreamPeerBuffer.new()\n\tprint(spb.get_method_list().size(), spb.get_property_list().size(), spb.get_method_argument_count("put_u8"))\n\tvar o = ClassDB.instantiate("Object")\n\tprint(o.get_method_list().size(), o.get_property_list().size())\n\to.free()\n',
     );
-    expect(source).toMatch(/import \{[^}]*\bgdLightObjectMethodList\b/);
-    expect(source).toMatch(/import \{[^}]*\bgdLightObjectMethodArgumentCount\b/);
-    expect(source).toMatch(/import \{[^}]*\bgdLightObjectPropertyList\b/);
-    expect(source).not.toContain("const $gdLightObjectMetaJson =");
-    expect(source).not.toContain("function gdLightObjectMethodList(");
-    expect(source).not.toContain("function gdLightObjectPropertyList(");
-    expect(source).not.toContain("function gdLightObjectMethodArgumentCount(");
-    expect(source).toContain('get_method_list(_host: Host): GdArray { return gdLightObjectMethodList(this.get_class(_host)); }');
-    expect(source).toContain('get_method_argument_count(_host: Host, name: string): number { return gdLightObjectMethodArgumentCount(this.get_class(_host), String(name)); }');
-    expect(source).toContain('get_property_list(_host: Host): GdArray { return gdLightObjectPropertyList(this.get_class(_host), this.meta); }');
     expect(source).toMatch(/import \{[^}]*\bgdConfigFileNew\b/);
     expect(source).toMatch(/import \{[^}]*\bgdJsonNew\b/);
-    expect(source).not.toContain("get_method_list: (_host: Host): GdArray => gdLightObjectMethodList($reflectionClass),");
+    expect(source).toMatch(/import \{[^}]*\bgdStreamPeerBufferNew\b/);
+    expect(source).toMatch(/import \{[^}]*\bgdPlainObjectNew\b/);
+    expect(source).toMatch(/import \{[^}]*\bgdRegExNew\b/);
+    expect(source).not.toContain("const $gdLightObjectMetaJson =");
+    expect(source).not.toContain("function gdLightObjectMethodList(");
+    expect(source).not.toContain('get_method_list(_host: Host): GdArray { return gdLightObjectMethodList(this.get_class(_host)); }');
     expect(source).not.toContain('const $reflectionClass = "JSON";');
     expect(source).not.toContain('const $reflectionClass = "StreamPeerBuffer";');
     expect(source).toContain("let spb: Variant = gdStreamPeerBufferNew();");
@@ -7383,14 +7320,13 @@ describe("P277 Resource and plain Object compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar o = ClassDB.instantiate("Object")\n\to.set_meta("m", 3)\n\tprint(o.get_class(), o.is_class("Object"), o.get_signal_list().size(), o.get_meta("m"))\n\tvar r = ClassDB.instantiate("RefCounted")\n\tprint(r.get_class(), r.is_class("RefCounted"), r.call("get_class"))\n\tvar g = ClassDB.instantiate("GDScript")\n\tprint(g.get_class(), g.is_class("Script"), g.has_source_code(), g.can_instantiate())\n',
     );
-    expect(source).toContain('if ($className === "Object") return $gdPlainObjectNew("Object");');
-    expect(source).toContain('if ($className === "RefCounted") return $gdPlainObjectNew("RefCounted");');
+    expect(source).toContain('if ($className === "Object") return gdPlainObjectNew("Object");');
+    expect(source).toContain('if ($className === "RefCounted") return gdPlainObjectNew("RefCounted");');
     expect(source).toContain('if ($className === "GDScript") return $gdScriptResourceNew(host, "", "");');
-    expect(source).toContain("class $GdPlainObject {");
-    expect(source).toContain("function $gdPlainObjectNew(className: string): Variant {");
-    expect(source).toContain('is_class(_host: Host, className: string): boolean { const $name = String(className); return $name === this.className || $name === "Object"; }');
-    expect(source).toContain("free(_host: Host): void { void this; }");
-    expect(source).toContain('get_signal_list(_host: Host): GdArray { const $make');
+    expect(source).toMatch(/import \{[^}]*\bgdPlainObjectNew\b/);
+    expect(source).not.toContain("class $GdPlainObject {");
+    expect(source).not.toContain("function gdPlainObjectNew(");
+    expect(source).not.toContain('is_class(_host: Host, className: string): boolean { const $name = String(className); return $name === this.className || $name === "Object"; }');
   });
 
   it("compiles JSON and PackedDataContainer Resource methods", () => {
@@ -7487,10 +7423,11 @@ describe("P274 lightweight object call and property compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar rx := RegEx.new()\n\trx.compile("a(b)")\n\tvar rm = rx.search("xab")\n\tprint(rx.call("get_pattern"), rx.callv("is_valid", []), rx.get("pattern") == null)\n\tprint(rm.call("get_string", 1), rm.callv("get_strings", []).size(), rm.get("missing") == null)\n',
     );
-    expect(source).toContain('get(_host: Host, name: string, fallback: object | number | string | boolean | null = null): object | number | string | boolean | null { void name; return fallback; }');
-    expect(source).toContain('"compile", "clear", "is_valid", "get_pattern"');
-    expect(source).toContain('"get_subject", "get_group_count", "get_names"');
-    expect(source).toContain('"call", "callv", "call_deferred", "set_deferred", "get_script"');
+    expect(source).toMatch(/import \{[^}]*\bgdRegExNew\b/);
+    expect(source).not.toContain("class $GdRegEx {");
+    expect(source).not.toContain('get(_host: Host, name: string, fallback: object | number | string | boolean | null = null): object | number | string | boolean | null { void name; return fallback; }');
+    expect(source).not.toContain('"compile", "clear", "is_valid", "get_pattern"');
+    expect(source).not.toContain('"get_subject", "get_group_count", "get_names"');
   });
 });
 
@@ -7506,10 +7443,12 @@ describe("P273 runtime object metadata compiler slices", () => {
     expect(source).not.toContain("class $GdConfigFile {\n  translationDomain: string = \"\";");
     expect(source).not.toContain('to_string(_host: Host): string { return "<ConfigFile#" + String(this.instanceId) + ">"; }');
     expect(source).not.toContain("constructor() { this.instanceId = $gdRngInstanceCounter; $gdRngInstanceCounter += 1; }");
-    expect(source).toContain("constructor() { this.instanceId = $gdRegExInstanceCounter; $gdRegExInstanceCounter += 1; }");
-    expect(source).toContain("property_get_revert(_host: Host, name: string): object | number | string | boolean | null { void name; return null; }");
-    expect(source).toContain('get_meta_list(_host: Host): GdArray { return new GdArray(Object.keys(this.meta).map((key) => ({ kind: "string", value: key, $stringKind: "stringName" } as never as Variant)), "Variant"); }');
-    expect(source).toContain('"get_meta", "set_meta", "has_meta", "remove_meta", "get_meta_list"');
+    expect(source).toMatch(/import \{[^}]*\bgdRegExNew\b/);
+    expect(source).toMatch(/import \{[^}]*\bgdRegExMatchNew\b/);
+    expect(source).not.toContain("let $gdRegExInstanceCounter = 1;");
+    expect(source).not.toContain("constructor() { this.instanceId = $gdRegExInstanceCounter; $gdRegExInstanceCounter += 1; }");
+    expect(source).not.toContain('get_meta_list(_host: Host): GdArray { return new GdArray(Object.keys(this.meta).map((key) => ({ kind: "string", value: key, $stringKind: "stringName" } as never as Variant)), "Variant"); }');
+    expect(source).not.toContain('"get_meta", "set_meta", "has_meta", "remove_meta", "get_meta_list"');
   });
 
   it("compiles PackedDataContainer metadata and Resource-style identity", () => {
@@ -7563,11 +7502,12 @@ describe("P271 RegExMatch and ProjectSettings save compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar m := RegExMatch.new()\n\tprint(m.get_class(), m.get_group_count(), m.to_string(), m.get_instance_id(), m.has_method("notification"))\n\tvar c = ClassDB.instantiate("RegExMatch")\n\tprint(c.get_class())\n\tProjectSettings.set_setting("gd2js/p271/value", 42)\n\tprint(ProjectSettings.save_custom("res://tmp/project.godot"))\n\tprint(ProjectSettings.save())\n',
     );
-    expect(source).toContain('new $GdRegExMatch("", [], [], [], [], new Map())');
-    expect(source).toContain("let $gdRegExInstanceCounter = 1;");
-    expect(source).toContain("to_string(_host: Host): string { return \"<RegExMatch#\" + String(this.instanceId) + \">\"; }");
-    expect(source).toContain("get_instance_id(_host: Host): number { return this.instanceId; }");
-    expect(source).toContain('if ($className === "RegExMatch") { const $match = new $GdRegExMatch');
+    expect(source).toMatch(/import \{[^}]*\bgdRegExMatchNew\b/);
+    expect(source).toMatch(/import \{[^}]*\bgdRegExNew\b/);
+    expect(source).not.toContain('new $GdRegExMatch("", [], [], [], [], new Map())');
+    expect(source).not.toContain("let $gdRegExInstanceCounter = 1;");
+    expect(source).not.toContain("to_string(_host: Host): string { return \"<RegExMatch#\" + String(this.instanceId) + \">\"; }");
+    expect(source).toContain('if ($className === "RegExMatch") return gdRegExMatchNew();');
     expect(source).not.toContain("function gdProjectSettingsSaveCustom(host: Host, path: string): number {");
     expect(source).toContain('gdProjectSettingsSaveCustom(host, "res://tmp/project.godot")');
     expect(source).toContain('gdProjectSettingsSaveCustom(host, "res://project.godot")');
@@ -7683,7 +7623,7 @@ describe("P266 ClassDB class_call_static compiler slices", () => {
     expect(source).toContain('$gdClassCallStatic(host, "JSON", "stringify", new GdArray([');
     expect(source).toContain("return variantString(gdJsonStringifyCompat($value, $indent, $sortKeys, $fullPrecision));");
     expect(source).toContain('if (methodName === "parse_string") return gdJsonParse($stringArg(0));');
-    expect(source).toContain('if (methodName === "create_from_string") return $gdRegExCreateFromString($stringArg(0));');
+    expect(source).toContain('if (methodName === "create_from_string") return gdRegExCreateFromString($stringArg(0));');
     expect(source).toContain('if (methodName === "file_exists") return variantBool(host.fs.exists($stringArg(0)));');
     expect(source).toContain('if (methodName === "get_md5") return variantString(gdFileMd5Text(host, $stringArg(0)));');
     expect(source).toContain('if (methodName === "make_dir_absolute") return variantInt(gdDirMakeDirAbsolute(host, $stringArg(0)));');
@@ -7711,15 +7651,16 @@ describe("P265 ClassDB instantiate and property compiler slices", () => {
     expect(source).toContain('const $className: string = "Node";');
     expect(source).toContain('if ($className === "Node") { const $node = new $GdSceneNode("", "Node", "");');
     expect(source).toContain('if ($className === "ConfigFile") return gdConfigFileNew();');
-    expect(source).toContain('if ($className === "RegEx") return $gdRegExNew();');
+    expect(source).toContain('if ($className === "RegEx") return gdRegExNew();');
     expect(source).toContain('if ($className === "RandomNumberGenerator") return gdRandomNumberGeneratorNew();');
     expect(source).toContain('if ($className === "PackedDataContainer") return gdPackedDataContainerNew();');
     expect(source).toContain('if ($className === "JSON") return gdJsonNew();');
     expect(source).toContain('variantMemberRead(node, "name")');
     expect(source).toContain('variantMemberWrite(node, "editor_description", variantString("value"))');
     expect(source).toContain('variantMemberWrite(rng, "seed", variantInt(7))');
-    expect(source).toContain('class $GdRegEx {');
-    expect(source).toContain('get_class(_host: Host): string { return "RegEx"; }');
+    expect(source).toMatch(/import \{[^}]*\bgdRegExNew\b/);
+    expect(source).not.toContain('class $GdRegEx {');
+    expect(source).not.toContain('get_class(_host: Host): string { return "RegEx"; }');
   });
 
   it.each([

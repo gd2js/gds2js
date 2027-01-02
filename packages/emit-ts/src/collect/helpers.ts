@@ -1280,12 +1280,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           case "RegExMatch.new":
             sets.regexHelper = true;
             if (expression.callee === "RegEx.create_from_string") sets.regexCreateHelper = true;
-            sets.containerTypes.add("Variant");
-            sets.containerValues.add("GdArray");
-            sets.containerValues.add("GdDict");
-            sets.containerValues.add("GdPackedStringArray");
-            sets.containerValues.add("variantNull");
-            sets.containerValues.add("variantInt");
             break;
           case "AudioStreamWAV.new":
           case "AudioStreamMP3.new":
