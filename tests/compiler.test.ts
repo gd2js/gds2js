@@ -7032,30 +7032,31 @@ describe("P285 auxiliary runtime class compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar xml = XMLParser.new()\n\txml.open_buffer("<root/>".to_utf8_buffer())\n\tprint(xml.read(), xml.get_node_name(), xml.get_node_offset(), xml.seek(0))\n\tvar rp = ResourcePreloader.new()\n\trp.add_resource("a", Resource.new())\n\trp.rename_resource("a", "b")\n\tprint(rp.get_resource_list(), rp.resources)\n\tvar w = WeakRef.new()\n\tprint(w.get_ref(), w.get_class())\n\tvar m = Mutex.new()\n\tm.lock()\n\tm.unlock()\n\tvar s = Semaphore.new()\n\ts.post()\n\tprint(s.try_wait())\n\tvar p = ClassDB.instantiate("ResourcePreloader")\n\tprint(ClassDB.instantiate("XMLParser").get_class(), p.get_class())\n',
     );
-    expect(source).toContain("class $GdAuxObject {");
-    expect(source).toContain("class $GdWeakRef extends $GdAuxObject {");
-    expect(source).toContain("class $GdMutex extends $GdAuxObject {");
-    expect(source).toContain("class $GdSemaphore extends $GdAuxObject {");
-    expect(source).toContain("class $GdResourcePreloader extends GdSceneNode {");
-    expect(source).toContain("class $GdXmlParser extends $GdAuxObject {");
-    expect(source).toContain("function $gdXmlParserNew(): Variant { return $gdAuxWrapper(new $GdXmlParser(), \"XMLParser\"); }");
-    expect(source).toContain("$gdAuxClassNew(className: string): Variant");
-    expect(source).toContain('$gdAuxClassNew($className)');
-    expect(source).toContain("rename_resource(host: Host, from: string, to: string): void");
-    expect(source).toContain("seek(host: Host, position: number): number");
-    expect(source).toContain("$parseCurrent(): void");
-    expect(source).toContain("$setText(start: number, end: number): boolean");
+    expect(source).not.toContain("class GdAuxObject {");
+    expect(source).not.toContain("class GdWeakRef extends GdAuxObject {");
+    expect(source).not.toContain("class GdMutex extends GdAuxObject {");
+    expect(source).not.toContain("class GdSemaphore extends GdAuxObject {");
+    expect(source).not.toContain("class GdResourcePreloader extends GdSceneNode {");
+    expect(source).not.toContain("class GdXmlParser extends GdAuxObject {");
+    expect(source).not.toContain("function gdXmlParserNew(): Variant { return $gdAuxWrapper(new GdXmlParser(), \"XMLParser\"); }");
+    expect(source).toMatch(/import \{[^}]*\bgdAuxClassNew\b/);
+    expect(source).not.toContain("gdAuxClassNew(className: string): Variant");
+    expect(source).toContain('gdAuxClassNew($className)');
+    expect(source).not.toContain("rename_resource(host: Host, from: string, to: string): void");
+    expect(source).not.toContain("seek(host: Host, position: number): number");
+    expect(source).not.toContain("$parseCurrent(): void");
+    expect(source).not.toContain("$setText(start: number, end: number): boolean");
   });
 
   it("emits runtime helper calls for auxiliary class constructors", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar w = WeakRef.new()\n\tvar x = XMLParser.new()\n\tvar r = ResourcePreloader.new()\n\tvar m = Mutex.new()\n\tvar s = Semaphore.new()\n\tprint(w, x, r, m, s)\n',
     );
-    expect(source).toContain('$gdAuxClassNew("WeakRef")');
-    expect(source).toContain('$gdAuxClassNew("XMLParser")');
-    expect(source).toContain('$gdAuxClassNew("ResourcePreloader")');
-    expect(source).toContain('$gdAuxClassNew("Mutex")');
-    expect(source).toContain('$gdAuxClassNew("Semaphore")');
+    expect(source).toContain('gdAuxClassNew("WeakRef")');
+    expect(source).toContain('gdAuxClassNew("XMLParser")');
+    expect(source).toContain('gdAuxClassNew("ResourcePreloader")');
+    expect(source).toContain('gdAuxClassNew("Mutex")');
+    expect(source).toContain('gdAuxClassNew("Semaphore")');
   });
 });
 
@@ -7117,10 +7118,10 @@ describe("P281 RefCounted object method compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar cf := ConfigFile.new()\n\tprint(cf.has_method("free"), cf.get_reference_count(), cf.reference(), cf.unreference(), cf.init_ref())\n\tvar j := JSON.new()\n\tprint(j.get_reference_count(), j.has_method("reference"))\n\tvar r := Resource.new()\n\tprint(r.get_reference_count(), r.reference(), r.unreference())\n\tvar o = ClassDB.instantiate("Object")\n\tprint(o.has_method("free"), o.has_method("init_ref"))\n\to.free()\n\tvar rr = ClassDB.instantiate("RefCounted")\n\tprint(rr.has_method("init_ref"), rr.get_reference_count(), rr.reference())\n',
     );
-    expect(source).toContain("referenceCount: number = 1;");
-    expect(source).toContain("init_ref(_host: Host): boolean { this.referenceCount += 1; return true; }");
-    expect(source).toContain("unreference(_host: Host): boolean { this.referenceCount = Math.max(0, this.referenceCount - 1); return this.referenceCount === 0; }");
-    expect(source).toContain("free(_host: Host): void { void this; }");
+    expect(source).not.toContain("referenceCount: number = 1;");
+    expect(source).not.toContain("init_ref(_host: Host): boolean { this.referenceCount += 1; return true; }");
+    expect(source).not.toContain("unreference(_host: Host): boolean { this.referenceCount = Math.max(0, this.referenceCount - 1); return this.referenceCount === 0; }");
+    expect(source).not.toContain("free(_host: Host): void { void this; }");
     expect(source).toContain("let $referenceCount = 1;");
     expect(source).not.toContain("init_ref: (_host: Host): boolean => { $referenceCount += 1; return true; },");
     expect(source).toContain('$resource["get_reference_count"] = (_host: Host): number => $referenceCount;');
