@@ -352,7 +352,7 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
     sets.runtimeValues.add("gdNode2DColor");
     sets.runtimeValues.add("gdNode2DNumber");
   }
-  if (sets.timerHelper) sets.containerValues.add("variantFloat");
+  if (sets.timerHelper) sets.runtimeValues.add("GdTimer");
   if (sets.cpuParticlesHelper) {
     for (const $name of ["GdVector2", "GdColor", "variantFloat"]) sets.containerValues.add($name);
   }
@@ -983,72 +983,12 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
 
 
   const sceneNodeSpecialConstructors: string[] = [];
-  if (sets.timerHelper) sceneNodeSpecialConstructors.push('$name === "Timer" ? new $GdTimer("", $name, "")');
+  if (sets.timerHelper) sceneNodeSpecialConstructors.push('$name === "Timer" ? new GdTimer("", $name, "")');
   if (sets.animationPlayerHelper) sceneNodeSpecialConstructors.push('$name === "AnimationPlayer" ? new $GdAnimationPlayer("", $name, "")');
   if (sets.cpuParticlesHelper) sceneNodeSpecialConstructors.push('$name === "CPUParticles2D" ? new $GdCPUParticles2D("", $name, "")');
   if (sets.cpuParticles3DHelper) sceneNodeSpecialConstructors.push('$name === "CPUParticles3D" ? new $GdCPUParticles3D("", $name, "")');
   if (sets.gpuParticles2DHelper) sceneNodeSpecialConstructors.push('$name === "GPUParticles2D" ? new $GdGPUParticles2D("", $name, "")');
   if (sets.gpuParticles3DHelper) sceneNodeSpecialConstructors.push('$name === "GPUParticles3D" ? new $GdGPUParticles3D("", $name, "")');
-
-  const timerHelper = sets.timerHelper
-    ? [
-        "class $GdTimer extends GdSceneNode {",
-        "  timerWaitTime: number = 1.0;",
-        "  timerOneShot: boolean = false;",
-        "  timerAutostart: boolean = false;",
-        "  timerPaused: boolean = false;",
-        "  timerIgnoreTimeScale: boolean = false;",
-        "  timerProcessCallback: number = 1;",
-        "  timerTimeLeft: number = 0.0;",
-        "  timerStopped: boolean = true;",
-        "  constructor(name: string, type: string, parentPath: string) {",
-        "    super(name, type, parentPath);",
-        "  }",
-        "  override $gdCreateSame(name: string, type: string, parentPath: string): GdSceneNode {",
-        "    return new $GdTimer(name, type, parentPath);",
-        "  }",
-        "  override $gdClassSignals(): string[] { return [\"timeout\"]; }",
-        "  override $gdGetProperty(name: string): object | number | string | boolean | null | undefined {",
-        "    const $signal = this.$gdSignalProperty(name); if ($signal !== null) return $signal;",
-        "    if (name === \"wait_time\") return variantFloat(this.timerWaitTime);",
-        "    if (name === \"one_shot\") return this.timerOneShot;",
-        "    if (name === \"autostart\") return this.timerAutostart;",
-        "    if (name === \"paused\") return this.timerPaused;",
-        "    if (name === \"ignore_time_scale\") return this.timerIgnoreTimeScale;",
-        "    if (name === \"process_callback\") return this.timerProcessCallback;",
-        "    if (name === \"time_left\") return variantFloat(this.timerTimeLeft);",
-        "    return undefined;",
-        "  }",
-        "  override $gdSetProperty(name: string, value: object | number | string | boolean | null | undefined): void {",
-        "    if (name === \"wait_time\") { this.timerWaitTime = Number(value); return; }",
-        "    if (name === \"one_shot\") { this.timerOneShot = Boolean(value); return; }",
-        "    if (name === \"autostart\") { this.timerAutostart = Boolean(value); return; }",
-        "    if (name === \"paused\") { this.timerPaused = Boolean(value); return; }",
-        "    if (name === \"ignore_time_scale\") { this.timerIgnoreTimeScale = Boolean(value); return; }",
-        "    if (name === \"process_callback\") { this.timerProcessCallback = Math.trunc(Number(value)); return; }",
-        "    super.$gdSetProperty(name, value);",
-        "  }",
-        "  set_wait_time(_host: Host, value: number): void { this.timerWaitTime = Number(value); }",
-        "  get_wait_time(_host: Host): Variant { return variantFloat(this.timerWaitTime); }",
-        "  set_one_shot(_host: Host, enable: boolean): void { this.timerOneShot = Boolean(enable); }",
-        "  is_one_shot(_host: Host): boolean { return this.timerOneShot; }",
-        "  set_autostart(_host: Host, enable: boolean): void { this.timerAutostart = Boolean(enable); }",
-        "  has_autostart(_host: Host): boolean { return this.timerAutostart; }",
-        "  set_paused(_host: Host, enable: boolean): void { this.timerPaused = Boolean(enable); }",
-        "  is_paused(_host: Host): boolean { return this.timerPaused; }",
-        "  set_ignore_time_scale(_host: Host, enable: boolean): void { this.timerIgnoreTimeScale = Boolean(enable); }",
-        "  is_ignoring_time_scale(_host: Host): boolean { return this.timerIgnoreTimeScale; }",
-        "  set_timer_process_callback(_host: Host, callback: number): void { this.timerProcessCallback = Math.trunc(Number(callback)); }",
-        "  get_timer_process_callback(_host: Host): number { return this.timerProcessCallback; }",
-        "  is_stopped(_host: Host): boolean { return this.timerStopped; }",
-        "  get_time_left(_host: Host): Variant { return variantFloat(this.timerTimeLeft); }",
-        "  $gdTimerStart(timeSec: number): void { const $time = Number(timeSec); if ($time > 0) this.timerWaitTime = $time; this.timerTimeLeft = $time > 0 ? $time : this.timerWaitTime; this.timerStopped = false; }",
-        "  override $gdOnEnterTree(): void { if (this.timerAutostart) { this.timerAutostart = false; this.$gdTimerStart(-1); } }",
-        "  start(_host: Host, timeSec: number = -1): void { if (!this.is_inside_tree(_host)) return; this.$gdTimerStart(timeSec); }",
-        "  stop(_host: Host): void { this.timerStopped = true; this.timerAutostart = false; this.timerTimeLeft = 0.0; }",
-        "}",
-      ]
-    : [];
 
   const node2DHelper = sets.node2DHelper
     ? [
@@ -4795,7 +4735,6 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
     ...programSignalOwner,
     ...programSignals,
     ...(programSignals.length > 0 ? [""] : []),
-    ...timerHelper,
     ...node2DHelper,
     ...cpuParticlesHelper,
     ...cpuParticles3DHelper,
@@ -4946,6 +4885,7 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
     ...(sets.gpuParticles3DHelper ? ["  void $gdGpu3DParticlesNextSeed;"] : []),
     ...(sets.inputEventHelper ? ["  void gdInputEventFrom;", "  void gdInputEventVector;", "  void gdInputMapEntry;", "  void gdInputMapAddAction;", "  void gdInputMapEraseAction;", "  void gdInputMapHasAction;", "  void gdInputMapActionsList;", "  void gdInputMapActionAddEvent;", "  void gdInputMapActionEraseEvent;", "  void gdInputMapActionHasEvent;", "  void gdInputMapActionEraseEvents;", "  void gdInputMapEvents;", "  void gdInputMapSetDeadzone;", "  void gdInputMapDeadzone;", "  void gdInputMapEventIsAction;", "  void gdInputMapLoadFromProjectSettings;", "  void gdOsKeycodeName;", "  void gdOsGetKeycodeString;", "  void gdOsIsKeycodeUnicode;", "  void gdOsFindKeycodeFromString;"] : []),
     ...(sets.node2DHelper ? ["  void $gdSceneNodeNew;", "  void GdNode2D;", "  void gdNode2DVector2;", "  void gdNode2DColor;", "  void gdNode2DNumber;"] : []),
+    ...(sets.timerHelper ? ["  void GdTimer;"] : []),
     ...(sets.sceneNodeHelper ? ["  void GdSceneNode;", "  void gdSceneNodeIsClass;", "  void gdSceneTreeGet;"] : []),
     ...(sets.fileOpenHelper ? ["  void gdFileOpen;"] : []),
     ...(sets.fileGetOpenErrorHelper ? ["  void gdFileGetOpenError;"] : []),

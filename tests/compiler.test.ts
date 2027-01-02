@@ -5787,7 +5787,7 @@ describe("P345 SceneTree root integration and in-tree Timer compiler slices", ()
     expect(source).not.toContain("root: $root,");
     expect(source).not.toContain('$gdGetProperty: (name: string): object | number | string | boolean | null | undefined => { if (name === "root") return $root; return undefined; },');
     expect(source).not.toContain("get_tree(_host: Host): Variant { return this.is_inside_tree(_host) ? gdSceneTreeGet() : variantNull(); }");
-    expect(source).toContain("override $gdOnEnterTree(): void { if (this.timerAutostart) { this.timerAutostart = false; this.$gdTimerStart(-1); } }");
+    expect(source).not.toContain("override $gdOnEnterTree(): void { if (this.timerAutostart) { this.timerAutostart = false; this.$gdTimerStart(-1); } }");
   });
 });
 
@@ -5805,10 +5805,10 @@ describe("P344 Node scene tree state and Timer guard compiler slices", () => {
     expect(source).not.toContain("if ($wasInside && !node.is_inside_tree(_host)) node.$gdExitTree();");
     expect(source).not.toContain("if (!$wasInside && $nowInside) this.$gdEnterTree(); else if ($wasInside && !$nowInside) this.$gdExitTree();");
     expect(source).not.toContain("if (!$wasInside && $nowInside) sibling.$gdEnterTree(); else if ($wasInside && !$nowInside) sibling.$gdExitTree();");
-    expect(source).toContain("$gdTimerStart(timeSec: number): void { const $time = Number(timeSec); if ($time > 0) this.timerWaitTime = $time; this.timerTimeLeft = $time > 0 ? $time : this.timerWaitTime; this.timerStopped = false; }");
-    expect(source).toContain("override $gdOnEnterTree(): void { if (this.timerAutostart) { this.timerAutostart = false; this.$gdTimerStart(-1); } }");
-    expect(source).toContain("start(_host: Host, timeSec: number = -1): void { if (!this.is_inside_tree(_host)) return; this.$gdTimerStart(timeSec); }");
-    expect(source).toContain("stop(_host: Host): void { this.timerStopped = true; this.timerAutostart = false; this.timerTimeLeft = 0.0; }");
+    expect(source).not.toContain("$gdTimerStart(timeSec: number): void { const $time = Number(timeSec); if ($time > 0) this.timerWaitTime = $time; this.timerTimeLeft = $time > 0 ? $time : this.timerWaitTime; this.timerStopped = false; }");
+    expect(source).not.toContain("override $gdOnEnterTree(): void { if (this.timerAutostart) { this.timerAutostart = false; this.$gdTimerStart(-1); } }");
+    expect(source).not.toContain("start(_host: Host, timeSec: number = -1): void { if (!this.is_inside_tree(_host)) return; this.$gdTimerStart(timeSec); }");
+    expect(source).not.toContain("stop(_host: Host): void { this.timerStopped = true; this.timerAutostart = false; this.timerTimeLeft = 0.0; }");
   });
 });
 
@@ -5817,13 +5817,13 @@ describe("P343 Timer node semantics compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar t = Timer.new()\n\tt.wait_time = 2.5\n\tt.one_shot = true\n\tt.autostart = true\n\tt.ignore_time_scale = true\n\tt.process_callback = Timer.TIMER_PROCESS_PHYSICS\n\tt.stop()\n\tt.set_paused(true)\n\tprint(t.wait_time, t.is_one_shot(), t.has_autostart(), t.is_paused(), t.is_ignoring_time_scale(), t.get_timer_process_callback(), t.is_stopped(), t.time_left)\n\tvar cb = func(): pass\n\tt.timeout.connect(cb)\n\tprint(t.has_signal("timeout"), t.timeout.is_connected(cb), t.get_signal_connection_list("timeout").size(), Timer.TIMER_PROCESS_IDLE)\n\tt.timeout.disconnect(cb)\n\tt.free()\n',
     );
-    expect(source).toContain("class $GdTimer extends GdSceneNode {");
-    expect(source).toContain("override $gdClassSignals(): string[] { return [\"timeout\"]; }");
-    expect(source).toContain("set_wait_time(_host: Host, value: number): void { this.timerWaitTime = Number(value); }");
-    expect(source).toContain("is_stopped(_host: Host): boolean { return this.timerStopped; }");
-    expect(source).toContain("set_timer_process_callback(_host: Host, callback: number): void { this.timerProcessCallback = Math.trunc(Number(callback)); }");
+    expect(source).not.toContain("class GdTimer extends GdSceneNode {");
+    expect(source).not.toContain("override $gdClassSignals(): string[] { return [\"timeout\"]; }");
+    expect(source).not.toContain("set_wait_time(_host: Host, value: number): void { this.timerWaitTime = Number(value); }");
+    expect(source).not.toContain("is_stopped(_host: Host): boolean { return this.timerStopped; }");
+    expect(source).not.toContain("set_timer_process_callback(_host: Host, callback: number): void { this.timerProcessCallback = Math.trunc(Number(callback)); }");
     expect(source).not.toContain("$gdSignalProperty(name: string): object | null {");
-    expect(source).toContain('$name === "Timer" ? new $GdTimer("", $name, "")');
+    expect(source).toContain('$name === "Timer" ? new GdTimer("", $name, "")');
     expect(source).toContain("variantMemberCall(");
     expect(source).toContain("get_signal_connection_list");
   });
@@ -5883,7 +5883,7 @@ describe("P340 direct node constructor compiler slices", () => {
     expect(source).not.toContain("function gdSceneNodeIsClass(type: string, target: string): boolean {");
     expect(source).not.toContain('if ($current === target) return true;');
     expect(source).not.toContain('return gdSceneNodeIsClass(this.type, String(className));');
-    expect(source).toContain('const $node: GdSceneNode = $name === "Timer" ? new $GdTimer("", $name, "") : ($is2D ? new GdNode2D("", $name, "") : new GdSceneNode("", $name, ""));');
+    expect(source).toContain('const $node: GdSceneNode = $name === "Timer" ? new GdTimer("", $name, "") : ($is2D ? new GdNode2D("", $name, "") : new GdSceneNode("", $name, ""));');
     expect(source).not.toContain("class GdSceneNode {");
     expect(source).not.toContain("class GdNode2D extends GdSceneNode {");
     expect(source).not.toContain("new Timer()");
