@@ -493,7 +493,7 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       if (argument === undefined) {
         throw new UnsupportedError("weakref is missing its argument", expression.span);
       }
-      return `$gdWeakRef(${emitVariantOperand(argument)})`;
+      return `gdWeakRef(${emitVariantOperand(argument)})`;
     }
     case "is_instance_valid": {
       const argument = args[0];
@@ -511,12 +511,12 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
     case "instance_from_id": {
       const argument = args[0];
       if (argument === undefined) throw new UnsupportedError("instance_from_id is missing its argument", expression.span);
-      return `$gdInstanceFromId(${emitExpression(argument)})`;
+      return `gdInstanceFromId(${emitExpression(argument)})`;
     }
     case "is_instance_id_valid": {
       const argument = args[0];
       if (argument === undefined) throw new UnsupportedError("is_instance_id_valid is missing its argument", expression.span);
-      return `$gdIsInstanceIdValid(${emitExpression(argument)})`;
+      return `gdIsInstanceIdValid(${emitExpression(argument)})`;
     }
     case "rid_allocate_id":
       return "$gdRidAllocateId()";

@@ -1192,6 +1192,15 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
     const $name = variantArithRuntimeByOp[$op];
     if ($name !== undefined) { variantArithRuntimeValues.add($name); sets.runtimeValues.add($name); }
   }
+  const needsLightCallArg = hasLightRuntimeObjects || sets.sceneNodeHelper || sets.resourceLoaderLoadHelper;
+  if (sets.deferredCallHelper) {
+    for (const $name of ["gdDeferredReset", "gdDeferCall", "gdFlushDeferred"]) sets.runtimeValues.add($name);
+  }
+  if (sets.godotObjectIdHelper) sets.runtimeValues.add("godotObjectId");
+  if (sets.instanceFromIdHelper) sets.runtimeValues.add("gdInstanceFromId");
+  if (sets.isInstanceIdValidHelper) sets.runtimeValues.add("gdIsInstanceIdValid");
+  if (sets.weakRefHelper) sets.runtimeValues.add("gdWeakRef");
+  if (needsLightCallArg) sets.runtimeValues.add("gdLightCallArg");
   const runtimeImport = `import { ${importClause(sets.runtimeValues, sets.runtimeTypes)} } from "@gd2js/runtime";`;
   const containerClause = importClause(sets.containerValues, sets.containerTypes);
   const containerImport = containerClause === "" ? [] : [`import { ${containerClause} } from "@gd2js/containers";`];
@@ -1289,7 +1298,7 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
         "      if (name === \"get_method\") return ({ kind: \"string\", value: $fn.$gdName ?? \"<anonymous lambda>\", $stringKind: \"stringName\" } as never as Variant);",
         "      if (name === \"get_argument_count\") return variantInt($fn.$gdArity ?? 0);",
         "      if (name === \"get_object\") { const $obj = $fn.$gdObject; return $obj === undefined || $obj === null ? variantNull() : ({ kind: \"json\", printValue: gdFormatGodotObject($obj), jsonValue: \"null\", rawValue: null, $variantType: \"object\", $typeCode: 24, $object: $obj } as never as Variant); }",
-        "      if (name === \"get_object_id\") return variantInt($godotObjectId($fn.$gdObject));",
+        "      if (name === \"get_object_id\") return variantInt(godotObjectId($fn.$gdObject));",
         "      if (name === \"get_bound_arguments_count\") return variantInt(($fn.$gdBoundArgs ?? []).length);",
         "      if (name === \"get_unbound_arguments_count\") return variantInt($fn.$gdUnbound ?? 0);",
         "      if (name === \"get_bound_arguments\") return ({ kind: \"array\", value: new GdArray(($fn.$gdBoundArgs ?? []) as never, \"Variant\") } as never as Variant);",
@@ -1298,7 +1307,7 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
         "      if (name === \"is_custom\") return variantBool($fn.$gdStandard !== true);",
         "      if (name === \"is_standard\") return variantBool($fn.$gdStandard === true);",
         "      if (name === \"hash\") return variantInt(callableHash($fn as never as object));",
-        "      if (name === \"call_deferred\") { const $call = $fn as never as (...a: never[]) => void; const $args = [...($rawArgs as never[])]; $gdDeferCall(() => $call(...$args)); return variantNull(); }",
+        "      if (name === \"call_deferred\") { const $call = $fn as never as (...a: never[]) => void; const $args = [...($rawArgs as never[])]; gdDeferCall(() => $call(...$args)); return variantNull(); }",
         "      if (name === \"bindv\") {",
         "        const $values = (($rawArgs[0] as never as GdArray).values() as never[]);",
         "        const $call = $fn as never as (...args: never[]) => object | number | string | boolean | null | undefined;",
@@ -1329,7 +1338,7 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
         "    if ($meta.$variantType === \"signal\" && $meta.$signal !== undefined) {",
         "      const $sig = $meta.$signal as never as { $name?: string; $owner?: object | null; $listeners?: readonly { callback: (...args: never[]) => void; flags: number }[] };",
         "      if (name === \"get_object\") { const $obj = $sig.$owner; return $obj === undefined || $obj === null ? variantNull() : ({ kind: \"json\", printValue: gdFormatGodotObject($obj), jsonValue: \"null\", rawValue: null, $variantType: \"object\", $typeCode: 24, $object: $obj } as never as Variant); }",
-        "      if (name === \"get_object_id\") return variantInt($godotObjectId($sig.$owner));",
+        "      if (name === \"get_object_id\") return variantInt(godotObjectId($sig.$owner));",
         "      if (name === \"get_name\") return ({ kind: \"string\", value: $sig.$name ?? \"\", $stringKind: \"stringName\" } as never as Variant);",
         "      if (name === \"is_null\") return variantBool(false);",
         "      if (name === \"has_connections\") return variantBool(($sig.$listeners ?? []).length > 0);",
@@ -1583,36 +1592,6 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
         "",
       ]
     : [];
-  const lightObjectCallHelper =
-    sets.configFileHelper ||
-    sets.jsonClassHelper ||
-    sets.regexHelper ||
-    sets.rngHelper ||
-    sets.packedDataContainerHelper ||
-    sets.streamPeerBufferHelper ||
-    sets.plainObjectHelper ||
-    sets.sceneNodeHelper ||
-    sets.resourceLoaderLoadHelper
-      ? [
-          "function $gdLightCallArg(value: object | number | string | boolean | null | undefined): object | number | string | boolean | null | undefined {",
-          "  if (value === null || value === undefined) return null;",
-          "  if (typeof value !== \"object\") return value;",
-          "  const $meta = value as never as { kind?: string; value?: object | number | string | boolean | null; rawValue?: object | number | string | boolean | null; $variantType?: string; $object?: object | null; $transform2d?: object; $mathValue?: object };",
-          "  if ($meta.kind === undefined) return value;",
-          "  if ($meta.kind === \"null\") return null;",
-          "  if ($meta.kind === \"json\") {",
-          "    if ($meta.$variantType === \"object\" && $meta.$object !== undefined) return $meta.$object ?? null;",
-          "    if ($meta.$mathValue !== undefined) return $meta.$mathValue ?? null;",
-          "    if ($meta.$transform2d !== undefined) return $meta.$transform2d ?? null;",
-          "    if ($meta.rawValue !== undefined) return $meta.rawValue ?? null;",
-          "    return null;",
-          "  }",
-          "  if ($meta.value !== undefined) return $meta.value;",
-          "  return value;",
-          "}",
-          "",
-        ]
-      : [];
   const genericSpecialConstructors: string[] = [];
   if (sets.themeHelper) genericSpecialConstructors.push('$name === "Theme" ? new GdTheme($name)');
   if (sets.animationHelper) {
@@ -2099,9 +2078,9 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
         "  get(_host: Host, name: string, fallback: object | number | string | boolean | null = null): object | number | string | boolean | null { void name; return fallback; }",
         "  set(_host: Host, name: string, value: object | number | string | boolean | null | undefined): void { void name; void value; }",
         "  call(_host: Host, method: string, ...args: (object | number | string | boolean | null | undefined)[]): object | number | string | boolean | null | undefined { const $name = String(method); const $target = this as never as { [key: string]: (host: Host, ...a: never[]) => object | number | string | boolean | null | undefined }; const $fn = $target[$name]; if (typeof $fn !== \"function\") return null; return $fn.call(this, _host, ...(args as never[])); }",
-        "  callv(_host: Host, method: string, argArray: object | number | string | boolean | null | undefined): object | number | string | boolean | null | undefined { const $args: (object | number | string | boolean | null | undefined)[] = []; if (argArray instanceof GdArray) { for (const $item of argArray.values()) $args.push($gdLightCallArg($item) as never); } else if (argArray !== null && typeof argArray === \"object\") { const $meta = argArray as never as { kind?: string; value?: GdArray }; if ($meta.kind === \"array\" && $meta.value instanceof GdArray) for (const $item of $meta.value.values()) $args.push($gdLightCallArg($item) as never); } return this.call(_host, String(method), ...($args as never[])); }",
-        "  call_deferred(host: Host, method: string, ...args: (object | number | string | boolean | null | undefined)[]): void { const $name = String(method); const $deferredArgs = args.slice(); $gdDeferCall(() => { this.call(host, $name, ...($deferredArgs as never[])); }); }",
-        "  set_deferred(host: Host, property: string, value: object | number | string | boolean | null | undefined): void { const $name = String(property); $gdDeferCall(() => { this.set(host, $name, value); }); }",
+        "  callv(_host: Host, method: string, argArray: object | number | string | boolean | null | undefined): object | number | string | boolean | null | undefined { const $args: (object | number | string | boolean | null | undefined)[] = []; if (argArray instanceof GdArray) { for (const $item of argArray.values()) $args.push(gdLightCallArg($item) as never); } else if (argArray !== null && typeof argArray === \"object\") { const $meta = argArray as never as { kind?: string; value?: GdArray }; if ($meta.kind === \"array\" && $meta.value instanceof GdArray) for (const $item of $meta.value.values()) $args.push(gdLightCallArg($item) as never); } return this.call(_host, String(method), ...($args as never[])); }",
+        "  call_deferred(host: Host, method: string, ...args: (object | number | string | boolean | null | undefined)[]): void { const $name = String(method); const $deferredArgs = args.slice(); gdDeferCall(() => { this.call(host, $name, ...($deferredArgs as never[])); }); }",
+        "  set_deferred(host: Host, property: string, value: object | number | string | boolean | null | undefined): void { const $name = String(property); gdDeferCall(() => { this.set(host, $name, value); }); }",
         ...translationSignalMethods(sets.translationHelper),
         "  has_method(_host: Host, name: string): boolean { const $methodName = String(name); if (this.className === \"Object\" && [\"init_ref\", \"reference\", \"unreference\", \"get_reference_count\"].includes($methodName)) return false; return [\"get_class\", \"is_class\", \"to_string\", \"get_instance_id\", \"notification\", \"cancel_free\", \"is_queued_for_deletion\", \"property_can_revert\", \"property_get_revert\", \"get_meta\", \"set_meta\", \"has_meta\", \"remove_meta\", \"get_meta_list\", \"get_method_list\", \"get_property_list\", \"get_method_argument_count\", \"free\", \"init_ref\", \"reference\", \"unreference\", \"get_reference_count\", \"get\", \"set\", \"call\", \"callv\", \"call_deferred\", \"set_deferred\", \"get_script\", \"set_script\", \"get_translation_domain\", \"set_translation_domain\", \"set_message_translation\", \"can_translate_messages\", \"tr\", \"tr_n\", \"add_user_signal\", \"remove_user_signal\", \"has_user_signal\", \"has_signal\", \"connect\", \"disconnect\", \"is_connected\", \"emit_signal\", \"get_signal_connection_list\", \"get_signal_list\", \"has_connections\", \"get_incoming_connections\", \"set_block_signals\", \"is_blocking_signals\", \"notify_property_list_changed\", \"has_method\"].includes($methodName); }",
         "}",
@@ -2362,44 +2341,6 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
     objectKeyDictPrintSpecs.some((spec) => spec.keyKind === "signal" || spec.formatKind === "signal") ||
     typedValueDictPrintSpecs.includes("signal") ||
     typedArrayPrintSpecs.some((spec) => spec.kind === "signal");
-  const needsObjectIdReverse = sets.instanceFromIdHelper || sets.isInstanceIdValidHelper;
-  const godotObjectIdHelpers = sets.godotObjectIdHelper
-    ? [
-        "const $godotObjectIdMap = new Map<object, number>();",
-        ...(needsObjectIdReverse ? ["const $godotObjectById = new Map<number, object>();"] : []),
-        "let $godotObjectIdNext = 1;",
-        "function $godotObjectId(value: object | null | undefined): number {",
-        "  if (value === null || value === undefined) return 0;",
-        "  let $id = $godotObjectIdMap.get(value);",
-        "  if ($id === undefined) {",
-        "    $id = $godotObjectIdNext;",
-        "    $godotObjectIdNext += 1;",
-        "    $godotObjectIdMap.set(value, $id);",
-        ...(needsObjectIdReverse ? ["    $godotObjectById.set($id, value);"] : []),
-        "  }",
-        "  return $id;",
-        "}",
-        "",
-        ...(sets.instanceFromIdHelper
-          ? [
-              "function $gdInstanceFromId(id: number): Variant {",
-              "  const $object = $godotObjectById.get(Math.trunc(id));",
-              "  if ($object === undefined) return ({ kind: \"json\", printValue: \"<Object#null>\", jsonValue: \"null\", rawValue: null, $typeCode: 24, $scriptNull: true } as never as Variant);",
-              "  return ({ kind: \"json\", printValue: gdFormatGodotObject($object), jsonValue: \"null\", rawValue: null, $variantType: \"object\", $typeCode: 24, $object } as never as Variant);",
-              "}",
-              "",
-            ]
-          : []),
-        ...(sets.isInstanceIdValidHelper
-          ? [
-              "function $gdIsInstanceIdValid(id: number): boolean {",
-              "  return $godotObjectById.has(Math.trunc(id));",
-              "}",
-              "",
-            ]
-          : []),
-      ]
-    : [];
   const objectKeyFormatHelpers = [
     ...classKeyNames.flatMap((className) => [
       `function $formatDictKey_class_${className}(key: ${className}): string {`,
@@ -4011,15 +3952,15 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
         "  has_meta(_host: Host, name: string): boolean { return this.meta[name] !== undefined; }",
         "  remove_meta(_host: Host, name: string): void { delete this.meta[name]; }",
         "  get_meta_list(_host: Host): GdArray { return new GdArray(Object.keys(this.meta).map((key) => ({ kind: \"string\", value: key, $stringKind: \"stringName\" } as never as Variant)), \"Variant\"); }",
-        "  call_deferred(_host: Host, method: string, ...args: (object | number | string | boolean | null | undefined)[]): void { const $name = String(method); const $deferredArgs = args.slice(); $gdDeferCall(() => { this.$invokeNodeMethod(_host, $name, $deferredArgs); }); }",
+        "  call_deferred(_host: Host, method: string, ...args: (object | number | string | boolean | null | undefined)[]): void { const $name = String(method); const $deferredArgs = args.slice(); gdDeferCall(() => { this.$invokeNodeMethod(_host, $name, $deferredArgs); }); }",
         "  $invokeNodeMethod(_host: Host, name: string, args: (object | number | string | boolean | null | undefined)[]): object | number | string | boolean | null | undefined { const $methods = this as never as { [key: string]: (host: Host, ...a: never[]) => object | number | string | boolean | null | undefined }; const $fn = $methods[name]; if (typeof $fn !== \"function\") return null; return $fn.call(this, _host, ...(args as never[])); }",
         "  call(_host: Host, method: string, ...args: (object | number | string | boolean | null | undefined)[]): object | number | string | boolean | null | undefined { return this.$invokeNodeMethod(_host, String(method), args); }",
-        "  callv(_host: Host, method: string, argArray: object | number | string | boolean | null | undefined): object | number | string | boolean | null | undefined { const $args: (object | number | string | boolean | null | undefined)[] = []; if (argArray instanceof GdArray) { for (const $item of argArray.values()) $args.push($gdLightCallArg($item) as never); } else if (argArray !== null && typeof argArray === \"object\") { const $meta = argArray as never as { kind?: string; value?: GdArray }; if ($meta.kind === \"array\" && $meta.value instanceof GdArray) for (const $item of $meta.value.values()) $args.push($gdLightCallArg($item) as never); } return this.$invokeNodeMethod(_host, String(method), $args); }",
+        "  callv(_host: Host, method: string, argArray: object | number | string | boolean | null | undefined): object | number | string | boolean | null | undefined { const $args: (object | number | string | boolean | null | undefined)[] = []; if (argArray instanceof GdArray) { for (const $item of argArray.values()) $args.push(gdLightCallArg($item) as never); } else if (argArray !== null && typeof argArray === \"object\") { const $meta = argArray as never as { kind?: string; value?: GdArray }; if ($meta.kind === \"array\" && $meta.value instanceof GdArray) for (const $item of $meta.value.values()) $args.push(gdLightCallArg($item) as never); } return this.$invokeNodeMethod(_host, String(method), $args); }",
         "  call_thread_safe(_host: Host, method: string, ...args: (object | number | string | boolean | null | undefined)[]): void { this.$invokeNodeMethod(_host, String(method), args); }",
         "  set_thread_safe(_host: Host, property: string, value: object | number | string | boolean | null | undefined): void { this.$gdSetProperty(String(property), value); }",
         "  notify_thread_safe(_host: Host, what: number, reversed: boolean = false): void { void what; void reversed; }",
-        "  call_deferred_thread_group(_host: Host, method: string, ...args: (object | number | string | boolean | null | undefined)[]): void { const $name = String(method); const $deferredArgs = args.slice(); $gdDeferCall(() => { this.$invokeNodeMethod(_host, $name, $deferredArgs); }); }",
-        "  set_deferred_thread_group(_host: Host, property: string, value: object | number | string | boolean | null | undefined): void { const $name = String(property); $gdDeferCall(() => { this.$gdSetProperty($name, value); }); }",
+        "  call_deferred_thread_group(_host: Host, method: string, ...args: (object | number | string | boolean | null | undefined)[]): void { const $name = String(method); const $deferredArgs = args.slice(); gdDeferCall(() => { this.$invokeNodeMethod(_host, $name, $deferredArgs); }); }",
+        "  set_deferred_thread_group(_host: Host, property: string, value: object | number | string | boolean | null | undefined): void { const $name = String(property); gdDeferCall(() => { this.$gdSetProperty($name, value); }); }",
         "  notify_deferred_thread_group(_host: Host, what: number, reversed: boolean = false): void { void what; void reversed; }",
         "  set_block_signals(_host: Host, enable: boolean): void { this.blockSignals = Boolean(enable); }",
         "  is_blocking_signals(_host: Host): boolean { return this.blockSignals; }",
@@ -4042,7 +3983,7 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
           ? "  tr_n(_host: Host, message: string, pluralMessage: string, n: number, context: string = \"\"): string { return gdTranslationApi.pluralForObject(_host, this.translationDomain, this.messageTranslation, String(message), String(pluralMessage), Math.trunc(n), String(context)); }"
           : "  tr_n(_host: Host, message: string, pluralMessage: string, n: number, context: string = \"\"): string { void context; return Math.trunc(n) === 1 ? String(message) : String(pluralMessage); }",
         "  propagate_call(_host: Host, method: string, args: object | number | string | boolean | null | undefined = undefined, parentFirst: boolean = false): void { const $name = String(method); const $rawArgs: (object | number | string | boolean | null | undefined)[] = []; if (args instanceof GdArray) { for (const $item of args.values()) { const $meta = $item as never as { kind?: string; value?: object | number | string | boolean | null }; if ($item !== null && typeof $item === \"object\" && $meta.kind !== undefined && \"value\" in $meta) $rawArgs.push($meta.value as never); else $rawArgs.push($item as never); } } const $invoke = ($node: $GdSceneNode): void => { const $methods = $node as never as { [key: string]: (host: Host, ...a: never[]) => object | number | string | boolean | null | undefined }; const $fn = $methods[$name]; if (typeof $fn === \"function\") $fn.call($node, _host, ...($rawArgs as never[])); }; const $visit = ($node: $GdSceneNode): void => { if (parentFirst) $invoke($node); for (const $child of $node.children) $visit($child); if (!parentFirst) $invoke($node); }; $visit(this); }",
-        "  set_deferred(_host: Host, property: string, value: object | number | string | boolean | null | undefined): void { const $name = String(property); $gdDeferCall(() => { this.$gdSetProperty($name, value); }); }",
+        "  set_deferred(_host: Host, property: string, value: object | number | string | boolean | null | undefined): void { const $name = String(property); gdDeferCall(() => { this.$gdSetProperty($name, value); }); }",
         "  $gdClassSignals(): string[] { return []; }",
         "  $gdSignalProperty(name: string): object | null {",
         "    const $base = [\"script_changed\", \"property_list_changed\", \"ready\", \"renamed\", \"tree_entered\", \"tree_exiting\", \"tree_exited\", \"child_entered_tree\", \"child_exiting_tree\", \"child_order_changed\", \"replacing_by\", \"editor_description_changed\", \"editor_state_changed\"];",
@@ -6042,12 +5983,12 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
         '  }',
         '  override $gdOwnMethod(name: string): boolean { return ["open", "open_buffer", "read", "get_node_type", "get_node_name", "get_node_data", "get_node_offset", "get_attribute_count", "get_attribute_name", "get_attribute_value", "has_attribute", "get_named_attribute_value", "get_named_attribute_value_safe", "is_empty", "get_current_line", "skip_section", "seek"].includes(name); }',
         '}',
-        'function $gdWeakRefNew(): Variant { return $gdAuxWrapper(new $GdWeakRef(), "WeakRef"); }',
+        'function gdWeakRefNew(): Variant { return $gdAuxWrapper(new $GdWeakRef(), "WeakRef"); }',
         'function $gdMutexNew(): Variant { return $gdAuxWrapper(new $GdMutex(), "Mutex"); }',
         'function $gdSemaphoreNew(): Variant { return $gdAuxWrapper(new $GdSemaphore(), "Semaphore"); }',
         'function $gdResourcePreloaderNew(): Variant { return $gdAuxWrapper(new $GdResourcePreloader(), "ResourcePreloader"); }',
         'function $gdXmlParserNew(): Variant { return $gdAuxWrapper(new $GdXmlParser(), "XMLParser"); }',
-        'function $gdAuxClassNew(className: string): Variant { if (className === "WeakRef") return $gdWeakRefNew(); if (className === "XMLParser") return $gdXmlParserNew(); if (className === "ResourcePreloader") return $gdResourcePreloaderNew(); if (className === "Mutex") return $gdMutexNew(); if (className === "Semaphore") return $gdSemaphoreNew(); return variantNull(); }',
+        'function $gdAuxClassNew(className: string): Variant { if (className === "WeakRef") return gdWeakRefNew(); if (className === "XMLParser") return $gdXmlParserNew(); if (className === "ResourcePreloader") return $gdResourcePreloaderNew(); if (className === "Mutex") return $gdMutexNew(); if (className === "Semaphore") return $gdSemaphoreNew(); return variantNull(); }',
       ]
     : [];
 
@@ -6467,9 +6408,9 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
         "  $methods.set_indexed = (_host: Host, propertyPath: string, value: object | number | string | boolean | null | undefined): void => { const $parts = String(propertyPath).split(\":\"); if ($parts.length <= 1) { ($resource as never as { [key: string]: object | number | string | boolean | null | undefined })[$parts[0] ?? \"\"] = value; return; } const $last = $parts[$parts.length - 1] ?? \"\"; const $current = $methods.get_indexed(_host, $parts.slice(0, $parts.length - 1).join(\":\")); if ($current === null || $current === undefined || typeof $current !== \"object\") return; const $meta = $current as never as { kind?: string; value?: object | number | string | boolean | null; $object?: object | null }; if ($meta.$object !== undefined && $meta.$object !== null) { ($meta.$object as never as { [key: string]: object | number | string | boolean | null | undefined })[$last] = value; return; } if ($meta.kind === \"dict\" && $meta.value instanceof GdDict) { $meta.value.set($last, value as never); return; } if ($meta.kind === \"array\" && $meta.value instanceof GdArray) { const $index = Math.trunc(Number($last)); $meta.value.set($index < 0 ? $meta.value.size() + $index : $index, value as never); return; } if ($meta.value !== undefined && $meta.value !== null && typeof $meta.value === \"object\") { ($meta.value as never as { [key: string]: object | number | string | boolean | null | undefined })[$last] = value; return; } ($current as never as { [key: string]: object | number | string | boolean | null | undefined })[$last] = value; };",
         "  $methods.set_script = (_host: Host, value: object | number | string | boolean | null | undefined): void => { $script = value; };",
         "  $methods.call = (host: Host, method: string, ...args: (object | number | string | boolean | null | undefined)[]): object | number | string | boolean | null | undefined => { const $name = String(method); const $target = $methods as never as { [key: string]: (host: Host, ...a: never[]) => object | number | string | boolean | null | undefined }; const $fn = $target[$name]; if (typeof $fn !== \"function\") return null; return $fn.call($methods, host, ...(args as never[])); };",
-        "  $methods.callv = (host: Host, method: string, argArray: object | number | string | boolean | null | undefined): object | number | string | boolean | null | undefined => { const $args: (object | number | string | boolean | null | undefined)[] = []; if (argArray instanceof GdArray) { for (const $item of argArray.values()) $args.push($gdLightCallArg($item) as never); } else if (argArray !== null && typeof argArray === \"object\") { const $meta = argArray as never as { kind?: string; value?: GdArray }; if ($meta.kind === \"array\" && $meta.value instanceof GdArray) for (const $item of $meta.value.values()) $args.push($gdLightCallArg($item) as never); } return $methods.call(host, String(method), ...($args as never[])); };",
-        "  $methods.call_deferred = (host: Host, method: string, ...args: (object | number | string | boolean | null | undefined)[]): void => { const $name = String(method); const $deferredArgs = args.slice(); $gdDeferCall(() => { $methods.call(host, $name, ...($deferredArgs as never[])); }); };",
-        "  $methods.set_deferred = (_host: Host, property: string, value: object | number | string | boolean | null | undefined): void => { const $name = String(property); $gdDeferCall(() => { ($resource as never as { [key: string]: object | number | string | boolean | null | undefined })[$name] = value; }); };",
+        "  $methods.callv = (host: Host, method: string, argArray: object | number | string | boolean | null | undefined): object | number | string | boolean | null | undefined => { const $args: (object | number | string | boolean | null | undefined)[] = []; if (argArray instanceof GdArray) { for (const $item of argArray.values()) $args.push(gdLightCallArg($item) as never); } else if (argArray !== null && typeof argArray === \"object\") { const $meta = argArray as never as { kind?: string; value?: GdArray }; if ($meta.kind === \"array\" && $meta.value instanceof GdArray) for (const $item of $meta.value.values()) $args.push(gdLightCallArg($item) as never); } return $methods.call(host, String(method), ...($args as never[])); };",
+        "  $methods.call_deferred = (host: Host, method: string, ...args: (object | number | string | boolean | null | undefined)[]): void => { const $name = String(method); const $deferredArgs = args.slice(); gdDeferCall(() => { $methods.call(host, $name, ...($deferredArgs as never[])); }); };",
+        "  $methods.set_deferred = (_host: Host, property: string, value: object | number | string | boolean | null | undefined): void => { const $name = String(property); gdDeferCall(() => { ($resource as never as { [key: string]: object | number | string | boolean | null | undefined })[$name] = value; }); };",
         "  $methods.get_translation_domain = (_host: Host): string => $translationDomain;",
         "  $methods.set_translation_domain = (_host: Host, domain: string): void => { $translationDomain = String(domain); };",
         "  $methods.set_message_translation = (_host: Host, enable: boolean): void => { $messageTranslation = Boolean(enable); };",
@@ -8214,9 +8155,9 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
         "  get(_host: Host, name: string, fallback: object | number | string | boolean | null = null): object | number | string | boolean | null { const $key = String(name); if ($key === \"seed\") return this.$intVariant(this.seedBig) as never as object; if ($key === \"state\") return this.$intVariant(this.pcgState) as never as object; return fallback; }",
         "  set(_host: Host, name: string, value: object | number | string | boolean | null | undefined): void { const $key = String(name); if ($key === \"seed\" || $key === \"state\") this.$gdSetProperty($key, value); }",
         "  call(_host: Host, method: string, ...args: (object | number | string | boolean | null | undefined)[]): object | number | string | boolean | null | undefined { const $name = String(method); const $target = this as never as { [key: string]: (host: Host, ...a: never[]) => object | number | string | boolean | null | undefined }; const $fn = $target[$name]; if (typeof $fn !== \"function\") return null; return $fn.call(this, _host, ...(args as never[])); }",
-        "  callv(_host: Host, method: string, argArray: object | number | string | boolean | null | undefined): object | number | string | boolean | null | undefined { const $args: (object | number | string | boolean | null | undefined)[] = []; if (argArray instanceof GdArray) { for (const $item of argArray.values()) $args.push($gdLightCallArg($item) as never); } else if (argArray !== null && typeof argArray === \"object\") { const $meta = argArray as never as { kind?: string; value?: GdArray }; if ($meta.kind === \"array\" && $meta.value instanceof GdArray) for (const $item of $meta.value.values()) $args.push($gdLightCallArg($item) as never); } return this.call(_host, String(method), ...($args as never[])); }",
-        "  call_deferred(host: Host, method: string, ...args: (object | number | string | boolean | null | undefined)[]): void { const $name = String(method); const $deferredArgs = args.slice(); $gdDeferCall(() => { this.call(host, $name, ...($deferredArgs as never[])); }); }",
-        "  set_deferred(host: Host, property: string, value: object | number | string | boolean | null | undefined): void { const $name = String(property); $gdDeferCall(() => { this.set(host, $name, value); }); }",
+        "  callv(_host: Host, method: string, argArray: object | number | string | boolean | null | undefined): object | number | string | boolean | null | undefined { const $args: (object | number | string | boolean | null | undefined)[] = []; if (argArray instanceof GdArray) { for (const $item of argArray.values()) $args.push(gdLightCallArg($item) as never); } else if (argArray !== null && typeof argArray === \"object\") { const $meta = argArray as never as { kind?: string; value?: GdArray }; if ($meta.kind === \"array\" && $meta.value instanceof GdArray) for (const $item of $meta.value.values()) $args.push(gdLightCallArg($item) as never); } return this.call(_host, String(method), ...($args as never[])); }",
+        "  call_deferred(host: Host, method: string, ...args: (object | number | string | boolean | null | undefined)[]): void { const $name = String(method); const $deferredArgs = args.slice(); gdDeferCall(() => { this.call(host, $name, ...($deferredArgs as never[])); }); }",
+        "  set_deferred(host: Host, property: string, value: object | number | string | boolean | null | undefined): void { const $name = String(property); gdDeferCall(() => { this.set(host, $name, value); }); }",
         ...translationSignalMethods(sets.translationHelper),
         "  has_method(_host: Host, name: string): boolean { return [\"set_seed\", \"get_seed\", \"set_state\", \"get_state\", \"randi\", \"randf\", \"randfn\", \"randf_range\", \"randi_range\", \"rand_weighted\", \"randomize\", \"get_class\", \"is_class\", \"to_string\", \"get_instance_id\", \"notification\", \"cancel_free\", \"is_queued_for_deletion\", \"property_can_revert\", \"property_get_revert\", \"get_meta\", \"set_meta\", \"has_meta\", \"remove_meta\", \"get_meta_list\", \"get_method_list\", \"get_property_list\", \"get_method_argument_count\", \"free\", \"init_ref\", \"reference\", \"unreference\", \"get_reference_count\", \"get\", \"set\", \"call\", \"callv\", \"call_deferred\", \"set_deferred\", \"get_script\", \"set_script\", \"get_translation_domain\", \"set_translation_domain\", \"set_message_translation\", \"can_translate_messages\", \"tr\", \"tr_n\", \"add_user_signal\", \"remove_user_signal\", \"has_user_signal\", \"has_signal\", \"connect\", \"disconnect\", \"is_connected\", \"emit_signal\", \"get_signal_connection_list\", \"get_signal_list\", \"has_connections\", \"get_incoming_connections\", \"set_block_signals\", \"is_blocking_signals\", \"notify_property_list_changed\", \"has_method\"].includes(String(name)); }",
         "}",
@@ -8256,9 +8197,9 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
         "  get(_host: Host, name: string, fallback: object | number | string | boolean | null = null): object | number | string | boolean | null { void name; return fallback; }",
         "  set(_host: Host, name: string, value: object | number | string | boolean | null | undefined): void { void name; void value; }",
         "  call(_host: Host, method: string, ...args: (object | number | string | boolean | null | undefined)[]): object | number | string | boolean | null | undefined { const $name = String(method); const $target = this as never as { [key: string]: (host: Host, ...a: never[]) => object | number | string | boolean | null | undefined }; const $fn = $target[$name]; if (typeof $fn !== \"function\") return null; return $fn.call(this, _host, ...(args as never[])); }",
-        "  callv(_host: Host, method: string, argArray: object | number | string | boolean | null | undefined): object | number | string | boolean | null | undefined { const $args: (object | number | string | boolean | null | undefined)[] = []; if (argArray instanceof GdArray) { for (const $item of argArray.values()) $args.push($gdLightCallArg($item) as never); } else if (argArray !== null && typeof argArray === \"object\") { const $meta = argArray as never as { kind?: string; value?: GdArray }; if ($meta.kind === \"array\" && $meta.value instanceof GdArray) for (const $item of $meta.value.values()) $args.push($gdLightCallArg($item) as never); } return this.call(_host, String(method), ...($args as never[])); }",
-        "  call_deferred(host: Host, method: string, ...args: (object | number | string | boolean | null | undefined)[]): void { const $name = String(method); const $deferredArgs = args.slice(); $gdDeferCall(() => { this.call(host, $name, ...($deferredArgs as never[])); }); }",
-        "  set_deferred(host: Host, property: string, value: object | number | string | boolean | null | undefined): void { const $name = String(property); $gdDeferCall(() => { this.set(host, $name, value); }); }",
+        "  callv(_host: Host, method: string, argArray: object | number | string | boolean | null | undefined): object | number | string | boolean | null | undefined { const $args: (object | number | string | boolean | null | undefined)[] = []; if (argArray instanceof GdArray) { for (const $item of argArray.values()) $args.push(gdLightCallArg($item) as never); } else if (argArray !== null && typeof argArray === \"object\") { const $meta = argArray as never as { kind?: string; value?: GdArray }; if ($meta.kind === \"array\" && $meta.value instanceof GdArray) for (const $item of $meta.value.values()) $args.push(gdLightCallArg($item) as never); } return this.call(_host, String(method), ...($args as never[])); }",
+        "  call_deferred(host: Host, method: string, ...args: (object | number | string | boolean | null | undefined)[]): void { const $name = String(method); const $deferredArgs = args.slice(); gdDeferCall(() => { this.call(host, $name, ...($deferredArgs as never[])); }); }",
+        "  set_deferred(host: Host, property: string, value: object | number | string | boolean | null | undefined): void { const $name = String(property); gdDeferCall(() => { this.set(host, $name, value); }); }",
         ...translationSignalMethods(sets.translationHelper),
         "  has_method(_host: Host, name: string): boolean { return [\"size\", \"get_class\", \"is_class\", \"to_string\", \"get_instance_id\", \"notification\", \"cancel_free\", \"is_queued_for_deletion\", \"property_can_revert\", \"property_get_revert\", \"get_meta\", \"set_meta\", \"has_meta\", \"remove_meta\", \"get_meta_list\", \"get_method_list\", \"get_property_list\", \"get_method_argument_count\", \"free\", \"init_ref\", \"reference\", \"unreference\", \"get_reference_count\", \"get\", \"set\", \"call\", \"callv\", \"call_deferred\", \"set_deferred\", \"get_script\", \"set_script\", \"get_translation_domain\", \"set_translation_domain\", \"set_message_translation\", \"can_translate_messages\", \"tr\", \"tr_n\", \"add_user_signal\", \"remove_user_signal\", \"has_user_signal\", \"has_signal\", \"connect\", \"disconnect\", \"is_connected\", \"emit_signal\", \"get_signal_connection_list\", \"get_signal_list\", \"has_connections\", \"get_incoming_connections\", \"set_block_signals\", \"is_blocking_signals\", \"notify_property_list_changed\", \"has_method\"].includes(String(name)); }",
         "}",
@@ -8294,9 +8235,9 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
         "  get(_host: Host, name: string, fallback: object | number | string | boolean | null = null): object | number | string | boolean | null { void name; return fallback; }",
         "  set(_host: Host, name: string, value: object | number | string | boolean | null | undefined): void { void name; void value; }",
         "  call(_host: Host, method: string, ...args: (object | number | string | boolean | null | undefined)[]): object | number | string | boolean | null | undefined { const $name = String(method); const $target = this as never as { [key: string]: (host: Host, ...a: never[]) => object | number | string | boolean | null | undefined }; const $fn = $target[$name]; if (typeof $fn !== \"function\") return null; return $fn.call(this, _host, ...(args as never[])); }",
-        "  callv(_host: Host, method: string, argArray: object | number | string | boolean | null | undefined): object | number | string | boolean | null | undefined { const $args: (object | number | string | boolean | null | undefined)[] = []; if (argArray instanceof GdArray) { for (const $item of argArray.values()) $args.push($gdLightCallArg($item) as never); } else if (argArray !== null && typeof argArray === \"object\") { const $meta = argArray as never as { kind?: string; value?: GdArray }; if ($meta.kind === \"array\" && $meta.value instanceof GdArray) for (const $item of $meta.value.values()) $args.push($gdLightCallArg($item) as never); } return this.call(_host, String(method), ...($args as never[])); }",
-        "  call_deferred(host: Host, method: string, ...args: (object | number | string | boolean | null | undefined)[]): void { const $name = String(method); const $deferredArgs = args.slice(); $gdDeferCall(() => { this.call(host, $name, ...($deferredArgs as never[])); }); }",
-        "  set_deferred(host: Host, property: string, value: object | number | string | boolean | null | undefined): void { const $name = String(property); $gdDeferCall(() => { this.set(host, $name, value); }); }",
+        "  callv(_host: Host, method: string, argArray: object | number | string | boolean | null | undefined): object | number | string | boolean | null | undefined { const $args: (object | number | string | boolean | null | undefined)[] = []; if (argArray instanceof GdArray) { for (const $item of argArray.values()) $args.push(gdLightCallArg($item) as never); } else if (argArray !== null && typeof argArray === \"object\") { const $meta = argArray as never as { kind?: string; value?: GdArray }; if ($meta.kind === \"array\" && $meta.value instanceof GdArray) for (const $item of $meta.value.values()) $args.push(gdLightCallArg($item) as never); } return this.call(_host, String(method), ...($args as never[])); }",
+        "  call_deferred(host: Host, method: string, ...args: (object | number | string | boolean | null | undefined)[]): void { const $name = String(method); const $deferredArgs = args.slice(); gdDeferCall(() => { this.call(host, $name, ...($deferredArgs as never[])); }); }",
+        "  set_deferred(host: Host, property: string, value: object | number | string | boolean | null | undefined): void { const $name = String(property); gdDeferCall(() => { this.set(host, $name, value); }); }",
         ...translationSignalMethods(sets.translationHelper),
         "  get_path(_host: Host): string { return this.resourcePath; }",
         "  set_path(_host: Host, path: string): void { this.resourcePath = String(path); }",
@@ -8366,9 +8307,9 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
         "  get(_host: Host, name: string, fallback: object | number | string | boolean | null = null): object | number | string | boolean | null { void name; return fallback; }",
         "  set(_host: Host, name: string, value: object | number | string | boolean | null | undefined): void { void name; void value; }",
         "  call(_host: Host, method: string, ...args: (object | number | string | boolean | null | undefined)[]): object | number | string | boolean | null | undefined { const $name = String(method); const $target = this as never as { [key: string]: (host: Host, ...a: never[]) => object | number | string | boolean | null | undefined }; const $fn = $target[$name]; if (typeof $fn !== \"function\") return null; return $fn.call(this, _host, ...(args as never[])); }",
-        "  callv(_host: Host, method: string, argArray: object | number | string | boolean | null | undefined): object | number | string | boolean | null | undefined { const $args: (object | number | string | boolean | null | undefined)[] = []; if (argArray instanceof GdArray) { for (const $item of argArray.values()) $args.push($gdLightCallArg($item) as never); } else if (argArray !== null && typeof argArray === \"object\") { const $meta = argArray as never as { kind?: string; value?: GdArray }; if ($meta.kind === \"array\" && $meta.value instanceof GdArray) for (const $item of $meta.value.values()) $args.push($gdLightCallArg($item) as never); } return this.call(_host, String(method), ...($args as never[])); }",
-        "  call_deferred(host: Host, method: string, ...args: (object | number | string | boolean | null | undefined)[]): void { const $name = String(method); const $deferredArgs = args.slice(); $gdDeferCall(() => { this.call(host, $name, ...($deferredArgs as never[])); }); }",
-        "  set_deferred(host: Host, property: string, value: object | number | string | boolean | null | undefined): void { const $name = String(property); $gdDeferCall(() => { this.set(host, $name, value); }); }",
+        "  callv(_host: Host, method: string, argArray: object | number | string | boolean | null | undefined): object | number | string | boolean | null | undefined { const $args: (object | number | string | boolean | null | undefined)[] = []; if (argArray instanceof GdArray) { for (const $item of argArray.values()) $args.push(gdLightCallArg($item) as never); } else if (argArray !== null && typeof argArray === \"object\") { const $meta = argArray as never as { kind?: string; value?: GdArray }; if ($meta.kind === \"array\" && $meta.value instanceof GdArray) for (const $item of $meta.value.values()) $args.push(gdLightCallArg($item) as never); } return this.call(_host, String(method), ...($args as never[])); }",
+        "  call_deferred(host: Host, method: string, ...args: (object | number | string | boolean | null | undefined)[]): void { const $name = String(method); const $deferredArgs = args.slice(); gdDeferCall(() => { this.call(host, $name, ...($deferredArgs as never[])); }); }",
+        "  set_deferred(host: Host, property: string, value: object | number | string | boolean | null | undefined): void { const $name = String(property); gdDeferCall(() => { this.set(host, $name, value); }); }",
         ...translationSignalMethods(sets.translationHelper),
         "  has_method(_host: Host, name: string): boolean { return [\"get_subject\", \"get_group_count\", \"get_names\", \"get_string\", \"get_start\", \"get_end\", \"get_strings\", \"get_class\", \"is_class\", \"to_string\", \"get_instance_id\", \"cancel_free\", \"is_queued_for_deletion\", \"notification\", \"property_can_revert\", \"property_get_revert\", \"get_meta\", \"set_meta\", \"has_meta\", \"remove_meta\", \"get_meta_list\", \"get_method_list\", \"get_property_list\", \"get_method_argument_count\", \"free\", \"init_ref\", \"reference\", \"unreference\", \"get_reference_count\", \"get\", \"set\", \"call\", \"callv\", \"call_deferred\", \"set_deferred\", \"get_script\", \"set_script\", \"get_translation_domain\", \"set_translation_domain\", \"set_message_translation\", \"can_translate_messages\", \"tr\", \"tr_n\", \"add_user_signal\", \"remove_user_signal\", \"has_user_signal\", \"has_signal\", \"connect\", \"disconnect\", \"is_connected\", \"emit_signal\", \"get_signal_connection_list\", \"get_signal_list\", \"has_connections\", \"get_incoming_connections\", \"set_block_signals\", \"is_blocking_signals\", \"notify_property_list_changed\", \"has_method\"].includes(String(name)); }",
         "}",
@@ -10614,9 +10555,9 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
         "  get(_host: Host, name: string, fallback: object | number | string | boolean | null = null): object | number | string | boolean | null { void name; return fallback; }",
         "  set(_host: Host, name: string, value: object | number | string | boolean | null | undefined): void { void name; void value; }",
         "  call(_host: Host, method: string, ...args: (object | number | string | boolean | null | undefined)[]): object | number | string | boolean | null | undefined { const $name = String(method); const $target = this as never as { [key: string]: (host: Host, ...a: never[]) => object | number | string | boolean | null | undefined }; const $fn = $target[$name]; if (typeof $fn !== \"function\") return null; return $fn.call(this, _host, ...(args as never[])); }",
-        "  callv(_host: Host, method: string, argArray: object | number | string | boolean | null | undefined): object | number | string | boolean | null | undefined { const $args: (object | number | string | boolean | null | undefined)[] = []; if (argArray instanceof GdArray) { for (const $item of argArray.values()) $args.push($gdLightCallArg($item) as never); } else if (argArray !== null && typeof argArray === \"object\") { const $meta = argArray as never as { kind?: string; value?: GdArray }; if ($meta.kind === \"array\" && $meta.value instanceof GdArray) for (const $item of $meta.value.values()) $args.push($gdLightCallArg($item) as never); } return this.call(_host, String(method), ...($args as never[])); }",
-        "  call_deferred(host: Host, method: string, ...args: (object | number | string | boolean | null | undefined)[]): void { const $name = String(method); const $deferredArgs = args.slice(); $gdDeferCall(() => { this.call(host, $name, ...($deferredArgs as never[])); }); }",
-        "  set_deferred(host: Host, property: string, value: object | number | string | boolean | null | undefined): void { const $name = String(property); $gdDeferCall(() => { this.set(host, $name, value); }); }",
+        "  callv(_host: Host, method: string, argArray: object | number | string | boolean | null | undefined): object | number | string | boolean | null | undefined { const $args: (object | number | string | boolean | null | undefined)[] = []; if (argArray instanceof GdArray) { for (const $item of argArray.values()) $args.push(gdLightCallArg($item) as never); } else if (argArray !== null && typeof argArray === \"object\") { const $meta = argArray as never as { kind?: string; value?: GdArray }; if ($meta.kind === \"array\" && $meta.value instanceof GdArray) for (const $item of $meta.value.values()) $args.push(gdLightCallArg($item) as never); } return this.call(_host, String(method), ...($args as never[])); }",
+        "  call_deferred(host: Host, method: string, ...args: (object | number | string | boolean | null | undefined)[]): void { const $name = String(method); const $deferredArgs = args.slice(); gdDeferCall(() => { this.call(host, $name, ...($deferredArgs as never[])); }); }",
+        "  set_deferred(host: Host, property: string, value: object | number | string | boolean | null | undefined): void { const $name = String(property); gdDeferCall(() => { this.set(host, $name, value); }); }",
         ...translationSignalMethods(sets.translationHelper),
         "  has_method(_host: Host, name: string): boolean { return [\"compile\", \"clear\", \"is_valid\", \"get_pattern\", \"get_group_count\", \"get_names\", \"search\", \"search_all\", \"sub\", \"get_class\", \"is_class\", \"to_string\", \"get_instance_id\", \"notification\", \"cancel_free\", \"is_queued_for_deletion\", \"property_can_revert\", \"property_get_revert\", \"get_meta\", \"set_meta\", \"has_meta\", \"remove_meta\", \"get_meta_list\", \"get_method_list\", \"get_property_list\", \"get_method_argument_count\", \"free\", \"init_ref\", \"reference\", \"unreference\", \"get_reference_count\", \"get\", \"set\", \"call\", \"callv\", \"call_deferred\", \"set_deferred\", \"get_script\", \"set_script\", \"get_translation_domain\", \"set_translation_domain\", \"set_message_translation\", \"can_translate_messages\", \"tr\", \"tr_n\", \"add_user_signal\", \"remove_user_signal\", \"has_user_signal\", \"has_signal\", \"connect\", \"disconnect\", \"is_connected\", \"emit_signal\", \"get_signal_connection_list\", \"get_signal_list\", \"has_connections\", \"get_incoming_connections\", \"set_block_signals\", \"is_blocking_signals\", \"notify_property_list_changed\", \"has_method\"].includes(String(name)); }",
         "}",
@@ -10708,9 +10649,9 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
         "  get(_host: Host, name: string, fallback: object | number | string | boolean | null = null): object | number | string | boolean | null { void name; return fallback; }",
         "  set(_host: Host, name: string, value: object | number | string | boolean | null | undefined): void { void name; void value; }",
         "  call(_host: Host, method: string, ...args: (object | number | string | boolean | null | undefined)[]): object | number | string | boolean | null | undefined { const $name = String(method); const $target = this as never as { [key: string]: (host: Host, ...a: never[]) => object | number | string | boolean | null | undefined }; const $fn = $target[$name]; if (typeof $fn !== \"function\") return null; return $fn.call(this, _host, ...(args as never[])); }",
-        "  callv(_host: Host, method: string, argArray: object | number | string | boolean | null | undefined): object | number | string | boolean | null | undefined { const $args: (object | number | string | boolean | null | undefined)[] = []; if (argArray instanceof GdArray) { for (const $item of argArray.values()) $args.push($gdLightCallArg($item) as never); } else if (argArray !== null && typeof argArray === \"object\") { const $meta = argArray as never as { kind?: string; value?: GdArray }; if ($meta.kind === \"array\" && $meta.value instanceof GdArray) for (const $item of $meta.value.values()) $args.push($gdLightCallArg($item) as never); } return this.call(_host, String(method), ...($args as never[])); }",
-        "  call_deferred(host: Host, method: string, ...args: (object | number | string | boolean | null | undefined)[]): void { const $name = String(method); const $deferredArgs = args.slice(); $gdDeferCall(() => { this.call(host, $name, ...($deferredArgs as never[])); }); }",
-        "  set_deferred(host: Host, property: string, value: object | number | string | boolean | null | undefined): void { const $name = String(property); $gdDeferCall(() => { this.set(host, $name, value); }); }",
+        "  callv(_host: Host, method: string, argArray: object | number | string | boolean | null | undefined): object | number | string | boolean | null | undefined { const $args: (object | number | string | boolean | null | undefined)[] = []; if (argArray instanceof GdArray) { for (const $item of argArray.values()) $args.push(gdLightCallArg($item) as never); } else if (argArray !== null && typeof argArray === \"object\") { const $meta = argArray as never as { kind?: string; value?: GdArray }; if ($meta.kind === \"array\" && $meta.value instanceof GdArray) for (const $item of $meta.value.values()) $args.push(gdLightCallArg($item) as never); } return this.call(_host, String(method), ...($args as never[])); }",
+        "  call_deferred(host: Host, method: string, ...args: (object | number | string | boolean | null | undefined)[]): void { const $name = String(method); const $deferredArgs = args.slice(); gdDeferCall(() => { this.call(host, $name, ...($deferredArgs as never[])); }); }",
+        "  set_deferred(host: Host, property: string, value: object | number | string | boolean | null | undefined): void { const $name = String(property); gdDeferCall(() => { this.set(host, $name, value); }); }",
         ...translationSignalMethods(sets.translationHelper),
         "  has_method(_host: Host, name: string): boolean { return [\"set_value\", \"get_value\", \"has_section\", \"has_section_key\", \"get_sections\", \"get_section_keys\", \"erase_section\", \"erase_section_key\", \"clear\", \"parse\", \"encode_to_text\", \"load\", \"save\", \"load_encrypted\", \"load_encrypted_pass\", \"save_encrypted\", \"save_encrypted_pass\", \"get_class\", \"is_class\", \"to_string\", \"get_instance_id\", \"notification\", \"cancel_free\", \"is_queued_for_deletion\", \"property_can_revert\", \"property_get_revert\", \"get_meta\", \"set_meta\", \"has_meta\", \"remove_meta\", \"get_meta_list\", \"get_method_list\", \"get_property_list\", \"get_method_argument_count\", \"free\", \"init_ref\", \"reference\", \"unreference\", \"get_reference_count\", \"get\", \"set\", \"call\", \"callv\", \"call_deferred\", \"set_deferred\", \"get_script\", \"set_script\", \"get_translation_domain\", \"set_translation_domain\", \"set_message_translation\", \"can_translate_messages\", \"tr\", \"tr_n\", \"add_user_signal\", \"remove_user_signal\", \"has_user_signal\", \"has_signal\", \"connect\", \"disconnect\", \"is_connected\", \"emit_signal\", \"get_signal_connection_list\", \"get_signal_list\", \"has_connections\", \"get_incoming_connections\", \"set_block_signals\", \"is_blocking_signals\", \"notify_property_list_changed\", \"has_method\"].includes(String(name)); }",
         "  set_value(_host: Host, section: string, key: string, value: object | number | string | boolean | null | undefined): void { if (value === null || value === undefined) return; const $boxed = this.$box(value); if ($boxed.kind === \"null\") return; const $section = String(section); const $key = String(key); let $map = this.sections.get($section); if ($map === undefined) { $map = new Map(); this.sections.set($section, $map); } $map.set($key, $boxed); }",
@@ -11208,9 +11149,9 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
         "    get: (_host: Host, name: string, fallback: object | number | string | boolean | null = null): object | number | string | boolean | null => { if (String(name) === \"data\") return $wrapper.data; return fallback; },",
         "    set: (_host: Host, name: string, value: object | number | string | boolean | null | undefined): void => { if (String(name) === \"data\") { $wrapper.data = value as never as Variant; $wrapper.parsedText = \"\"; } },",
         "    call: (host: Host, method: string, ...args: (object | number | string | boolean | null | undefined)[]): object | number | string | boolean | null | undefined => { const $name = String(method); const $target = $wrapper as never as { [key: string]: (host: Host, ...a: never[]) => object | number | string | boolean | null | undefined }; const $fn = $target[$name]; if (typeof $fn !== \"function\") return null; return $fn.call($wrapper, host, ...(args as never[])); },",
-        "    callv: (host: Host, method: string, argArray: object | number | string | boolean | null | undefined): object | number | string | boolean | null | undefined => { const $args: (object | number | string | boolean | null | undefined)[] = []; if (argArray instanceof GdArray) { for (const $item of argArray.values()) $args.push($gdLightCallArg($item) as never); } else if (argArray !== null && typeof argArray === \"object\") { const $meta = argArray as never as { kind?: string; value?: GdArray }; if ($meta.kind === \"array\" && $meta.value instanceof GdArray) for (const $item of $meta.value.values()) $args.push($gdLightCallArg($item) as never); } return $wrapper.call(host, String(method), ...($args as never[])); },",
-        "    call_deferred: (host: Host, method: string, ...args: (object | number | string | boolean | null | undefined)[]): void => { const $name = String(method); const $deferredArgs = args.slice(); $gdDeferCall(() => { $wrapper.call(host, $name, ...($deferredArgs as never[])); }); },",
-        "    set_deferred: (host: Host, property: string, value: object | number | string | boolean | null | undefined): void => { const $name = String(property); $gdDeferCall(() => { $wrapper.set(host, $name, value); }); },",
+        "    callv: (host: Host, method: string, argArray: object | number | string | boolean | null | undefined): object | number | string | boolean | null | undefined => { const $args: (object | number | string | boolean | null | undefined)[] = []; if (argArray instanceof GdArray) { for (const $item of argArray.values()) $args.push(gdLightCallArg($item) as never); } else if (argArray !== null && typeof argArray === \"object\") { const $meta = argArray as never as { kind?: string; value?: GdArray }; if ($meta.kind === \"array\" && $meta.value instanceof GdArray) for (const $item of $meta.value.values()) $args.push(gdLightCallArg($item) as never); } return $wrapper.call(host, String(method), ...($args as never[])); },",
+        "    call_deferred: (host: Host, method: string, ...args: (object | number | string | boolean | null | undefined)[]): void => { const $name = String(method); const $deferredArgs = args.slice(); gdDeferCall(() => { $wrapper.call(host, $name, ...($deferredArgs as never[])); }); },",
+        "    set_deferred: (host: Host, property: string, value: object | number | string | boolean | null | undefined): void => { const $name = String(property); gdDeferCall(() => { $wrapper.set(host, $name, value); }); },",
         "    get_class: (_host: Host): string => \"JSON\",",
         "    is_class: (_host: Host, className: string): boolean => { const $name = String(className); return $name === \"JSON\" || $name === \"Resource\" || $name === \"RefCounted\" || $name === \"Object\"; },",
         ...translationWrapperArrows(sets.translationHelper),
@@ -11428,9 +11369,9 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
         "    get: (_host: Host, name: string, fallback: object | number | string | boolean | null = null): object | number | string | boolean | null => { if (String(name) === 'big_endian') return $state.big; return fallback; },",
         "    set: (_host: Host, name: string, value: object | number | string | boolean | null | undefined): void => { if (String(name) === 'big_endian') $state.big = Boolean(value); },",
         "    call: (host: Host, method: string, ...args: (object | number | string | boolean | null | undefined)[]): object | number | string | boolean | null | undefined => { const $name = String(method); const $target = $wrapper as never as { [key: string]: (host: Host, ...a: never[]) => object | number | string | boolean | null | undefined }; const $fn = $target[$name]; if (typeof $fn !== 'function') return null; return $fn.call($wrapper, host, ...(args as never[])); },",
-        "    callv: (host: Host, method: string, argArray: object | number | string | boolean | null | undefined): object | number | string | boolean | null | undefined => { const $args: (object | number | string | boolean | null | undefined)[] = []; if (argArray instanceof GdArray) { for (const $item of argArray.values()) $args.push($gdLightCallArg($item) as never); } else if (argArray !== null && typeof argArray === 'object') { const $meta = argArray as never as { kind?: string; value?: GdArray }; if ($meta.kind === 'array' && $meta.value instanceof GdArray) for (const $item of $meta.value.values()) $args.push($gdLightCallArg($item) as never); } return $wrapper.call(host, String(method), ...($args as never[])); },",
-        "    call_deferred: (host: Host, method: string, ...args: (object | number | string | boolean | null | undefined)[]): void => { const $name = String(method); const $deferredArgs = args.slice(); $gdDeferCall(() => { $wrapper.call(host, $name, ...($deferredArgs as never[])); }); },",
-        "    set_deferred: (host: Host, property: string, value: object | number | string | boolean | null | undefined): void => { const $name = String(property); $gdDeferCall(() => { $wrapper.set(host, $name, value); }); },",
+        "    callv: (host: Host, method: string, argArray: object | number | string | boolean | null | undefined): object | number | string | boolean | null | undefined => { const $args: (object | number | string | boolean | null | undefined)[] = []; if (argArray instanceof GdArray) { for (const $item of argArray.values()) $args.push(gdLightCallArg($item) as never); } else if (argArray !== null && typeof argArray === 'object') { const $meta = argArray as never as { kind?: string; value?: GdArray }; if ($meta.kind === 'array' && $meta.value instanceof GdArray) for (const $item of $meta.value.values()) $args.push(gdLightCallArg($item) as never); } return $wrapper.call(host, String(method), ...($args as never[])); },",
+        "    call_deferred: (host: Host, method: string, ...args: (object | number | string | boolean | null | undefined)[]): void => { const $name = String(method); const $deferredArgs = args.slice(); gdDeferCall(() => { $wrapper.call(host, $name, ...($deferredArgs as never[])); }); },",
+        "    set_deferred: (host: Host, property: string, value: object | number | string | boolean | null | undefined): void => { const $name = String(property); gdDeferCall(() => { $wrapper.set(host, $name, value); }); },",
         ...translationWrapperArrows(sets.translationHelper),
         "    get_class: (_host: Host): string => 'StreamPeerBuffer',",
         "    is_class: (_host: Host, className: string): boolean => { const $name = String(className); return $name === 'StreamPeerBuffer' || $name === 'StreamPeer' || $name === 'RefCounted' || $name === 'Object'; },",
@@ -11465,39 +11406,6 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
         "",
       ]
     : [];
-  const deferredCallHelper = sets.deferredCallHelper
-    ? [
-        "const $gdDeferredCalls: (() => void)[] = [];",
-        "let $gdDeferredIndex = 0;",
-        "function $gdDeferCall(callback: () => void): void {",
-        "  $gdDeferredCalls.push(callback);",
-        "}",
-        "function $gdFlushDeferred(): void {",
-        "  while ($gdDeferredIndex < $gdDeferredCalls.length) {",
-        "    const $callback = $gdDeferredCalls[$gdDeferredIndex];",
-        "    $gdDeferredIndex += 1;",
-        "    if ($callback !== undefined) $callback();",
-        "  }",
-        "}",
-        "",
-      ]
-    : [];
-  const weakRefHelper = sets.weakRefHelper
-    ? [
-        "function $gdWeakRef(value: Variant): Variant {",
-        "  let $target: object | null = null;",
-        "  if (value.kind === \"json\") {",
-        "    const $meta = value as never as { $variantType?: string; $object?: object; $scriptNull?: boolean };",
-        "    if ($meta.$variantType === \"object\" && $meta.$object !== undefined && $meta.$scriptNull !== true) $target = $meta.$object;",
-        "  }",
-        "  const $isNull = value.kind === \"null\" || (value.kind === \"json\" && (value as never as { $scriptNull?: boolean }).$scriptNull === true);",
-        "  if (!$isNull && $target === null) return variantNull();",
-        "  const $wrapper = { get_ref: (): object | null => $target };",
-        "  return ({ kind: \"json\", printValue: \"<WeakRef#-\" + String($godotObjectId($wrapper)) + \">\", jsonValue: \"null\", rawValue: null, $variantType: \"object\", $typeCode: 24, $object: $wrapper } as never as Variant);",
-        "}",
-        "",
-      ]
-    : [];
   const programSignalOwner = program.signals.length > 0 || sets.scriptSelfHelper
     ? ["const $scriptSelf: object = {};", ""]
     : [];
@@ -11526,10 +11434,12 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
   const statementsBeforeStaticInit = emitStatements(program.statements.slice(0, staticInitSplit), "  ");
   const statementsAfterStaticInit = emitStatements(program.statements.slice(staticInitSplit), "  ");
 
+  const deferredResetLine = sets.deferredCallHelper ? ["gdDeferredReset();"] : [];
   return [
     "// generated by gds2js; do not edit",
     runtimeImport,
     ...containerImport,
+    ...deferredResetLine,
     "",
     ...programSignalOwner,
     ...programSignals,
@@ -11558,17 +11468,13 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
     ...resourceLoaderLoadHelper,
     ...gdScriptHelper,
     ...resourceLoaderThreadHelper,
-    ...deferredCallHelper,
-    ...weakRefHelper,
     ...ridAllocateHelper,
     ...pushDiagnosticHelper,
     ...variantMemberCallHelper,
-    ...lightObjectCallHelper,
     ...plainObjectHelper,
     ...genericObjectHelper,
     ...animationPlayerHelper,
     ...lightObjectReflectionHelper,
-    ...godotObjectIdHelpers,
     ...dictMathKeyEncodeHelpers,
     ...dictMathKeyDecodeHelpers,
     ...quotedVariantPrintHelper,
@@ -11591,7 +11497,7 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
     ...(scriptHasStaticInit ? ["  _static_init(host);"] : []),
     ...statementsAfterStaticInit,
     ...(trackCallStack ? ["  } finally {", "    gdPopFrame();", "  }"] : []),
-    ...(sets.deferredCallHelper ? ["  $gdFlushDeferred();"] : []),
+    ...(sets.deferredCallHelper ? ["  gdFlushDeferred();"] : []),
     ...(sets.classDbHelper
       ? [
           "  void $gdClassDbRoot;",
@@ -11734,6 +11640,12 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
     ...(hasSignals ? ["  void GdSignal;"] : []),
     ...(sets.isInstanceValidHelper ? ["  void gdIsInstanceValid;"] : []),
     ...(sets.ridFromInt64Helper ? ["  void gdRidFromInt64;"] : []),
+    ...(sets.deferredCallHelper ? ["  void gdDeferredReset;", "  void gdDeferCall;", "  void gdFlushDeferred;"] : []),
+    ...(sets.godotObjectIdHelper ? ["  void godotObjectId;"] : []),
+    ...(sets.instanceFromIdHelper ? ["  void gdInstanceFromId;"] : []),
+    ...(sets.isInstanceIdValidHelper ? ["  void gdIsInstanceIdValid;"] : []),
+    ...(sets.weakRefHelper ? ["  void gdWeakRef;"] : []),
+    ...(needsLightCallArg ? ["  void gdLightCallArg;"] : []),
     ...(sets.variantMatchArrayHelpers ? ["  void variantArraySize;", "  void variantArrayElementAt;"] : []),
     ...(sets.variantMatchDictHelpers ? ["  void variantDictSize;", "  void variantDictHas;", "  void variantDictGet;"] : []),
     ...(sets.variantMatchEqualsHelper ? ["  void variantMatchEquals;"] : []),

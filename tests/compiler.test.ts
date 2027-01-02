@@ -4901,12 +4901,14 @@ describe("P245 Node deferred calls compiler slices", () => {
       'func run() -> void:\n\tvar n := Node.new()\n\tn.set_name("A")\n\tn.call_deferred("set_name", "B")\n\tn.set_deferred("name", "C")\n\tvar cb := func() -> void: print(n.get_name())\n\tcb.call_deferred()\n\tprint(n.has_method("call_deferred"), n.has_method("set_deferred"), n.get_name())\n\tn.call_deferred("free")\nrun()\n',
     );
     expect(source).toContain("call_deferred(_host: Host, method: string, ...args: (object | number | string | boolean | null | undefined)[]): void");
-    expect(source).toContain('const $name = String(method); const $deferredArgs = args.slice(); $gdDeferCall(() => {');
-    expect(source).toContain("set_deferred(_host: Host, property: string, value: object | number | string | boolean | null | undefined): void { const $name = String(property); $gdDeferCall(() => { this.$gdSetProperty($name, value); }); }");
+    expect(source).toContain('const $name = String(method); const $deferredArgs = args.slice(); gdDeferCall(() => {');
+    expect(source).toContain("set_deferred(_host: Host, property: string, value: object | number | string | boolean | null | undefined): void { const $name = String(property); gdDeferCall(() => { this.$gdSetProperty($name, value); }); }");
     expect(source).toContain('"call_deferred", "set_deferred", "call_thread_safe", "set_thread_safe", "notify_thread_safe", "call_deferred_thread_group", "set_deferred_thread_group", "notify_deferred_thread_group", "set_block_signals", "is_blocking_signals", "notify_property_list_changed", "set_translation_domain", "get_translation_domain", "set_translation_domain_inherited", "set_message_translation", "can_translate_messages", "tr", "tr_n", "propagate_call", "get_class"');
-    expect(source).toContain("function $gdDeferCall(callback: () => void): void {");
-    expect(source).toContain("function $gdFlushDeferred(): void {");
-    expect(source).toContain("  $gdFlushDeferred();");
+    expect(source).toMatch(/import \{[^}]*\bgdDeferCall\b/);
+    expect(source).toMatch(/import \{[^}]*\bgdFlushDeferred\b/);
+    expect(source).not.toContain("function gdDeferCall(");
+    expect(source).not.toContain("function gdFlushDeferred(");
+    expect(source).toContain("  gdFlushDeferred();");
   });
 });
 
@@ -7450,9 +7452,10 @@ describe("P274 lightweight object call and property compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar cf := ConfigFile.new()\n\tprint(cf.call("get_value", "s", "k"), cf.callv("get_value", ["s", "k", 7]), cf.callv("clear", []))\n\tcf.call_deferred("set_value", "d", "k", 9)\n\tcf.set_deferred("missing", 1)\n\tvar rng := RandomNumberGenerator.new()\n\tprint(rng.get("seed"), rng.set("seed", 7))\n\tvar j := JSON.new()\n\tprint(j.call("get_data"), j.get("data")["a"], j.set("data", [3]))\n\tvar spb := StreamPeerBuffer.new()\n\tprint(spb.call("get_size"), spb.get("big_endian"), spb.set("big_endian", true))\n\tvar pdc := PackedDataContainer.new()\n\tprint(pdc.call("size"), pdc.callv("pack", [[4, 5]]))\n',
     );
-    expect(source).toContain("function $gdLightCallArg(value: object | number | string | boolean | null | undefined):");
+    expect(source).toMatch(/import \{[^}]*\bgdLightCallArg\b/);
+    expect(source).not.toContain("function gdLightCallArg(");
     expect(source).toContain("const $args: (object | number | string | boolean | null | undefined)[] = [];");
-    expect(source).toContain("$args.push($gdLightCallArg($item) as never);");
+    expect(source).toContain("$args.push(gdLightCallArg($item) as never);");
     expect(source).toContain('if ($key === "seed") return this.$intVariant(this.seedBig) as never as object;');
     expect(source).toContain('if (String(name) === "data") return $wrapper.data;');
     expect(source).toContain("if (String(name) === 'big_endian') $state.big = Boolean(value);");
@@ -7570,7 +7573,8 @@ describe("P270 Object call and deferred compiler slices", () => {
     expect(source).toContain('return $variantMemberCall(host, $receiver, "call"');
     expect(source).toContain('return $variantMemberCall(host, $receiver, "callv"');
     expect(source).toContain('throw new Error("Callable.callv expects one Array argument")');
-    expect(source).toContain("function $gdDeferCall(callback: () => void): void");
+    expect(source).toMatch(/import \{[^}]*\bgdDeferCall\b/);
+    expect(source).not.toContain("function gdDeferCall(");
   });
 
   it.each([
@@ -7954,10 +7958,11 @@ describe("P176 call_deferred and RID methods compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar c := func(x: int) -> void: print(x)\n\tc.call_deferred(5)\n\tvar v: Variant = c\n\tv.call_deferred(7)\n\tvar r = RID()\n\tvar r2 = rid_from_int64(123)\n\tprint(r.is_valid(), r.get_id(), r2.is_valid(), r2.get_id())\n',
     );
-    expect(source).toContain("$gdDeferCall(");
-    expect(source).toContain("const $gdDeferredCalls: (() => void)[] = [];");
-    expect(source).toContain("function $gdFlushDeferred(): void {");
-    expect(source).toContain("  $gdFlushDeferred();");
+    expect(source).toContain("gdDeferCall(");
+    expect(source).toContain("gdDeferredReset();");
+    expect(source).toMatch(/import \{[^}]*\bgdFlushDeferred\b/);
+    expect(source).not.toContain("function gdFlushDeferred(");
+    expect(source).toContain("  gdFlushDeferred();");
     expect(source).toContain("gdRidFromInt64(0)");
     expect(source).toContain("if (name === \"call_deferred\")");
     expect(source).toContain("if (name === \"is_valid\") return variantBool(($meta.$rid ?? 0) !== 0);");
@@ -7978,12 +7983,12 @@ describe("P175 instance id and RID globals compiler slices", () => {
     const source = compileGd(
       'class O:\n\tfunc f() -> void:\n\t\tpass\nfunc run() -> void:\n\tvar o := O.new()\n\tvar id := o.f.get_object_id()\n\tprint(is_instance_id_valid(id), instance_from_id(id) == o)\n\tvar r = rid_from_int64(7)\n\tprint(rid_allocate_id(), r, r == rid_from_int64(7), r < rid_from_int64(8))\n',
     );
-    expect(source).toContain("$gdIsInstanceIdValid(id)");
-    expect(source).toContain("$gdInstanceFromId(id)");
-    expect(source).toContain("const $godotObjectById = new Map<number, object>();");
-    expect(source).toContain("    $godotObjectById.set($id, value);");
-    expect(source).toContain("function $gdInstanceFromId(id: number): Variant {");
-    expect(source).toContain('<Object#null>');
+    expect(source).toContain("gdIsInstanceIdValid(id)");
+    expect(source).toContain("gdInstanceFromId(id)");
+    expect(source).toMatch(/import \{[^}]*\bgdInstanceFromId\b/);
+    expect(source).toMatch(/import \{[^}]*\bgdIsInstanceIdValid\b/);
+    expect(source).not.toContain("function gdInstanceFromId(");
+    expect(source).not.toContain("function gdIsInstanceIdValid(");
     expect(source).toContain("gdRidFromInt64(7)");
     expect(source).toContain("$gdRidAllocateId()");
     expect(source).toContain("let $gdRidNextId = 1;");
@@ -8040,14 +8045,14 @@ describe("P173 weakref and is_instance_valid compiler slices", () => {
     const source = compileGd(
       'class O:\n\tvar x := 1\nfunc run() -> void:\n\tvar o := O.new()\n\tvar v: Variant = o\n\tvar w = weakref(o)\n\tprint(is_instance_valid(o), is_instance_valid(v), is_instance_valid(null), typeof(w), w.get_ref() == o)\n',
     );
-    expect(source).toContain("$gdWeakRef(");
+    expect(source).toContain("gdWeakRef(");
     expect(source).toContain("gdIsInstanceValid(v)");
-    expect(source).toContain("function $gdWeakRef(value: Variant): Variant {");
+    expect(source).toMatch(/import \{[^}]*\bgdWeakRef\b/);
+    expect(source).not.toContain("function gdWeakRef(");
     expect(source).toMatch(/import \{[^}]*\bgdIsInstanceValid\b/);
     expect(source).not.toContain("function gdIsInstanceValid(");
-    expect(source).toContain("const $wrapper = { get_ref: (): object | null => $target };");
     expect(source).toContain("return false; })()");
-    expect(source).toContain("$godotObjectId(");
+    expect(source).not.toContain("const $wrapper = { get_ref:");
   });
 
   it.each([
@@ -8422,7 +8427,7 @@ describe("P158 Callable and Signal object metadata compiler slices", () => {
     const source = compileGd(
       'class O:\n\tsignal changed(v: int)\n\tfunc f(x: int) -> int:\n\t\treturn x + 1\nsignal top_sig\nfunc top(x: int) -> int:\n\treturn x\nfunc run() -> void:\n\tvar o := O.new()\n\tvar m := o.f\n\tprint(m.get_object() == o, typeof(m.get_object()), m.get_object_id(), m.bind(1).get_object() == o)\n\tvar lam := func(x: int) -> int: return x\n\tprint(lam.get_object() != null, lam.get_object_id() != 0)\n\tprint(top.get_object() != null, top.get_object_id() != 0)\n\tvar s: Signal = o.changed\n\tprint(s.get_object() == o, s.get_object_id() != 0, top_sig.get_object() != null, top_sig.get_object_id() != 0)\n\tvar v: Variant = m\n\tprint(v.get_object() == o, v.get_object_id() == m.get_object_id())\n\tvar sv: Variant = s\n\tprint(sv.get_object() == o, sv.get_object_id() == s.get_object_id())\n\tvar nc: Callable\n\tvar ns: Signal\n\tprint(nc.get_object() == null, nc.get_object_id() == 0, ns.get_object() == null, ns.get_object_id() == 0)\n',
     );
-    expect(source).toContain("$godotObjectId(");
+    expect(source).toContain("godotObjectId(");
     expect(source).toContain("gdFormatGodotObject(");
     expect(source).toContain("$gdObject");
     expect(source).toContain("$owner");

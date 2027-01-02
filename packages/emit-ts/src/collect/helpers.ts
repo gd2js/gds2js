@@ -481,7 +481,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.instanceFromIdHelper = true;
             sets.godotObjectIdHelper = true;
             sets.godotObjectFormatHelper = true;
-            sets.containerTypes.add("Variant");
             break;
           case "is_instance_id_valid":
             sets.isInstanceIdValidHelper = true;
@@ -2102,6 +2101,7 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
           }
         }
       }
+      if (expression.object.type === "callable" && expression.method === "call_deferred") sets.deferredCallHelper = true;
       if (expression.object.type === "callable" && expression.method === "get_bound_arguments") {
         sets.containerValues.add("GdArray");
       }

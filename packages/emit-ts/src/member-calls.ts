@@ -175,7 +175,7 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
     switch (method) {
       case "call_deferred": {
         const callArgs = expression.args.map((argument) => `(${emitExpression(argument)} as never)`).join(", ");
-        return `(() => { const $fn = (${object}) as never as (...args: never[]) => void; const $args = [${callArgs}] as never[]; $gdDeferCall(() => $fn(...$args)); })()`;
+        return `(() => { const $fn = (${object}) as never as (...args: never[]) => void; const $args = [${callArgs}] as never[]; gdDeferCall(() => $fn(...$args)); })()`;
       }
       case "get_method":
         return `(() => { const $fn = (${object}) as never as { $gdName?: string } | null | undefined; if ($fn === null || $fn === undefined) return ""; return $fn.$gdName ?? "<anonymous lambda>"; })()`;
@@ -188,7 +188,7 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
       case "get_object":
         return `(() => { const $fn = (${object}) as never as { $gdObject?: object | null } | null | undefined; const $obj = $fn === null || $fn === undefined ? undefined : $fn.$gdObject; return $obj === null || $obj === undefined ? variantNull() : ({ kind: "json", printValue: gdFormatGodotObject($obj), jsonValue: "null", rawValue: null, $variantType: "object", $typeCode: 24, $object: $obj } as never as Variant); })()`;
       case "get_object_id":
-        return `(() => { const $fn = (${object}) as never as { $gdObject?: object | null } | null | undefined; return $godotObjectId($fn === null || $fn === undefined ? undefined : $fn.$gdObject); })()`;
+        return `(() => { const $fn = (${object}) as never as { $gdObject?: object | null } | null | undefined; return godotObjectId($fn === null || $fn === undefined ? undefined : $fn.$gdObject); })()`;
       case "get_bound_arguments":
         return `(() => { const $fn = (${object}) as never as { $gdBoundArgs?: readonly (object | number | string | boolean | null)[] } | null | undefined; const $args = $fn === null || $fn === undefined ? [] : ($fn.$gdBoundArgs ?? []); return new GdArray($args as never, "Variant"); })()`;
       case "unbind": {
@@ -1493,7 +1493,7 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
       case "get_object":
         return `(() => { const $s = (${object}) as never as { $owner?: object | null } | null | undefined; const $obj = $s === null || $s === undefined ? undefined : $s.$owner; return $obj === null || $obj === undefined ? variantNull() : ({ kind: "json", printValue: gdFormatGodotObject($obj), jsonValue: "null", rawValue: null, $variantType: "object", $typeCode: 24, $object: $obj } as never as Variant); })()`;
       case "get_object_id":
-        return `(() => { const $s = (${object}) as never as { $owner?: object | null } | null | undefined; return $godotObjectId($s === null || $s === undefined ? undefined : $s.$owner); })()`;
+        return `(() => { const $s = (${object}) as never as { $owner?: object | null } | null | undefined; return godotObjectId($s === null || $s === undefined ? undefined : $s.$owner); })()`;
       case "is_null":
         return `(() => { const $s = (${object}) as never as object | null | undefined; return $s === null || $s === undefined; })()`;
       case "get_connections":
