@@ -4917,10 +4917,11 @@ describe("P246 Node method list compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar n := Node.new()\n\tvar methods := n.get_method_list()\n\tprint(methods.size(), methods[0]["name"], n.get_child(-1), n.get_child(-2), n.has_method("get_method_list"))\n',
     );
-    expect(source).toContain("const $gdNodeMethodListJson =");
-    expect(source).toContain("function $gdNodeMethodListBox(raw: object | number | string | boolean | null | undefined): Variant {");
-    expect(source).toContain("function $gdNodeMethodList(): GdArray {");
-    expect(source).toContain("get_method_list(_host: Host): GdArray { return $gdNodeMethodList(); }");
+    expect(source).toMatch(/import \{[^}]*\bgdNodeMethodList\b/);
+    expect(source).not.toContain("const $gdNodeMethodListJson =");
+    expect(source).not.toContain("function $gdNodeMethodListBox");
+    expect(source).not.toContain("function $gdNodeMethodList(): GdArray {");
+    expect(source).toContain("get_method_list(_host: Host): GdArray { return gdNodeMethodList(); }");
     expect(source).toContain("get_child(_host: Host, index: number, includeInternal: boolean = false): $GdSceneNode | null { void includeInternal; const $i = Math.trunc(index); const $resolved = $i < 0 ? this.children.length + $i : $i; return this.children[$resolved] ?? null; }");
     expect(source).toContain('"call_deferred", "set_deferred", "call_thread_safe", "set_thread_safe", "notify_thread_safe", "call_deferred_thread_group", "set_deferred_thread_group", "notify_deferred_thread_group", "set_block_signals", "is_blocking_signals", "notify_property_list_changed", "set_translation_domain", "get_translation_domain", "set_translation_domain_inherited", "set_message_translation", "can_translate_messages", "tr", "tr_n", "propagate_call", "get_class", "is_class", "get_indexed", "set_indexed", "has_node_and_resource", "get_node_and_resource", "get_method_list", "get_property_list", "get_signal_list", "get_name"');
   });
@@ -4933,11 +4934,12 @@ describe("P247 Resource metadata and Node propagate_call compiler slices", () =>
     );
     expect(source).toContain("get_method_list: (host: Host) => GdArray;");
     expect(source).toContain("get_signal_list: (host: Host) => GdArray;");
-    expect(source).toContain("$methods.get_method_list = (_host: Host): GdArray => $gdResourceMethodList();");
+    expect(source).toMatch(/import \{[^}]*\bgdResourceMethodList\b/);
+    expect(source).toContain("$methods.get_method_list = (_host: Host): GdArray => gdResourceMethodList();");
     expect(source).toContain("$methods.get_signal_list = (_host: Host): GdArray => {");
     expect(source).toContain("$make(\"setup_local_to_scene_requested\")");
-    expect(source).toContain("const $gdResourceMethodListJson =");
-    expect(source).toContain("function $gdResourceMethodList(): GdArray {");
+    expect(source).not.toContain("const $gdResourceMethodListJson =");
+    expect(source).not.toContain("function $gdResourceMethodList(): GdArray {");
     expect(source).toContain("propagate_call(_host: Host, method: string, args: object | number | string | boolean | null | undefined = undefined, parentFirst: boolean = false): void");
     expect(source).toContain("if (parentFirst) $invoke($node); for (const $child of $node.children) $visit($child); if (!parentFirst) $invoke($node);");
     expect(source).toContain('"get_property_list", "get_method_list", "get_signal_list", "connect", "disconnect", "is_connected", "emit_signal", "get_signal_connection_list", "has_signal", "add_user_signal", "remove_user_signal", "has_user_signal", "set_block_signals", "is_blocking_signals", "notify_property_list_changed", "property_can_revert"');
