@@ -3320,10 +3320,11 @@ describe("P182 JSON instance API compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar j = JSON.new()\n\tvar err = j.parse("[1, 2]", true)\n\tj.set_data([3])\n\tprint(typeof(j), err, j.get_data(), j.data, j.get_parsed_text(), j.get_error_line(), j.get_error_message())\n',
     );
-    expect(source).toContain("let j: Variant = $gdJsonNew()");
-    expect(source).toContain("function $gdJsonNew(): Variant {");
-    expect(source).toContain("$gdJsonValidate(text, $state)");
-    expect(source).toContain('gdJsonParse($gdJsonNormalize(text))');
+    expect(source).toContain("let j: Variant = gdJsonNew()");
+    expect(source).toMatch(/import \{[^}]*\bgdJsonNew\b/);
+    expect(source).not.toContain("function gdJsonNew(");
+    expect(source).not.toContain("$gdJsonValidate(");
+    expect(source).not.toContain("gdJsonParse($gdJsonNormalize(text))");
     expect(source).toContain("variantMemberCall(host, j, \"parse\", \"[1, 2]\", true)");
     expect(source).toContain("variantMemberCall(host, j, \"get_data\")");
     expect(source).toContain("variantMemberRead(j, \"data\")");
@@ -3339,17 +3340,17 @@ describe("P182 JSON instance API compiler slices", () => {
 describe("P183 JSON parser diagnostics compiler slices", () => {
   it("emits tokenizer, parser and normalization helpers for JSON errors", () => {
     const source = compileGd('var j = JSON.new()\nprint(j.parse("[1,] extra", true))\n');
-    expect(source).toContain("function $gdJsonTokenName(type: string): string {");
-    expect(source).toContain("function $gdJsonReadToken(text: string");
-    expect(source).toContain("function $gdJsonParseValue(text: string");
-    expect(source).toContain("function $gdJsonParseArray(text: string");
-    expect(source).toContain("function $gdJsonParseObject(text: string");
-    expect(source).toContain("function $gdJsonValidate(text: string");
-    expect(source).toContain("function $gdJsonNormalize(text: string): string {");
-    expect(source).toContain("if ($state.error === \"Expected 'EOF'\") $wrapper.data = variantNull();");
-    expect(source).toContain("$wrapper.parsedText = text;");
-    expect(source).toContain("$wrapper.data = value;\n      $wrapper.parsedText = \"\";");
-    expect(source).toContain("return $state.error === \"JSON structure is too deep\" ? 6 : 43;");
+    expect(source).toMatch(/import \{[^}]*\bgdJsonNew\b/);
+    expect(source).not.toContain("function $gdJsonTokenName(");
+    expect(source).not.toContain("function $gdJsonReadToken(");
+    expect(source).not.toContain("function $gdJsonParseValue(");
+    expect(source).not.toContain("function $gdJsonParseArray(");
+    expect(source).not.toContain("function $gdJsonParseObject(");
+    expect(source).not.toContain("function $gdJsonValidate(");
+    expect(source).not.toContain("function $gdJsonNormalize(");
+    expect(source).not.toContain("$wrapper.parsedText = text;");
+    expect(source).not.toContain("$wrapper.data = value;");
+    expect(source).not.toContain("JSON structure is too deep");
   });
 });
 
@@ -3791,7 +3792,7 @@ describe("P198 ResourceLoader load compiler slices", () => {
     expect(source).toContain('$gdResourceLoaderLoad(host, "res://a.json", "", 1)');
     expect(source).toContain('$gdResourceLoaderHasCached(host, "res://a.json")');
     expect(source).toContain('$gdResourceLoaderGetCached(host, "res://a.json")');
-    expect(source).toContain("const $wrapper = $gdJsonNew();");
+    expect(source).toContain("const $wrapper = gdJsonNew();");
     expect(source).toContain('$gdResourceLoaderCache.set($localPath, $wrapper)');
   });
 
@@ -3942,7 +3943,7 @@ describe("P203 ResourceLoader text resource compiler slices", () => {
     expect(source).toContain("if (!$trimmed.startsWith(\"[gd_resource\") && !$trimmed.startsWith(\"[gd_scene\")) return 43;");
     expect(source).toContain("if ($ext !== \"json\" && $ext !== \"tres\" && $ext !== \"tscn\" && $ext !== \"res\" && $ext !== \"scn\" && $ext !== \"gd\") return variantNull();");
     expect(source).toContain("const $wrapper = $gdResourceLoaderTextResource($localPath, $parseExt);");
-    expect(source).toContain("const $wrapper = $gdJsonNew();");
+    expect(source).toContain("const $wrapper = gdJsonNew();");
   });
 });
 
@@ -4967,15 +4968,14 @@ describe("P249 ConfigFile compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar cfg := ConfigFile.new()\n\tcfg.set_value("s", "k", "v")\n\tprint(cfg.get_value("s", "k"), cfg.has_section("s"), cfg.get_sections(), cfg.encode_to_text())\n\tcfg.parse(cfg.encode_to_text())\n\tcfg.save("res://a.cfg")\n\tcfg.load("res://a.cfg")\n\tcfg.erase_section("s")\n\tcfg.clear()\n',
     );
-    expect(source).toContain("class $GdConfigFile {");
-    expect(source).toContain("function $gdConfigFileNew(): Variant { return ({ kind: \"json\", printValue: \"<ConfigFile#-1>\"");
-    expect(source).toContain("set_value(_host: Host, section: string, key: string, value: object | number | string | boolean | null | undefined): void");
-    expect(source).toContain("get_value(_host: Host, section: string, key: string, defaultValue: object | number | string | boolean | null = null)");
-    expect(source).toContain("encode_to_text(_host: Host): string");
-    expect(source).toContain("this.$encodeValue($value)");
-    expect(source).toContain("this.$decodeValue($raw)");
-    expect(source).toMatch(/import \{[^}]*gdVarToStr[^}]*\} from "@gd2js\/containers";/);
-    expect(source).toMatch(/import \{[^}]*gdStrToVar[^}]*\} from "@gd2js\/containers";/);
+    expect(source).toMatch(/import \{[^}]*\bgdConfigFileNew\b/);
+    expect(source).not.toContain("class $GdConfigFile {");
+    expect(source).not.toContain("function gdConfigFileNew(");
+    expect(source).not.toContain("set_value(_host: Host, section: string, key: string");
+    expect(source).not.toContain("get_value(_host: Host, section: string, key: string");
+    expect(source).not.toContain("encode_to_text(_host: Host): string");
+    expect(source).not.toContain("this.$encodeValue($value)");
+    expect(source).not.toContain("this.$decodeValue($raw)");
   });
 
   it("rejects ConfigFile.new with arguments", () => {
@@ -5119,14 +5119,14 @@ describe("P257 PackedDataContainer compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar pdc := PackedDataContainer.new()\n\tpdc.pack({"a": 1, "b": [2, {"k": true}]})\n\tvar b = pdc["b"]\n\tprint(pdc.get_class(), pdc.is_class("Resource"), pdc.size(), pdc["a"], b.size(), b[0], b[1]["k"], b.get_class(), pdc.has_method("pack"))\n',
     );
-    expect(source).toContain("class $GdPackedDataContainer {");
-    expect(source).toContain("class $GdPackedDataContainerRef {");
-    expect(source).toContain("function $gdPackedDataContainerNew(): Variant {");
-    expect(source).toContain("function $gdPdcItem(value: object | number | string | boolean | null | undefined): Variant");
-    expect(source).toContain("function $gdPdcIndex(data: GdArray | GdDict | null, index: object | number | string | boolean | null | undefined): Variant");
-    expect(source).toContain("$gdIndexGet(index: object | number | string | boolean | null | undefined): Variant");
-    expect(source).not.toContain("if ($meta.$object !== undefined && $meta.$object !== null && typeof $meta.$object.$gdIndexGet === \"function\") return $meta.$object.$gdIndexGet($rawIndex);");
-    expect(source).toContain("pack(_host: Host, value: object | number | string | boolean | null | undefined): number");
+    expect(source).toMatch(/import \{[^}]*\bgdPackedDataContainerNew\b/);
+    expect(source).not.toContain("class $GdPackedDataContainer {");
+    expect(source).not.toContain("class $GdPackedDataContainerRef {");
+    expect(source).not.toContain("function gdPackedDataContainerNew(");
+    expect(source).not.toContain("function $gdPdcItem(");
+    expect(source).not.toContain("function $gdPdcIndex(");
+    expect(source).not.toContain("$gdIndexGet(index: object | number | string | boolean | null | undefined): Variant");
+    expect(source).not.toContain("pack(_host: Host, value: object | number | string | boolean | null | undefined): number");
   });
 
   it("rejects PackedDataContainer.new with arguments", () => {
@@ -5139,15 +5139,15 @@ describe("P258 RandomNumberGenerator compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar r := RandomNumberGenerator.new()\n\tr.seed = 42\n\tprint(r.seed, r.randi(), r.randi_range(1, 10), r.rand_weighted(PackedFloat32Array([0.0, 1.0])))\n\tr.set_seed(1)\n\tr.set_state(12345)\n\tprint(r.get_seed(), r.get_state(), r.randi(), r.randf(), r.randf_range(0.0, 1.0), r.randfn(0.0, 1.0))\n\tprint(r.get_class(), r.is_class("RefCounted"), r.has_method("randi"), r.has_method("set_seed"))\n\tr.randomize()\n',
     );
-    expect(source).toContain("class $GdRandomNumberGenerator {");
-    expect(source).toContain("function $gdRandomNumberGeneratorNew(): Variant {");
-    expect(source).toContain("$gdSetProperty(name: string, value: object | number | string | boolean | null | undefined): void");
-    expect(source).toContain("$applySeed(value: object | number | string | boolean | null | undefined): void");
-    expect(source).toContain("set_seed(_host: Host, value: object | number | string | boolean | null | undefined): void { this.$applySeed(value); }");
-    expect(source).toContain("randi(_host: Host): number { return this.$nextUint32(); }");
-    expect(source).toContain("randi_range(_host: Host, from: number, to: number): number");
-    expect(source).toContain("rand_weighted(_host: Host, weights: object | number | string | boolean | null | undefined): number");
-    expect(source).toContain("get_class(_host: Host): string { return \"RandomNumberGenerator\"; }");
+    expect(source).toMatch(/import \{[^}]*\bgdRandomNumberGeneratorNew\b/);
+    expect(source).not.toContain("class $GdRandomNumberGenerator {");
+    expect(source).not.toContain("function gdRandomNumberGeneratorNew(");
+    expect(source).not.toContain("$gdSetProperty(name: string");
+    expect(source).not.toContain("$applySeed(value: object | number | string | boolean | null | undefined): void");
+    expect(source).not.toContain("set_seed(_host: Host, value: object | number | string | boolean | null | undefined): void { this.$applySeed(value); }");
+    expect(source).not.toContain("randi(_host: Host): number { return this.$nextUint32(); }");
+    expect(source).not.toContain("rand_weighted(_host: Host, weights: object | number | string | boolean | null | undefined): number");
+    expect(source).not.toContain("get_class(_host: Host): string { return \"RandomNumberGenerator\"; }");
   });
 
   it("rejects RandomNumberGenerator.new with arguments", () => {
@@ -6180,10 +6180,11 @@ describe("P329 FileAccess ConfigFile native GDEC encryption compiler slices", ()
     expect(source).toContain('if ($key.length !== 32) return variantNull(); return $gdClassCallCodedFileObject(host, $stringArg(0), $flag, "enc", $key, $iv, 0);');
     expect(source).toContain("function $gdCodedPassKey(password: string): number[] {");
     expect(source).toContain("return gdEncPasswordKey(password);");
-    expect(source).toContain("$deriveKey(password: string): number[] { return gdEncPasswordKey(String(password)); }");
-    expect(source).toContain("const $bytes = gdEncPackage(gdStringToUtf8Buffer(this.encode_to_text(host)), key, []);");
+    expect(source).toMatch(/import \{[^}]*\bgdConfigFileNew\b/);
+    expect(source).not.toContain("$deriveKey(password: string): number[] { return gdEncPasswordKey(String(password)); }");
+    expect(source).not.toContain("const $bytes = gdEncPackage(gdStringToUtf8Buffer(this.encode_to_text(host)), key, []);");
     expect(source).toContain("const $decrypted = gdEncUnpackage($rawBytes, key);");
-    expect(source).toContain("gdFileBytesByPath.set($target, $bytes.slice());");
+    expect(source).not.toContain("gdFileBytesByPath.set($target, $bytes.slice());");
     expect(source).not.toContain("void $gdEncPackage;");
     expect(source).not.toContain("void $gdEncUnpackage;");
   });
@@ -6644,15 +6645,16 @@ describe("P312 ConfigFile native text compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar c = ConfigFile.new()\n\tc.set_value("s", "key with space", "v")\n\tc.set_value("s", "sn", StringName("name"))\n\tc.set_value("s", "np", NodePath("a/b:c"))\n\tvar err = c.save("res://tmp/x.cfg")\n\tprint(err, c.encode_to_text(), c.parse(c.encode_to_text()))\n',
     );
-    expect(source).toContain("$decodeValue(raw: string): Variant {");
-    expect(source).toContain("$encodeKey(key: string): string {");
-    expect(source).toContain("$encodeValue(value: Variant): string {");
-    expect(source).toContain("$writeText(host: Host, path: string, text: string): number {");
-    expect(source).toContain('if ($marker.$cfStringKind === "stringName" || $marker.$cfStringKind === "nodePath")');
-    expect(source).toContain('if ($trimmed.startsWith("[")) {');
-    expect(source).toContain('if ($currentName === null) $currentName = "";');
-    expect(source).toContain('if ($parent !== "res://") {');
-    expect(source).toContain('return this.$writeText(host, path, this.encode_to_text(host));');
+    expect(source).toMatch(/import \{[^}]*\bgdConfigFileNew\b/);
+    expect(source).not.toContain("$decodeValue(raw: string): Variant {");
+    expect(source).not.toContain("$encodeKey(key: string): string {");
+    expect(source).not.toContain("$encodeValue(value: Variant): string {");
+    expect(source).not.toContain("$writeText(host: Host, path: string, text: string): number {");
+    expect(source).not.toContain('if ($marker.$cfStringKind === "stringName" || $marker.$cfStringKind === "nodePath")');
+    expect(source).not.toContain('if ($trimmed.startsWith("[")) {');
+    expect(source).not.toContain('if ($currentName === null) $currentName = "";');
+    expect(source).not.toContain('if ($parent !== "res://") {');
+    expect(source).not.toContain('return this.$writeText(host, path, this.encode_to_text(host));');
     expect(source).toContain('variantMemberCall(host, c, "set_value", "s", "sn", ({ $cfStringKind: "stringName", value: "name" } as never as object))');
     expect(source).toContain('variantMemberCall(host, c, "set_value", "s", "np", ({ $cfStringKind: "nodePath", value: "a/b:c" } as never as object))');
   });
@@ -6858,13 +6860,13 @@ describe("P301 RandomNumberGenerator int64 state compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar r = RandomNumberGenerator.new()\n\tr.seed = 12345\n\tvar s = r.state\n\tprint(s, r.get_state(), r.state == s, typeof(s), str(s))\n\tr.set_state(s)\n\tr.seed = r.get_state()\n\tprint(r.seed, r.get_seed())\n',
     );
-    expect(source).toContain("seedBig: bigint = 0n;");
-    expect(source).toContain("$toBigInt(value: object | number | string | boolean | null | undefined): bigint {");
-    expect(source).toContain("$intVariant(value: bigint): Variant {");
-    expect(source).toContain('$variantType: "int64"');
-    expect(source).toContain("get_seed(_host: Host): Variant { return this.$intVariant(this.seedBig); }");
-    expect(source).toContain("get_state(_host: Host): Variant { return this.$intVariant(this.pcgState); }");
-    expect(source).toContain('$gdGetProperty(name: string): object | number | string | boolean | null | undefined { if (name === "seed")');
+    expect(source).toMatch(/import \{[^}]*\bgdRandomNumberGeneratorNew\b/);
+    expect(source).not.toContain("seedBig: bigint = 0n;");
+    expect(source).not.toContain("$toBigInt(value: object | number | string | boolean | null | undefined): bigint {");
+    expect(source).not.toContain("$intVariant(value: bigint): Variant {");
+    expect(source).not.toContain("get_seed(_host: Host): Variant { return this.$intVariant(this.seedBig); }");
+    expect(source).not.toContain("get_state(_host: Host): Variant { return this.$intVariant(this.pcgState); }");
+    expect(source).not.toContain('$gdGetProperty(name: string): object | number | string | boolean | null | undefined { if (name === "seed")');
     expect(source).not.toContain('if ($meta.$variantType === "int64") return value;');
     expect(source).not.toContain("const leftBig = leftMeta.$int64;");
     expect(source).toContain('variantMemberCall(host, r, "get_state")');
@@ -6974,14 +6976,15 @@ describe("P295 RandomNumberGenerator precision compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar r = RandomNumberGenerator.new()\n\tr.seed = 12345\n\tprint(r.randi(), r.randf(), r.randf_range(-5.0, 5.0), r.randi_range(0, 10), r.randfn(0.0, 1.0))\n\tvar weights = PackedFloat32Array([1.0, 2.0])\n\tprint(r.rand_weighted(weights))\n\tr.set_state(42)\n\tprint(r.get_state(), r.get_seed(), ClassDB.instantiate("RandomNumberGenerator").get_class())\n',
     );
-    expect(source).toContain("$clz32(value: number): number {");
-    expect(source).toContain("$randfValue(): number { const $proto = this.$nextUint32();");
-    expect(source).toContain("Math.fround($significand) * Math.pow(2, -32 - this.$clz32($proto))");
-    expect(source).toContain("randf(_host: Host): Variant { return variantFloat(this.$randfValue()); }");
-    expect(source).toContain("randf_range(_host: Host, from: number, to: number): Variant {");
-    expect(source).toContain("randfn(_host: Host, mean: number = 0.0, deviation: number = 1.0): Variant {");
-    expect(source).toContain("rand_weighted(_host: Host, weights: object | number | string | boolean | null | undefined): number { if (!(weights instanceof GdPackedFloat32Array)) return -1;");
-    expect(source).toContain("Math.fround($remaining - Math.fround(Number($values[$i] ?? 0)))");
+    expect(source).toMatch(/import \{[^}]*\bgdRandomNumberGeneratorNew\b/);
+    expect(source).not.toContain("$clz32(value: number): number {");
+    expect(source).not.toContain("$randfValue(): number { const $proto = this.$nextUint32();");
+    expect(source).not.toContain("Math.fround($significand) * Math.pow(2, -32 - this.$clz32($proto))");
+    expect(source).not.toContain("randf(_host: Host): Variant { return variantFloat(this.$randfValue()); }");
+    expect(source).not.toContain("randf_range(_host: Host, from: number, to: number): Variant {");
+    expect(source).not.toContain("randfn(_host: Host, mean: number = 0.0, deviation: number = 1.0): Variant {");
+    expect(source).not.toContain("rand_weighted(_host: Host, weights: object | number | string | boolean | null | undefined): number { if (!(weights instanceof GdPackedFloat32Array)) return -1;");
+    expect(source).not.toContain("Math.fround($remaining - Math.fround(Number($values[$i] ?? 0)))");
     expect(source).toContain('variantMemberCall(host, r, "randf")');
     expect(source).toContain('variantMemberCall(host, r, "randfn", 0.0, 1.0)');
     expect(source).toContain('variantMemberCall(host, r, "rand_weighted", weights)');
@@ -6993,17 +6996,18 @@ describe("P294 ConfigFile encrypted save and load compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar key = "0123456789abcdef0123456789abcdef".to_utf8_buffer()\n\tvar cfg = ConfigFile.new()\n\tcfg.set_value("a", "b", 1)\n\tvar path = "res://saved.cfg"\n\tprint(cfg.save_encrypted(path, key), cfg.load_encrypted(path, key))\n\tprint(cfg.save_encrypted_pass(path, "pw"), cfg.load_encrypted_pass(path, "pw"))\n\tprint(cfg.has_method("save_encrypted"), cfg.has_method("load_encrypted_pass"))\n',
     );
-    expect(source).toContain("$configKeyBytes(key: object | number | string | boolean | null | undefined): number[] | null {");
-    expect(source).toContain("$deriveKey(password: string): number[] {");
-    expect(source).toContain("$encryptText(text: string, key: number[]): string {");
-    expect(source).toContain("$decryptText(text: string, key: number[]): string | null {");
-    expect(source).toContain("$saveEncryptedKey(host: Host, path: string, key: number[]): number {");
-    expect(source).toContain("$loadEncryptedKey(host: Host, path: string, key: number[]): number {");
-    expect(source).toContain("load_encrypted(host: Host, path: string, key: object | number | string | boolean | null | undefined): number {");
-    expect(source).toContain("load_encrypted_pass(host: Host, path: string, password: string): number {");
-    expect(source).toContain("save_encrypted(host: Host, path: string, key: object | number | string | boolean | null | undefined): number {");
-    expect(source).toContain("save_encrypted_pass(host: Host, path: string, password: string): number {");
-    expect(source).toContain('"load_encrypted", "load_encrypted_pass", "save_encrypted", "save_encrypted_pass"');
+    expect(source).toMatch(/import \{[^}]*\bgdConfigFileNew\b/);
+    expect(source).not.toContain("$configKeyBytes(key: object | number | string | boolean | null | undefined): number[] | null {");
+    expect(source).not.toContain("$deriveKey(password: string): number[] {");
+    expect(source).not.toContain("$encryptText(text: string, key: number[]): string {");
+    expect(source).not.toContain("$decryptText(text: string, key: number[]): string | null {");
+    expect(source).not.toContain("$saveEncryptedKey(host: Host, path: string, key: number[]): number {");
+    expect(source).not.toContain("$loadEncryptedKey(host: Host, path: string, key: number[]): number {");
+    expect(source).not.toContain("load_encrypted(host: Host, path: string, key: object | number | string | boolean | null | undefined): number {");
+    expect(source).not.toContain("load_encrypted_pass(host: Host, path: string, password: string): number {");
+    expect(source).not.toContain("save_encrypted(host: Host, path: string, key: object | number | string | boolean | null | undefined): number {");
+    expect(source).not.toContain("save_encrypted_pass(host: Host, path: string, password: string): number {");
+    expect(source).not.toContain('"load_encrypted", "load_encrypted_pass", "save_encrypted", "save_encrypted_pass"');
     expect(source).toContain('variantMemberCall(host, cfg, "save_encrypted", path, key)');
     expect(source).toContain('variantMemberCall(host, cfg, "load_encrypted_pass", path, "pw")');
   });
@@ -7310,7 +7314,7 @@ describe("P281 RefCounted object method compiler slices", () => {
     expect(source).toContain("unreference(_host: Host): boolean { this.referenceCount = Math.max(0, this.referenceCount - 1); return this.referenceCount === 0; }");
     expect(source).toContain("free(_host: Host): void { void this; }");
     expect(source).toContain("let $referenceCount = 1;");
-    expect(source).toContain("init_ref: (_host: Host): boolean => { $referenceCount += 1; return true; },");
+    expect(source).not.toContain("init_ref: (_host: Host): boolean => { $referenceCount += 1; return true; },");
     expect(source).toContain('$resource["get_reference_count"] = (_host: Host): number => $referenceCount;');
     expect(source).toContain('if (this.className === "Object" && ["init_ref", "reference", "unreference", "get_reference_count"].includes($methodName)) return false;');
     expect(source).toContain('"get_method_argument_count", "free", "init_ref", "reference", "unreference", "get_reference_count", "get", "set"');
@@ -7363,8 +7367,10 @@ describe("P278 lightweight object reflection compiler slices", () => {
     expect(source).toContain('get_method_list(_host: Host): GdArray { return gdLightObjectMethodList(this.get_class(_host)); }');
     expect(source).toContain('get_method_argument_count(_host: Host, name: string): number { return gdLightObjectMethodArgumentCount(this.get_class(_host), String(name)); }');
     expect(source).toContain('get_property_list(_host: Host): GdArray { return gdLightObjectPropertyList(this.get_class(_host), this.meta); }');
-    expect(source).toContain("get_method_list: (_host: Host): GdArray => gdLightObjectMethodList($reflectionClass),");
-    expect(source).toContain('const $reflectionClass = "JSON";');
+    expect(source).toMatch(/import \{[^}]*\bgdConfigFileNew\b/);
+    expect(source).toMatch(/import \{[^}]*\bgdJsonNew\b/);
+    expect(source).not.toContain("get_method_list: (_host: Host): GdArray => gdLightObjectMethodList($reflectionClass),");
+    expect(source).not.toContain('const $reflectionClass = "JSON";');
     expect(source).not.toContain('const $reflectionClass = "StreamPeerBuffer";');
     expect(source).toContain("let spb: Variant = gdStreamPeerBufferNew();");
     expect(source).not.toContain('$items.push($entry("script"');
@@ -7391,15 +7397,17 @@ describe("P277 Resource and plain Object compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar j := JSON.new()\n\tj.set_name("JN")\n\tj.set_local_to_scene(true)\n\tj.set_path("res://j.tres")\n\tj.set_id_for_path("p", "id")\n\tj.set_meta("m", 1)\n\tvar d = j.duplicate()\n\tprint(j.get_rid().get_id(), j.get_name(), j.is_built_in(), j.get_local_scene() == null, d.get_name(), d.get_meta("m"))\n\tj.emit_changed()\n\tj.setup_local_to_scene()\n\tj.reset_state()\n\tj.set_indexed("data", [1])\n\tprint(j.get_indexed("data"), j.generate_scene_unique_id())\n\tvar p := PackedDataContainer.new()\n\tp.pack({"a": [1]})\n\tp.set_name("PN")\n\tp.set_local_to_scene(true)\n\tp.set_path("res://p.tres")\n\tvar pd = p.duplicate()\n\tprint(p.get_rid().get_id(), p.get_name(), p.is_built_in(), p.get_local_scene() == null, pd.get_name(), pd.get_meta("m"))\n\tp.emit_changed()\n\tp.setup_local_to_scene()\n\tp.reset_state()\n',
     );
-    expect(source).toContain('get_path: (_host: Host): string => $resourcePath,');
-    expect(source).toContain('get_name: (_host: Host): string => $resourceName,');
-    expect(source).toContain("get_rid: (_host: Host): Variant => ({ kind: \"json\", printValue: \"<RID#0>\"");
-    expect(source).toContain("$duplicateJson = (copyHost: Host): Variant =>");
-    expect(source).toContain("duplicate_deep: (_host: Host, mode: number = 1): Variant =>");
-    expect(source).toContain('get_indexed: (_host: Host, propertyPath: string): object | number | string | boolean | null => { if (String(propertyPath) === "data") return $wrapper.data; return null; },');
-    expect(source).toContain('get_path(_host: Host): string { return this.resourcePath; }');
-    expect(source).toContain('duplicate(_host: Host, deep: boolean = false): Variant { void deep; const $copy = $gdPackedDataContainerNew();');
-    expect(source).toContain('emit_changed(_host: Host): void { this.emit_signal(_host, "changed"); }');
+    expect(source).toMatch(/import \{[^}]*\bgdJsonNew\b/);
+    expect(source).toMatch(/import \{[^}]*\bgdPackedDataContainerNew\b/);
+    expect(source).not.toContain('get_path: (_host: Host): string => $resourcePath,');
+    expect(source).not.toContain('get_name: (_host: Host): string => $resourceName,');
+    expect(source).not.toContain("get_rid: (_host: Host): Variant => ({ kind: \"json\", printValue: \"<RID#0>\"");
+    expect(source).not.toContain("$duplicateJson = (copyHost: Host): Variant =>");
+    expect(source).not.toContain("duplicate_deep: (_host: Host, mode: number = 1): Variant =>");
+    expect(source).not.toContain('get_indexed: (_host: Host, propertyPath: string): object | number | string | boolean | null => { if (String(propertyPath) === "data") return $wrapper.data; return null; },');
+    expect(source).not.toContain('get_path(_host: Host): string { return this.resourcePath; }');
+    expect(source).not.toContain('duplicate(_host: Host, deep: boolean = false): Variant { void deep; const $copy = gdPackedDataContainerNew();');
+    expect(source).not.toContain('emit_changed(_host: Host): void { this.emit_signal(_host, "changed"); }');
   });
 });
 
@@ -7426,16 +7434,18 @@ describe("P275 runtime object signal and static dispatch compiler slices", () =>
     const source = compileGd(
       'func run() -> void:\n\tvar cf := ConfigFile.new()\n\tvar hits: Array = []\n\tvar cb := func() -> void: hits.append(1)\n\tcf.connect("script_changed", cb)\n\tcf.add_user_signal("custom")\n\tcf.emit_signal("custom")\n\tcf.disconnect("script_changed", cb)\n\tcf.remove_user_signal("custom")\n\tcf.set_translation_domain("dom")\n\tcf.set_message_translation(false)\n\tprint(cf.tr("hello"), cf.tr_n("one", "many", 2), cf.can_translate_messages(), cf.get_translation_domain(), cf.get_script(), cf.get_signal_list().size())\n\tvar j := JSON.new()\n\tj.set_script(null)\n\tprint(j.has_signal("changed"), j.has_connections("script_changed"), j.is_blocking_signals())\n\tvar spb := StreamPeerBuffer.new()\n\tprint(spb.notify_property_list_changed(), spb.has_user_signal("x"))\n\tvar pdc := PackedDataContainer.new()\n\tprint(pdc.has_signal("changed"), pdc.get_incoming_connections())\n',
     );
-    expect(source).toContain('signals: Map<string, GdSignal> = new Map();');
-    expect(source).toContain('connect(_host: Host, signalName: string, callable: object | number | string | boolean | null | undefined, flags: number = 0): number');
-    expect(source).toContain('get_signal_list(_host: Host): GdArray');
-    expect(source).toContain('notify_property_list_changed(_host: Host): void { this.emit_signal(_host, "property_list_changed"); }');
-    expect(source).toContain('this.baseSignals = ["changed", "setup_local_to_scene_requested", "script_changed", "property_list_changed"];');
-    expect(source).toContain('has_signal: (_host: Host, signalName: string): boolean =>');
-    expect(source).toContain('get_signal_connection_list: (_host: Host, signalName: string): GdArray =>');
-    expect(source).toContain('add_user_signal: (_host: Host, signalName: string, args: object | number | string | boolean | null | undefined = undefined): void =>');
-    expect(source).toContain('tr_n(_host: Host, message: string, pluralMessage: string, n: number, context: string = ""): string');
-    expect(source).toContain('"get_script", "set_script", "get_translation_domain", "set_translation_domain", "set_message_translation", "can_translate_messages"');
+    expect(source).toMatch(/import \{[^}]*\bgdConfigFileNew\b/);
+    expect(source).toMatch(/import \{[^}]*\bgdJsonNew\b/);
+    expect(source).toMatch(/import \{[^}]*\bgdStreamPeerBufferNew\b/);
+    expect(source).toMatch(/import \{[^}]*\bgdPackedDataContainerNew\b/);
+    expect(source).not.toContain("class $GdConfigFile {");
+    expect(source).not.toContain("class $GdPackedDataContainer {");
+    expect(source).not.toContain("function gdJsonNew(");
+    expect(source).not.toContain("function gdStreamPeerBufferNew(");
+    expect(source).toMatch(/variantMemberCall\(host, cf, "connect"/);
+    expect(source).toMatch(/variantMemberCall\(host, cf, "tr_n"/);
+    expect(source).toMatch(/variantMemberCall\(host, j, "has_signal"/);
+    expect(source).toMatch(/variantMemberCall\(host, pdc, "get_incoming_connections"/);
   });
 
   it("compiles ClassDB.class_call_static dispatch for ResourceUID static methods", () => {
@@ -7458,15 +7468,19 @@ describe("P274 lightweight object call and property compiler slices", () => {
     );
     expect(source).toMatch(/import \{[^}]*\bgdLightCallArg\b/);
     expect(source).not.toContain("function gdLightCallArg(");
-    expect(source).toContain("const $args: (object | number | string | boolean | null | undefined)[] = [];");
-    expect(source).toContain("$args.push(gdLightCallArg($item) as never);");
-    expect(source).toContain('if ($key === "seed") return this.$intVariant(this.seedBig) as never as object;');
-    expect(source).toContain('if (String(name) === "data") return $wrapper.data;');
+    expect(source).toMatch(/import \{[^}]*\bgdConfigFileNew\b/);
+    expect(source).toMatch(/import \{[^}]*\bgdRandomNumberGeneratorNew\b/);
+    expect(source).toMatch(/import \{[^}]*\bgdJsonNew\b/);
     expect(source).toMatch(/import \{[^}]*\bgdStreamPeerBufferNew\b/);
+    expect(source).toMatch(/import \{[^}]*\bgdPackedDataContainerNew\b/);
+    expect(source).not.toContain("const $args: (object | number | string | boolean | null | undefined)[] = [];");
+    expect(source).not.toContain("$args.push(gdLightCallArg($item) as never);");
+    expect(source).not.toContain('if ($key === "seed") return this.$intVariant(this.seedBig) as never as object;');
+    expect(source).not.toContain('if (String(name) === "data") return $wrapper.data;');
     expect(source).not.toContain("$state.big");
     expect(source).not.toContain("if ($meta.rawValue instanceof GdArray) return gdVariantBoxRaw($meta.rawValue.get(Number($rawIndex)) as never);");
     expect(source).not.toContain("if ($meta.rawValue instanceof GdDict) return gdVariantBoxRaw($meta.rawValue.get($rawIndex as never) as never);");
-    expect(source).toContain('"get", "set", "call", "callv", "call_deferred", "set_deferred"');
+    expect(source).not.toContain('"get", "set", "call", "callv", "call_deferred", "set_deferred"');
   });
 
   it("compiles RegEx and RegExMatch call and property accessors", () => {
@@ -7485,11 +7499,13 @@ describe("P273 runtime object metadata compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar cf := ConfigFile.new()\n\tcf.set_meta("a", 1)\n\tprint(cf.get_meta("a"), cf.get_instance_id(), cf.to_string(), cf.property_can_revert("x"))\n\tvar rng := RandomNumberGenerator.new()\n\tprint(rng.has_meta("a"), rng.notification(0), rng.get_meta_list())\n\tvar rx := RegEx.new()\n\tprint(rx.cancel_free(), rx.to_string())\n\tvar rm := RegExMatch.new()\n\tprint(rm.remove_meta("a"), rm.is_queued_for_deletion(), rm.property_get_revert("x"))\n',
     );
-    expect(source).toContain("let $gdConfigFileInstanceCounter = 12000001;");
-    expect(source).toContain("let $gdRngInstanceCounter = 13000001;");
-    expect(source).toContain("class $GdConfigFile {\n  translationDomain: string = \"\";");
-    expect(source).toContain('to_string(_host: Host): string { return "<ConfigFile#" + String(this.instanceId) + ">"; }');
-    expect(source).toContain("constructor() { this.instanceId = $gdRngInstanceCounter; $gdRngInstanceCounter += 1; }");
+    expect(source).toMatch(/import \{[^}]*\bgdConfigFileNew\b/);
+    expect(source).toMatch(/import \{[^}]*\bgdRandomNumberGeneratorNew\b/);
+    expect(source).not.toContain("let $gdConfigFileInstanceCounter = 12000001;");
+    expect(source).not.toContain("let $gdRngInstanceCounter = 13000001;");
+    expect(source).not.toContain("class $GdConfigFile {\n  translationDomain: string = \"\";");
+    expect(source).not.toContain('to_string(_host: Host): string { return "<ConfigFile#" + String(this.instanceId) + ">"; }');
+    expect(source).not.toContain("constructor() { this.instanceId = $gdRngInstanceCounter; $gdRngInstanceCounter += 1; }");
     expect(source).toContain("constructor() { this.instanceId = $gdRegExInstanceCounter; $gdRegExInstanceCounter += 1; }");
     expect(source).toContain("property_get_revert(_host: Host, name: string): object | number | string | boolean | null { void name; return null; }");
     expect(source).toContain('get_meta_list(_host: Host): GdArray { return new GdArray(Object.keys(this.meta).map((key) => ({ kind: "string", value: key, $stringKind: "stringName" } as never as Variant)), "Variant"); }');
@@ -7500,28 +7516,30 @@ describe("P273 runtime object metadata compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar pdc := PackedDataContainer.new()\n\tpdc.pack({"k": [1]})\n\tvar ref = pdc["k"]\n\tpdc.set_meta("m", 2)\n\tprint(pdc.get_meta("m"), pdc.to_string(), pdc.is_built_in(), ref.has_meta("m"), ref.get_instance_id())\n',
     );
-    expect(source).toContain("let $gdPdcInstanceCounter = 14000001;");
-    expect(source).toContain('to_string(_host: Host): string { return "():<PackedDataContainer#" + String(this.instanceId) + ">"; }');
-    expect(source).toContain('to_string(_host: Host): string { return "<PackedDataContainerRef#" + String(this.instanceId) + ">"; }');
-    expect(source).toContain("constructor(data: GdArray | GdDict | null) { this.data = data; this.instanceId = $gdPdcInstanceCounter; $gdPdcInstanceCounter += 1; }");
-    expect(source).toContain("get_path(_host: Host): string { return this.resourcePath; }");
-    expect(source).toContain("is_built_in(_host: Host): boolean { return this.resourcePath === \"\" || this.resourcePath.includes(\"::\"); }");
+    expect(source).toMatch(/import \{[^}]*\bgdPackedDataContainerNew\b/);
+    expect(source).not.toContain("let $gdPdcInstanceCounter = 14000001;");
+    expect(source).not.toContain('to_string(_host: Host): string { return "():<PackedDataContainer#" + String(this.instanceId) + ">"; }');
+    expect(source).not.toContain('to_string(_host: Host): string { return "<PackedDataContainerRef#" + String(this.instanceId) + ">"; }');
+    expect(source).not.toContain("constructor(data: GdArray | GdDict | null) { this.data = data; this.instanceId = $gdPdcInstanceCounter; $gdPdcInstanceCounter += 1; }");
+    expect(source).not.toContain("get_path(_host: Host): string { return this.resourcePath; }");
+    expect(source).not.toContain("is_built_in(_host: Host): boolean { return this.resourcePath === \"\" || this.resourcePath.includes(\"::\"); }");
   });
 
   it("compiles JSON and StreamPeerBuffer wrapper metadata and identity methods", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar j := JSON.new()\n\tj.set_meta("a", 1)\n\tprint(j.is_class("Resource"), j.get_meta("a"), j.get_meta_list(), j.to_string(), j.get_path(), j.is_built_in())\n\tvar spb := StreamPeerBuffer.new()\n\tspb.set_meta("b", 2)\n\tprint(spb.get_meta("b"), spb.to_string(), spb.has_meta("b"), spb.get_instance_id())\n',
     );
-    expect(source).toContain("let $gdJsonInstanceCounter = 17000001;");
-    expect(source).not.toContain("let $gdStreamPeerBufferInstanceCounter");
-    expect(source).toContain('to_string: (_host: Host): string => "():<JSON#" + String($instanceId) + ">",');
-    expect(source).toContain('is_class: (_host: Host, className: string): boolean => { const $name = String(className); return $name === "JSON" || $name === "Resource" || $name === "RefCounted" || $name === "Object"; },');
-    expect(source).toContain('get_meta: (_host: Host, name: string, fallback: object | number | string | boolean | null = null): object | number | string | boolean | null => { const $value = $wrapper.meta[name]; return $value === undefined ? fallback : $value; },');
-    expect(source).not.toContain("to_string: (_host: Host): string => '<StreamPeerBuffer#'");
-    expect(source).toContain("const $meta: { [key: string]: object | number | string | boolean | null | undefined } = {};");
+    expect(source).toMatch(/import \{[^}]*\bgdJsonNew\b/);
     expect(source).toMatch(/import \{[^}]*\bgdStreamPeerBufferNew\b/);
+    expect(source).not.toContain("let $gdJsonInstanceCounter = 17000001;");
+    expect(source).not.toContain("let $gdStreamPeerBufferInstanceCounter");
+    expect(source).not.toContain('to_string: (_host: Host): string => "():<JSON#" + String($instanceId) + ">",');
+    expect(source).not.toContain('is_class: (_host: Host, className: string): boolean => { const $name = String(className); return $name === "JSON" || $name === "Resource" || $name === "RefCounted" || $name === "Object"; },');
+    expect(source).not.toContain('get_meta: (_host: Host, name: string, fallback: object | number | string | boolean | null = null): object | number | string | boolean | null => { const $value = $wrapper.meta[name]; return $value === undefined ? fallback : $value; },');
+    expect(source).not.toContain("to_string: (_host: Host): string => '<StreamPeerBuffer#'");
+    expect(source).not.toContain("const $meta: { [key: string]: object | number | string | boolean | null | undefined } = {};");
+    expect(source).not.toContain("function gdJsonNew(");
     expect(source).not.toContain("function gdStreamPeerBufferNew(");
-    expect(source).toContain('"get_meta", "set_meta", "has_meta", "remove_meta", "get_meta_list"');
   });
 });
 
@@ -7692,11 +7710,11 @@ describe("P265 ClassDB instantiate and property compiler slices", () => {
     );
     expect(source).toContain('const $className: string = "Node";');
     expect(source).toContain('if ($className === "Node") { const $node = new $GdSceneNode("", "Node", "");');
-    expect(source).toContain('if ($className === "ConfigFile") return $gdConfigFileNew();');
+    expect(source).toContain('if ($className === "ConfigFile") return gdConfigFileNew();');
     expect(source).toContain('if ($className === "RegEx") return $gdRegExNew();');
-    expect(source).toContain('if ($className === "RandomNumberGenerator") return $gdRandomNumberGeneratorNew();');
-    expect(source).toContain('if ($className === "PackedDataContainer") return $gdPackedDataContainerNew();');
-    expect(source).toContain('if ($className === "JSON") return $gdJsonNew();');
+    expect(source).toContain('if ($className === "RandomNumberGenerator") return gdRandomNumberGeneratorNew();');
+    expect(source).toContain('if ($className === "PackedDataContainer") return gdPackedDataContainerNew();');
+    expect(source).toContain('if ($className === "JSON") return gdJsonNew();');
     expect(source).toContain('variantMemberRead(node, "name")');
     expect(source).toContain('variantMemberWrite(node, "editor_description", variantString("value"))');
     expect(source).toContain('variantMemberWrite(rng, "seed", variantInt(7))');

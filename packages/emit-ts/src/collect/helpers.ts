@@ -819,8 +819,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
               "GdPackedVector3Array",
               "GdPackedVector4Array",
               "GdPackedColorArray",
-              "gdJsonParse",
-              "gdStrToVar",
               "gdVarToStr",
               "variantNull",
               "variantInt",
@@ -879,7 +877,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             for (const name of [
               "variantNull",
               "variantInt",
-              "variantFloat",
               "variantString",
               "variantBool",
               "GdArray",
@@ -952,7 +949,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.runtimeValues.add("gdStringToUtf8Buffer");
             sets.jsonClassHelper = true;
             sets.containerTypes.add("Variant");
-            sets.containerValues.add("gdJsonParse");
             sets.containerValues.add("variantNull");
             sets.containerValues.add("variantInt");
             sets.containerValues.add("variantFloat");
@@ -994,7 +990,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.resourceLoaderThreadHelper = true;
             sets.jsonClassHelper = true;
             sets.containerTypes.add("Variant");
-            sets.containerValues.add("gdJsonParse");
             sets.containerValues.add("variantNull");
             sets.containerValues.add("variantFloat");
             sets.containerValues.add("variantInt");
@@ -1078,7 +1073,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             sets.runtimeValues.add("gdStringToUtf8Buffer");
             sets.jsonClassHelper = true;
             sets.containerTypes.add("Variant");
-            sets.containerValues.add("gdJsonParse");
             sets.containerValues.add("variantNull");
             sets.containerValues.add("variantInt");
             sets.containerValues.add("variantFloat");
@@ -1245,9 +1239,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             break;
           case "JSON.new":
             sets.jsonClassHelper = true;
-            sets.containerTypes.add("Variant");
-            sets.containerValues.add("gdJsonParse");
-            sets.containerValues.add("variantNull");
             break;
           case "Translation.new":
           case "TranslationDomain.new":
@@ -1272,19 +1263,9 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             break;
           case "RandomNumberGenerator.new":
             sets.rngHelper = true;
-            sets.containerTypes.add("Variant");
-            sets.containerValues.add("GdPackedFloat32Array");
             break;
           case "PackedDataContainer.new":
             sets.packedDataContainerHelper = true;
-            sets.containerTypes.add("Variant");
-            sets.containerValues.add("GdArray");
-            sets.containerValues.add("GdDict");
-            sets.containerValues.add("variantNull");
-            sets.containerValues.add("variantInt");
-            sets.containerValues.add("variantFloat");
-            sets.containerValues.add("variantString");
-            sets.containerValues.add("variantBool");
             break;
           case "ResourceSaver.save":
           case "ResourceSaver.get_recognized_extensions":
@@ -1330,41 +1311,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
             break;
           case "ConfigFile.new":
             sets.configFileHelper = true;
-            sets.fileBinaryHelper = true;
-            sets.runtimeValues.add("gdStringToUtf8Buffer");
-            sets.containerValues.add("GdPackedByteArray");
-            sets.containerTypes.add("Variant");
-            sets.containerValues.add("GdArray");
-            sets.containerValues.add("GdDict");
-            sets.containerValues.add("GdPackedStringArray");
-            sets.containerValues.add("GdVector2");
-            sets.containerValues.add("GdVector2i");
-            sets.containerValues.add("GdVector3");
-            sets.containerValues.add("GdVector3i");
-            sets.containerValues.add("GdVector4");
-            sets.containerValues.add("GdVector4i");
-            sets.containerValues.add("GdRect2");
-            sets.containerValues.add("GdRect2i");
-            sets.containerValues.add("GdPlane");
-            sets.containerValues.add("GdQuaternion");
-            sets.containerValues.add("GdColor");
-            sets.containerValues.add("GdPackedByteArray");
-            sets.containerValues.add("GdPackedInt32Array");
-            sets.containerValues.add("GdPackedInt64Array");
-            sets.containerValues.add("GdPackedFloat32Array");
-            sets.containerValues.add("GdPackedFloat64Array");
-            sets.containerValues.add("GdPackedStringArray");
-            sets.containerValues.add("GdPackedVector2Array");
-            sets.containerValues.add("GdPackedVector3Array");
-            sets.containerValues.add("GdPackedVector4Array");
-            sets.containerValues.add("GdPackedColorArray");
-            sets.containerValues.add("variantNull");
-            sets.containerValues.add("variantInt");
-            sets.containerValues.add("variantFloat");
-            sets.containerValues.add("variantString");
-            sets.containerValues.add("variantBool");
-            sets.containerValues.add("gdVarToStr");
-            sets.containerValues.add("gdStrToVar");
             break;
           case "StreamPeerBuffer.new":
             sets.streamPeerBufferHelper = true;
