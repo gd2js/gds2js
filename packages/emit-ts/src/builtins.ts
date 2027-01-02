@@ -519,7 +519,7 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       return `gdIsInstanceIdValid(${emitExpression(argument)})`;
     }
     case "rid_allocate_id":
-      return "$gdRidAllocateId()";
+      return "gdRidAllocateId()";
     case "rid_from_int64": {
       const argument = args[0];
       if (argument === undefined) throw new UnsupportedError("rid_from_int64 is missing its argument", expression.span);

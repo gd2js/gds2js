@@ -4390,17 +4390,16 @@ describe("P222 StreamPeerBuffer variant compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar b := StreamPeerBuffer.new()\n\tvar ai: Array[int] = [1, 2]\n\tb.put_var(2.0)\n\tb.put_var(null)\n\tb.put_var(ai)\n\tb.put_var(Vector2i(3, -4))\n\tb.put_var({"a": 1})\n\tprint(b.get_var())\n\tprint(b.get_var(true))\n',
     );
-    expect(source).toContain("function $gdStreamPeerBufferPutVar(host: Host, receiver: Variant, kindSpec: string,");
-    expect(source).toContain('$gdStreamPeerBufferPutVar(host, b, "float", false, 2.0)');
-    expect(source).toContain('$gdStreamPeerBufferPutVar(host, b, "null", false, null)');
-    expect(source).toContain('$gdStreamPeerBufferPutVar(host, b, "array:int", false, ai)');
-    expect(source).toContain('$gdStreamPeerBufferPutVar(host, b, "vector2i", false, new GdVector2i(3, (-4)))');
-    expect(source).toContain('$gdStreamPeerBufferPutVar(host, b, "dict:String:int", false, new GdDict([["a", 1]], "int"))');
-    expect(source).toContain("$meta.$object.put_var_data(host, gdVarToBytes(value, kindSpec));");
+    expect(source).toMatch(/import \{[^}]*\bgdStreamPeerBufferPutVar\b/);
+    expect(source).not.toContain("function gdStreamPeerBufferPutVar(");
+    expect(source).toContain('gdStreamPeerBufferPutVar(host, b, "float", false, 2.0)');
+    expect(source).toContain('gdStreamPeerBufferPutVar(host, b, "null", false, null)');
+    expect(source).toContain('gdStreamPeerBufferPutVar(host, b, "array:int", false, ai)');
+    expect(source).toContain('gdStreamPeerBufferPutVar(host, b, "vector2i", false, new GdVector2i(3, (-4)))');
+    expect(source).toContain('gdStreamPeerBufferPutVar(host, b, "dict:String:int", false, new GdDict([["a", 1]], "int"))');
     expect(source).toContain("put_var_data: (_host: Host, bytes: readonly number[]): void =>");
     expect(source).toContain("get_var: (_host: Host, allowObjects: boolean = false): Variant =>");
     expect(source).toContain("return gdBytesToVar(new GdPackedByteArray($bytes));");
-    expect(source).toContain("gdVarToBytes");
     expect(source).toContain("gdBytesToVar");
   });
 
@@ -7986,8 +7985,9 @@ describe("P175 instance id and RID globals compiler slices", () => {
     expect(source).not.toContain("function gdInstanceFromId(");
     expect(source).not.toContain("function gdIsInstanceIdValid(");
     expect(source).toContain("gdRidFromInt64(7)");
-    expect(source).toContain("$gdRidAllocateId()");
-    expect(source).toContain("let $gdRidNextId = 1;");
+    expect(source).toContain("gdRidAllocateId()");
+    expect(source).toMatch(/import \{[^}]*\bgdRidAllocateId\b/);
+    expect(source).not.toContain("function gdRidAllocateId(");
     expect(source).not.toContain('BigInt.asUintN(64, BigInt(Math.trunc($leftRid.$rid)))');
     expect(source).not.toContain('leftMeta.$variantType === "rid"');
     expect(source).toMatch(/import \{[^}]*\bgdRidFromInt64\b/);

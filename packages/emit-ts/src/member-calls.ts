@@ -156,7 +156,7 @@ export function emitMemberCall(expression: Extract<IrExpression, { kind: "member
         throw new UnsupportedError("StreamPeerBuffer.put_var is missing its value", expression.span);
       }
       const kindSpec = varToStrKind(valueExpression, expression.span);
-      return `$gdStreamPeerBufferPutVar(host, ${object}, ${JSON.stringify(kindSpec)}, ${args[1] ?? "false"}, ${args[0]})`;
+      return `gdStreamPeerBufferPutVar(host, ${object}, ${JSON.stringify(kindSpec)}, ${args[1] ?? "false"}, ${args[0]})`;
     }
     if (method === "bind") {
       const bound = expression.args.map((argument, index) => ({

@@ -1084,6 +1084,8 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
   if (sets.typedArrayPrintSpecs.size > 0) sets.runtimeValues.add("gdPrintTypedArray");
   if (sets.callableFormatHelper) sets.runtimeValues.add("gdFormatDictKeyCallable");
   if (sets.signalFormatHelper) sets.runtimeValues.add("gdFormatDictKeySignal");
+  if (sets.ridAllocateHelper) sets.runtimeValues.add("gdRidAllocateId");
+  if (sets.streamPeerBufferVarHelper) sets.runtimeValues.add("gdStreamPeerBufferPutVar");
   const runtimeImport = `import { ${importClause(sets.runtimeValues, sets.runtimeTypes)} } from "@gd2js/runtime";`;
   const containerClause = importClause(sets.containerValues, sets.containerTypes);
   const containerImport = containerClause === "" ? [] : [`import { ${containerClause} } from "@gd2js/containers";`];
@@ -1679,17 +1681,6 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
         "    $items.push($entry(\"metadata/\" + $key, \"\", $gdLightObjectMetaTypeCode($value), 0, \"\", 6));",
         "  }",
         "  return new GdArray($items, \"Variant\");",
-        "}",
-        "",
-      ]
-    : [];
-  const ridAllocateHelper = sets.ridAllocateHelper
-    ? [
-        "let $gdRidNextId = 1;",
-        "function $gdRidAllocateId(): number {",
-        "  const $id = $gdRidNextId;",
-        "  $gdRidNextId += 1;",
-        "  return $id;",
         "}",
         "",
       ]
@@ -10680,17 +10671,6 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
         "",
       ]
     : [];
-  const streamPeerBufferVarHelper = sets.streamPeerBufferVarHelper
-    ? [
-        "function $gdStreamPeerBufferPutVar(host: Host, receiver: Variant, kindSpec: string, fullObjects: object | number | string | boolean | null | undefined, value: object | number | string | boolean | null | undefined): void {",
-        "  void fullObjects;",
-        "  const $meta = receiver as never as { $variantType?: string; $object?: { put_var_data?: (host: Host, bytes: readonly number[]) => void } };",
-        "  if ($meta.$variantType !== 'object' || $meta.$object === undefined || typeof $meta.$object.put_var_data !== 'function') throw new Error(\"Invalid method 'put_var' on Variant\");",
-        "  $meta.$object.put_var_data(host, gdVarToBytes(value, kindSpec));",
-        "}",
-        "",
-      ]
-    : [];
   const programSignalOwner = program.signals.length > 0 || sets.scriptSelfHelper
     ? ["const $scriptSelf: object = {};", ""]
     : [];
@@ -10735,7 +10715,6 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
     ...configFileHelper,
     ...jsonClassHelper,
     ...streamPeerBufferHelper,
-    ...streamPeerBufferVarHelper,
     ...engineMetadataHelper,
     ...classDbStaticHelper,
     ...classDbHelper,
@@ -10753,7 +10732,6 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
     ...resourceLoaderLoadHelper,
     ...gdScriptHelper,
     ...resourceLoaderThreadHelper,
-    ...ridAllocateHelper,
     ...pushDiagnosticHelper,
     ...plainObjectHelper,
     ...genericObjectHelper,
@@ -10913,6 +10891,8 @@ export function emitTypeScript(program: IrProgram, sourcePath = "res://main.gd")
     ...(hasSignals ? ["  void GdSignal;"] : []),
     ...(sets.isInstanceValidHelper ? ["  void gdIsInstanceValid;"] : []),
     ...(sets.ridFromInt64Helper ? ["  void gdRidFromInt64;"] : []),
+    ...(sets.ridAllocateHelper ? ["  void gdRidAllocateId;"] : []),
+    ...(sets.streamPeerBufferVarHelper ? ["  void gdStreamPeerBufferPutVar;"] : []),
     ...(sets.deferredCallHelper ? ["  void gdDeferredReset;", "  void gdDeferCall;", "  void gdFlushDeferred;"] : []),
     ...(sets.godotObjectIdHelper ? ["  void godotObjectId;"] : []),
     ...(sets.instanceFromIdHelper ? ["  void gdInstanceFromId;"] : []),

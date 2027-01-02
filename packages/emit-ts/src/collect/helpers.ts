@@ -1605,7 +1605,6 @@ export function collectExpressionHelpers(expression: IrExpression, sets: ImportS
         if (expression.method === "put_var") {
           sets.streamPeerBufferVarHelper = true;
           sets.containerTypes.add("Variant");
-          sets.containerValues.add("gdVarToBytes");
         }
         if (expression.method === "call_deferred") sets.deferredCallHelper = true;
         if (expression.method === "get_method_list") {
