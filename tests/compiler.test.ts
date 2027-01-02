@@ -3682,7 +3682,7 @@ describe("P194 ResourceLoader compiler slices", () => {
     expect(source).toContain('gdResourceLoaderExists(host, "res://a.gd", "")');
     expect(source).toContain('gdResourceLoaderExists(host, "res://a.json", "JSON")');
     expect(source).toContain('gdResourceLoaderExtensionsForType("Script")');
-    expect(source).toContain('$gdResourceLoaderHasCached(host, "res://a.tres")');
+    expect(source).toContain('gdResourceLoaderHasCached(host, "res://a.tres")');
   });
 
   it.each([
@@ -3784,16 +3784,16 @@ describe("P198 ResourceLoader load compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar r = ResourceLoader.load("res://a.json")\n\tprint(ResourceLoader.has_cached("res://a.json"), ResourceLoader.get_cached_ref("res://a.json"), r.get_data())\n',
     );
-    expect(source).toContain("let $gdResourceLoaderCacheHost: Host | null = null;");
-    expect(source).toContain("let $gdResourceLoaderCache = new Map<string, Variant>();");
-    expect(source).toContain("function $gdResourceLoaderHasCached(host: Host, path: string): boolean {");
-    expect(source).toContain("function $gdResourceLoaderGetCached(host: Host, path: string): Variant {");
-    expect(source).toContain("function $gdResourceLoaderLoad(host: Host, path: string, typeHint: string, cacheMode: number): Variant {");
-    expect(source).toContain('$gdResourceLoaderLoad(host, "res://a.json", "", 1)');
-    expect(source).toContain('$gdResourceLoaderHasCached(host, "res://a.json")');
-    expect(source).toContain('$gdResourceLoaderGetCached(host, "res://a.json")');
-    expect(source).toContain("const $wrapper = gdJsonNew();");
-    expect(source).toContain('$gdResourceLoaderCache.set($localPath, $wrapper)');
+    expect(source).not.toContain("let gdResourceLoaderCacheHost: Host | null = null;");
+    expect(source).not.toContain("let gdResourceLoaderCache = new Map<string, Variant>();");
+    expect(source).not.toContain("function gdResourceLoaderHasCached(host: Host, path: string): boolean {");
+    expect(source).not.toContain("function gdResourceLoaderGetCached(host: Host, path: string): Variant {");
+    expect(source).not.toContain("function gdResourceLoaderLoad(host: Host, path: string, typeHint: string, cacheMode: number): Variant {");
+    expect(source).toContain('gdResourceLoaderLoad(host, "res://a.json", "", 1)');
+    expect(source).toContain('gdResourceLoaderHasCached(host, "res://a.json")');
+    expect(source).toContain('gdResourceLoaderGetCached(host, "res://a.json")');
+    expect(source).not.toContain("const $wrapper = gdJsonNew();");
+    expect(source).not.toContain('gdResourceLoaderCache.set($localPath, $wrapper)');
   });
 
   it.each([
@@ -3874,27 +3874,27 @@ describe("P201 ResourceLoader cache and threaded compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar prog: Array = []\n\tprint(ResourceLoader.CACHE_MODE_REPLACE, ResourceLoader.CACHE_MODE_IGNORE_DEEP, ResourceLoader.CACHE_MODE_REPLACE_DEEP, ResourceLoader.THREAD_LOAD_LOADED)\n\tprint(ResourceLoader.load("res://a.json", "", ResourceLoader.CACHE_MODE_REPLACE))\n\tprint(ResourceLoader.load_threaded_request("res://a.json", "JSON", false, ResourceLoader.CACHE_MODE_REUSE))\n\tprint(ResourceLoader.load_threaded_get_status("res://a.json", prog), ResourceLoader.load_threaded_get("res://a.json"))\n',
     );
-    expect(source).toContain("if (cacheMode === 1 && $cached !== undefined) return $cached;");
-    expect(source).toContain("if ((cacheMode === 2 || cacheMode === 4) && $cached !== undefined) {");
-    expect(source).toContain("if (cacheMode !== 0 && cacheMode !== 3) $gdResourceLoaderCache.set($localPath, $wrapper);");
-    expect(source).toContain("let $gdResourceLoaderThreadRequests = new Map<string, { status: number; progress: number; cacheMode: number; typeHint: string }>();");
-    expect(source).toContain("function $gdResourceLoaderThreadRequest(host: Host, path: string, typeHint: string, useSubThreads: boolean, cacheMode: number): number {");
-    expect(source).toContain("function $gdResourceLoaderThreadStatus(host: Host, path: string, progress: { clear(): void; append(value: Variant): void } | null): number {");
-    expect(source).toContain("function $gdResourceLoaderThreadGet(host: Host, path: string): Variant {");
-    expect(source).toContain("progress.append(variantFloat($request === undefined ? 0 : $request.progress));");
-    expect(source).toContain('$gdResourceLoaderLoad(host, "res://a.json", "", 2)');
-    expect(source).toContain('$gdResourceLoaderThreadRequest(host, "res://a.json", "JSON", false, 1)');
-    expect(source).toContain('$gdResourceLoaderThreadStatus(host, "res://a.json", prog)');
-    expect(source).toContain('$gdResourceLoaderThreadGet(host, "res://a.json")');
+    expect(source).not.toContain("if (cacheMode === 1 && $cached !== undefined) return $cached;");
+    expect(source).not.toContain("if ((cacheMode === 2 || cacheMode === 4) && $cached !== undefined) {");
+    expect(source).not.toContain("if (cacheMode !== 0 && cacheMode !== 3) gdResourceLoaderCache.set($localPath, $wrapper);");
+    expect(source).not.toContain("let gdResourceLoaderThreadRequests = new Map<string, { status: number; progress: number; cacheMode: number; typeHint: string }>();");
+    expect(source).not.toContain("function gdResourceLoaderThreadRequest(host: Host, path: string, typeHint: string, useSubThreads: boolean, cacheMode: number): number {");
+    expect(source).not.toContain("function gdResourceLoaderThreadStatus(host: Host, path: string, progress: { clear(): void; append(value: Variant): void } | null): number {");
+    expect(source).not.toContain("function gdResourceLoaderThreadGet(host: Host, path: string): Variant {");
+    expect(source).not.toContain("progress.append(variantFloat($request === undefined ? 0 : $request.progress));");
+    expect(source).toContain('gdResourceLoaderLoad(host, "res://a.json", "", 2)');
+    expect(source).toContain('gdResourceLoaderThreadRequest(host, "res://a.json", "JSON", false, 1)');
+    expect(source).toContain('gdResourceLoaderThreadStatus(host, "res://a.json", prog)');
+    expect(source).toContain('gdResourceLoaderThreadGet(host, "res://a.json")');
   });
 
   it("omits threaded helpers when only synchronous cache loading is used", () => {
     const source = compileGd(
       'func run() -> void:\n\tprint(ResourceLoader.load("res://a.json", "", ResourceLoader.CACHE_MODE_REUSE))\n',
     );
-    expect(source).toContain("function $gdResourceLoaderLoad(host: Host, path: string, typeHint: string, cacheMode: number): Variant {");
-    expect(source).not.toContain("let $gdResourceLoaderThreadRequests");
-    expect(source).not.toContain("function $gdResourceLoaderThreadRequest(");
+    expect(source).not.toContain("function gdResourceLoaderLoad(host: Host, path: string, typeHint: string, cacheMode: number): Variant {");
+    expect(source).not.toContain("let gdResourceLoaderThreadRequests");
+    expect(source).not.toContain("function gdResourceLoaderThreadRequest(");
   });
 
   it.each([
@@ -3935,15 +3935,15 @@ describe("P203 ResourceLoader text resource compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar r = ResourceLoader.load("res://a.tres")\n\tprint(r.get_class(), r.resource_path, r.resource_name, r.get("resource_name"), r.get_meta("x", 7))\n\tr.set("resource_name", "x")\n\tr.set_meta("x", 5)\n',
     );
-    expect(source).toContain('function $gdResourceLoaderTextResource(path: string, extension: string, classNameOverride: string = ""): Variant {');
-    expect(source).toContain('const $className = classNameOverride !== "" ? classNameOverride : extension === "tscn" ? "PackedScene" : "Resource";');
-    expect(source).toContain("$methods.get_class = (_host: Host): string => $className;");
-    expect(source).toContain("$methods.get_path = (_host: Host): string => $resourcePath;");
-    expect(source).toContain("$methods.has_method = (_host: Host, name: string): boolean =>");
-    expect(source).toContain("if (!$trimmed.startsWith(\"[gd_resource\") && !$trimmed.startsWith(\"[gd_scene\")) return 43;");
-    expect(source).toContain("if ($ext !== \"json\" && $ext !== \"tres\" && $ext !== \"tscn\" && $ext !== \"res\" && $ext !== \"scn\" && $ext !== \"gd\") return variantNull();");
-    expect(source).toContain("const $wrapper = $gdResourceLoaderTextResource($localPath, $parseExt);");
-    expect(source).toContain("const $wrapper = gdJsonNew();");
+    expect(source).not.toContain('function gdResourceLoaderTextResource(path: string, extension: string, classNameOverride: string = ""): Variant {');
+    expect(source).not.toContain('const $className = classNameOverride !== "" ? classNameOverride : extension === "tscn" ? "PackedScene" : "Resource";');
+    expect(source).not.toContain("$methods.get_class = (_host: Host): string => $className;");
+    expect(source).not.toContain("$methods.get_path = (_host: Host): string => $resourcePath;");
+    expect(source).not.toContain("$methods.has_method = (_host: Host, name: string): boolean =>");
+    expect(source).not.toContain("if (!$trimmed.startsWith(\"[gd_resource\") && !$trimmed.startsWith(\"[gd_scene\")) return 43;");
+    expect(source).not.toContain("if ($ext !== \"json\" && $ext !== \"tres\" && $ext !== \"tscn\" && $ext !== \"res\" && $ext !== \"scn\" && $ext !== \"gd\") return variantNull();");
+    expect(source).not.toContain("const $wrapper = gdResourceLoaderTextResource($localPath, $parseExt);");
+    expect(source).not.toContain("const $wrapper = gdJsonNew();");
   });
 });
 
@@ -4180,53 +4180,53 @@ describe("P211 text resource properties and metadata compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar r = ResourceLoader.load("res://a.tres")\n\tr.set_meta("a", 1)\n\tprint(r.resource_local_to_scene, r.resource_scene_unique_id, r.get_meta_list(), r.has_meta("a"))\n\tr.remove_meta("a")\n',
     );
-    expect(source).toContain("resource_local_to_scene: boolean; resource_scene_unique_id: string");
-    expect(source).toContain("resource_path: path, resource_name: \"\", resource_local_to_scene: false, resource_scene_unique_id: \"\"");
-    expect(source).toContain("$methods.remove_meta = (_host: Host, name: string): void => { delete $meta[name]; };");
-    expect(source).toContain("$methods.get_meta_list = (_host: Host): GdArray => new GdArray(Object.keys($meta).map");
-    expect(source).toContain('if (!$allowCustom && $key !== "resource_name" && $key !== "resource_local_to_scene" && $key !== "resource_scene_unique_id" && !$key.startsWith("metadata/")) continue;');
-    expect(source).toContain("$resource.resource_local_to_scene = false;");
-    expect(source).toContain("$resource.resource_scene_unique_id = \"\";");
-    expect(source).toContain('"remove_meta", "get_meta_list"');
+    expect(source).not.toContain("resource_local_to_scene: boolean; resource_scene_unique_id: string");
+    expect(source).not.toContain("resource_path: path, resource_name: \"\", resource_local_to_scene: false, resource_scene_unique_id: \"\"");
+    expect(source).not.toContain("$methods.remove_meta = (_host: Host, name: string): void => { delete $meta[name]; };");
+    expect(source).not.toContain("$methods.get_meta_list = (_host: Host): GdArray => new GdArray(Object.keys($meta).map");
+    expect(source).not.toContain('if (!$allowCustom && $key !== "resource_name" && $key !== "resource_local_to_scene" && $key !== "resource_scene_unique_id" && !$key.startsWith("metadata/")) continue;');
+    expect(source).not.toContain("$resource.resource_local_to_scene = false;");
+    expect(source).not.toContain("$resource.resource_scene_unique_id = \"\";");
+    expect(source).not.toContain('"remove_meta", "get_meta_list"');
   });
 });
 
 describe("P212 text resource reference compiler slices", () => {
   it("compiles ext_resource, sub_resource and script reference parsing", () => {
     const source = compileGd('print(ResourceLoader.load("res://a.tres"))\n');
-    expect(source).toContain("function $gdResourceLoaderTextAttribute(line: string, key: string): string {");
-    expect(source).toContain('function $gdResourceLoaderTextResource(path: string, extension: string, classNameOverride: string = ""): Variant {');
-    expect(source).toContain("const $extResources = new Map<string, Variant>();");
-    expect(source).toContain("const $subResources = new Map<string, Variant>();");
-    expect(source).toContain("$methods.get_script = (_host: Host): object | number | string | boolean | null | undefined => $script;");
-    expect(source).toContain("if ($line.startsWith(\"[ext_resource\")) {");
-    expect(source).toContain("if ($line.startsWith(\"[sub_resource\")) {");
-    expect(source).toContain('if ($extType === "Script") {');
-    expect(source).toContain('$extScriptValue = $gdScriptResourceNew(host, $extResolved, $extScriptText);');
-    expect(source).toContain('$extMap.set($extId, $extScriptValue);');
-    expect(source).toContain("let $extValue = $gdResourceLoaderLoadDependency(host, $extResolved, $extType);");
-    expect(source).toContain('$gdResourceLoaderTextResource(path + "::" + $subId, "tres", $subType === "" ? "Resource" : $subType)');
-    expect(source).toContain('if ($rawValue.startsWith("ExtResource(") && $rawValue.endsWith(")")) {');
-    expect(source).toContain('if ($rawValue.startsWith("SubResource(") && $rawValue.endsWith(")")) {');
-    expect(source).toContain('if ($key === "script") { $script = $value;');
+    expect(source).not.toContain("function gdResourceLoaderTextAttribute(line: string, key: string): string {");
+    expect(source).not.toContain('function gdResourceLoaderTextResource(path: string, extension: string, classNameOverride: string = ""): Variant {');
+    expect(source).not.toContain("const $extResources = new Map<string, Variant>();");
+    expect(source).not.toContain("const $subResources = new Map<string, Variant>();");
+    expect(source).not.toContain("$methods.get_script = (_host: Host): object | number | string | boolean | null | undefined => $script;");
+    expect(source).not.toContain("if ($line.startsWith(\"[ext_resource\")) {");
+    expect(source).not.toContain("if ($line.startsWith(\"[sub_resource\")) {");
+    expect(source).not.toContain('if ($extType === "Script") {');
+    expect(source).not.toContain('$extScriptValue = gdScriptResourceNew(host, $extResolved, $extScriptText);');
+    expect(source).not.toContain('$extMap.set($extId, $extScriptValue);');
+    expect(source).not.toContain("let $extValue = gdResourceLoaderLoadDependency(host, $extResolved, $extType);");
+    expect(source).not.toContain('gdResourceLoaderTextResource(path + "::" + $subId, "tres", $subType === "" ? "Resource" : $subType)');
+    expect(source).not.toContain('if ($rawValue.startsWith("ExtResource(") && $rawValue.endsWith(")")) {');
+    expect(source).not.toContain('if ($rawValue.startsWith("SubResource(") && $rawValue.endsWith(")")) {');
+    expect(source).not.toContain('if ($key === "script") { $script = $value;');
   });
 });
 
 describe("P213 text resource literal and recursive ext loading compiler slices", () => {
   it("compiles typed literal parsing and recursive ext_resource loading", () => {
     const source = compileGd('print(ResourceLoader.load("res://a.tres"))\n');
-    expect(source).toContain("function $gdResourceLoaderTextSplit(raw: string): string[] {");
-    expect(source).toContain("function $gdResourceLoaderTextPair(raw: string): { key: string; value: string } {");
-    expect(source).toContain("function $gdResourceLoaderTextValue(raw: string): Variant {");
-    expect(source).toContain("new GdVector2(Number($args[0] ?? 0), Number($args[1] ?? 0))");
-    expect(source).toContain("new GdColor(Number($args[0] ?? 0), Number($args[1] ?? 0), Number($args[2] ?? 0), Number($args[3] ?? 1))");
-    expect(source).toContain("new GdArray($values, \"Variant\")");
-    expect(source).toContain("new GdDict($entries, \"Variant\")");
-    expect(source).toContain('$stringKind: "stringName"');
-    expect(source).toContain('$stringKind: "nodePath"');
-    expect(source).toContain("$value = $gdResourceLoaderTextValue($rawValue);");
-    expect(source).toContain("if ($extResolved !== \"\" && $extResolved !== path) {");
-    expect(source).toContain("$extObject.parse(host, $extText, false);");
+    expect(source).not.toContain("function gdResourceLoaderTextSplit(raw: string): string[] {");
+    expect(source).not.toContain("function gdResourceLoaderTextPair(raw: string): { key: string; value: string } {");
+    expect(source).not.toContain("function gdResourceLoaderTextValue(raw: string): Variant {");
+    expect(source).not.toContain("new GdVector2(Number($args[0] ?? 0), Number($args[1] ?? 0))");
+    expect(source).not.toContain("new GdColor(Number($args[0] ?? 0), Number($args[1] ?? 0), Number($args[2] ?? 0), Number($args[3] ?? 1))");
+    expect(source).not.toContain("new GdArray($values, \"Variant\")");
+    expect(source).not.toContain("new GdDict($entries, \"Variant\")");
+    expect(source).not.toContain('$stringKind: "stringName"');
+    expect(source).not.toContain('$stringKind: "nodePath"');
+    expect(source).not.toContain("$value = gdResourceLoaderTextValue($rawValue);");
+    expect(source).not.toContain("if ($extResolved !== \"\" && $extResolved !== path) {");
+    expect(source).not.toContain("$extObject.parse(host, $extText, false);");
   });
 });
 
@@ -4239,10 +4239,10 @@ describe("P214 ResourceLoader UID path loading compiler slices", () => {
     expect(source).not.toContain("let gdResourceUidPaths = new Map<string, string>();");
     expect(source).not.toContain("function gdResourceUidRegistryReset(host: Host): void {");
     expect(source).not.toContain("function gdResourceUidResolve(host: Host, uid: string): string {");
-    expect(source).toContain("function $gdResourceLoaderResolvePath(host: Host, path: string): string {");
-    expect(source).toContain('return path.startsWith("uid://") ? gdResourceUidResolve(host, path) : path;');
-    expect(source).toContain("const $localPath = $gdResourceLoaderResolvePath(host, path);");
-    expect(source).toContain("$gdResourceLoaderCache.has($gdResourceLoaderResolvePath(host, path))");
+    expect(source).not.toContain("function gdResourceLoaderResolvePath(host: Host, path: string): string {");
+    expect(source).not.toContain('return path.startsWith("uid://") ? gdResourceUidResolve(host, path) : path;');
+    expect(source).not.toContain("const $localPath = gdResourceLoaderResolvePath(host, path);");
+    expect(source).not.toContain("gdResourceLoaderCache.has(gdResourceLoaderResolvePath(host, path))");
     expect(source).not.toContain("function gdResourceUidMetadata(host: Host, path: string): string {");
   });
 });
@@ -4290,20 +4290,20 @@ describe("P217 Resource object model compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar r = ResourceLoader.load("res://a.tres")\n\tr.set_name("x")\n\tr.set_local_to_scene(true)\n\tr.set_scene_unique_id("id")\n\tr.set_path("res://b.tres")\n\tr.take_over_path("res://c.tres")\n\tprint(r.get_name(), r.is_local_to_scene(), r.get_scene_unique_id(), r.is_built_in(), r.get_rid(), r.duplicate(), r.duplicate_deep())\n\tr.emit_changed()\n',
     );
-    expect(source).toContain("let $resourcePath = path;");
-    expect(source).toContain("$methods.get_path = (_host: Host): string => $resourcePath;");
-    expect(source).toContain("$methods.get_name = (_host: Host): object | number | string | boolean | null | undefined => $resource.resource_name;");
-    expect(source).toContain("$methods.set_name = (_host: Host, name: string): void => { $resource.resource_name = name; $emitChanged(); };");
-    expect(source).toContain("$methods.get_scene_unique_id = (_host: Host): object | number | string | boolean | null | undefined => $resource.resource_scene_unique_id;");
-    expect(source).toContain("$methods.is_local_to_scene = (_host: Host): boolean =>");
-    expect(source).toContain("$methods.is_built_in = (_host: Host): boolean => $resourcePath.includes(\"::\");");
-    expect(source).toContain("$methods.take_over_path = (_host: Host, nextPath: string): void =>");
-    expect(source).toContain("$methods.set_path = (_host: Host, nextPath: string): void =>");
-    expect(source).toContain("$methods.get_rid = (_host: Host): Variant => ({ kind: \"json\"");
-    expect(source).toContain("$methods.emit_changed = (_host: Host): void => { $emitChanged(); };");
-    expect(source).toContain("$methods.duplicate = (host: Host, deep: boolean = false): Variant => $methods.duplicate_state(host, deep ? 1 : -1, new Map<object, Variant>());");
-    expect(source).toContain("$methods.duplicate_deep = (host: Host, mode: number = 1): Variant => { const $mode = mode === 0 ? 0 : mode === 2 ? 2 : 1; return $methods.duplicate_state(host, $mode, new Map<object, Variant>()); };");
-    expect(source).toContain("$copyObject.set_meta(host, $key, $transform($value));");
+    expect(source).not.toContain("let $resourcePath = path;");
+    expect(source).not.toContain("$methods.get_path = (_host: Host): string => $resourcePath;");
+    expect(source).not.toContain("$methods.get_name = (_host: Host): object | number | string | boolean | null | undefined => $resource.resource_name;");
+    expect(source).not.toContain("$methods.set_name = (_host: Host, name: string): void => { $resource.resource_name = name; $emitChanged(); };");
+    expect(source).not.toContain("$methods.get_scene_unique_id = (_host: Host): object | number | string | boolean | null | undefined => $resource.resource_scene_unique_id;");
+    expect(source).not.toContain("$methods.is_local_to_scene = (_host: Host): boolean =>");
+    expect(source).not.toContain("$methods.is_built_in = (_host: Host): boolean => $resourcePath.includes(\"::\");");
+    expect(source).not.toContain("$methods.take_over_path = (_host: Host, nextPath: string): void =>");
+    expect(source).not.toContain("$methods.set_path = (_host: Host, nextPath: string): void =>");
+    expect(source).not.toContain("$methods.get_rid = (_host: Host): Variant => ({ kind: \"json\"");
+    expect(source).not.toContain("$methods.emit_changed = (_host: Host): void => { $emitChanged(); };");
+    expect(source).not.toContain("$methods.duplicate = (host: Host, deep: boolean = false): Variant => $methods.duplicate_state(host, deep ? 1 : -1, new Map<object, Variant>());");
+    expect(source).not.toContain("$methods.duplicate_deep = (host: Host, mode: number = 1): Variant => { const $mode = mode === 0 ? 0 : mode === 2 ? 2 : 1; return $methods.duplicate_state(host, $mode, new Map<object, Variant>()); };");
+    expect(source).not.toContain("$copyObject.set_meta(host, $key, $transform($value));");
   });
 });
 
@@ -4312,15 +4312,15 @@ describe("P218 Resource path ids compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar r = ResourceLoader.load("res://a.tres")\n\tprint(r.generate_scene_unique_id(), r.get_id_for_path("res://foo"), r.get_local_scene())\n\tr.set_id_for_path("res://foo", "fid")\n\tr.setup_local_to_scene()\n\tr.set_path_cache("res://b.tres")\n',
     );
-    expect(source).toContain("const $pathIds = new Map<string, string>();");
-    expect(source).toContain("let $uniqueCounter = 1;");
-    expect(source).toContain("$methods.generate_scene_unique_id = (_host: Host): string => { const $id = \"uid\" + String($uniqueCounter); $uniqueCounter += 1; return $id; };");
-    expect(source).toContain("$methods.get_id_for_path = (_host: Host, pathKey: string): string => $pathIds.get(pathKey) ?? \"\";");
-    expect(source).toContain("$methods.set_id_for_path = (_host: Host, pathKey: string, id: string): void => { $pathIds.set(pathKey, id); };");
-    expect(source).toContain("$methods.get_local_scene = (_host: Host): Variant => variantNull();");
-    expect(source).toContain("$methods.setup_local_to_scene = (_host: Host): void => { if ($blockSignals) return;");
-    expect(source).toContain("$methods.set_path_cache = (_host: Host, nextPath: string): void =>");
-    expect(source).toContain('"generate_scene_unique_id", "get_id_for_path", "set_id_for_path", "get_local_scene"');
+    expect(source).not.toContain("const $pathIds = new Map<string, string>();");
+    expect(source).not.toContain("let $uniqueCounter = 1;");
+    expect(source).not.toContain("$methods.generate_scene_unique_id = (_host: Host): string => { const $id = \"uid\" + String($uniqueCounter); $uniqueCounter += 1; return $id; };");
+    expect(source).not.toContain("$methods.get_id_for_path = (_host: Host, pathKey: string): string => $pathIds.get(pathKey) ?? \"\";");
+    expect(source).not.toContain("$methods.set_id_for_path = (_host: Host, pathKey: string, id: string): void => { $pathIds.set(pathKey, id); };");
+    expect(source).not.toContain("$methods.get_local_scene = (_host: Host): Variant => variantNull();");
+    expect(source).not.toContain("$methods.setup_local_to_scene = (_host: Host): void => { if ($blockSignals) return;");
+    expect(source).not.toContain("$methods.set_path_cache = (_host: Host, nextPath: string): void =>");
+    expect(source).not.toContain('"generate_scene_unique_id", "get_id_for_path", "set_id_for_path", "get_local_scene"');
   });
 });
 
@@ -4329,16 +4329,16 @@ describe("P219 Resource property list compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar r = ResourceLoader.load("res://a.tres")\n\tr.set_meta("m", 5)\n\tprint(r.get_property_list(), r.property_can_revert("value"), r.property_get_revert("value"))\n',
     );
-    expect(source).toContain("function $gdResourceLoaderValueType(value: object | number | string | boolean | null | undefined): number {");
-    expect(source).toContain("function $gdResourceLoaderPropEntry(name: string, className: string, typeCode: number, hint: number, hintString: string, usage: number): Variant {");
-    expect(source).toContain("$methods.get_property_list = (_host: Host): GdArray => {");
-    expect(source).toContain('$gdResourceLoaderPropEntry("RefCounted", "", 0, 0, "RefCounted", 128)');
-    expect(source).toContain('$gdResourceLoaderPropEntry("resource_local_to_scene", "", 1, 0, "", 6)');
-    expect(source).toContain('$gdResourceLoaderPropEntry("script", "Script", 24, 17, "Script", 1048582)');
-    expect(source).toContain('$gdResourceLoaderPropEntry("metadata/" + $key, "", $gdResourceLoaderValueType($meta[$key]), 0, "", 6)');
-    expect(source).toContain("$methods.property_can_revert = (_host: Host, name: string): boolean => { void name; return false; };");
-    expect(source).toContain("$methods.property_get_revert = (_host: Host, name: string): Variant => { void name; return variantNull(); };");
-    expect(source).toContain("$scriptPath = $scriptMeta.$object !== undefined && typeof $scriptMeta.$object.resource_path === \"string\"");
+    expect(source).not.toContain("function gdResourceLoaderValueType(value: object | number | string | boolean | null | undefined): number {");
+    expect(source).not.toContain("function gdResourceLoaderPropEntry(name: string, className: string, typeCode: number, hint: number, hintString: string, usage: number): Variant {");
+    expect(source).not.toContain("$methods.get_property_list = (_host: Host): GdArray => {");
+    expect(source).not.toContain('gdResourceLoaderPropEntry("RefCounted", "", 0, 0, "RefCounted", 128)');
+    expect(source).not.toContain('gdResourceLoaderPropEntry("resource_local_to_scene", "", 1, 0, "", 6)');
+    expect(source).not.toContain('gdResourceLoaderPropEntry("script", "Script", 24, 17, "Script", 1048582)');
+    expect(source).not.toContain('gdResourceLoaderPropEntry("metadata/" + $key, "", gdResourceLoaderValueType($meta[$key]), 0, "", 6)');
+    expect(source).not.toContain("$methods.property_can_revert = (_host: Host, name: string): boolean => { void name; return false; };");
+    expect(source).not.toContain("$methods.property_get_revert = (_host: Host, name: string): Variant => { void name; return variantNull(); };");
+    expect(source).not.toContain("$scriptPath = $scriptMeta.$object !== undefined && typeof $scriptMeta.$object.resource_path === \"string\"");
   });
 });
 
@@ -4347,13 +4347,13 @@ describe("P220 Resource threaded UID and reset compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tResourceUID.add_id(ResourceUID.text_to_id("uid://btnvshsgfnrmr"), "res://a.tres")\n\tprint(ResourceLoader.load_threaded_request("uid://btnvshsgfnrmr"), ResourceLoader.load_threaded_get_status("uid://btnvshsgfnrmr"), ResourceLoader.load_threaded_get("uid://btnvshsgfnrmr"))\n\tvar r = ResourceLoader.load("uid://btnvshsgfnrmr", "", ResourceLoader.CACHE_MODE_REPLACE)\n\tr.reset_state()\n\tprint(r.has_method("reset_state"))\n',
     );
-    expect(source).toContain("$methods.reset_state = (_host: Host): void => {};");
-    expect(source).toContain('"emit_changed", "reset_state", "get_property_list"');
-    expect(source).toContain("const $key = $gdResourceLoaderResolvePath(host, path);");
-    expect(source).toContain("$gdResourceLoaderThreadRequests.set($key,");
-    expect(source).toContain("const $localPath = $gdResourceLoaderResolvePath(host, path);");
-    expect(source).toContain('$gdResourceLoaderThreadGet(host, "uid://btnvshsgfnrmr")');
-    expect(source).toContain('$gdResourceLoaderLoad(host, "uid://btnvshsgfnrmr", "", 2)');
+    expect(source).not.toContain("$methods.reset_state = (_host: Host): void => {};");
+    expect(source).not.toContain('"emit_changed", "reset_state", "get_property_list"');
+    expect(source).not.toContain("const $key = gdResourceLoaderResolvePath(host, path);");
+    expect(source).not.toContain("gdResourceLoaderThreadRequests.set($key,");
+    expect(source).not.toContain("const $localPath = gdResourceLoaderResolvePath(host, path);");
+    expect(source).toContain('gdResourceLoaderThreadGet(host, "uid://btnvshsgfnrmr")');
+    expect(source).toContain('gdResourceLoaderLoad(host, "uid://btnvshsgfnrmr", "", 2)');
   });
 });
 
@@ -4418,15 +4418,15 @@ describe("P223 ResourceLoader dependency cache compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar r = ResourceLoader.load("res://a.tres")\n\tprint(r.child, ResourceLoader.has_cached("res://b.tres"), ResourceLoader.get_cached_ref("res://b.tres"))\n',
     );
-    expect(source).toContain("function $gdResourceLoaderLoadDependency(host: Host, path: string, typeHint: string): Variant {");
-    expect(source).toContain("const $resolved = $gdResourceLoaderResolvePath(host, path);");
-    expect(source).toContain("const $cached = $gdResourceLoaderCache.get($resolved);");
-    expect(source).toContain("return $gdResourceLoaderLoad(host, $resolved, typeHint, 1);");
-    expect(source).toContain('const $extUid = $gdResourceLoaderTextAttribute($line, "uid");');
-    expect(source).toContain("let $extValue = $gdResourceLoaderLoadDependency(host, $extResolved, $extType);");
-    expect(source).toContain("const $uidPath = $gdResourceLoaderResolvePath(host, $extUid);");
-    expect(source).toContain('$extScriptValue = $gdScriptResourceNew(host, $extResolved, $extScriptText);');
-    expect(source).toContain('$extMap.set($extId, $extScriptValue);');
+    expect(source).not.toContain("function gdResourceLoaderLoadDependency(host: Host, path: string, typeHint: string): Variant {");
+    expect(source).not.toContain("const $resolved = gdResourceLoaderResolvePath(host, path);");
+    expect(source).not.toContain("const $cached = gdResourceLoaderCache.get($resolved);");
+    expect(source).not.toContain("return gdResourceLoaderLoad(host, $resolved, typeHint, 1);");
+    expect(source).not.toContain('const $extUid = gdResourceLoaderTextAttribute($line, "uid");');
+    expect(source).not.toContain("let $extValue = gdResourceLoaderLoadDependency(host, $extResolved, $extType);");
+    expect(source).not.toContain("const $uidPath = gdResourceLoaderResolvePath(host, $extUid);");
+    expect(source).not.toContain('$extScriptValue = gdScriptResourceNew(host, $extResolved, $extScriptText);');
+    expect(source).not.toContain('$extMap.set($extId, $extScriptValue);');
   });
 });
 
@@ -4435,15 +4435,15 @@ describe("P224 Resource duplicate semantics compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar r = ResourceLoader.load("res://a.tres")\n\tvar s = r.duplicate()\n\tvar d = r.duplicate(true)\n\tvar m = r.duplicate_deep(2)\n\tprint(s, d, m, s.list, d.map, d.packed)\n',
     );
-    expect(source).toContain("$methods.duplicate_state = (host: Host, mode: number, seen: Map<object, Variant>): Variant => {");
-    expect(source).toContain("const $selfKey = $resource as never as object;");
-    expect(source).toContain("const $existing = seen.get($selfKey);");
-    expect(source).toContain("if (mode === 2 || (mode === 1 && $path.includes(\"::\"))) return $objectMeta.duplicate_state(host, mode, seen);");
-    expect(source).toContain("if (value instanceof GdArray) return new GdArray(value.values().map((item) => $transform(item as never) as never), value.elementKind);");
-    expect(source).toContain('if ($meta.kind === "packed" && $meta.value !== null');
-    expect(source).toContain("$copyObject.set_script_ref(host, $script, $scriptPath);");
-    expect(source).toContain("$copyObject.set_meta(host, $key, $transform($value));");
-    expect(source).toContain("mode === 0 ? 0 : mode === 2 ? 2 : 1");
+    expect(source).not.toContain("$methods.duplicate_state = (host: Host, mode: number, seen: Map<object, Variant>): Variant => {");
+    expect(source).not.toContain("const $selfKey = $resource as never as object;");
+    expect(source).not.toContain("const $existing = seen.get($selfKey);");
+    expect(source).not.toContain("if (mode === 2 || (mode === 1 && $path.includes(\"::\"))) return $objectMeta.duplicate_state(host, mode, seen);");
+    expect(source).not.toContain("if (value instanceof GdArray) return new GdArray(value.values().map((item) => $transform(item as never) as never), value.elementKind);");
+    expect(source).not.toContain('if ($meta.kind === "packed" && $meta.value !== null');
+    expect(source).not.toContain("$copyObject.set_script_ref(host, $script, $scriptPath);");
+    expect(source).not.toContain("$copyObject.set_meta(host, $key, $transform($value));");
+    expect(source).not.toContain("mode === 0 ? 0 : mode === 2 ? 2 : 1");
   });
 
   it("boxes raw packed arrays read from dynamic resource properties", () => {
@@ -4492,39 +4492,39 @@ describe("P225 Engine state and StreamPeerBuffer partial data compiler slices", 
 describe("P226 text resource extended values compiler slices", () => {
   it("compiles extended math and packed array literal parsing", () => {
     const source = compileGd('print(ResourceLoader.load("res://a.tres"))\n');
-    expect(source).toContain("function $gdResourceLoaderTextNumbers(text: string): number[] {");
-    expect(source).toContain('if ($text.startsWith("Vector4(") && $text.endsWith(")"))');
-    expect(source).toContain("new GdVector4($args[0] ?? 0, $args[1] ?? 0, $args[2] ?? 0, $args[3] ?? 0)");
-    expect(source).toContain("new GdVector4i($args[0] ?? 0, $args[1] ?? 0, $args[2] ?? 0, $args[3] ?? 0)");
-    expect(source).toContain("new GdRect2i($args[0] ?? 0, $args[1] ?? 0, $args[2] ?? 0, $args[3] ?? 0)");
-    expect(source).toContain("new GdPlane($args[0] ?? 0, $args[1] ?? 0, $args[2] ?? 0, $args[3] ?? 0)");
-    expect(source).toContain("new GdQuaternion($args[0] ?? 0, $args[1] ?? 0, $args[2] ?? 0, $args[3] ?? 1)");
-    expect(source).toContain('if ($text.startsWith("PackedByteArray(") && $text.endsWith(")"))');
-    expect(source).toContain('if ($text.startsWith("PackedInt32Array(") && $text.endsWith(")"))');
-    expect(source).toContain('if ($text.startsWith("PackedFloat64Array(") && $text.endsWith(")"))');
-    expect(source).toContain("new GdPackedStringArray($items)");
-    expect(source).toContain("new GdPackedVector2Array($items)");
-    expect(source).toContain("new GdPackedVector3Array($items)");
-    expect(source).toContain("new GdPackedVector4Array($items)");
-    expect(source).toContain("new GdPackedColorArray($items)");
+    expect(source).not.toContain("function gdResourceLoaderTextNumbers(text: string): number[] {");
+    expect(source).not.toContain('if ($text.startsWith("Vector4(") && $text.endsWith(")"))');
+    expect(source).not.toContain("new GdVector4($args[0] ?? 0, $args[1] ?? 0, $args[2] ?? 0, $args[3] ?? 0)");
+    expect(source).not.toContain("new GdVector4i($args[0] ?? 0, $args[1] ?? 0, $args[2] ?? 0, $args[3] ?? 0)");
+    expect(source).not.toContain("new GdRect2i($args[0] ?? 0, $args[1] ?? 0, $args[2] ?? 0, $args[3] ?? 0)");
+    expect(source).not.toContain("new GdPlane($args[0] ?? 0, $args[1] ?? 0, $args[2] ?? 0, $args[3] ?? 0)");
+    expect(source).not.toContain("new GdQuaternion($args[0] ?? 0, $args[1] ?? 0, $args[2] ?? 0, $args[3] ?? 1)");
+    expect(source).not.toContain('if ($text.startsWith("PackedByteArray(") && $text.endsWith(")"))');
+    expect(source).not.toContain('if ($text.startsWith("PackedInt32Array(") && $text.endsWith(")"))');
+    expect(source).not.toContain('if ($text.startsWith("PackedFloat64Array(") && $text.endsWith(")"))');
+    expect(source).not.toContain("new GdPackedStringArray($items)");
+    expect(source).not.toContain("new GdPackedVector2Array($items)");
+    expect(source).not.toContain("new GdPackedVector3Array($items)");
+    expect(source).not.toContain("new GdPackedVector4Array($items)");
+    expect(source).not.toContain("new GdPackedColorArray($items)");
   });
 });
 
 describe("P227 text resource math values compiler slices", () => {
   it("compiles transform, basis, aabb and projection literal parsing", () => {
     const source = compileGd('print(ResourceLoader.load("res://a.tres"))\n');
-    expect(source).toContain('if ($text.startsWith("Transform2D(") && $text.endsWith(")"))');
-    expect(source).toContain('if ($text.startsWith("Transform3D(") && $text.endsWith(")"))');
-    expect(source).toContain('if ($text.startsWith("Basis(") && $text.endsWith(")"))');
-    expect(source).toContain('if ($text.startsWith("AABB(") && $text.endsWith(")"))');
-    expect(source).toContain('if ($text.startsWith("Projection(") && $text.endsWith(")"))');
-    expect(source).toContain("new GdBasis(new GdVector3($args[0] ?? 0, $args[3] ?? 0, $args[6] ?? 0)");
-    expect(source).toContain('$variantType: "transform2d", $typeCode: 11, $transform2d: $value');
-    expect(source).toContain('$variantType: "transform3d", $typeCode: 18, $mathValue: $value');
-    expect(source).toContain('$variantType: "basis", $typeCode: 17, $mathValue: $value');
-    expect(source).toContain('$variantType: "aabb", $typeCode: 16, $mathValue: $value');
-    expect(source).toContain('$variantType: "projection", $typeCode: 19, $mathValue: $value');
-    expect(source).toContain('if ($meta.$variantType === "transform2d") return 11;');
+    expect(source).not.toContain('if ($text.startsWith("Transform2D(") && $text.endsWith(")"))');
+    expect(source).not.toContain('if ($text.startsWith("Transform3D(") && $text.endsWith(")"))');
+    expect(source).not.toContain('if ($text.startsWith("Basis(") && $text.endsWith(")"))');
+    expect(source).not.toContain('if ($text.startsWith("AABB(") && $text.endsWith(")"))');
+    expect(source).not.toContain('if ($text.startsWith("Projection(") && $text.endsWith(")"))');
+    expect(source).not.toContain("new GdBasis(new GdVector3($args[0] ?? 0, $args[3] ?? 0, $args[6] ?? 0)");
+    expect(source).not.toContain('$variantType: "transform2d", $typeCode: 11, $transform2d: $value');
+    expect(source).not.toContain('$variantType: "transform3d", $typeCode: 18, $mathValue: $value');
+    expect(source).not.toContain('$variantType: "basis", $typeCode: 17, $mathValue: $value');
+    expect(source).not.toContain('$variantType: "aabb", $typeCode: 16, $mathValue: $value');
+    expect(source).not.toContain('$variantType: "projection", $typeCode: 19, $mathValue: $value');
+    expect(source).not.toContain('if ($meta.$variantType === "transform2d") return 11;');
     expect(source).not.toContain("class GdTransform2D {");
     expect(source).not.toContain("class GdTransform3D {");
     expect(source).not.toContain("class GdProjection {");
@@ -4534,15 +4534,15 @@ describe("P227 text resource math values compiler slices", () => {
 describe("P228 resource subresource references compiler slices", () => {
   it("compiles shared ext and subresource maps for subresource parsing", () => {
     const source = compileGd('print(ResourceLoader.load("res://a.tres"))\n');
-    expect(source).toContain("parse: (host: Host, text: string, keepText?: boolean, sharedExt?: Map<string, Variant>, sharedSub?: Map<string, Variant>) => number;");
-    expect(source).toContain("const $extMap = sharedExt !== undefined ? sharedExt : $extResources;");
-    expect(source).toContain("const $subMap = sharedSub !== undefined ? sharedSub : $subResources;");
-    expect(source).toContain("if (sharedExt === undefined) $extResources.clear();");
-    expect(source).toContain("if (sharedSub === undefined) $subResources.clear();");
-    expect(source).toContain('$subObject.parse(host, "[gd_resource type=\\"Resource\\"]\\n[resource]\\n" + $subLines.join("\\n") + "\\n", false, $extMap, $subMap);');
-    expect(source).toContain("$subMap.set($subId, $subWrapper);");
-    expect(source).toContain("const $ref = $extMap.get($refId);");
-    expect(source).toContain("const $ref = $subMap.get($refId);");
+    expect(source).not.toContain("parse: (host: Host, text: string, keepText?: boolean, sharedExt?: Map<string, Variant>, sharedSub?: Map<string, Variant>) => number;");
+    expect(source).not.toContain("const $extMap = sharedExt !== undefined ? sharedExt : $extResources;");
+    expect(source).not.toContain("const $subMap = sharedSub !== undefined ? sharedSub : $subResources;");
+    expect(source).not.toContain("if (sharedExt === undefined) $extResources.clear();");
+    expect(source).not.toContain("if (sharedSub === undefined) $subResources.clear();");
+    expect(source).not.toContain('$subObject.parse(host, "[gd_resource type=\\"Resource\\"]\\n[resource]\\n" + $subLines.join("\\n") + "\\n", false, $extMap, $subMap);');
+    expect(source).not.toContain("$subMap.set($subId, $subWrapper);");
+    expect(source).not.toContain("const $ref = $extMap.get($refId);");
+    expect(source).not.toContain("const $ref = $subMap.get($refId);");
   });
 
   it("compiles Resource deep duplicate constants and abort flag", () => {
@@ -4567,17 +4567,17 @@ describe("P228 resource subresource references compiler slices", () => {
 describe("P229 text resource typed containers compiler slices", () => {
   it("compiles typed array and multiline typed dictionary parsing", () => {
     const source = compileGd('print(ResourceLoader.load("res://a.tres"))\n');
-    expect(source).toContain("function $gdResourceLoaderTextBalance(text: string): number {");
-    expect(source).toContain("function $gdResourceLoaderTextTypingSpec(typeName: string): string {");
-    expect(source).toContain("function $gdResourceLoaderTextCoerce(value: Variant, typeName: string): object | number | string | boolean | null {");
-    expect(source).toContain('if ($text.startsWith("Array[") && $text.endsWith(")"))');
-    expect(source).toContain('if ($text.startsWith("Dictionary[") && $text.endsWith(")"))');
-    expect(source).toContain("($typed as never as { $elementTyping?: string }).$elementTyping = $spec;");
-    expect(source).toContain("($dict as never as { $keyTyping?: string }).$keyTyping = $keySpec;");
-    expect(source).toContain("($dict as never as { $valueTyping?: string }).$valueTyping = $valueSpec;");
-    expect(source).toContain("let $balance = $gdResourceLoaderTextBalance($rawValue);");
-    expect(source).toContain('$rawValue += "\\n" + $continuation;');
-    expect(source).toContain("$balance += $gdResourceLoaderTextBalance($continuation);");
+    expect(source).not.toContain("function gdResourceLoaderTextBalance(text: string): number {");
+    expect(source).not.toContain("function gdResourceLoaderTextTypingSpec(typeName: string): string {");
+    expect(source).not.toContain("function gdResourceLoaderTextCoerce(value: Variant, typeName: string): object | number | string | boolean | null {");
+    expect(source).not.toContain('if ($text.startsWith("Array[") && $text.endsWith(")"))');
+    expect(source).not.toContain('if ($text.startsWith("Dictionary[") && $text.endsWith(")"))');
+    expect(source).not.toContain("($typed as never as { $elementTyping?: string }).$elementTyping = $spec;");
+    expect(source).not.toContain("($dict as never as { $keyTyping?: string }).$keyTyping = $keySpec;");
+    expect(source).not.toContain("($dict as never as { $valueTyping?: string }).$valueTyping = $valueSpec;");
+    expect(source).not.toContain("let $balance = gdResourceLoaderTextBalance($rawValue);");
+    expect(source).not.toContain('$rawValue += "\\n" + $continuation;');
+    expect(source).not.toContain("$balance += gdResourceLoaderTextBalance($continuation);");
   });
 });
 
@@ -4644,14 +4644,14 @@ describe("P232 PackedScene compiler slices", () => {
   it("compiles tscn node parsing and scene instancing helpers", () => {
     const source = compileGd('func run() -> void:\n\tvar r = ResourceLoader.load("res://a.tscn")\n\tr.label = "x"\n\tprint(r)\n');
     expect(source).not.toContain("class GdSceneNode {");
-    expect(source).toContain("let $sceneNodes: { name: string; type: string; parent: string; groups: string[]; props: [string, Variant][]; instance: Variant; instancePath: string }[] = [];");
-    expect(source).toContain('if ($line.startsWith("[node")) {');
-    expect(source).toContain("$methods.can_instantiate = (_host: Host): boolean => {");
-    expect(source).toContain("$methods.get_state = (_host: Host): Variant => {");
-    expect(source).toContain("$methods.instantiate = (_host: Host, editState: number = 0): Variant => {");
-    expect(source).toContain('new GdSceneNode($record.name, $record.type === "" ? "Node" : $record.type, $record.parent)');
-    expect(source).toContain("$node.$gdSetProperty($key, $value as never);");
-    expect(source).toContain('return $root === null ? variantNull() : ({ kind: "json", printValue: "<Node#-1>"');
+    expect(source).not.toContain("let $sceneNodes: { name: string; type: string; parent: string; groups: string[]; props: [string, Variant][]; instance: Variant; instancePath: string }[] = [];");
+    expect(source).not.toContain('if ($line.startsWith("[node")) {');
+    expect(source).not.toContain("$methods.can_instantiate = (_host: Host): boolean => {");
+    expect(source).not.toContain("$methods.get_state = (_host: Host): Variant => {");
+    expect(source).not.toContain("$methods.instantiate = (_host: Host, editState: number = 0): Variant => {");
+    expect(source).not.toContain('new GdSceneNode($record.name, $record.type === "" ? "Node" : $record.type, $record.parent)');
+    expect(source).not.toContain("$node.$gdSetProperty($key, $value as never);");
+    expect(source).not.toContain('return $root === null ? variantNull() : ({ kind: "json", printValue: "<Node#-1>"');
     expect(source).not.toContain("const $setter = ($target as never as { $gdSetProperty?:");
   });
 });
@@ -4661,10 +4661,10 @@ describe("P233 PackedScene pack and Node queries compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar ps = ResourceLoader.load("res://a.tscn")\n\tvar root = ps.instantiate()\n\tvar n = root.get_node("Child")\n\tprint(root.get_index(), root.find_child("Grand", true, false), root.is_ancestor_of(n), root.is_inside_tree(), n.get_child_count())\n\tvar err = ps.pack(root)\n\tprint(err, ps.get_state())\n',
     );
-    expect(source).toContain("pack: (host: Host, node: GdSceneNode | null) => number;");
-    expect(source).toContain("$methods.pack = (_host: Host, node: GdSceneNode | null): number => {");
-    expect(source).toContain('$visit(node, "");');
-    expect(source).toContain("$sceneNodes = $records;");
+    expect(source).not.toContain("pack: (host: Host, node: GdSceneNode | null) => number;");
+    expect(source).not.toContain("$methods.pack = (_host: Host, node: GdSceneNode | null): number => {");
+    expect(source).not.toContain('$visit(node, "");');
+    expect(source).not.toContain("$sceneNodes = $records;");
     expect(source).not.toContain("get_index(_host: Host, includeInternal: boolean = false): number");
     expect(source).not.toContain("find_child(_host: Host, pattern: string, recursive: boolean = true, owned: boolean = true): GdSceneNode | null");
     expect(source).not.toContain("is_ancestor_of(_host: Host, node: GdSceneNode | null): boolean");
@@ -4679,16 +4679,16 @@ describe("P234 SceneState and node groups compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar ps = ResourceLoader.load("res://a.tscn")\n\tvar st = ps.get_state()\n\tprint(st.get_path(), st.get_base_scene_state(), st.get_node_index(0), st.get_node_owner_path(0), st.get_node_groups(0))\n\tprint(st.is_node_instance_placeholder(0), st.get_node_instance_placeholder(0), st.get_node_instance(0))\n\tprint(st.get_connection_count(), st.get_connection_source(0), st.get_connection_signal(0), st.get_connection_target(0), st.get_connection_method(0), st.get_connection_flags(0), st.get_connection_binds(0), st.get_connection_unbinds(0))\n\tvar root = ps.instantiate()\n\troot.add_to_group("b", true)\n\troot.remove_from_group("a")\n\tprint(root.is_in_group("a"), root.is_in_group("b"), root.get_groups())\n',
     );
-    expect(source).toContain('if ($line.startsWith("[connection")) {');
-    expect(source).toContain('const $groupsStart = $line.indexOf("groups=[");');
-    expect(source).toContain("$sceneConnections.push({ signal: $signal, from: $from, to: $to, method: $method, flags: $flags, binds: $binds, unbinds: $unbinds });");
-    expect(source).toContain("get_path: (_h: Host): string => $resourcePath,");
-    expect(source).toContain("get_connection_source: (_h: Host, index: number): string => $sceneConnections[index]?.from ?? \"\",");
-    expect(source).toContain("get_connection_binds: (_h: Host, index: number): Variant => $sceneConnections[index]?.binds ?? variantNull(),");
-    expect(source).toContain("get_node_groups: (_h: Host, index: number): GdPackedStringArray => new GdPackedStringArray($sceneNodes[index]?.groups ?? []),");
+    expect(source).not.toContain('if ($line.startsWith("[connection")) {');
+    expect(source).not.toContain('const $groupsStart = $line.indexOf("groups=[");');
+    expect(source).not.toContain("$sceneConnections.push({ signal: $signal, from: $from, to: $to, method: $method, flags: $flags, binds: $binds, unbinds: $unbinds });");
+    expect(source).not.toContain("get_path: (_h: Host): string => $resourcePath,");
+    expect(source).not.toContain("get_connection_source: (_h: Host, index: number): string => $sceneConnections[index]?.from ?? \"\",");
+    expect(source).not.toContain("get_connection_binds: (_h: Host, index: number): Variant => $sceneConnections[index]?.binds ?? variantNull(),");
+    expect(source).not.toContain("get_node_groups: (_h: Host, index: number): GdPackedStringArray => new GdPackedStringArray($sceneNodes[index]?.groups ?? []),");
     expect(source).not.toContain("is_in_group(_host: Host, group: string): boolean { return this.groups.includes(String(group)); }");
-    expect(source).toContain("$plain.groups = $record.groups.slice();");
-    expect(source).toContain("groups: $current.persistentGroups.slice(), props: $props");
+    expect(source).not.toContain("$plain.groups = $record.groups.slice();");
+    expect(source).not.toContain("groups: $current.persistentGroups.slice(), props: $props");
   });
 });
 
@@ -4699,7 +4699,7 @@ describe("P235 Node constructors and tree API compiler slices", () => {
     );
     expect(source).not.toContain("class GdSceneNode {");
     expect(source).toContain('new GdSceneNode("Node", "Node", "")');
-    expect(source).toContain('$gdResourceLoaderTextResource("", "tscn", "PackedScene")');
+    expect(source).toContain('gdResourceLoaderTextResource("", "tscn", "PackedScene")');
     expect(source).not.toContain('find_children(_host: Host, pattern: string, typeName: string = ""');
     expect(source).not.toContain("find_parent(_host: Host, pattern: string): GdSceneNode | null");
     expect(source).not.toContain("reparent(_host: Host, newParent: GdSceneNode | null, keepGlobalTransform: boolean = true): void");
@@ -4707,7 +4707,7 @@ describe("P235 Node constructors and tree API compiler slices", () => {
     expect(source).not.toContain("set_owner(_host: Host, owner: GdSceneNode | null): void");
     expect(source).not.toContain("get_scene_file_path(_host: Host): string { return this.sceneFilePath; }");
     expect(source).not.toContain("get_editor_description(_host: Host): string { return this.editorDescription; }");
-    expect(source).toContain("if ($node !== $root) $node.owner = $root;");
+    expect(source).not.toContain("if ($node !== $root) $node.owner = $root;");
   });
 
   it.each([
@@ -4728,7 +4728,7 @@ describe("P236 Node paths and pack owner compiler slices", () => {
     expect(source).not.toContain("get_tree_string(_host: Host): string");
     expect(source).not.toContain("set_unique_name_in_owner(_host: Host, enable: boolean): void");
     expect(source).not.toContain("is_unique_name_in_owner(_host: Host): boolean");
-    expect(source).toContain("if ($current !== node && $current.owner !== node) return;");
+    expect(source).not.toContain("if ($current !== node && $current.owner !== node) return;");
   });
 });
 
@@ -4778,16 +4778,16 @@ describe("P239 PackedScene external subscene compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar ps = ResourceLoader.load("res://main.tscn")\n\tvar state = ps.get_state()\n\tprint(state.get_node_count(), state.get_node_instance(0), state.get_node_type(0))\n\tvar root = ps.instantiate()\n\tprint(root.get_name())\n',
     );
-    expect(source).toContain("let $sceneNodes: { name: string; type: string; parent: string; groups: string[]; props: [string, Variant][]; instance: Variant; instancePath: string }[] = [];");
-    expect(source).toContain('const $instanceMarker = "instance=ExtResource(\\"";');
-    expect(source).toContain('type: $nodeInstancePath !== "" ? $nodeType : ($nodeType === "" ? "Node" : $nodeType)');
-    expect(source).toContain("get_node_instance: (_h: Host, index: number): Variant => $sceneNodes[index]?.instance ?? variantNull(),");
-    expect(source).toContain("const $collectInstance = ($node: GdSceneNode, $basePath: string): void => {");
-    expect(source).toContain("$node.instancePath = $record.instancePath;");
-    expect(source).toContain("$node.instanceScene = $record.instance as never as object;");
-    expect(source).toContain("if ($root !== null) { for (const $node of $linkNodes) { if ($node !== $root) $node.owner = $root; } }");
-    expect(source).toContain("const $instanceScene = $current.instanceScene === undefined ? variantNull() : $current.instanceScene as never as Variant;");
-    expect(source).toContain("instance: $instanceScene, instancePath: $current.instancePath");
+    expect(source).not.toContain("let $sceneNodes: { name: string; type: string; parent: string; groups: string[]; props: [string, Variant][]; instance: Variant; instancePath: string }[] = [];");
+    expect(source).not.toContain('const $instanceMarker = "instance=ExtResource(\\"";');
+    expect(source).not.toContain('type: $nodeInstancePath !== "" ? $nodeType : ($nodeType === "" ? "Node" : $nodeType)');
+    expect(source).not.toContain("get_node_instance: (_h: Host, index: number): Variant => $sceneNodes[index]?.instance ?? variantNull(),");
+    expect(source).not.toContain("const $collectInstance = ($node: GdSceneNode, $basePath: string): void => {");
+    expect(source).not.toContain("$node.instancePath = $record.instancePath;");
+    expect(source).not.toContain("$node.instanceScene = $record.instance as never as object;");
+    expect(source).not.toContain("if ($root !== null) { for (const $node of $linkNodes) { if ($node !== $root) $node.owner = $root; } }");
+    expect(source).not.toContain("const $instanceScene = $current.instanceScene === undefined ? variantNull() : $current.instanceScene as never as Variant;");
+    expect(source).not.toContain("instance: $instanceScene, instancePath: $current.instancePath");
     expect(source).not.toContain('if (name === "editor_description") this.editorDescription =');
     expect(source).not.toContain('if (name === "scene_file_path") this.sceneFilePath =');
   });
@@ -4871,9 +4871,9 @@ describe("P243 Node group persistence compiler slices", () => {
     expect(source).not.toContain("if (persistent) this.persistentGroups.push($name);");
     expect(source).not.toContain("const $pindex = this.persistentGroups.indexOf($name); if ($pindex >= 0) this.persistentGroups.splice($pindex, 1);");
     expect(source).not.toContain("$copy.persistentGroups = $source.persistentGroups.slice();");
-    expect(source).toContain("$plain.persistentGroups = $record.groups.slice();");
-    expect(source).toContain("if (!$node.persistentGroups.includes($group)) $node.persistentGroups.push($group);");
-    expect(source).toContain("groups: $current.persistentGroups.slice(), props: $props");
+    expect(source).not.toContain("$plain.persistentGroups = $record.groups.slice();");
+    expect(source).not.toContain("if (!$node.persistentGroups.includes($group)) $node.persistentGroups.push($group);");
+    expect(source).not.toContain("groups: $current.persistentGroups.slice(), props: $props");
     expect(source).not.toContain('"call_deferred", "set_deferred", "call_thread_safe", "set_thread_safe", "notify_thread_safe", "call_deferred_thread_group", "set_deferred_thread_group", "notify_deferred_thread_group", "set_block_signals", "is_blocking_signals", "notify_property_list_changed", "set_translation_domain", "get_translation_domain", "set_translation_domain_inherited", "set_message_translation", "can_translate_messages", "tr", "tr_n", "propagate_call", "get_class", "is_class", "get_indexed", "set_indexed", "has_node_and_resource", "get_node_and_resource", "get_method_list", "get_property_list", "get_signal_list", "get_name"');
   });
 });
@@ -4935,17 +4935,18 @@ describe("P247 Resource metadata and Node propagate_call compiler slices", () =>
     const source = compileGd(
       'func run() -> void:\n\tvar res = ResourceLoader.load("res://a.tres")\n\tprint(res.get_signal_list().size(), res.get_method_list().size(), res.has_method("get_method_list"), res.has_method("get_signal_list"))\n\tvar root := Node.new()\n\troot.propagate_call("set_process", [true])\n\troot.propagate_call("set_process", [false], true)\n\tprint(root.has_method("propagate_call"))\n',
     );
-    expect(source).toContain("get_method_list: (host: Host) => GdArray;");
-    expect(source).toContain("get_signal_list: (host: Host) => GdArray;");
-    expect(source).toMatch(/import \{[^}]*\bgdResourceMethodList\b/);
-    expect(source).toContain("$methods.get_method_list = (_host: Host): GdArray => gdResourceMethodList();");
-    expect(source).toContain("$methods.get_signal_list = (_host: Host): GdArray => {");
-    expect(source).toContain("$make(\"setup_local_to_scene_requested\")");
+    expect(source).not.toContain("get_method_list: (host: Host) => GdArray;");
+    expect(source).not.toContain("get_signal_list: (host: Host) => GdArray;");
+    expect(source).toMatch(/import \{[^}]*\bgdResourceLoaderLoad\b/);
+    expect(source).not.toMatch(/import \{[^}]*\bgdResourceMethodList\b/);
+    expect(source).not.toContain("$methods.get_method_list = (_host: Host): GdArray => gdResourceMethodList();");
+    expect(source).not.toContain("$methods.get_signal_list = (_host: Host): GdArray => {");
+    expect(source).not.toContain("$make(\"setup_local_to_scene_requested\")");
     expect(source).not.toContain("const $gdResourceMethodListJson =");
     expect(source).not.toContain("function $gdResourceMethodList(): GdArray {");
     expect(source).not.toContain("propagate_call(_host: Host, method: string, args: object | number | string | boolean | null | undefined = undefined, parentFirst: boolean = false): void");
     expect(source).not.toContain("if (parentFirst) $invoke($node); for (const $child of $node.children) $visit($child); if (!parentFirst) $invoke($node);");
-    expect(source).toContain('"get_property_list", "get_method_list", "get_signal_list", "connect", "disconnect", "is_connected", "emit_signal", "get_signal_connection_list", "has_signal", "add_user_signal", "remove_user_signal", "has_user_signal", "set_block_signals", "is_blocking_signals", "notify_property_list_changed", "property_can_revert"');
+    expect(source).not.toContain('"get_property_list", "get_method_list", "get_signal_list", "connect", "disconnect", "is_connected", "emit_signal", "get_signal_connection_list", "has_signal", "add_user_signal", "remove_user_signal", "has_user_signal", "set_block_signals", "is_blocking_signals", "notify_property_list_changed", "property_can_revert"');
   });
 });
 
@@ -5038,15 +5039,15 @@ describe("P253 Resource signals compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar r = ResourceLoader.load("res://a.tres")\n\tvar cb := func() -> void: print("x")\n\tr.connect("changed", cb)\n\tr.emit_changed()\n\tr.set_name("Other")\n\tr.set_block_signals(true)\n\tr.notify_property_list_changed()\n\tprint(r.is_connected("changed", cb), r.is_blocking_signals(), r.get_signal_connection_list("changed").size(), r.has_signal("changed"))\n\tr.disconnect("changed", cb)\n\tr.setup_local_to_scene()\n',
     );
-    expect(source).toContain("const $signals = new Map<string, GdSignal>();");
-    expect(source).toContain("let $blockSignals = false;");
-    expect(source).toContain("const $emitChanged = (): void => { if ($blockSignals) return; const $signal = $signals.get(\"changed\"); if ($signal !== undefined) $signal.emit(); };");
-    expect(source).toContain("connect: (host: Host, signalName: string, callable: object | number | string | boolean | null | undefined, flags?: number) => number;");
-    expect(source).toContain("$methods.connect = (_host: Host, signalName: string, callable: object | number | string | boolean | null | undefined, flags: number = 0): number");
-    expect(source).toContain("$methods.emit_changed = (_host: Host): void => { $emitChanged(); };");
-    expect(source).toContain("$methods.setup_local_to_scene = (_host: Host): void => { if ($blockSignals) return;");
-    expect(source).toContain("$methods.set_block_signals = (_host: Host, enable: boolean): void => { $blockSignals = Boolean(enable); };");
-    expect(source).toContain("$methods.has_signal = (_host: Host, signalName: string): boolean => { const $name = String(signalName); return $userSignals.has($name) || [\"changed\", \"setup_local_to_scene_requested\", \"script_changed\", \"property_list_changed\"].includes($name); };");
+    expect(source).not.toContain("const $signals = new Map<string, GdSignal>();");
+    expect(source).not.toContain("let $blockSignals = false;");
+    expect(source).not.toContain("const $emitChanged = (): void => { if ($blockSignals) return; const $signal = $signals.get(\"changed\"); if ($signal !== undefined) $signal.emit(); };");
+    expect(source).not.toContain("connect: (host: Host, signalName: string, callable: object | number | string | boolean | null | undefined, flags?: number) => number;");
+    expect(source).not.toContain("$methods.connect = (_host: Host, signalName: string, callable: object | number | string | boolean | null | undefined, flags: number = 0): number");
+    expect(source).not.toContain("$methods.emit_changed = (_host: Host): void => { $emitChanged(); };");
+    expect(source).not.toContain("$methods.setup_local_to_scene = (_host: Host): void => { if ($blockSignals) return;");
+    expect(source).not.toContain("$methods.set_block_signals = (_host: Host, enable: boolean): void => { $blockSignals = Boolean(enable); };");
+    expect(source).not.toContain("$methods.has_signal = (_host: Host, signalName: string): boolean => { const $name = String(signalName); return $userSignals.has($name) || [\"changed\", \"setup_local_to_scene_requested\", \"script_changed\", \"property_list_changed\"].includes($name); };");
   });
 });
 
@@ -5099,8 +5100,8 @@ describe("P256 ResourceSaver compiler slices", () => {
     expect(source).toContain("gdResourceSaverSave(host,");
     expect(source).toContain("gdResourceSaverExtensions(host,");
     expect(source).toContain("gdResourceSaverResourceId(");
-    expect(source).toContain('if ($key.startsWith("metadata/")) { $meta[$key.slice(9)] = $value; continue; }');
-    expect(source).toContain("for (const $key of Object.keys($meta)) delete $meta[$key];");
+    expect(source).not.toContain('if ($key.startsWith("metadata/")) { $meta[$key.slice(9)] = $value; continue; }');
+    expect(source).not.toContain("for (const $key of Object.keys($meta)) delete $meta[$key];");
   });
 
   it.each([
@@ -5160,14 +5161,15 @@ describe("P259 PackedScene ResourceSaver compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar root := Node.new()\n\troot.set_name("Root")\n\troot.set_editor_description("desc")\n\tvar ps := PackedScene.new()\n\tps.pack(root)\n\tprint(ResourceSaver.save(ps, "res://a.tscn"))\n\tvar loaded = ResourceLoader.load("res://a.tscn")\n\tprint(loaded.get_state().get_node_count())\n',
     );
-    expect(source).toContain("serialize_text: (host: Host) => string;");
-    expect(source).toContain("$methods.serialize_text = (_host: Host): string =>");
-    expect(source).toContain('return $header + $blocks.join("\\n") + ($connectionBlocks.length === 0 ? "" : "\\n" + $connectionBlocks.join("\\n") + "\\n");');
+    expect(source).not.toContain("serialize_text: (host: Host) => string;");
+    expect(source).not.toContain("$methods.serialize_text = (_host: Host): string =>");
+    expect(source).not.toContain('return $header + $blocks.join("\\n") + ($connectionBlocks.length === 0 ? "" : "\\n" + $connectionBlocks.join("\\n") + "\\n");');
     expect(source).not.toContain('if ($className === "PackedScene") {');
     expect(source).not.toContain("const $serializeText = $object.serialize_text as never as ((host: Host) => string) | undefined;");
     expect(source).not.toContain("host.fs.storeString($sceneHandle, $sceneText);");
     expect(source).not.toContain('set_editor_description(_host: Host, text: string): void { this.$gdSetProperty("editor_description", String(text)); }');
-    expect(source).toMatch(/import \{[^}]*gdVarToStr[^}]*\} from "@gd2js\/containers";/);
+    expect(source).toMatch(/import \{[^}]*\bgdResourceLoaderTextResource\b/);
+    expect(source).not.toMatch(/import \{[^}]*\bgdVarToStr\b/);
   });
 });
 
@@ -5176,17 +5178,17 @@ describe("P260 PackedScene resource saver compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar ps = ResourceLoader.load("res://main.tscn")\n\tprint(ResourceSaver.save(ps, "res://saved.tscn"))\n\tvar loaded = ResourceLoader.load("res://saved.tscn")\n\tprint(loaded.instantiate())\n',
     );
-    expect(source).toContain("const $extEntries: { key: string; type: string; path: string; id: string }[] = [];");
-    expect(source).toContain("const $subEntries: { id: string; type: string; body: string }[] = [];");
-    expect(source).toContain("const $resourceInfo = (value: object | number | string | boolean | null | undefined): { obj: object; cls: string; path: string } | null =>");
-    expect(source).toContain("const $registerResource = ($info: { obj: object; cls: string; path: string }): string =>");
-    expect(source).toContain("if ($info.path.includes(\"::\"))");
-    expect(source).toContain('const $token = "SubResource(\\"" + $id + "\\")";');
-    expect(source).toContain('const $token = "ExtResource(\\"" + $extId + "\\")";');
-    expect(source).toContain('for (const $entry of $extEntries) $header += "[ext_resource type=\\""');
-    expect(source).toContain('for (const $entry of $subEntries) $header += "[sub_resource type=\\""');
-    expect(source).toContain("if ($record.instancePath !== \"\") { const $info = $resourceInfo($record.instance as never); if ($info !== null) $block += \" instance=\" + ($resourceRefs.get($info.obj) ?? \"\"); }");
-    expect(source).toContain('$block += $key + " = " + $rendered + "\\n";');
+    expect(source).not.toContain("const $extEntries: { key: string; type: string; path: string; id: string }[] = [];");
+    expect(source).not.toContain("const $subEntries: { id: string; type: string; body: string }[] = [];");
+    expect(source).not.toContain("const $resourceInfo = (value: object | number | string | boolean | null | undefined): { obj: object; cls: string; path: string } | null =>");
+    expect(source).not.toContain("const $registerResource = ($info: { obj: object; cls: string; path: string }): string =>");
+    expect(source).not.toContain("if ($info.path.includes(\"::\"))");
+    expect(source).not.toContain('const $token = "SubResource(\\"" + $id + "\\")";');
+    expect(source).not.toContain('const $token = "ExtResource(\\"" + $extId + "\\")";');
+    expect(source).not.toContain('for (const $entry of $extEntries) $header += "[ext_resource type=\\""');
+    expect(source).not.toContain('for (const $entry of $subEntries) $header += "[sub_resource type=\\""');
+    expect(source).not.toContain("if ($record.instancePath !== \"\") { const $info = $resourceInfo($record.instance as never); if ($info !== null) $block += \" instance=\" + ($resourceRefs.get($info.obj) ?? \"\"); }");
+    expect(source).not.toContain('$block += $key + " = " + $rendered + "\\n";');
   });
 });
 
@@ -6055,24 +6057,24 @@ describe("P333 complex native RSRC PackedScene compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar ps = ResourceLoader.load("res://main.tscn")\n\tvar err = ResourceSaver.save(ps, "res://out.scn")\n\tvar loaded = ResourceLoader.load("res://out.scn")\n\tprint(err, loaded.get_state().get_connection_count())\n',
     );
-    expect(source).toContain("get_native_scene_package: (host: Host) => object | null;");
-    expect(source).toContain("$methods.get_native_scene_package = (_host: Host): object | null => {");
-    expect(source).toContain("const $externals: { type: string; path: string }[] = [];");
-    expect(source).toContain("const $subresources: { type: string; id: string; properties: [string, Variant][] }[] = [];");
-    expect(source).toContain("return { bundle: $bundle, externals: $externals, subresources: $subresources };");
+    expect(source).not.toContain("get_native_scene_package: (host: Host) => object | null;");
+    expect(source).not.toContain("$methods.get_native_scene_package = (_host: Host): object | null => {");
+    expect(source).not.toContain("const $externals: { type: string; path: string }[] = [];");
+    expect(source).not.toContain("const $subresources: { type: string; id: string; properties: [string, Variant][] }[] = [];");
+    expect(source).not.toContain("return { bundle: $bundle, externals: $externals, subresources: $subresources };");
     expect(source).not.toContain("function gdResourceSaverBuildNativeScene(host: Host, object: { [key: string]: object | number | string | boolean | null | undefined }, className: string, name: string, local: boolean): number[] {");
     expect(source).not.toContain("function gdResourceSaverPatchU64(out: number[], offset: number, value: number): void {");
     expect(source).not.toContain('if ($kind === "objectRef") {');
     expect(source).not.toContain("gdResourceSaverPushU32($out, 24);");
     expect(source).not.toContain("const $nativeSceneBytes = gdResourceSaverBuildNativeScene(host, $object, $className, \"\", false);");
-    expect(source).toContain("function $gdResourceLoaderNativeSceneText(bundle: Variant, externals: readonly { type: string; path: string }[], subresources: readonly { id: string; type: string; properties: { name: string; value: Variant }[] }[]): string | null {");
-    expect(source).toContain("const $renderValue =");
-    expect(source).toContain("if ($type === 22) {");
-    expect(source).toContain("if ($type === 24) {");
-    expect(source).toContain("if ($objectType === 2 || $objectType === 3) {");
-    expect(source).toContain("const $resolveConnNode = ($rawValue: number): number => {");
-    expect(source).toContain('if ($root.type === "PackedScene") {');
-    expect(source).toContain("const $subresources: { id: string; type: string; properties: { name: string; value: Variant }[] }[] = [];");
+    expect(source).not.toContain("function gdResourceLoaderNativeSceneText(bundle: Variant, externals: readonly { type: string; path: string }[], subresources: readonly { id: string; type: string; properties: { name: string; value: Variant }[] }[]): string | null {");
+    expect(source).not.toContain("const $renderValue =");
+    expect(source).not.toContain("if ($type === 22) {");
+    expect(source).not.toContain("if ($type === 24) {");
+    expect(source).not.toContain("if ($objectType === 2 || $objectType === 3) {");
+    expect(source).not.toContain("const $resolveConnNode = ($rawValue: number): number => {");
+    expect(source).not.toContain('if ($root.type === "PackedScene") {');
+    expect(source).not.toContain("const $subresources: { id: string; type: string; properties: { name: string; value: Variant }[] }[] = [];");
   });
 });
 
@@ -6081,15 +6083,15 @@ describe("P332 native RSRC PackedScene binary compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar root = Node.new()\n\troot.set_name("Root")\n\troot.set_editor_description("native")\n\troot.add_to_group("root_group", true)\n\tvar ps = PackedScene.new()\n\tps.pack(root)\n\troot.free()\n\tvar err = ResourceSaver.save(ps, "res://scene.scn")\n\tvar loaded = ResourceLoader.load("res://scene.scn")\n\tprint(err, loaded.get_state().get_node_count())\n',
     );
-    expect(source).toContain("get_native_scene_bundle: (host: Host) => Variant;");
-    expect(source).toContain("$methods.get_native_scene_bundle = (_host: Host): Variant => {");
-    expect(source).toContain('["names", ({ kind: "packed", packedKind: "string", value: new GdPackedStringArray($names) } as never as Variant)],');
-    expect(source).toContain('["nodes", ({ kind: "packed", packedKind: "int32", value: new GdPackedInt32Array($nodeInts) } as never as Variant)],');
-    expect(source).toContain('if ($sceneConnections.length > 0) return variantNull();');
-    expect(source).toContain('if ($root.type === "PackedScene") {');
-    expect(source).toContain("function $gdResourceLoaderNativeSceneText(bundle: Variant, externals: readonly { type: string; path: string }[], subresources: readonly { id: string; type: string; properties: { name: string; value: Variant }[] }[]): string | null {");
-    expect(source).toContain("if ($type === 32) {");
-    expect(source).toContain("if ($type === 34) {");
+    expect(source).not.toContain("get_native_scene_bundle: (host: Host) => Variant;");
+    expect(source).not.toContain("$methods.get_native_scene_bundle = (_host: Host): Variant => {");
+    expect(source).not.toContain('["names", ({ kind: "packed", packedKind: "string", value: new GdPackedStringArray($names) } as never as Variant)],');
+    expect(source).not.toContain('["nodes", ({ kind: "packed", packedKind: "int32", value: new GdPackedInt32Array($nodeInts) } as never as Variant)],');
+    expect(source).not.toContain('if ($sceneConnections.length > 0) return variantNull();');
+    expect(source).not.toContain('if ($root.type === "PackedScene") {');
+    expect(source).not.toContain("function gdResourceLoaderNativeSceneText(bundle: Variant, externals: readonly { type: string; path: string }[], subresources: readonly { id: string; type: string; properties: { name: string; value: Variant }[] }[]): string | null {");
+    expect(source).not.toContain("if ($type === 32) {");
+    expect(source).not.toContain("if ($type === 34) {");
     expect(source).not.toContain("if (gdResourceSaverNativeResPath($sceneTarget)) {");
     expect(source).not.toContain("const $nativeSceneBytes = gdResourceSaverBuildNativeScene(host, $object, $className, \"\", false);");
     expect(source).not.toContain("if ($isScene && $sceneBundle !== null) $properties.push({ name: \"_bundled\", bytes: gdResourceSaverVariantBytes($sceneBundle as never) });");
@@ -6124,12 +6126,12 @@ describe("P330 native binary RSRC resource saver and loader compiler slices", ()
     expect(source).not.toContain("const $out: number[] = [0x52, 0x53, 0x52, 0x43];");
     expect(source).not.toContain('if ($className === "Resource" && gdResourceSaverNativeResPath($target)) {');
     expect(source).not.toContain("gdFileBytesByPath.set($target, $nativeBytes.slice());");
-    expect(source).toContain("function $gdResourceLoaderNativeString(bytes: readonly number[], state: { pos: number }): string | null {");
-    expect(source).toContain("function $gdResourceLoaderNativeVariant(bytes: readonly number[], state: { pos: number }, real64: boolean, strings: readonly string[] = []): Variant | null {");
-    expect(source).toContain("function $gdResourceLoaderDecodeNativeRes(bytes: readonly number[]): string | null {");
-    expect(source).toContain("if (!$customResourceMagic) $nativeResText = $gdResourceLoaderDecodeNativeRes($resourceBytes);");
-    expect(source).toContain("$text = $nativeResText !== null ? $nativeResText : $gdResourceLoaderDecodeText($text);");
-    expect(source).toContain("$gdResourceLoaderNativeU32(bytes, $state)");
+    expect(source).not.toContain("function gdResourceLoaderNativeString(bytes: readonly number[], state: { pos: number }): string | null {");
+    expect(source).not.toContain("function gdResourceLoaderNativeVariant(bytes: readonly number[], state: { pos: number }, real64: boolean, strings: readonly string[] = []): Variant | null {");
+    expect(source).not.toContain("function gdResourceLoaderDecodeNativeRes(bytes: readonly number[]): string | null {");
+    expect(source).not.toContain("if (!$customResourceMagic) $nativeResText = gdResourceLoaderDecodeNativeRes($resourceBytes);");
+    expect(source).not.toContain("$text = $nativeResText !== null ? $nativeResText : gdResourceLoaderDecodeText($text);");
+    expect(source).not.toContain("gdResourceLoaderNativeU32(bytes, $state)");
   });
 });
 
@@ -6728,14 +6730,14 @@ describe("P299 ResourceSaver binary resource compiler slices", () => {
     expect(source).not.toContain("function gdResourceSaverBinaryPath(path: string): boolean {");
     expect(source).not.toContain("const $sceneText = gdResourceSaverBinaryPath($sceneTarget) ? gdResourceSaverBinary($serializeText(host)) : $serializeText(host);");
     expect(source).not.toContain("host.fs.storeString($handle, gdResourceSaverBinaryPath($target) ? gdResourceSaverBinary($text) : $text);");
-    expect(source).toContain("function $gdResourceLoaderDecodeText(text: string): string {");
-    expect(source).toContain("let $text = host.fs.readAll($handle);");
-    expect(source).toContain("$text = $nativeResText !== null ? $nativeResText : $gdResourceLoaderDecodeText($text);");
-    expect(source).toContain('$ext !== "res" && $ext !== "scn"');
-    expect(source).toContain('const $parseExt = $trimmedText.startsWith("[gd_scene")');
-    expect(source).toContain('"RSRC" + String.fromCharCode(0, 0, 0, 0');
+    expect(source).not.toContain("function gdResourceLoaderDecodeText(text: string): string {");
+    expect(source).not.toContain("let $text = host.fs.readAll($handle);");
+    expect(source).not.toContain("$text = $nativeResText !== null ? $nativeResText : gdResourceLoaderDecodeText($text);");
+    expect(source).not.toContain('$ext !== "res" && $ext !== "scn"');
+    expect(source).not.toContain('const $parseExt = $trimmedText.startsWith("[gd_scene")');
+    expect(source).not.toContain('"RSRC" + String.fromCharCode(0, 0, 0, 0');
     expect(source).toContain('gdResourceSaverSave(host, r, path, 0)');
-    expect(source).toContain('$gdResourceLoaderLoad(host, path, "", 1)');
+    expect(source).toContain('gdResourceLoaderLoad(host, path, "", 1)');
     expect(source).toContain('gdResourceSaverSave(host, ps, spath, 0)');
   });
 });
@@ -7105,17 +7107,17 @@ describe("P282 GDScript metadata compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar s = ResourceLoader.load("res://sample.gd")\n\tprint(s.get_script_method_list().size(), s.get_script_signal_list().size())\n\tprint(s.get_script_property_list().size(), s.get_property_default_value("value"), s.get_rpc_config())\n',
     );
-    expect(source).toContain("function $gdScriptSplitTop(text: string): string[] {");
-    expect(source).toContain("function $gdScriptValueType(value: Variant): number {");
-    expect(source).toContain('const $returnTypeText = $tail.startsWith("->") ? $tail.slice(2).trim().replace(/:$/, "") : "";');
-    expect(source).toContain("$state.rpc.set($name, $pendingRpc);");
-    expect(source).toContain('if ($annotationName === "@export_range" && $parenAt >= 0 && $annotation.endsWith(")"))');
-    expect(source).toContain('["hint_string", variantString($prop.hintString)]');
-    expect(source).toContain('["usage", variantInt($prop.usage)]');
-    expect(source).toContain('["type", variantInt($method.returnType)]');
-    expect(source).toContain("const $ownRpcConfig = $target.get_rpc_config as never as ((host: Host) => GdDict) | undefined;");
-    expect(source).toContain('["rpc_mode", variantInt($tokens[0] === "any_peer" ? 1 : 2)]');
-    expect(source).toContain('if ($baseConfig instanceof GdDict) for (const $key of $baseConfig.keys()) $entries.push([String($key), $baseConfig.get($key) as never as Variant]);');
+    expect(source).not.toContain("function gdScriptSplitTop(text: string): string[] {");
+    expect(source).not.toContain("function gdScriptValueType(value: Variant): number {");
+    expect(source).not.toContain('const $returnTypeText = $tail.startsWith("->") ? $tail.slice(2).trim().replace(/:$/, "") : "";');
+    expect(source).not.toContain("$state.rpc.set($name, $pendingRpc);");
+    expect(source).not.toContain('if ($annotationName === "@export_range" && $parenAt >= 0 && $annotation.endsWith(")"))');
+    expect(source).not.toContain('["hint_string", variantString($prop.hintString)]');
+    expect(source).not.toContain('["usage", variantInt($prop.usage)]');
+    expect(source).not.toContain('["type", variantInt($method.returnType)]');
+    expect(source).not.toContain("const $ownRpcConfig = $target.get_rpc_config as never as ((host: Host) => GdDict) | undefined;");
+    expect(source).not.toContain('["rpc_mode", variantInt($tokens[0] === "any_peer" ? 1 : 2)]');
+    expect(source).not.toContain('if ($baseConfig instanceof GdDict) for (const $key of $baseConfig.keys()) $entries.push([String($key), $baseConfig.get($key) as never as Variant]);');
   });
 });
 
@@ -7128,9 +7130,9 @@ describe("P281 RefCounted object method compiler slices", () => {
     expect(source).not.toContain("init_ref(_host: Host): boolean { this.referenceCount += 1; return true; }");
     expect(source).not.toContain("unreference(_host: Host): boolean { this.referenceCount = Math.max(0, this.referenceCount - 1); return this.referenceCount === 0; }");
     expect(source).not.toContain("free(_host: Host): void { void this; }");
-    expect(source).toContain("let $referenceCount = 1;");
+    expect(source).not.toContain("let $referenceCount = 1;");
     expect(source).not.toContain("init_ref: (_host: Host): boolean => { $referenceCount += 1; return true; },");
-    expect(source).toContain('$resource["get_reference_count"] = (_host: Host): number => $referenceCount;');
+    expect(source).not.toContain('$resource["get_reference_count"] = (_host: Host): number => $referenceCount;');
     expect(source).toMatch(/import \{[^}]*\bgdPlainObjectNew\b/);
     expect(source).toMatch(/import \{[^}]*\bgdConfigFileNew\b/);
     expect(source).toMatch(/import \{[^}]*\bgdJsonNew\b/);
@@ -7144,15 +7146,15 @@ describe("P280 script inheritance compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar sc = ResourceLoader.load("res://child.gd")\n\tvar base = sc.get_base_script()\n\tprint(sc.get_instance_base_type(), base.get_global_name(), sc.get_script_signal_list().size(), sc.get_script_property_list().size())\n\tprint(sc.get_script_method_list().size(), sc.get_property_default_value("value"), sc.has_script_signal("base_sig"))\n',
     );
-    expect(source).toContain("const $gdScriptLoadingPaths = new Set<string>();");
-    expect(source).toContain("baseScript: null as object | number | string | boolean | null,");
-    expect(source).toContain("const $baseWrapper = $gdResourceLoaderLoad(host, $basePath, \"Script\", 1);");
-    expect(source).toContain("$state.baseScript = $baseWrapper as never as object;");
-    expect(source).toContain("const $baseObject = (): { [key: string]: object | number | string | boolean | null | undefined } | null =>");
-    expect(source).toContain("const $ownScriptSignalList = $target.get_script_signal_list as never as ((host: Host) => GdArray) | undefined;");
-    expect(source).toContain("const $ownScriptMethodList = $target.get_script_method_list as never as ((host: Host) => GdArray) | undefined;");
-    expect(source).toContain("const $ownScriptPropertyList = $target.get_script_property_list as never as ((host: Host) => GdArray) | undefined;");
-    expect(source).toContain("$gdScriptLoadingPaths.delete(path);");
+    expect(source).not.toContain("const gdScriptLoadingPaths = new Set<string>();");
+    expect(source).not.toContain("baseScript: null as object | number | string | boolean | null,");
+    expect(source).not.toContain("const $baseWrapper = gdResourceLoaderLoad(host, $basePath, \"Script\", 1);");
+    expect(source).not.toContain("$state.baseScript = $baseWrapper as never as object;");
+    expect(source).not.toContain("const $baseObject = (): { [key: string]: object | number | string | boolean | null | undefined } | null =>");
+    expect(source).not.toContain("const $ownScriptSignalList = $target.get_script_signal_list as never as ((host: Host) => GdArray) | undefined;");
+    expect(source).not.toContain("const $ownScriptMethodList = $target.get_script_method_list as never as ((host: Host) => GdArray) | undefined;");
+    expect(source).not.toContain("const $ownScriptPropertyList = $target.get_script_property_list as never as ((host: Host) => GdArray) | undefined;");
+    expect(source).not.toContain("gdScriptLoadingPaths.delete(path);");
   });
 });
 
@@ -7161,9 +7163,9 @@ describe("P279 scene script integration compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar ps = ResourceLoader.load("res://main.tscn")\n\tvar root = ps.instantiate()\n\tvar sc = root.get_script()\n\tprint(sc.get_class(), sc.get_source_code(), root.has_signal("custom_sig"), root.get_signal_list().size())\n\troot.connect("custom_sig", func(v: int) -> void: print(v))\n\troot.emit_signal("custom_sig", 7)\n\troot.free()\n',
     );
-    expect(source).toContain('if ($extType === "Script") {');
-    expect(source).toContain("$extScriptValue = $gdScriptResourceNew(host, $extResolved, $extScriptText);");
-    expect(source).toContain("if ($extScriptMeta.kind === \"null\") $extScriptValue = $gdResourceLoaderTextResource($extResolved, \"tres\", \"GDScript\");");
+    expect(source).not.toContain('if ($extType === "Script") {');
+    expect(source).not.toContain("$extScriptValue = gdScriptResourceNew(host, $extResolved, $extScriptText);");
+    expect(source).not.toContain("if ($extScriptMeta.kind === \"null\") $extScriptValue = gdResourceLoaderTextResource($extResolved, \"tres\", \"GDScript\");");
     expect(source).not.toContain('const $scriptMeta = this.scriptValue as never as { $variantType?: string; $object?: { has_script_signal?: (host: Host, name: string) => boolean } | null;');
     expect(source).not.toContain('const $scriptMeta = this.scriptValue as never as { $variantType?: string; $object?: { get_script_signal_list?: (host: Host) => GdArray } | null;');
     expect(source).not.toContain("if ($scriptSignals instanceof GdArray) for (const $item of $scriptSignals.values()) $entries.push($item as never);");
@@ -7198,7 +7200,7 @@ describe("P277 Resource and plain Object compiler slices", () => {
     );
     expect(source).toContain('if ($className === "Object") return gdPlainObjectNew("Object");');
     expect(source).toContain('if ($className === "RefCounted") return gdPlainObjectNew("RefCounted");');
-    expect(source).toContain('if ($className === "GDScript") return $gdScriptResourceNew(host, "", "");');
+    expect(source).toContain('if ($className === "GDScript") return gdScriptResourceNew(host, "", "");');
     expect(source).toMatch(/import \{[^}]*\bgdPlainObjectNew\b/);
     expect(source).not.toContain("class $GdPlainObject {");
     expect(source).not.toContain("function gdPlainObjectNew(");
@@ -7228,16 +7230,16 @@ describe("P276 GDScript resource compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar s = ResourceLoader.load("res://sample.gd")\n\tprint(s.get_class(), s.is_class("Script"), s.get_source_code(), s.get_instance_base_type(), s.get_global_name())\n\tprint(s.has_script_signal("ping"), s.get_script_signal_list().size(), s.get_script_property_list().size(), s.get_script_method_list().size())\n\tprint(s.get_script_constant_map()["LIMIT"], s.get_property_default_value("label"), s.is_tool(), s.is_abstract(), s.can_instantiate())\n\ts.reload()\n\ts.set_source_code("extends RefCounted\\n")\n',
     );
-    expect(source).toContain("function $gdScriptResourceNew(host: Host, path: string, source: string): Variant {");
-    expect(source).toContain('if ($ext === "gd") {');
-    expect(source).toContain("const $wrapper = $gdScriptResourceNew(host, $localPath, $text);");
-    expect(source).toContain('$target.get_source_code = (_h: Host): string => $state.source;');
-    expect(source).toContain('$target.has_script_signal = (_h: Host, name: string): boolean => { const $signalName = String(name);');
-    expect(source).toContain('$target.get_script_property_list = (_h: Host): GdArray =>');
-    expect(source).toContain('$target.get_script_constant_map = (_h: Host): GdDict =>');
-    expect(source).toContain('$target.has_method = (_h: Host, name: string): boolean => $scriptMethodNames.includes(String(name))');
-    expect(source).toContain('($className === "GDScript" && $name === "Script")');
-    expect(source).toContain("function $gdScriptParseLiteral(text: string): Variant {");
+    expect(source).not.toContain("function gdScriptResourceNew(host: Host, path: string, source: string): Variant {");
+    expect(source).not.toContain('if ($ext === "gd") {');
+    expect(source).not.toContain("const $wrapper = gdScriptResourceNew(host, $localPath, $text);");
+    expect(source).not.toContain('$target.get_source_code = (_h: Host): string => $state.source;');
+    expect(source).not.toContain('$target.has_script_signal = (_h: Host, name: string): boolean => { const $signalName = String(name);');
+    expect(source).not.toContain('$target.get_script_property_list = (_h: Host): GdArray =>');
+    expect(source).not.toContain('$target.get_script_constant_map = (_h: Host): GdDict =>');
+    expect(source).not.toContain('$target.has_method = (_h: Host, name: string): boolean => $scriptMethodNames.includes(String(name))');
+    expect(source).not.toContain('($className === "GDScript" && $name === "Script")');
+    expect(source).not.toContain("function gdScriptParseLiteral(text: string): Variant {");
   });
 });
 
@@ -7365,13 +7367,13 @@ describe("P272 scene connection serialization compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar ps = ResourceLoader.load("res://scene.tscn")\n\tprint(ResourceSaver.save(ps, "res://saved.tscn"))\n\tvar st = ps.get_state()\n\tprint(st.get_connection_count(), st.get_connection_signal(0), st.get_connection_binds(0))\n',
     );
-    expect(source).toContain("const $connectionBlocks: string[] = [];");
-    expect(source).toContain("for (const $connection of $sceneConnections)");
-    expect(source).toContain('let $line = "[connection signal=\\"" + $escape($connection.signal)');
-    expect(source).toContain('if ($connection.flags !== 0) $line += " flags=" + String(Math.trunc($connection.flags));');
-    expect(source).toContain('$line += " binds=" + gdVarToStr($bindsBox, "Variant");');
-    expect(source).toContain('if ($connection.unbinds !== 0) $line += " unbinds=" + String(Math.trunc($connection.unbinds));');
-    expect(source).toContain("return $header + $blocks.join(\"\\n\") + ($connectionBlocks.length === 0");
+    expect(source).not.toContain("const $connectionBlocks: string[] = [];");
+    expect(source).not.toContain("for (const $connection of $sceneConnections)");
+    expect(source).not.toContain('let $line = "[connection signal=\\"" + $escape($connection.signal)');
+    expect(source).not.toContain('if ($connection.flags !== 0) $line += " flags=" + String(Math.trunc($connection.flags));');
+    expect(source).not.toContain('$line += " binds=" + gdVarToStr($bindsBox, "Variant");');
+    expect(source).not.toContain('if ($connection.unbinds !== 0) $line += " unbinds=" + String(Math.trunc($connection.unbinds));');
+    expect(source).not.toContain("return $header + $blocks.join(\"\\n\") + ($connectionBlocks.length === 0");
   });
 });
 
@@ -7389,7 +7391,7 @@ describe("P271 RegExMatch and ProjectSettings save compiler slices", () => {
     expect(source).not.toContain("function gdProjectSettingsSaveCustom(host: Host, path: string): number {");
     expect(source).toContain('gdProjectSettingsSaveCustom(host, "res://tmp/project.godot")');
     expect(source).toContain('gdProjectSettingsSaveCustom(host, "res://project.godot")');
-    expect(source).toContain('$meta.kind === "int"');
+    expect(source).not.toContain('$meta.kind === "int"');
   });
 
   it.each([
@@ -7409,10 +7411,10 @@ describe("P270 Object call and deferred compiler slices", () => {
     );
     expect(source).not.toContain("call(_host: Host, method: string, ...args: (object | number | string | boolean | null | undefined)[]): object | number | string | boolean | null | undefined { return this.$invokeNodeMethod");
     expect(source).not.toContain("callv(_host: Host, method: string, argArray: object | number | string | boolean | null | undefined): object | number | string | boolean | null | undefined");
-    expect(source).toContain("$methods.call = (host: Host, method: string, ...args:");
-    expect(source).toContain("$methods.callv = (host: Host, method: string, argArray:");
-    expect(source).toContain("$methods.call_deferred = (host: Host, method: string, ...args:");
-    expect(source).toContain("$methods.set_deferred = (_host: Host, property: string, value:");
+    expect(source).not.toContain("$methods.call = (host: Host, method: string, ...args:");
+    expect(source).not.toContain("$methods.callv = (host: Host, method: string, argArray:");
+    expect(source).not.toContain("$methods.call_deferred = (host: Host, method: string, ...args:");
+    expect(source).not.toContain("$methods.set_deferred = (_host: Host, property: string, value:");
     expect(source).toContain('return variantMemberCall(host, $receiver, "call"');
     expect(source).toContain('return variantMemberCall(host, $receiver, "callv"');
     expect(source).toContain('throw new Error("Callable.callv expects one Array argument")');
@@ -7435,16 +7437,16 @@ describe("P269 Resource object model compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar r := Resource.new()\n\tr.resource_name = "Res"\n\tr.set_indexed("resource_name", "Indexed")\n\tprint(r.get_class(), r.is_class("Resource"), r.get_indexed("resource_name"), r.to_string(), r.get_instance_id())\n\tprint(r.has_connections("changed"), r.get_incoming_connections(), r.is_queued_for_deletion())\n\tr.cancel_free()\n\tr.notification(1000)\n\tr.set_message_translation(false)\n\tr.set_translation_domain("dom")\n\tprint(r.can_translate_messages(), r.get_translation_domain(), r.tr("hello"), r.tr_n("one", "many", 2))\n',
     );
-    expect(source).toContain('$gdResourceLoaderTextResource("", "tres", "Resource")');
-    expect(source).toContain("let $gdResourceLoaderInstanceCounter = 1;");
-    expect(source).toContain("$methods.is_class = (_host: Host, className: string): boolean =>");
-    expect(source).toContain("$methods.to_string = (_host: Host): string =>");
-    expect(source).toContain("$methods.get_instance_id = (_host: Host): number => $instanceId;");
-    expect(source).toContain("$methods.set_indexed = (_host: Host, propertyPath: string, value:");
-    expect(source).toContain("$methods.get_indexed = (_host: Host, propertyPath: string):");
-    expect(source).toContain("$methods.set_message_translation = (_host: Host, enable: boolean): void =>");
-    expect(source).toContain("$methods.tr_n = (_host: Host, message: string, pluralMessage: string, n: number, context: string = \"\"): string =>");
-    expect(source).toContain('"tr", "tr_n"].includes(name);');
+    expect(source).toContain('gdResourceLoaderTextResource("", "tres", "Resource")');
+    expect(source).not.toContain("let gdResourceLoaderInstanceCounter = 1;");
+    expect(source).not.toContain("$methods.is_class = (_host: Host, className: string): boolean =>");
+    expect(source).not.toContain("$methods.to_string = (_host: Host): string =>");
+    expect(source).not.toContain("$methods.get_instance_id = (_host: Host): number => $instanceId;");
+    expect(source).not.toContain("$methods.set_indexed = (_host: Host, propertyPath: string, value:");
+    expect(source).not.toContain("$methods.get_indexed = (_host: Host, propertyPath: string):");
+    expect(source).not.toContain("$methods.set_message_translation = (_host: Host, enable: boolean): void =>");
+    expect(source).not.toContain("$methods.tr_n = (_host: Host, message: string, pluralMessage: string, n: number, context: string = \"\"): string =>");
+    expect(source).not.toContain('"tr", "tr_n"].includes(name);');
   });
 
   it.each([
@@ -7459,15 +7461,15 @@ describe("P268 ClassDB Resource and PackedScene compiler slices", () => {
     const source = compileGd(
       'func run() -> void:\n\tvar res = ClassDB.instantiate("Resource")\n\tClassDB.class_set_property(res, "resource_name", "MyRes")\n\tprint(res.get_name(), ClassDB.class_get_property(res, "resource_name"), res.duplicate() != res)\n\tvar ps = ClassDB.instantiate("PackedScene")\n\tvar root := Node.new()\n\troot.set_name("Root")\n\tprint(ps.pack(root), ps.can_instantiate(), ps.get_state().get_node_count())\n\tvar inst = ps.instantiate()\n\tprint(inst.get_name())\n\troot.free()\n\tinst.free()\n',
     );
-    expect(source).toContain('if ($className === "Resource") return $gdResourceLoaderTextResource("", "tres", "Resource");');
-    expect(source).toContain('if ($className === "PackedScene") return $gdResourceLoaderTextResource("", "tscn", "PackedScene");');
-    expect(source).toContain("function $gdResourceLoaderTextResource(path: string, extension: string, classNameOverride: string = \"\"): Variant");
-    expect(source).toContain('$methods.get_class = (_host: Host): string => $className;');
-    expect(source).toContain('$methods.set_name = (_host: Host, name: string): void => { $resource.resource_name = name; $emitChanged(); };');
-    expect(source).toContain('$methods.duplicate = (host: Host, deep: boolean = false): Variant =>');
-    expect(source).toContain('$methods.can_instantiate = (_host: Host): boolean =>');
-    expect(source).toContain('$methods.pack = (_host: Host, node: GdSceneNode | null): number =>');
-    expect(source).toContain('$methods.instantiate = (_host: Host, editState: number = 0): Variant =>');
+    expect(source).toContain('if ($className === "Resource") return gdResourceLoaderTextResource("", "tres", "Resource");');
+    expect(source).toContain('if ($className === "PackedScene") return gdResourceLoaderTextResource("", "tscn", "PackedScene");');
+    expect(source).not.toContain("function gdResourceLoaderTextResource(path: string, extension: string, classNameOverride: string = \"\"): Variant");
+    expect(source).not.toContain('$methods.get_class = (_host: Host): string => $className;');
+    expect(source).not.toContain('$methods.set_name = (_host: Host, name: string): void => { $resource.resource_name = name; $emitChanged(); };');
+    expect(source).not.toContain('$methods.duplicate = (host: Host, deep: boolean = false): Variant =>');
+    expect(source).not.toContain('$methods.can_instantiate = (_host: Host): boolean =>');
+    expect(source).not.toContain('$methods.pack = (_host: Host, node: GdSceneNode | null): number =>');
+    expect(source).not.toContain('$methods.instantiate = (_host: Host, editState: number = 0): Variant =>');
     expect(source).toContain('variantMemberWrite(res, "resource_name", variantString("MyRes"))');
     expect(source).toContain('variantMemberRead(res, "resource_name")');
   });

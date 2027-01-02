@@ -255,8 +255,8 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
   if (expression.callee === "Node.new") {
     return '(() => { const $node = new GdSceneNode("Node", "Node", ""); $node.name = "Node"; return ({ kind: "json", printValue: "<Node#-1>", jsonValue: "null", rawValue: null, $variantType: "object", $typeCode: 24, $object: $node } as never as Variant); })()';
   }
-  if (expression.callee === "PackedScene.new") return '$gdResourceLoaderTextResource("", "tscn", "PackedScene")';
-  if (expression.callee === "Resource.new") return '$gdResourceLoaderTextResource("", "tres", "Resource")';
+  if (expression.callee === "PackedScene.new") return 'gdResourceLoaderTextResource("", "tscn", "PackedScene")';
+  if (expression.callee === "Resource.new") return 'gdResourceLoaderTextResource("", "tres", "Resource")';
   if (expression.callee === "AudioStreamWAV.new") return 'gdAudioStreamNew("AudioStreamWAV")';
   if (expression.callee === "AudioStreamMP3.new") return 'gdAudioStreamNew("AudioStreamMP3")';
   if (expression.callee === "AudioStreamOggVorbis.new") return 'gdAudioStreamNew("AudioStreamOggVorbis")';
@@ -1908,7 +1908,7 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
     }
     case "ClassDB.instantiate": {
       const className = emitExpression(args[0]!);
-      return `(() => { const $className: string = ${className}; if ($className === "Node2D") { const $node = new GdNode2D("", "Node2D", ""); return ({ kind: "json", printValue: "<Node#-1>", jsonValue: "null", rawValue: null, $variantType: "object", $typeCode: 24, $object: $node } as never as Variant); } if ($className === "Node") { const $node = new GdSceneNode("", "Node", ""); return ({ kind: "json", printValue: "<Node#-1>", jsonValue: "null", rawValue: null, $variantType: "object", $typeCode: 24, $object: $node } as never as Variant); } if ($className === "Resource") return $gdResourceLoaderTextResource("", "tres", "Resource"); if ($className === "PackedScene") return $gdResourceLoaderTextResource("", "tscn", "PackedScene"); if ($className === "ConfigFile") return gdConfigFileNew(); if ($className === "RegExMatch") return gdRegExMatchNew(); if ($className === "RegEx") return gdRegExNew(); if ($className === "RandomNumberGenerator") return gdRandomNumberGeneratorNew(); if ($className === "PackedDataContainer") return gdPackedDataContainerNew(); if ($className === "JSON") return gdJsonNew(); if ($className === "StreamPeerBuffer") return gdStreamPeerBufferNew(); if ($className === "Object") return gdPlainObjectNew("Object"); if ($className === "RefCounted") return gdPlainObjectNew("RefCounted"); if ($className === "GDScript") return $gdScriptResourceNew(host, "", ""); const $textureClass = gdTextureClassNew($className); if ($textureClass.kind !== "null") return $textureClass; const $curveClass = gdCurveClassNew($className); if ($curveClass.kind !== "null") return $curveClass; const $astarClass = gdAStarClassNew($className); if ($astarClass.kind !== "null") return $astarClass; const $auxClass = gdAuxClassNew($className); if ($auxClass.kind !== "null") return $auxClass; return variantNull(); })()`;
+      return `(() => { const $className: string = ${className}; if ($className === "Node2D") { const $node = new GdNode2D("", "Node2D", ""); return ({ kind: "json", printValue: "<Node#-1>", jsonValue: "null", rawValue: null, $variantType: "object", $typeCode: 24, $object: $node } as never as Variant); } if ($className === "Node") { const $node = new GdSceneNode("", "Node", ""); return ({ kind: "json", printValue: "<Node#-1>", jsonValue: "null", rawValue: null, $variantType: "object", $typeCode: 24, $object: $node } as never as Variant); } if ($className === "Resource") return gdResourceLoaderTextResource("", "tres", "Resource"); if ($className === "PackedScene") return gdResourceLoaderTextResource("", "tscn", "PackedScene"); if ($className === "ConfigFile") return gdConfigFileNew(); if ($className === "RegExMatch") return gdRegExMatchNew(); if ($className === "RegEx") return gdRegExNew(); if ($className === "RandomNumberGenerator") return gdRandomNumberGeneratorNew(); if ($className === "PackedDataContainer") return gdPackedDataContainerNew(); if ($className === "JSON") return gdJsonNew(); if ($className === "StreamPeerBuffer") return gdStreamPeerBufferNew(); if ($className === "Object") return gdPlainObjectNew("Object"); if ($className === "RefCounted") return gdPlainObjectNew("RefCounted"); if ($className === "GDScript") return gdScriptResourceNew(host, "", ""); const $textureClass = gdTextureClassNew($className); if ($textureClass.kind !== "null") return $textureClass; const $curveClass = gdCurveClassNew($className); if ($curveClass.kind !== "null") return $curveClass; const $astarClass = gdAStarClassNew($className); if ($astarClass.kind !== "null") return $astarClass; const $auxClass = gdAuxClassNew($className); if ($auxClass.kind !== "null") return $auxClass; return variantNull(); })()`;
     }
     case "ClassDB.class_get_property":
       return `variantMemberRead(${emitVariantOperand(args[0]!)}, ${emitExpression(args[1]!)})`;
@@ -1975,19 +1975,19 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
     case "ResourceLoader.has_cached": {
       const path = args[0];
       if (path === undefined) throw new UnsupportedError("ResourceLoader.has_cached is missing its path", expression.span);
-      return `$gdResourceLoaderHasCached(host, ${emitExpression(path)})`;
+      return `gdResourceLoaderHasCached(host, ${emitExpression(path)})`;
     }
     case "ResourceLoader.get_cached_ref": {
       const path = args[0];
       if (path === undefined) throw new UnsupportedError("ResourceLoader.get_cached_ref is missing its path", expression.span);
-      return `$gdResourceLoaderGetCached(host, ${emitExpression(path)})`;
+      return `gdResourceLoaderGetCached(host, ${emitExpression(path)})`;
     }
     case "ResourceLoader.load": {
       const path = args[0];
       if (path === undefined) throw new UnsupportedError("ResourceLoader.load is missing its path", expression.span);
       const hint = args[1];
       const cacheMode = args[2];
-      return `$gdResourceLoaderLoad(host, ${emitExpression(path)}, ${hint === undefined ? '""' : emitExpression(hint)}, ${cacheMode === undefined ? "1" : emitExpression(cacheMode)})`;
+      return `gdResourceLoaderLoad(host, ${emitExpression(path)}, ${hint === undefined ? '""' : emitExpression(hint)}, ${cacheMode === undefined ? "1" : emitExpression(cacheMode)})`;
     }
     case "ResourceLoader.load_threaded_request": {
       const path = args[0];
@@ -1995,18 +1995,18 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
       const hint = args[1];
       const subThreads = args[2];
       const cacheMode = args[3];
-      return `$gdResourceLoaderThreadRequest(host, ${emitExpression(path)}, ${hint === undefined ? '""' : emitExpression(hint)}, ${subThreads === undefined ? "false" : emitExpression(subThreads)}, ${cacheMode === undefined ? "1" : emitExpression(cacheMode)})`;
+      return `gdResourceLoaderThreadRequest(host, ${emitExpression(path)}, ${hint === undefined ? '""' : emitExpression(hint)}, ${subThreads === undefined ? "false" : emitExpression(subThreads)}, ${cacheMode === undefined ? "1" : emitExpression(cacheMode)})`;
     }
     case "ResourceLoader.load_threaded_get_status": {
       const path = args[0];
       if (path === undefined) throw new UnsupportedError("ResourceLoader.load_threaded_get_status is missing its path", expression.span);
       const progress = args[1];
-      return `$gdResourceLoaderThreadStatus(host, ${emitExpression(path)}, ${progress === undefined ? "null" : emitExpression(progress)})`;
+      return `gdResourceLoaderThreadStatus(host, ${emitExpression(path)}, ${progress === undefined ? "null" : emitExpression(progress)})`;
     }
     case "ResourceLoader.load_threaded_get": {
       const path = args[0];
       if (path === undefined) throw new UnsupportedError("ResourceLoader.load_threaded_get is missing its path", expression.span);
-      return `$gdResourceLoaderThreadGet(host, ${emitExpression(path)})`;
+      return `gdResourceLoaderThreadGet(host, ${emitExpression(path)})`;
     }
     case "ResourceLoader.get_recognized_extensions_for_type": {
       const type = args[0];
@@ -2260,9 +2260,9 @@ export function emitBuiltinCall(expression: Extract<IrExpression, { kind: "call"
     case "Node.new":
       return '(() => { const $node = new GdSceneNode("Node", "Node", ""); $node.name = "Node"; return ({ kind: "json", printValue: "<Node#-1>", jsonValue: "null", rawValue: null, $variantType: "object", $typeCode: 24, $object: $node } as never as Variant); })()';
     case "PackedScene.new":
-      return '$gdResourceLoaderTextResource("", "tscn", "PackedScene")';
+      return 'gdResourceLoaderTextResource("", "tscn", "PackedScene")';
     case "Resource.new":
-      return '$gdResourceLoaderTextResource("", "tres", "Resource")';
+      return 'gdResourceLoaderTextResource("", "tres", "Resource")';
     case "AudioStreamWAV.new":
       return 'gdAudioStreamNew("AudioStreamWAV")';
     case "AudioStreamMP3.new":
